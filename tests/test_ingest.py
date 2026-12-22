@@ -215,6 +215,96 @@ def test_a_file_that_is_no_usable_scan_is_refused(tmp_path: Path, content, reaso
     assert str(path) in str(refusal.value)
 
 
+NUMBER_TYPES = [
+    *("char", "uchar", "short", "ushort", "int", "uint", "float", "double"),
+    *("int8", "uint8", "int16", "uint16", "int32", "uint32", "float32", "float64"),
+]
+
+
+@pytest.mark.parametrize("kind", NUMBER_TYPES)
+def test_every_number_type_is_accepted_for_positions(tmp_path: Path, kind: str) -> None:
+    path = tmp_path / "scan.ply"
+    path.write_bytes(header("element vertex 1", *(f"property {kind} {axis}" for axis in "xyz")))
+
+    check_scan(path)
+
+
+@pytest.mark.parametrize("encoding", ["binary_little_endian", "binary_big_endian"])
+def test_binary_scans_are_accepted(tmp_path: Path, encoding: str) -> None:
+    path = tmp_path / "scan.ply"
+    path.write_bytes(header("element vertex 1", *XYZ).replace(b"ascii", encoding.encode()))
+
+    check_scan(path)
+
+
+def coloured(*kinds: str) -> list[str]:
+    channels = ("red", "green", "blue")
+    return [f"property {kind} {name}" for kind, name in zip(kinds, channels, strict=False)]
+
+
+@pytest.mark.parametrize("kind", ["uchar", "uint8", "ushort", "uint16"])
+def test_colours_in_8_and_16_bits_are_accepted(tmp_path: Path, kind: str) -> None:
+    path = tmp_path / "scan.ply"
+    path.write_bytes(header("element vertex 1", *XYZ, *coloured(kind, kind, kind)))
+
+    check_scan(path)
+
+
+def test_a_scan_without_colours_is_accepted(tmp_path: Path) -> None:
+    path = tmp_path / "scan.ply"
+    path.write_bytes(header("element vertex 1", *XYZ, "property float intensity"))
+
+    check_scan(path)
+
+
+@pytest.mark.parametrize(
+    ("lines", "reason"),
+    [
+        (
+            ["element camera 1", "property float focus", "element vertex 1", *XYZ],
+            "points are not the first element",
+        ),
+        (
+            ["element vertex 1", *XYZ, "property list uchar int neighbours"],
+            "property 'neighbours' of its points is a list",
+        ),
+        (["element vertex 1", *XYZ, *coloured("uchar")], "only some of red, green and blue"),
+        (
+            ["element vertex 1", *XYZ, *coloured("uchar", "uchar")],
+            "only some of red, green and blue",
+        ),
+        *(
+            (["element vertex 1", *XYZ, *coloured(kind, kind, kind)], f"colours.*type {kind}")
+            for kind in NUMBER_TYPES
+            if kind not in ("uchar", "uint8", "ushort", "uint16")
+        ),
+        (["element vertex 1", *XYZ, *coloured("uchar", "float", "uchar")], "colours.*type float"),
+        (["element vertex 1", *XYZ, "property real width"], "unknown type 'real'"),
+        (["element vertex 1", *XYZ, "property float x"], "property 'x'.* twice"),
+        (["element vertex 1", *XYZ, "element vertex 2"], "broken.*element vertex 2"),
+        (["element vertex 1", *XYZ, "property float"], "broken.*property float"),
+    ],
+)
+def test_points_and_colours_that_cannot_be_used_are_refused(
+    tmp_path: Path, lines: list[str], reason: str
+) -> None:
+    path = tmp_path / "scan.ply"
+    path.write_bytes(header(*lines))
+
+    with pytest.raises(InputError, match=reason) as refusal:
+        check_scan(path)
+
+    assert str(path) in str(refusal.value)
+
+
+@pytest.mark.parametrize("faces", ["list uchar int vertex_indices", "list uchar real odd"])
+def test_what_follows_the_points_does_not_matter(tmp_path: Path, faces: str) -> None:
+    path = tmp_path / "scan.ply"
+    path.write_bytes(header("element vertex 1", *XYZ, "element face 1", f"property {faces}"))
+
+    check_scan(path)
+
+
 def test_only_the_start_of_the_file_is_searched_for_the_header(tmp_path: Path) -> None:
     path = tmp_path / "scan.ply"
     path.write_bytes(header("comment " + "x" * 1_000_000, "element vertex 1", *XYZ))

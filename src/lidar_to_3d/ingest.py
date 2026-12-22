@@ -1,22 +1,23 @@
 """Ingest: from the scan to the working cloud and the colour cloud."""
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Self
 
 import numpy as np
 import open3d as o3d
 
-from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError, explained
+from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError, explained, ply
 
 type Position = tuple[float, float, float]
 
-_FORMATS = {"ascii 1.0", "binary_little_endian 1.0", "binary_big_endian 1.0"}
-_HEADER_LIMIT = 1_000_000  # bytes
+_AXES = ("x", "y", "z")
+_CHANNELS = ("red", "green", "blue")
+_COLOUR_TYPES = (np.uint8, np.uint16)
 
-_POSITION_FIELDS = [("x", "<f4"), ("y", "<f4"), ("z", "<f4")]
-_COLOUR_FIELDS = [("red", "u1"), ("green", "u1"), ("blue", "u1")]
+_POSITION_FIELDS = [(name, "<f4") for name in _AXES]
+_COLOUR_FIELDS = [(name, "u1") for name in _CHANNELS]
 _PLY_TYPES = {"<f4": "float", "u1": "uchar"}
 
 
@@ -97,20 +98,46 @@ class CropBox:
                 )
 
 
-def check_scan(path: Path) -> None:
+def check_scan(path: Path) -> ply.Header:
     """Refuse a scan that cannot be used, from the start of the file alone."""
     if path.is_dir():
         raise InputError(f"The scan {path} is a folder. Give the path of a PLY file.")
     if not path.exists():
         raise InputError(f"The scan {path} does not exist. Check the path.")
     try:
-        header = _read_header(path)
+        header = ply.read_header(path)
     except OSError as error:
         raise InputError(f"The scan {path} cannot be read: {error.strerror}.") from error
-    except _HeaderError as error:
+    except ply.HeaderError as error:
         raise InputError(f"The scan {path} cannot be used: {error}.") from error
-    if header.points < 1 or not {"x", "y", "z"} <= set(header.properties):
-        raise InputError(f"The scan {path} cannot be used: it lists no points with x, y and z.")
+    problem = _unusable_points(header) or _unusable_colours(header)
+    if problem:
+        raise InputError(f"The scan {path} cannot be used: {problem}.")
+    return header
+
+
+def _unusable_points(header: ply.Header) -> str | None:
+    if header.points < 1 or not set(_AXES) <= set(header.names):
+        return "it lists no points with x, y and z"
+    if header.elements[0] != "vertex":
+        return "its points are not the first element of the file"
+    for declared in header.properties:
+        if declared.is_list:
+            return f"the property '{declared.name}' of its points is a list"
+    return None
+
+
+def _unusable_colours(header: ply.Header) -> str | None:
+    channels = [declared for declared in header.properties if declared.name in _CHANNELS]
+    if len(channels) not in (0, len(_CHANNELS)):
+        return "its points have only some of red, green and blue"
+    for channel in channels:
+        if channel.number not in _COLOUR_TYPES:
+            return (
+                f"its colours have the type {channel.type}, "
+                "but must be whole numbers in 8 or 16 bits (uchar or ushort)"
+            )
+    return None
 
 
 def check_detail(detail: float) -> None:
@@ -125,58 +152,10 @@ def run(
     raise StageNotBuiltError
 
 
-class _HeaderError(Exception):
-    """What is wrong with a PLY header, worded to follow a colon."""
-
-
-@dataclass
-class _Header:
-    size: int = 0  # bytes, up to and including the line `end_header`
-    points: int = 0
-    properties: list[str] = field(default_factory=list)  # of a point
-    comments: list[str] = field(default_factory=list)
-
-
-def _read_header(path: Path) -> _Header:
-    with path.open("rb") as file:
-        start = file.read(_HEADER_LIMIT)
-    # The last piece is dropped: it is not a whole line.
-    first, *lines = start.split(b"\n")[:-1] or [b""]
-    if first.strip() != b"ply":
-        raise _HeaderError("it is not a PLY file")
-
-    header = _Header(size=len(first) + 1)
-    formats = 0
-    element = None
-    for raw_line in lines:
-        header.size += len(raw_line) + 1
-        line = raw_line.decode("utf-8", "replace").strip()
-        match line.split():
-            case ["end_header"]:
-                if formats != 1:
-                    raise _HeaderError("its header is broken, it needs exactly one format line")
-                return header
-            case ["format", *rest] if " ".join(rest) in _FORMATS:
-                formats += 1
-            case ["comment", *rest]:
-                header.comments.append(" ".join(rest))
-            case ["obj_info", *_]:
-                pass
-            case ["element", element, count] if count.isdecimal():
-                if element == "vertex":
-                    header.points = int(count)
-            case ["property", _, *_, name] if element is not None:
-                if element == "vertex":
-                    header.properties.append(name)
-            case _:
-                raise _HeaderError(f"its header is broken at the line '{line[:80]}'")
-    raise _HeaderError("its header never ends")
-
-
-def _read_cloud_header(path: Path) -> _Header:
+def _read_cloud_header(path: Path) -> ply.Header:
     try:
-        return _read_header(path)
-    except _HeaderError as error:
+        return ply.read_header(path)
+    except ply.HeaderError as error:
         raise LidarTo3dError(f"{path} is damaged: {error}") from error
 
 
@@ -195,10 +174,9 @@ def _read_cloud(path: Path, fields: list[tuple[str, str]]) -> o3d.geometry.Point
     _read_shift(path)
     header = _read_cloud_header(path)
     expected = [name for name, _ in fields]
-    if header.properties != expected:
+    if header.names != expected:
         raise LidarTo3dError(
-            f"{path} must have the properties {' '.join(expected)}, "
-            f"not {' '.join(header.properties)}"
+            f"{path} must have the properties {' '.join(expected)}, not {' '.join(header.names)}"
         )
     # Open3D only logs a warning for a damaged file. It returns no points, or for a
     # file that ends early the full number of them, with arbitrary values in the gap.

@@ -28,13 +28,13 @@ Baseline at `a841356`: `sh scripts/project.sh gates` is fully green, 149 passed 
 
 ## 3. Reading the scan in pieces
 
-- [ ] 3.1 Test the header in `tests/test_ingest.py`: `check_scan` accepts every number type under both of its names, colours in 8 and 16 bits, and no colours. It refuses each case under "Points that cannot be used" and "Colours that cannot be used" in the spec `pipeline-command`, an unknown type and a property listed twice, each with its own message.
+- [x] 3.1 Test the header in `tests/test_ingest.py`: `check_scan` accepts every number type under both of its names, colours in 8 and 16 bits, and no colours. It refuses each case under "Points that cannot be used" and "Colours that cannot be used" in the spec `pipeline-command`, an unknown type and a property listed twice, each with its own message.
   Verify: `nix develop --command uv run pytest tests/test_ingest.py` fails on the new cases.
-- [ ] 3.2 Move the header to `ply.py` with the encoding and the types, and extend `check_scan` (design 4).
+- [x] 3.2 Move the header to `ply.py` with the encoding and the types, and extend `check_scan` (design 4).
   Verify: `nix develop --command uv run pytest tests/test_ingest.py` passes.
-- [ ] 3.3 Write `tests/test_ply.py`, each case with one piece and with pieces of about 200 bytes. The same points come back from all three encodings, with extra properties before, between and after the wanted ones, with faces after the points, with Windows line ends, tabs and double spaces, and with no line end at the very end. Refused with the text the spec `pipeline-ingest` asks for: too few points in each encoding, an empty line, a word, too few and too many values, a short line directly followed by a long one, a `#`, and the colours 300, -1 and 12.5. `nan` and `inf` are read. A damaged line in the last piece is reported with its number in the file.
+- [x] 3.3 Write `tests/test_ply.py`, each case with one piece and with pieces of about 200 bytes. The same points come back from all three encodings, with extra properties before, between and after the wanted ones, with faces after the points, with Windows line ends, tabs and double spaces, and with no line end at the very end. Refused with the text the spec `pipeline-ingest` asks for: too few points in each encoding, an empty line, a word, too few and too many values, a short line directly followed by a long one, a `#`, and the colours 300, -1 and 12.5. `nan` and `inf` are read. A damaged line in the last piece is reported with its number in the file.
   Verify: `nix develop --command uv run pytest tests/test_ply.py` fails because `lidar_to_3d.ply` cannot read points yet.
-- [ ] 3.4 Write the reading in `ply.py` (design 2 steps 1 and 2, and design 3).
+- [x] 3.4 Write the reading in `ply.py` (design 2 steps 1 and 2, and design 3).
   Verify: `nix develop --command uv run pytest tests/test_ply.py` passes.
 
 ## 4. Running in processes
