@@ -2,6 +2,10 @@
 
 import subprocess
 
+import pytest
+
+pytestmark = pytest.mark.blender
+
 PROBE = """
 import bpy
 bpy.context.scene.render.engine = "CYCLES"

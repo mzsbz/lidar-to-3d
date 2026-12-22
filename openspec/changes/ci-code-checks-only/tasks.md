@@ -13,9 +13,9 @@ Baseline at `d3e86ed`: `sh scripts/project.sh gates` is fully green, 5 passed, n
 
 ## 2. Mark the tests and switch CI over
 
-- [ ] 2.1 Mark `tests/test_blender.py` with `blender`. In `tests/test_gpu.py`, replace the `skipif` with the module marker `gpu`, add `blender` to the bake test, drop the unused import, and correct the docstring, which says the tests are skipped in CI.
+- [x] 2.1 Mark `tests/test_blender.py` with `blender`. In `tests/test_gpu.py`, replace the `skipif` with the module marker `gpu`, add `blender` to the bake test, drop the unused import, and correct the docstring, which says the tests are skipped in CI.
   Verify: `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0 with 2 passed, 3 deselected. With one marker temporarily misspelled, `nix develop --command uv run pytest` stops with an error naming it.
-- [ ] 2.2 Check that the local gates fail, and do not skip, when something is missing or broken. Take each planted fault out again.
+- [x] 2.2 Check that the local gates fail, and do not skip, when something is missing or broken. Take each planted fault out again.
   Verify: `CUDA_VISIBLE_DEVICES=-1 sh scripts/project.sh gates` exits non-zero with both GPU tests failed and none skipped. With an `assert False` planted in the script `tests/test_blender.py` runs, `sh scripts/project.sh gates` fails and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` passes.
 - [ ] 2.3 In `.github/workflows/ci.yml`, call `setup --ci` and `gates --ci`. Correct the comments that list Blender among the tools and say CI and a local push run the same checks. Delete the `FILL IN` note about an end-to-end step: such a step would need Blender.
   Verify: `grep -n -E "project.sh|Blender|FILL IN" .github/workflows/ci.yml` shows both calls with `--ci`, no claim that CI has Blender, and no `FILL IN`.

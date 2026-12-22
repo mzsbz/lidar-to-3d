@@ -1,12 +1,11 @@
-"""Open3D and Blender compute on the GPU. Skipped only where there is no NVIDIA GPU, as in CI."""
+"""Open3D and Blender compute on the GPU. Where there is no usable NVIDIA GPU, these tests fail."""
 
-import shutil
 import subprocess
 
 import open3d as o3d
 import pytest
 
-pytestmark = pytest.mark.skipif(shutil.which("nvidia-smi") is None, reason="no NVIDIA GPU")
+pytestmark = pytest.mark.gpu
 
 BAKE_ON_GPU = """
 import bpy
@@ -53,6 +52,7 @@ def test_open3d_computes_on_cuda() -> None:
     assert points.mean(dim=0).cpu().numpy().tolist() == [1.0, 2.0, 3.0]
 
 
+@pytest.mark.blender
 def test_blender_bakes_on_the_gpu() -> None:
     command = ["blender", "--background", "--factory-startup", "--python-exit-code", "1"]
     result = subprocess.run(
