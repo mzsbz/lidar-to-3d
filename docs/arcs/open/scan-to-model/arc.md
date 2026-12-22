@@ -1,7 +1,7 @@
 status: filling
 opened: 2026-12-22
 map: map.md
-amendments: 1
+amendments: 2
 
 # Scan to model
 
@@ -16,7 +16,7 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 - [ ] Texturing
 - [ ] Export
 
-Next step: the design sitting for meshing. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: build meshing from [design-meshing.md](design-meshing.md). Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
 
 ## What the user decided
 
@@ -24,7 +24,8 @@ Next step: the design sitting for meshing. Every stage gets its design document 
 
 - The result is for viewing: about 1 million triangles, with the fine detail in the texture. GLB first, OBJ and FBX as well.
 - Trees, street and everything else in the scan stay. An option crops to a box. Removing vegetation automatically is out of scope.
-- Surfaces the scanner never saw stay open. Nothing is invented.
+- Surfaces the scanner never saw stay open, except gaps up to ten times the detail, which are closed. Loose pieces smaller than that are removed.
+- About 1 million triangles is the default; an option sets another number.
 - A scan without colours skips texturing and gives a grey model.
 - The model's vertices are always near zero, and a transform moves it back to the scan's coordinates. An option leaves it at the origin and writes the offset to a file next to it. An OBJ has no transforms, so it always works like that.
 
@@ -62,5 +63,5 @@ FBX, tried the same day with the 1 million triangle church at 500 km east, 4100 
 Known problems for the design sittings:
 
 - **Texturing:** Smart UV Project leaves 94 % of the image empty, so a pixel covers about 4 cm. A well-filled image of the same size would reach about 1 cm.
-- **Meshing:** tower ledges and cornices have ragged gaps where the scan is thin, and trees turn into many small pieces.
+- **Meshing:** tower ledges and cornices have ragged gaps where the scan is thin, and trees turn into many small pieces. The rules are settled in [design-meshing.md](design-meshing.md).
 - **Ingest:** solved. It reads the sample scan in pieces, in 28 s with the file in the system's cache and 40 s without, with 2.3 GB of memory for all its processes. 14.2 million points are left at 1.8 cm for the shape and 34.6 million at 0.9 cm for the colours. `tests/check_sample_scan.py` measures it again. The rules are in [design-ingest.md](design-ingest.md).
