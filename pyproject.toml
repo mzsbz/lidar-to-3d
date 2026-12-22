@@ -1,0 +1,36 @@
+[project]
+name = "lidar-to-3d"
+version = "0.1.0"
+description = "Turn LiDAR point clouds (PLY) into textured meshes (OBJ, glTF)"
+requires-python = "==3.13.*"
+dependencies = [
+  # Open3D without CUDA: a quarter of the download, same `import open3d`.
+  "open3d-cpu>=0.20.0",
+  "numpy>=2.5",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pyright]
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]

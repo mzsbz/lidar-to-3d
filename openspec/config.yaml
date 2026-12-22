@@ -1,0 +1,33 @@
+schema: spec-driven
+skillsScope: project
+
+# Constraints OpenSpec shows the agent for every plan, build and archive. Keep it
+# to what an agent cannot learn from the code, since all of it is sent every
+# time. The process itself lives in .claude/agents/.
+context: |
+  Turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, glTF).
+  Open3D does the meshing; Blender, run headless as a separate process, does
+  the UV unwrapping, texture baking and export.
+  Domain vocabulary:
+  - scan: one input PLY file as it came from the LiDAR device or app.
+  - point cloud: the points of a scan in memory, with colours or normals if the file has them.
+  - mesh: the triangle surface built from a point cloud, before it has a texture.
+  - bake: writing the scan's colour into an image texture through the mesh's UV map.
+  - model: the finished, textured result, exported as OBJ or glTF.
+
+rules:
+  proposal:
+    - "Include the line `Tracking issue: #<n>`."
+  specs:
+    - "A spec for a new capability opens with a `## Purpose` section: one to three sentences on what it defines and why it exists."
+  tasks:
+    - "Every task ends with a one-line `Verify:` naming the command to run or the thing to observe that proves it done. Rewrite a task that has none."
+    - "Take the Verify from the playbook in CLAUDE.md for that kind of change."
+    - "For behaviour, the task that writes the failing test comes before the task that makes it pass."
+    - "A Verify means no new failures against the baseline; main may already carry known ones."
+  # The invariants a design must respect that a reviewer would otherwise have to
+  # remember, one rule each, naming the paths it governs.
+  design:
+    - "Code under `src/` never imports `bpy` into the project's own Python. Blender has its own interpreter and packages; scripts for it run through the `blender` command."
+    - "Every Blender call passes `--background --factory-startup --python-exit-code 1`. Without the last one, Blender exits 0 when its script fails."
+    - "Open3D readers return an empty result instead of raising. Code under `src/` that calls one checks for that and raises."

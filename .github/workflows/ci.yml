@@ -1,0 +1,51 @@
+name: CI
+
+# Documentation and planning paths are excluded from this heavy job — the
+# always-on `Rails` workflow (rails.yml) covers them unfiltered. No path may be
+# added here if any test or build step reads it as an input.
+#
+# Pull requests only, deliberately: a `pull_request` run tests the branch
+# merged with `main` as it stood when the run started, so re-running the same
+# gate on `main` after the merge doubles the billed minutes and catches almost
+# nothing new. Direct pushes to `main` are gated by the pre-push hook.
+on:
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'openspec/**'
+      - '.claude/**'
+      - '*.md'
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      # node24-runtime action majors (node20 actions deprecated Sep 2025).
+      - uses: actions/checkout@v7
+
+      # The harness's own scripts need Node, whatever the project is built with.
+      - uses: actions/setup-node@v6
+        with:
+          # Keep this pinned to the version local dev uses, so the pre-push gate
+          # and CI run the suite on the same runtime.
+          node-version: 24
+
+      # Everything else (Python, uv, ruff, pyright, Blender) comes from
+      # flake.nix, which scripts/project.sh enters by itself.
+      - uses: cachix/install-nix-action@v32
+
+      # The same two calls the worktrees and the pre-push hook make, so CI and a
+      # local push run the same checks. Anything the gates read as an input must
+      # NOT be in the paths-ignore list above.
+      - name: Install
+        run: sh scripts/project.sh setup
+
+      - name: Lint, typecheck & test
+        run: sh scripts/project.sh gates
+
+      # FILL IN: end-to-end / smoke step, if the project has one — e.g. boot the
+      # server and gate on a health endpoint before driving the app.

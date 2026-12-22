@@ -1,0 +1,57 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(nix develop --command uv run pytest)",
+      "Bash(nix develop --command uv run pytest *)",
+      "Bash(nix develop --command uv lock)",
+      "Bash(nix develop --command pyright)",
+      "Bash(nix develop --command pyright *)",
+      "Bash(nix develop --command ruff check *)",
+      "Bash(nix develop --command ruff format *)",
+      "Bash(sh scripts/project.sh *)",
+      "Bash(sh scripts/watch-pr.sh *)",
+      "Bash(node scripts/check-tasks-verify.mjs*)",
+      "Bash(node scripts/check-spec-purpose.mjs*)",
+      "Bash(node scripts/change.mjs *)",
+      "Bash(node scripts/check-openspec.mjs*)",
+      "Bash(node scripts/harness-sync.mjs*)",
+      "Bash(openspec *)",
+      "Bash(npx openspec *)",
+      "Bash(npx -y gh-axi *)",
+      "Bash(npx gh-axi *)",
+      "Bash(npx -y chrome-devtools-axi *)",
+      "Bash(npx chrome-devtools-axi *)",
+      "Bash(treehouse status*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git branch *)",
+      "Bash(git fetch *)",
+      "Bash(git merge *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git log)",
+      "Bash(git log *)",
+      "Bash(git diff)",
+      "Bash(git diff *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/guard-subagent-issue-writes.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "playwright@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": true
+  }
+}

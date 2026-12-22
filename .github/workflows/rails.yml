@@ -1,0 +1,37 @@
+name: Rails
+
+# Runs on every pull request, deliberately UNFILTERED (no paths / paths-ignore
+# on its trigger): this guarantees every pull request carries at least one
+# check, so the merge watch never reaches its zero-checks
+# fall-through. Do NOT add a paths/paths-ignore filter here — the heavy job
+# (ci.yml) is the path-filtered one, and this job exists precisely to cover what
+# that one skips. There is no push trigger: a change is tested once, on its pull
+# request, and the pre-push hook gates a direct push to main.
+on:
+  pull_request:
+
+concurrency:
+  group: rails-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rails:
+    runs-on: ubuntu-latest
+    steps:
+      # node24-runtime action majors (node20 actions deprecated Sep 2025).
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # No `npm ci` and no npm cache: all three scripts import only node
+      # built-ins (node:fs, node:path, node:url), so checkout + node is the
+      # whole job.
+      - name: Rails (repo conventions)
+        run: |
+          node scripts/check-tasks-verify.mjs
+          node scripts/check-spec-purpose.mjs
+          node scripts/check-arc-status.mjs
+          # --- project checks ---
+          # A consuming project adds its own checks here inside a `# <!-- project:block:... anchor="# --- project checks ---" -->` fence.

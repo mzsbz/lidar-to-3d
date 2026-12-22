@@ -1,0 +1,36 @@
+#!/bin/sh
+# Local push gate: repo-convention rails, then the project's own gates (lint,
+# typecheck, tests), must pass before any push.
+# Arm it once per clone: git config core.hooksPath .githooks
+# (an npm project can do that from package.json "prepare").
+# POSIX sh: git runs hooks through its own bundled sh, incl. on Windows.
+set -e
+
+# The repo-convention rails, the same three scripts .github/workflows/rails.yml
+# runs on every pull request. No workflow runs on a push to `main`, so this is
+# the only gate a direct push passes through. Node
+# built-ins only and well under a second together, so they run first.
+echo "[pre-push] rails (repo conventions)..."
+node scripts/check-tasks-verify.mjs
+node scripts/check-spec-purpose.mjs
+node scripts/check-arc-status.mjs
+
+# The project's own gates live behind scripts/project.sh (a scaffold), so the
+# hook is the same for every toolchain.
+if [ -f scripts/project.sh ]; then
+  echo "[pre-push] project gates (scripts/project.sh gates)..."
+  sh scripts/project.sh gates
+else
+  # A project scaffolded before v0.1.23 has no scripts/project.sh: `update`
+  # never writes a new scaffold. Keep the old npm gates until it is fetched.
+  echo "[pre-push] scripts/project.sh missing; running the legacy npm gates." >&2
+  echo "[pre-push] fetch it with: node scripts/harness-sync.mjs copy scripts/project.sh" >&2
+  npm run lint
+  npx tsc --build
+  npm test
+fi
+
+# --- project gates ---
+# A consuming project adds its own gates here inside a `# <!-- project:block:... anchor="# --- project gates ---" -->` fence.
+
+echo "[pre-push] all checks passed."

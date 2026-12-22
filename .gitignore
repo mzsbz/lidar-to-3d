@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Nix
+result
+.direnv/
+
+# Blender backup saves
+*.blend[0-9]*
+
+# Scans and generated models: too large for git. Test fixtures are generated.
+/data/
+/out/
+
+# Machine-local
+.env
+.claude/settings.local.json

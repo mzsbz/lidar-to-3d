@@ -1,0 +1,6 @@
+{
+  "kind": ["bug", "change", "enhancement", "documentation", "deferred"],
+  "area": ["ingest", "meshing", "texturing", "export", "infra"],
+  "excludeLabels": ["deferred"],
+  "surfaceThreshold": 0.0
+}
