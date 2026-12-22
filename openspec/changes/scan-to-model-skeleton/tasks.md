@@ -49,7 +49,7 @@ Baseline at `586cf34`: `sh scripts/project.sh gates` is fully green, 5 passed. T
 
 ## 6. Whole-change check
 
-- [ ] 6.1 Run the full local gates and the CI variant after everything is committed.
+- [x] 6.1 Run the full local gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped or deselected, and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, leaving out only tests marked `blender` or `gpu`.
 
 ## Workflow follow-up
