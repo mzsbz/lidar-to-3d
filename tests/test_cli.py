@@ -1,0 +1,169 @@
+"""The command as the user meets it: options, messages and exit codes."""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+import scene
+
+from lidar_to_3d import LidarTo3dError, blender, cli, export, ingest, meshing, pipeline, texturing
+from lidar_to_3d.ingest import CropBox
+
+
+@pytest.fixture
+def scan(tmp_path: Path) -> Path:
+    return scene.scan(tmp_path)
+
+
+@pytest.fixture
+def out(tmp_path: Path) -> Path:
+    folder = tmp_path / "out"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
+def runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
+    """Record what reaches the pipeline instead of running it."""
+    received = []
+
+    def run(scan, output, crop=None, keep_work=False):
+        received.append((scan, output, crop, keep_work))
+
+    monkeypatch.setattr(pipeline, "run", run)
+    return received
+
+
+def fail_ingest(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
+    def run(scan, crop, work):
+        raise error
+
+    monkeypatch.setattr(ingest, "run", run)
+
+
+def test_the_defaults(runs, capsys) -> None:
+    assert cli.main(["scan.ply", "-o", "out/church.glb"]) == 0
+
+    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, False)]
+    assert "out/church.glb" in capsys.readouterr().out
+
+
+def test_every_option_reaches_the_pipeline(runs) -> None:
+    box = ["--crop", "-10", "-10", "0", "10", "10", "5.5"]
+
+    assert cli.main(["scan.ply", "-o", "church.obj", *box, "--keep-work"]) == 0
+
+    crop = CropBox((-10, -10, 0), (10, 10, 5.5))
+    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, True)]
+
+
+def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    monkeypatch.setattr(
+        ingest,
+        "run",
+        lambda scan, crop, work: (scene.working_cloud(work), scene.colour_cloud(work)),
+    )
+    monkeypatch.setattr(meshing, "run", lambda cloud, work: scene.mesh(work))
+    monkeypatch.setattr(texturing, "run", lambda mesh, colours, work: scene.textured_mesh(work))
+    monkeypatch.setattr(export, "run", lambda textured, work, name: scene.model(work, name))
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 0
+
+    assert [path.name for path in out.iterdir()] == ["church.glb"]
+    assert str(out / "church.glb") in capsys.readouterr().out.splitlines()[-1]
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        (["absent.ply", "-o", "church.glb"], "absent.ply does not exist"),
+        (["{scan}", "-o", "church.fbx"], ".glb or .obj"),
+        (["{scan}", "-o", "absent/church.glb"], "absent does not exist"),
+        (["{scan}", "-o", "church.glb", "--crop", "1", "2", "3", "4", "5"], "6 arguments"),
+        (["{scan}", "-o", "church.glb", "--crop", *"12345", "x"], "invalid float value: 'x'"),
+        (["{scan}", "-o", "church.glb", "--crop", *"12345", "nan"], "ZMAX is nan"),
+        (["{scan}", "-o", "church.glb", "--crop", *"123456"[::-1]], "XMIN (6) must be below"),
+        (["{scan}"], "-o"),
+    ],
+)
+def test_a_refusal_exits_2_and_leaves_no_trace(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys, arguments, message
+) -> None:
+    monkeypatch.chdir(out)
+
+    with pytest.raises(SystemExit) as exit:
+        cli.main([argument.format(scan=scan) for argument in arguments])
+
+    assert exit.value.code == 2
+    printed = capsys.readouterr()
+    assert message in printed.err
+    assert "Traceback" not in printed.err
+    assert list(out.iterdir()) == []
+
+
+def test_a_failure_exits_1(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    fail_ingest(monkeypatch, LidarTo3dError("the scan ends early"))
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    message = capsys.readouterr().err
+    assert "ingest stage failed: the scan ends early" in message
+    assert "Traceback" not in message
+
+
+@pytest.mark.parametrize("has_blender", [True, False])
+def test_a_blender_failure_shows_the_stage_and_what_blender_said(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, tmp_path, capsys, has_blender
+) -> None:
+    commands = tmp_path / "bin"
+    commands.mkdir()
+    if has_blender:
+        (commands / "blender").write_text("#!/bin/sh\necho 'no active UV map'\nexit 1\n")
+        (commands / "blender").chmod(0o755)
+    monkeypatch.setenv("PATH", str(commands))
+    monkeypatch.setattr(
+        ingest, "run", lambda scan, crop, work: blender.run_script(Path("unwrap.py"))
+    )
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    message = capsys.readouterr().err
+    assert "ingest stage failed" in message
+    assert ("no active UV map" if has_blender else "Blender was not found") in message
+    assert "Traceback" not in message
+
+
+def test_ctrl_c_exits_130(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    fail_ingest(monkeypatch, KeyboardInterrupt())
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 130
+
+    assert "Interrupted" in capsys.readouterr().err
+    assert list(out.iterdir()) == []
+
+
+def test_help_explains_every_option(capsys) -> None:
+    with pytest.raises(SystemExit) as exit:
+        cli.main(["--help"])
+
+    assert exit.value.code == 0
+    printed = " ".join(capsys.readouterr().out.split())
+    for expected in (
+        "scan.ply the scan",
+        "-o, --output MODEL",
+        ".glb or .obj",
+        "--crop XMIN YMIN ZMIN XMAX YMAX ZMAX use only",
+        "--keep-work keep",
+    ):
+        assert expected in printed
+
+
+def test_the_installed_command(scan: Path, out: Path) -> None:
+    result = subprocess.run(
+        ["lidar-to-3d", scan, "-o", out / "church.glb"], capture_output=True, text=True
+    )
+
+    assert result.returncode == 1
+    assert "The ingest stage is not built yet, so no model was written." in result.stderr
+    assert "Traceback" not in result.stderr
+    assert list(out.iterdir()) == []

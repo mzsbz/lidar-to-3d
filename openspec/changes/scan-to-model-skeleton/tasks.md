@@ -28,23 +28,23 @@ Baseline at `586cf34`: `sh scripts/project.sh gates` is fully green, 5 passed. T
 
 ## 3. The run
 
-- [ ] 3.1 Write `tests/test_pipeline.py` with the stages replaced by functions that write the scene's shapes: the order and what each stage receives; GLB and OBJ placed with all their files; every refusal in `pipeline-command`, each leaving the folder as it was. For a stage that fails, a Ctrl-C, an incomplete model and a rename that fails halfway: nothing at the output path, and the working folder gone, or kept with `keep_work`. With the real stubs: the message names ingest. Pin the members and order of `Stage` in `tests/test_vocabularies.py`.
+- [x] 3.1 Write `tests/test_pipeline.py` with the stages replaced by functions that write the scene's shapes: the order and what each stage receives; GLB and OBJ placed with all their files; every refusal in `pipeline-command`, each leaving the folder as it was. For a stage that fails, a Ctrl-C, an incomplete model and a rename that fails halfway: nothing at the output path, and the working folder gone, or kept with `keep_work`. With the real stubs: the message names ingest. Pin the members and order of `Stage` in `tests/test_vocabularies.py`.
   Verify: `nix develop --command uv run pytest tests/test_pipeline.py tests/test_vocabularies.py` fails because `lidar_to_3d.pipeline` does not exist.
-- [ ] 3.2 Write `pipeline.py` (design 5 to 7).
+- [x] 3.2 Write `pipeline.py` (design 5 to 7).
   Verify: `nix develop --command uv run pytest tests/test_pipeline.py tests/test_vocabularies.py` passes.
 
 ## 4. The command
 
-- [ ] 4.1 Write `tests/test_cli.py`: options reach the pipeline, including a box with negative numbers. Exit codes 0, 1, 2 and 130 with their messages and no traceback. A `BlenderError` shows the stage and Blender's output. One test starts the installed `lidar-to-3d` as a separate process on the scene's scan and expects exit 1, the ingest message and an untouched output folder.
+- [x] 4.1 Write `tests/test_cli.py`: options reach the pipeline, including a box with negative numbers. Exit codes 0, 1, 2 and 130 with their messages and no traceback. A `BlenderError` shows the stage and Blender's output. One test starts the installed `lidar-to-3d` as a separate process on the scene's scan and expects exit 1, the ingest message and an untouched output folder.
   Verify: `nix develop --command uv run pytest tests/test_cli.py` fails because `lidar_to_3d.cli` does not exist.
-- [ ] 4.2 Write `cli.py` and add `lidar-to-3d = "lidar_to_3d.cli:main"` under `[project.scripts]` in `pyproject.toml`.
+- [x] 4.2 Write `cli.py` and add `lidar-to-3d = "lidar_to_3d.cli:main"` under `[project.scripts]` in `pyproject.toml`.
   Verify: `sh scripts/project.sh setup` and `nix develop --command uv run pytest tests/test_cli.py` pass, and `nix develop --command uv run lidar-to-3d --help` explains every option.
-- [ ] 4.3 Use the command by hand as a user would, on the sample scan in the main checkout and on bad input: a missing scan, `.fbx`, five crop values, a missing folder, an existing output. Read every message and fix any that does not say what to do.
+- [x] 4.3 Use the command by hand as a user would, on the sample scan in the main checkout and on bad input: a missing scan, `.fbx`, five crop values, a missing folder, an existing output. Read every message and fix any that does not say what to do.
   Verify: `nix develop --command uv run lidar-to-3d /home/nixos/lidar-to-3d/data/boa_morte/raw/boa_morte.ply -o <empty folder>/church.glb` ends within 5 seconds with exit 1 and the ingest message, and `ls -A` shows the folder is still empty. Quote all six messages in the report.
 
 ## 5. The arc's record
 
-- [ ] 5.1 In `docs/arcs/open/scan-to-model/arc.md`: `status: filling`, tick the skeleton, and make the ingest design sitting the next step. Add to the known problems, under Ingest, the questions this design leaves to its sitting: a scan without colours, a box without points, and how the user learns of a shift. Leave `map.md` and `docs/HANDOFF.md` alone.
+- [x] 5.1 In `docs/arcs/open/scan-to-model/arc.md`: `status: filling`, tick the skeleton, and make the ingest design sitting the next step. Add to the known problems, under Ingest, the questions this design leaves to its sitting: a scan without colours, a box without points, and how the user learns of a shift. Leave `map.md` and `docs/HANDOFF.md` alone.
   Verify: `node scripts/check-arc-status.mjs` passes, and `git diff --stat 586cf34 -- docs` lists only `arc.md`.
 
 ## 6. Whole-change check
