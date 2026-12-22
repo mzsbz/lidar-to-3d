@@ -1,10 +1,16 @@
 """The command as the user meets it: options, messages and exit codes."""
 
+import os
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
+import numpy as np
+import processes
 import pytest
+import scans
 import scene
 
 from lidar_to_3d import LidarTo3dError, blender, cli, export, ingest, meshing, pipeline, texturing
@@ -236,12 +242,85 @@ def test_open3d_is_not_loaded_before_it_is_needed() -> None:
     assert subprocess.run([sys.executable, "-c", program]).returncode == 0
 
 
-def test_the_installed_command(scan: Path, out: Path) -> None:
+@pytest.mark.parametrize("keep_work", [False, True])
+def test_the_installed_command_stops_at_the_first_stage_that_is_not_built(
+    scan: Path, out: Path, keep_work: bool
+) -> None:
+    options = ["--keep-work"] if keep_work else []
     result = subprocess.run(
-        ["lidar-to-3d", scan, "-o", out / "church.glb"], capture_output=True, text=True
+        ["lidar-to-3d", scan, "-o", out / "church.glb", *options], capture_output=True, text=True
     )
 
     assert result.returncode == 1
-    assert "The ingest stage is not built yet, so no model was written." in result.stderr
+    assert "Running ingest\n" in result.stdout
+    assert "Kept 651 points for the shape and 651 for the colours." in result.stdout
+    assert "The meshing stage is not built yet, so no model was written." in result.stderr
     assert "Traceback" not in result.stderr
+    if keep_work:
+        (work,) = out.iterdir()
+        assert {file.name for file in work.iterdir()} == {"working-cloud.ply", "colour-cloud.ply"}
+        assert str(work) in result.stdout
+    else:
+        assert list(out.iterdir()) == []
+
+
+def start_thinning(folder: Path) -> subprocess.Popen[str]:
+    """Start the command on a scan it reads in many small pieces, and wait for the last pass."""
+    points = np.random.default_rng(1).uniform(0, 10, (20_000, 3))
+    large = scans.write(folder / "large.ply", scans.columns(points, np.zeros((20_000, 3), int)))
+    program = (
+        "import sys; from lidar_to_3d import cli, ply; "
+        "ply.PIECE_BYTES = 1000; sys.exit(cli.main(sys.argv[1:]))"
+    )
+    command = processes.start(
+        sys.executable, "-c", program, large, "-o", folder / "out" / "church.glb"
+    )
+    assert command.stdout is not None
+    for line in command.stdout:
+        if line.startswith("Thinning the scan"):
+            return command
+    pytest.fail(f"ingest ended early: {command.communicate()[1]}")
+
+
+@pytest.mark.parametrize("times", [1, 3])
+def test_ctrl_c_during_ingest(out: Path, times: int) -> None:
+    command = start_thinning(out.parent)
+
+    for _ in range(times):
+        os.killpg(command.pid, signal.SIGINT)
+        time.sleep(0.03)
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
     assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, 1)
+
+
+def test_the_command_is_killed_during_ingest(out: Path) -> None:
+    command = start_thinning(out.parent)
+    assert len(processes.running(command.pid)) > 1
+
+    command.kill()
+    command.wait()
+
+    assert processes.wait_until_empty(command.pid, 5)
+
+
+def test_a_process_is_killed_during_ingest(out: Path) -> None:
+    command = start_thinning(out.parent)
+    helpers = [
+        process
+        for process in processes.running(command.pid)
+        if "spawn_main" in Path(f"/proc/{process}/cmdline").read_text()
+    ]
+
+    os.kill(helpers[-1], signal.SIGKILL)
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 1
+    assert "The ingest stage failed: the system ended one of the processes" in errors
+    assert "memory ran out" in errors
+    assert "Traceback" not in errors
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, 1)

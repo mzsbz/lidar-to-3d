@@ -1,12 +1,16 @@
+import io
 import math
+import multiprocessing
+import sys
 from pathlib import Path
 
 import numpy as np
 import open3d as o3d
 import pytest
+import scans
 import scene
 
-from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError, ingest
+from lidar_to_3d import InputError, LidarTo3dError, ingest, ply
 from lidar_to_3d.ingest import ColourCloud, CropBox, WorkingCloud, check_scan
 
 LARGE_SHIFT = (500000.25, 4100000.5, 0.0)
@@ -331,6 +335,421 @@ def test_a_scan_without_read_permission_is_refused(tmp_path: Path) -> None:
         check_scan(path)
 
 
-def test_the_stage_is_not_built(tmp_path: Path) -> None:
-    with pytest.raises(StageNotBuiltError):
-        ingest.run(scene.scan(tmp_path), None, None, tmp_path)
+def ingested(
+    work: Path, positions, colours=None, crop: CropBox | None = None, detail: float | None = None
+) -> tuple[WorkingCloud, ColourCloud | None]:
+    """The clouds of a scan with these points, in white unless told otherwise."""
+    positions = np.array(positions, dtype=np.float64)
+    colours = np.full(positions.shape, 255) if colours is None else np.array(colours)
+    scans.write(work / "scan.ply", scans.columns(positions, colours))
+    return ingest.run(work / "scan.ply", crop, detail, work)
+
+
+def in_the_scan(cloud: WorkingCloud | ColourCloud | None) -> np.ndarray:
+    """The points of a cloud at the scan's own coordinates, sorted."""
+    assert cloud is not None
+    points = np.asarray(cloud.read().points) + cloud.shift
+    return points[np.lexsort(points.T[::-1])]
+
+
+def colours_of(cloud: ColourCloud | None) -> list[list[int]]:
+    assert cloud is not None
+    return np.rint(np.asarray(cloud.read().colors) * 255).astype(int).tolist()
+
+
+def random_points(count: int, size=(73.0, 60.0, 30.0)) -> np.ndarray:
+    """Random points in a box at zero, which two of them span."""
+    points = np.random.default_rng(1).uniform(0, size, (count, 3))
+    points[0], points[-1] = 0, size
+    return points
+
+
+def test_every_encoding_gives_the_same_clouds(tmp_path: Path) -> None:
+    contents = []
+    for encoding in scans.ENCODINGS:
+        work = tmp_path / encoding
+        work.mkdir()
+        colours = np.random.default_rng(2).integers(0, 256, (500, 3))
+        columns = scans.columns(random_points(500), colours)
+        ingest.run(scans.write(work / "scan.ply", columns, encoding), None, 0.5, work)
+        contents.append([(work / cloud.NAME).read_bytes() for cloud in (WorkingCloud, ColourCloud)])
+
+    assert contents[0] == contents[1] == contents[2]
+
+
+@pytest.mark.parametrize("encoding", scans.ENCODINGS)
+def test_normals_and_faces_change_nothing(tmp_path: Path, encoding: str) -> None:
+    contents = []
+    columns = scans.columns(random_points(200), np.full((200, 3), 9))
+    extra = [(name, "float", np.ones(200)) for name in ("nx", "ny", "nz", "intensity")]
+    for name, properties, faces in (("plain", columns, 0), ("rich", columns + extra, 50)):
+        work = tmp_path / name
+        work.mkdir()
+        ingest.run(scans.write(work / "scan.ply", properties, encoding, faces), None, None, work)
+        contents.append([(work / cloud.NAME).read_bytes() for cloud in (WorkingCloud, ColourCloud)])
+
+    assert contents[0] == contents[1]
+
+
+def test_large_coordinates_stay_exact(tmp_path: Path) -> None:
+    pair = np.array([[500000.0, 4100000.0, 800.0], [500000.0012, 4100000.0004, 800.0008]])
+    points = np.concatenate([pair, [[500080.0, 4100060.0, 840.0]]])
+
+    working, colour = ingested(tmp_path, points)
+
+    for cloud in (working, colour):
+        expected = [pair.mean(axis=0), points[2]]
+        np.testing.assert_allclose(in_the_scan(cloud), expected, rtol=0, atol=1e-4)
+
+
+def test_16_bit_colours_are_scaled(tmp_path: Path) -> None:
+    columns = scans.columns(np.zeros((1, 3)), np.array([[65535, 32896, 0]]), colour_kind="ushort")
+
+    _, colour = ingest.run(scans.write(tmp_path / "scan.ply", columns), None, None, tmp_path)
+
+    assert colours_of(colour) == [[255, 128, 0]]
+
+
+def along_x(*values: float) -> list[tuple[float, float, float]]:
+    return [(value, 0, 0) for value in values]
+
+
+def test_the_default_detail_follows_the_longest_side(tmp_path: Path, capsys) -> None:
+    # 73 m give cubes of 18.25 mm, and of 9.125 mm for the colours.
+    points = along_x(0, 0.0091, 0.0092, 0.0182, 0.0183, 73)
+
+    working, colour = ingested(tmp_path, points)
+
+    expected = along_x((0 + 0.0091 + 0.0092 + 0.0182) / 4, 0.0183, 73)
+    np.testing.assert_allclose(in_the_scan(working), expected, atol=1e-5)
+    expected = along_x(0.0091 / 2, (0.0092 + 0.0182) / 2, 0.0183, 73)
+    np.testing.assert_allclose(in_the_scan(colour), expected, atol=1e-5)
+    assert "Detail: 0.0182 m" in capsys.readouterr().out
+
+
+def test_a_given_detail_is_used(tmp_path: Path, capsys) -> None:
+    points = along_x(0, 0.024, 0.026, 0.049, 0.051, 73)
+
+    working, colour = ingested(tmp_path, points, detail=0.05)
+
+    np.testing.assert_allclose(
+        in_the_scan(working), along_x(0.099 / 4, 0.051, 73), rtol=0, atol=1e-5
+    )
+    np.testing.assert_allclose(
+        in_the_scan(colour), along_x(0.012, 0.0375, 0.051, 73), rtol=0, atol=1e-5
+    )
+    assert "Detail: 0.05 m" in capsys.readouterr().out
+
+
+def test_a_coarse_scan_is_kept_whole(tmp_path: Path) -> None:
+    points = np.stack(np.meshgrid(*[np.arange(8.0)] * 3), axis=-1).reshape(-1, 3)
+
+    working, colour = ingested(tmp_path, points)
+
+    for cloud in (working, colour):
+        np.testing.assert_array_equal(in_the_scan(cloud), points[np.lexsort(points.T[::-1])])
+
+
+def test_the_detail_follows_the_cropped_part(tmp_path: Path, capsys) -> None:
+    tower = along_x(20, 20.0015, 20.0025, 28)
+    box = CropBox((19, -1, -1), (29, 1, 1))
+
+    working, _ = ingested(tmp_path, [*along_x(0, 73), *tower], crop=box)
+
+    np.testing.assert_allclose(in_the_scan(working), along_x(20.00075, 20.0025, 28), atol=1e-5)
+    printed = capsys.readouterr().out
+    assert "Detail: 0.002 m" in printed
+    assert "8.00 x 0.00 x 0.00 m" in printed
+    assert "Outside the box: 2 points. Used: 4." in printed
+
+
+def test_points_in_one_cube_become_their_average(tmp_path: Path) -> None:
+    points = along_x(1.0, 1.002, 9)
+    colours = [[10, 0, 0], [20, 0, 0], [0, 0, 0]]
+
+    working, colour = ingested(tmp_path, points, colours, detail=0.01)
+
+    np.testing.assert_allclose(in_the_scan(working)[0], [1.001, 0, 0], atol=1e-6)
+    np.testing.assert_allclose(in_the_scan(colour)[0], [1.001, 0, 0], atol=1e-6)
+    assert [15, 0, 0] in colours_of(colour)
+
+
+def test_the_first_and_last_point_of_a_file_can_share_a_cube(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ply, "PIECE_BYTES", 2000)
+    monkeypatch.setattr(ingest, "POINTS_PER_BUCKET", 50)
+    points = random_points(400) + 1
+    points[0], points[-1] = (0, 0, 0), (0.001, 0.001, 0.001)
+
+    working, colour = ingested(tmp_path, points)
+
+    for cloud in (working, colour):
+        found = in_the_scan(cloud)
+        assert len(found) == 399
+        np.testing.assert_allclose(found[0], 0.0005, atol=1e-5)
+
+
+def test_all_points_in_one_place(tmp_path: Path) -> None:
+    working, colour = ingested(tmp_path, [(5.25, -3.5, 2.75)] * 10)
+
+    for cloud in (working, colour):
+        np.testing.assert_array_equal(in_the_scan(cloud), [(5.25, -3.5, 2.75)])
+
+
+def test_a_point_on_a_face_of_the_box_is_used(tmp_path: Path) -> None:
+    faces = [(0, 1, 1), (4, 1, 1), (1, 0, 1), (1, 4, 1), (1, 1, 0), (1, 1, 4)]
+    outside = [(-0.001, 1, 1), (1, 4.001, 1), (1, 1, 9)]
+
+    working, _ = ingested(tmp_path, faces + outside, crop=CropBox((0, 0, 0), (4, 4, 4)))
+
+    assert in_the_scan(working).tolist() == sorted([float(v) for v in face] for face in faces)
+
+
+def test_a_box_without_points_shows_the_extent(tmp_path: Path) -> None:
+    points = [(-40.25, 7, 2), (32.5, -3.125, 2), (0, 0, 11), (np.nan, 900, 900)]
+
+    with pytest.raises(LidarTo3dError, match=r"no point.*box") as failure:
+        ingested(tmp_path, points, crop=CropBox((100, 100, 0), (200, 200, 10)))
+
+    message = str(failure.value)
+    for axis in ("-40.250 to 32.500 in X", "-3.125 to 7.000 in Y", "2.000 to 11.000 in Z"):
+        assert axis in message
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "shift"),
+    [
+        ((-40.3, -43.0, -54.3), (32.6, 29.6, -24.7), (-4, -7, -54)),
+        ((500000, 4100000, 812.4), (500080, 4100060, 840), (500040, 4100030, 812)),
+    ],
+    ids=["near zero", "survey"],
+)
+def test_the_shift(tmp_path: Path, low, high, shift) -> None:
+    working, colour = ingested(tmp_path, [low, high])
+
+    assert colour is not None
+    assert working.shift == shift
+    assert colour.shift == shift
+    np.testing.assert_allclose(
+        np.asarray(working.read().points)[0], np.subtract(low, shift), atol=1e-5
+    )
+
+
+def test_a_scan_with_intensity_only_has_no_colour_cloud(tmp_path: Path, capsys) -> None:
+    columns = [*scans.columns(random_points(20)), ("intensity", "float", np.arange(20.0))]
+
+    working, colour = ingest.run(scans.write(tmp_path / "scan.ply", columns), None, None, tmp_path)
+
+    assert colour is None
+    assert len(in_the_scan(working)) == 20
+    assert not (tmp_path / "colour-cloud.ply").exists()
+    printed = capsys.readouterr().out
+    assert "The scan has no colours" in printed
+    assert "Kept 20 points for the shape.\n" in printed
+
+
+@pytest.mark.parametrize("encoding", scans.ENCODINGS)
+def test_a_scan_cut_off_during_copying_is_refused(tmp_path: Path, encoding: str) -> None:
+    whole = scans.write(tmp_path / "whole.ply", scans.columns(random_points(1000)), encoding)
+    part = scans.write(tmp_path / "part.ply", scans.columns(random_points(900)), encoding)
+    header, _, _ = whole.read_bytes().partition(b"end_header\n")
+    _, _, points = part.read_bytes().partition(b"end_header\n")
+    part.write_bytes(header + b"end_header\n" + points)
+
+    with pytest.raises(LidarTo3dError, match="100 of 1,000 points are missing"):
+        ingest.run(part, None, None, tmp_path)
+
+    assert not (tmp_path / "working-cloud.ply").exists()
+
+
+@pytest.mark.parametrize("line", ["1 2 tree 4 5 6", "1 2 3 4 5", "1 2 3 4 5 6 7", "1 2 3 300 5 6"])
+@pytest.mark.parametrize("small", [False, True])
+def test_a_line_that_cannot_be_read_stops_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, line: str, small: bool
+) -> None:
+    if small:
+        monkeypatch.setattr(ply, "PIECE_BYTES", 2000)
+    path = scans.write(
+        tmp_path / "scan.ply", scans.columns(random_points(300), np.zeros((300, 3), dtype=int))
+    )
+    lines = path.read_text().splitlines()
+    lines[250] = line
+    lines[280] = "a later one"
+    path.write_text("\n".join(lines))
+
+    with pytest.raises(LidarTo3dError, match=f"line 251 .*'{line}'"):
+        ingest.run(path, None, None, tmp_path)
+
+    assert [file.name for file in tmp_path.iterdir()] == ["scan.ply"]
+
+
+def test_invalid_points_are_skipped_and_counted(tmp_path: Path, capsys) -> None:
+    points = np.arange(3000.0).reshape(1000, 3)
+    points[10, 0], points[500, 1], points[999, 2] = math.nan, math.inf, -math.inf
+
+    working, colour = ingested(tmp_path, points)
+
+    valid = points[np.isfinite(points).all(axis=1)]
+    for cloud in (working, colour):
+        np.testing.assert_array_equal(in_the_scan(cloud), valid)
+    printed = capsys.readouterr().out
+    assert "The scan has 1,000 points." in printed
+    assert "Skipped 3 points" in printed
+    assert "Kept 997 points for the shape and 997 for the colours." in printed
+
+
+@pytest.mark.parametrize("crop", [None, CropBox((0, 0, 0), (1, 1, 1))])
+def test_a_scan_with_invalid_points_only_is_refused(tmp_path: Path, crop) -> None:
+    with pytest.raises(LidarTo3dError, match="none of the 4 points"):
+        ingested(tmp_path, [(math.nan, 0, 0)] * 4, crop=crop)
+
+
+def test_a_detail_that_is_too_fine_is_refused_with_the_finest(tmp_path: Path) -> None:
+    points = along_x(0, 73)
+
+    with pytest.raises(LidarTo3dError, match=r"too fine.* 0\.000073 m"):
+        ingested(tmp_path, points, detail=0.00001)
+
+    working, _ = ingested(tmp_path, points, detail=0.000073)
+    assert len(in_the_scan(working)) == 2
+
+
+@pytest.mark.parametrize("size", [1 / 3, 7e-7, 123456.7])
+def test_the_finest_detail_in_the_message_is_accepted(tmp_path: Path, size: float) -> None:
+    with pytest.raises(LidarTo3dError) as failure:
+        ingested(tmp_path, along_x(0, size), detail=1e-300)
+    finest = str(failure.value).rstrip(".").removesuffix(" m").split()[-1]
+
+    ingested(tmp_path, along_x(0, size), detail=float(finest))
+
+    assert float(finest) == pytest.approx(size / 1e6, rel=0.01)
+
+
+def test_a_stray_point_shows_in_the_printed_size_and_detail(tmp_path: Path, capsys) -> None:
+    ingested(tmp_path, [*random_points(100), (5000, 0, 0)])
+
+    printed = capsys.readouterr().out
+    assert "The scan has 101 points. The part used is 5,000.00 x 60.00 x 30.00 m." in printed
+    assert "Detail: 1.25 m" in printed
+
+
+READS = ["Counting the points", "Measuring the scan", "Thinning the scan"]
+
+
+def test_progress_in_a_file_is_a_line_for_every_tenth(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.setattr(ply, "PIECE_BYTES", 1000)
+    monkeypatch.setattr(ingest, "POINTS_PER_BUCKET", 100)
+
+    ingested(tmp_path, random_points(1000))
+
+    printed = capsys.readouterr().out
+    assert "\r" not in printed
+    for read in READS:
+        lines = [line for line in printed.splitlines() if line.startswith(read)]
+        assert lines == [f"{read}: {percent} %" for percent in range(10, 101, 10)]
+
+
+def test_progress_in_a_terminal_stays_on_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.setattr(ply, "PIECE_BYTES", 1000)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+
+    ingested(tmp_path, random_points(1000))
+
+    lines = capsys.readouterr().out.split("\n")
+    for read in READS:
+        (line,) = (line for line in lines if read in line)
+        steps = line.split("\r")
+        assert steps[-1] == f"{read}: 100 %"
+        assert len(steps) > 11
+
+
+def test_a_failure_in_a_terminal_starts_on_a_line_of_its_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.setattr(ply, "PIECE_BYTES", 1000)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    path = scans.write(tmp_path / "scan.ply", scans.columns(random_points(1000)))
+    path.write_text(path.read_text().removesuffix("\n") + "x\n")
+
+    with pytest.raises(LidarTo3dError, match="line 1007"):
+        ingest.run(path, None, None, tmp_path)
+
+    printed = capsys.readouterr().out
+    assert "Measuring" in printed.splitlines()[-1]
+    assert printed.endswith("\n")
+
+
+def fail_to_open(monkeypatch: pytest.MonkeyPatch, chosen, substitute) -> None:
+    """Open something else instead of the files that `chosen` picks by path and mode."""
+    path_open = Path.open
+
+    def opened(self: Path, mode: str = "r", *args, **kwargs):
+        if chosen(self, mode):
+            return substitute(self)
+        return path_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", opened)
+
+
+def test_a_full_disk_while_thinning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fail_to_open(
+        monkeypatch,
+        lambda path, mode: "w" in mode and path.parent != tmp_path,
+        lambda _: open("/dev/full", "wb"),  # noqa: SIM115
+    )
+    path = scene.scan(tmp_path)
+
+    with pytest.raises(LidarTo3dError, match=f"{tmp_path}/.*No space left on device"):
+        ingest.run(path, None, None, tmp_path)
+
+    assert [file.name for file in tmp_path.iterdir()] == ["scan.ply"]
+
+
+def test_a_scan_that_cannot_be_read_any_more(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Broken(io.BytesIO):
+        """A file on a disk that fails after the header."""
+
+        def read(self, *_) -> bytes:
+            if self.tell() > 0:
+                raise OSError(5, "Input/output error")
+            return super().read()
+
+    path = scene.scan(tmp_path)
+    content = path.read_bytes()
+    fail_to_open(monkeypatch, lambda opened, mode: opened == path, lambda _: Broken(content))
+
+    with pytest.raises(LidarTo3dError, match=r"scan\.ply .*Input/output error"):
+        ingest.run(path, None, None, tmp_path)
+
+
+def test_a_scan_that_disappears_is_named(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = scene.scan(tmp_path)
+    header = check_scan(path)
+    monkeypatch.setattr(ingest, "check_scan", lambda _: header)
+    path.unlink()
+
+    with pytest.raises(LidarTo3dError, match=r"scan\.ply .*No such file"):
+        ingest.run(path, None, None, tmp_path)
+
+
+@pytest.mark.parametrize("small", [False, True])
+def test_only_the_clouds_stay_in_the_working_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, small: bool
+) -> None:
+    if small:
+        monkeypatch.setattr(ply, "PIECE_BYTES", 2000)
+    work = tmp_path / "work"
+    work.mkdir()
+
+    clouds = ingest.run(scene.scan(tmp_path), None, None, work)
+
+    assert clouds == (WorkingCloud.at(work), ColourCloud.at(work))
+    assert {file.name for file in work.iterdir()} == {"working-cloud.ply", "colour-cloud.ply"}
+    assert multiprocessing.active_children() == []

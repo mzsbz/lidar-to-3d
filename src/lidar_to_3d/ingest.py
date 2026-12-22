@@ -1,18 +1,29 @@
 """Ingest: from the scan to the working cloud and the colour cloud."""
 
 import math
+import sys
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from decimal import ROUND_CEILING, ROUND_HALF_EVEN, Decimal
+from functools import partial
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, ClassVar, Self
 
 import numpy as np
 
-from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError, explained, ply
+from lidar_to_3d import InputError, LidarTo3dError, explained, ply, workers
 
 if TYPE_CHECKING:
     import open3d as o3d
 
 type Position = tuple[float, float, float]
+
+POINTS_PER_BUCKET = 500_000
+
+# How many cubes fit along the longest side of the used points.
+_DEFAULT_CUBES = 4_000
+_MOST_CUBES = 1_000_000
 
 _AXES = ("x", "y", "z")
 _CHANNELS = ("red", "green", "blue")
@@ -99,6 +110,10 @@ class CropBox:
                     f"{axis}MAX ({high:g})."
                 )
 
+    def holds(self, positions: np.ndarray) -> np.ndarray:
+        """Which of these positions lie in the box, its faces included."""
+        return ((positions >= self.minimum) & (positions <= self.maximum)).all(axis=1)
+
 
 def check_scan(path: Path) -> ply.Header:
     """Refuse a scan that cannot be used, from the start of the file alone."""
@@ -151,7 +166,341 @@ def check_detail(detail: float) -> None:
 def run(
     scan: Path, crop: CropBox | None, detail: float | None, work: Path
 ) -> tuple[WorkingCloud, ColourCloud | None]:
-    raise StageNotBuiltError
+    """Thin the scan. There is no colour cloud when the scan has no colours."""
+    header = check_scan(scan)
+    has_colours = _CHANNELS[0] in header.names
+    with _folder_for_sums(work) as folder, workers.pool() as pool:
+        pieces = _find_points(pool, scan, header)
+        used = _measure(pool, scan, header, crop, pieces)
+        grid = _Grid.over(used, _edge(used, detail))
+        shift = _shift(used)
+        print(f"Detail: {_three_digits(grid.edge)} m", flush=True)
+        if not has_colours:
+            print("The scan has no colours.", flush=True)
+
+        buckets = math.ceil(used.points / POINTS_PER_BUCKET)
+        with _Progress("Thinning the scan", len(pieces) + buckets) as progress:
+            thin = partial(_thin, scan, header, crop, grid, buckets, folder)
+            rows = _rows_by_bucket(progress.follow(pool.map(thin, pieces)), buckets)
+            merge = partial(_merge, header, grid, shift)
+            merged = list(progress.follow(pool.map(merge, rows)))
+
+    points, colour_points, colours = (np.concatenate(part) for part in zip(*merged, strict=True))
+    del merged
+    working_cloud = WorkingCloud.write(work, points, shift)
+    kept = f"Kept {_points(len(points))} for the shape"
+    if not has_colours:
+        print(f"{kept}.", flush=True)
+        return working_cloud, None
+    colour_cloud = ColourCloud.write(work, colour_points, colours, shift)
+    print(f"{kept} and {len(colour_points):,} for the colours.", flush=True)
+    return working_cloud, colour_cloud
+
+
+def _folder_for_sums(work: Path) -> TemporaryDirectory[str]:
+    with explained(f"{work} cannot be written to"):
+        return TemporaryDirectory(dir=work, prefix="sums-", ignore_cleanup_errors=True)
+
+
+def _find_points(pool: workers.Pool, scan: Path, header: ply.Header) -> list[ply.Piece]:
+    spans = ply.cut(scan, header)
+    count = partial(ply.count, scan, header)
+    if header.byte_order is None:
+        with _Progress("Counting the points", len(spans)) as progress:
+            counts = list(progress.follow(pool.map(count, spans)))
+    else:
+        counts = [count(span) for span in spans]  # follows from the size of the file
+    return ply.pieces(scan, header, spans, counts)
+
+
+@dataclass(frozen=True)
+class _Extent:
+    """How many points there are, and their smallest and largest coordinates."""
+
+    points: int
+    low: np.ndarray
+    high: np.ndarray
+
+    @classmethod
+    def of(cls, positions: np.ndarray) -> Self:
+        low = positions.min(axis=0, initial=np.inf)
+        return cls(len(positions), low, positions.max(axis=0, initial=-np.inf))
+
+    @classmethod
+    def around(cls, parts: Iterable[Self]) -> Self:
+        points, lows, highs = zip(
+            *((part.points, part.low, part.high) for part in parts), strict=True
+        )
+        return cls(sum(points), np.min(lows, axis=0), np.max(highs, axis=0))
+
+    @property
+    def size(self) -> np.ndarray:
+        return self.high - self.low
+
+
+def _measure(
+    pool: workers.Pool,
+    scan: Path,
+    header: ply.Header,
+    crop: CropBox | None,
+    pieces: list[ply.Piece],
+) -> _Extent:
+    """Say how large the scan is. Returns the extent of the points to use."""
+    with _Progress("Measuring the scan", len(pieces)) as progress:
+        measure = partial(_measure_piece, scan, header, crop)
+        valid_parts, used_parts = zip(*progress.follow(pool.map(measure, pieces)), strict=True)
+    valid, used = _Extent.around(valid_parts), _Extent.around(used_parts)
+
+    if valid.points == 0:
+        raise LidarTo3dError(
+            f"none of the {_points(header.points)} in {scan} has a position of finite numbers"
+        )
+    if used.points == 0:
+        ranges = (
+            f"{low:.3f} to {high:.3f} in {axis}"
+            for axis, low, high in zip("XYZ", valid.low, valid.high, strict=True)
+        )
+        raise LidarTo3dError(
+            f"no point lies inside the crop box. The scan reaches from {', '.join(ranges)}."
+        )
+    size = " x ".join(f"{side:,.2f}" for side in used.size)
+    print(f"The scan has {_points(header.points)}. The part used is {size} m.", flush=True)
+    if valid.points < header.points:
+        skipped = _points(header.points - valid.points)
+        print(f"Skipped {skipped} whose position is not a finite number.", flush=True)
+    if used.points < valid.points:
+        outside = _points(valid.points - used.points)
+        print(f"Outside the box: {outside}. Used: {used.points:,}.", flush=True)
+    return used
+
+
+def _measure_piece(
+    scan: Path, header: ply.Header, crop: CropBox | None, piece: ply.Piece
+) -> tuple[_Extent, _Extent]:
+    """The extent of the valid points, and of those to use."""
+    positions, _ = ply.read(scan, header, piece)
+    valid = positions[_is_valid(positions)]
+    return _Extent.of(valid), _Extent.of(valid if crop is None else valid[crop.holds(valid)])
+
+
+def _is_valid(positions: np.ndarray) -> np.ndarray:
+    return np.isfinite(positions).all(axis=1)
+
+
+def _edge(used: _Extent, detail: float | None) -> float:
+    """The width of the working cloud's cubes."""
+    longest = float(used.size.max())
+    if detail is not None:
+        # Finer cubes would be filled with the rounding errors of single precision. The
+        # limit also keeps their numbers within 64 bits.
+        if detail < longest / _MOST_CUBES:
+            finest = _three_digits(longest / _MOST_CUBES, ROUND_CEILING)
+            raise LidarTo3dError(
+                f"the detail is too fine for a scan of this size. The finest possible is {finest} m"
+            )
+        return detail
+    # If all points lie in one place, any width gives one cube.
+    return longest / _DEFAULT_CUBES or 1.0
+
+
+def _shift(used: _Extent) -> Position:
+    """The middle in X and Y and the lowest point in Z, in whole metres."""
+    x, y, _ = used.low / 2 + used.high / 2
+    return float(round(x)), float(round(y)), float(round(used.low[2]))
+
+
+@dataclass(frozen=True)
+class _Grid:
+    """The cubes of the working cloud, each made of eight fine ones for the colour cloud.
+
+    A fine cube has the number of its coarse cube times 8, plus which of the eight it is.
+    """
+
+    low: np.ndarray
+    edge: float
+    cubes: np.ndarray  # how many coarse ones there are along each axis
+
+    @classmethod
+    def over(cls, used: _Extent, edge: float) -> Self:
+        return cls(used.low, edge, (_fine(used.size, edge) >> 1) + 1)
+
+    def place(self, positions: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """The number of each point's fine cube, and its position in its coarse cube."""
+        offsets = positions - self.low
+        fine = _fine(offsets, self.edge)
+        coarse = fine >> 1
+        _, ny, nz = self.cubes
+        numbers = (coarse[:, 0] * ny + coarse[:, 1]) * nz + coarse[:, 2]
+        eighths = (fine & 1) @ np.array([4, 2, 1])
+        return numbers * 8 + eighths, offsets - coarse * self.edge
+
+    def corners(self, numbers: np.ndarray) -> np.ndarray:
+        """Where the coarse cubes with these numbers start, seen from the lowest corner."""
+        _, ny, nz = self.cubes
+        rest, z = np.divmod(numbers, nz)
+        x, y = np.divmod(rest, ny)
+        return np.column_stack([x, y, z]) * self.edge
+
+
+def _fine(offsets: np.ndarray, edge: float) -> np.ndarray:
+    return np.floor(offsets / (edge / 2)).astype(np.int64)
+
+
+# The rows of one bucket in one file: the file, the first row and the number of rows.
+type _Rows = tuple[Path, int, int]
+
+
+def _row(header: ply.Header) -> np.dtype:
+    """A cube with the sums of its points: x, y, z, the colours if any, and the count."""
+    width = 7 if _CHANNELS[0] in header.names else 4
+    return np.dtype([("cube", np.int64), ("sums", np.float64, (width,))])
+
+
+def _thin(
+    scan: Path,
+    header: ply.Header,
+    crop: CropBox | None,
+    grid: _Grid,
+    buckets: int,
+    folder: str,
+    piece: ply.Piece,
+) -> tuple[Path, np.ndarray]:
+    """Write the sums of each fine cube, sorted by bucket.
+
+    Returns the file and where each bucket starts in it, followed by the number of rows.
+    """
+    positions, colours = ply.read(scan, header, piece)
+    chosen = _is_valid(positions)
+    if crop is not None:
+        chosen &= crop.holds(positions)
+    cubes, inside = grid.place(positions[chosen])
+    # Summed from the corner of the coarse cube, the numbers stay small and exact.
+    parts = [inside, np.ones((len(inside), 1))]
+    if colours is not None:
+        parts.insert(1, colours[chosen])
+    cubes, sums = _add_up(cubes, np.concatenate(parts, axis=1))
+
+    bucket = _bucket(cubes, buckets)
+    order = np.argsort(bucket, kind="stable")
+    rows = np.empty(len(cubes), dtype=_row(header))
+    rows["cube"], rows["sums"] = cubes[order], sums[order]
+    path = Path(folder) / str(piece.first)
+    with explained(f"{path} could not be written"), path.open("wb") as file:
+        file.write(rows)
+    return path, np.searchsorted(bucket[order], np.arange(buckets + 1))
+
+
+def _add_up(cubes: np.ndarray, sums: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """One row for each cube, with the sum of its rows. Sorted by cube."""
+    if len(cubes) == 0:
+        return cubes, sums
+    order = np.argsort(cubes, kind="stable")
+    cubes = cubes[order]
+    starts = np.flatnonzero(np.concatenate([[True], cubes[1:] != cubes[:-1]]))
+    return cubes[starts], np.add.reduceat(sums[order], starts, axis=0)
+
+
+def _bucket(cubes: np.ndarray, buckets: int) -> np.ndarray:
+    """The bucket of each fine cube. The eight of a coarse cube share one."""
+    # Multiplying spreads neighbours: a remainder would put a whole floor into one bucket.
+    spread = (cubes >> 3).astype(np.uint64) * np.uint64(0x9E3779B97F4A7C15)
+    upper = np.uint64(32)
+    return ((spread >> upper) * np.uint64(buckets) >> upper).astype(np.int64)
+
+
+def _rows_by_bucket(files: Iterable[tuple[Path, np.ndarray]], buckets: int) -> list[list[_Rows]]:
+    result: list[list[_Rows]] = [[] for _ in range(buckets)]
+    for path, starts in files:
+        for bucket in np.flatnonzero(np.diff(starts)).tolist():
+            start, end = starts[bucket : bucket + 2].tolist()
+            result[bucket].append((path, start, end - start))
+    return result
+
+
+def _merge(
+    header: ply.Header, grid: _Grid, shift: Position, parts: list[_Rows]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The averages of one bucket: positions for the shape, and positions and 8-bit colours.
+
+    Without colours in the scan, the last two are empty.
+    """
+    row = _row(header)
+    rows = np.concatenate([_read_rows(row, *part) for part in parts] or [np.empty(0, row)])
+    cubes, sums = _add_up(rows["cube"], rows["sums"])
+    coarse, coarse_sums = _add_up(cubes >> 3, sums)
+    origin = grid.low - shift
+
+    def average(numbers: np.ndarray, sums: np.ndarray) -> np.ndarray:
+        inside = sums[:, :3] / sums[:, -1:]
+        return (origin + grid.corners(numbers) + inside).astype(np.float32)
+
+    points = average(coarse, coarse_sums)
+    if _CHANNELS[0] not in header.names:
+        nothing = np.empty((0, 3))
+        return points, nothing.astype(np.float32), nothing.astype(np.uint8)
+    brightest = np.array(
+        [np.iinfo(header.properties[header.names.index(name)].number).max for name in _CHANNELS]
+    )
+    colours = np.rint(sums[:, 3:6] * 255 / (sums[:, -1:] * brightest)).astype(np.uint8)
+    return points, average(cubes >> 3, sums), colours
+
+
+def _read_rows(row: np.dtype, path: Path, start: int, count: int) -> np.ndarray:
+    with explained(f"{path} could not be read"), path.open("rb") as file:
+        file.seek(start * row.itemsize)
+        return np.frombuffer(file.read(count * row.itemsize), dtype=row)
+
+
+class _Progress:
+    """Prints a percentage: in place in a terminal, otherwise a line for every tenth."""
+
+    def __init__(self, title: str, steps: int) -> None:
+        self._title = title
+        self._steps = steps
+        self._done = 0
+        self._shown = 0
+        self._in_place = sys.stdout.isatty()
+
+    def __enter__(self) -> Self:
+        if self._in_place:
+            self._print(0)
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self._in_place:
+            print(flush=True)
+
+    def follow[Result](self, results: Iterable[Result]) -> Iterator[Result]:
+        """Pass the results on, each of them one step."""
+        for result in results:
+            self._done += 1
+            percent = 100 * self._done // self._steps
+            if percent // self._interval > self._shown // self._interval:
+                self._print(percent if self._in_place else percent // 10 * 10)
+            yield result
+
+    @property
+    def _interval(self) -> int:
+        return 1 if self._in_place else 10
+
+    def _print(self, percent: int) -> None:
+        self._shown = percent
+        text = f"{self._title}: {percent} %"
+        if self._in_place:
+            print(f"\r{text}", end="", flush=True)
+        else:
+            print(text, flush=True)
+
+
+def _points(count: int) -> str:
+    return "1 point" if count == 1 else f"{count:,} points"
+
+
+def _three_digits(value: float, rounding: str = ROUND_HALF_EVEN) -> str:
+    """A length with three significant digits, written so that `--detail` accepts it."""
+    exact = Decimal(value)
+    last = Decimal(1).scaleb(exact.adjusted() - 2)
+    return f"{exact.quantize(last, rounding=rounding).normalize():f}"
 
 
 def _read_cloud_header(path: Path) -> ply.Header:

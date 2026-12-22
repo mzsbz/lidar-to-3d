@@ -46,16 +46,16 @@ Baseline at `a841356`: `sh scripts/project.sh gates` is fully green, 149 passed 
 
 ## 5. From points to clouds
 
-- [ ] 5.1 Write `tests/test_thinning.py`, first the reference of design 12: a loop with `Fraction` and a dictionary. Then compare `ingest.run` with it on random points: near zero, at survey coordinates, with many points per cube, with 16-bit colours, without colours, cropped, and with `--detail`. Each case runs once in one piece and once with small pieces and buckets, in processes. Compare as sets of points: positions to one step of single precision, colours exactly.
+- [x] 5.1 Write `tests/test_thinning.py`, first the reference of design 12: a loop with `Fraction` and a dictionary. Then compare `ingest.run` with it on random points: near zero, at survey coordinates, with many points per cube, with 16-bit colours, without colours, cropped, and with `--detail`. Each case runs once in one piece and once with small pieces and buckets, in processes. Compare as sets of points: positions to one step of single precision, colours exactly.
   Verify: `nix develop --command uv run pytest tests/test_thinning.py` fails with `StageNotBuiltError`, and tests of the reference itself against cubes worked out by hand pass.
-- [ ] 5.2 In `tests/test_ingest.py`, test the remaining scenarios of the spec `pipeline-ingest`: the shift of both examples, the detail of 73 m, a coarse scan kept whole, all points in one place, a point on the face of the box, an empty box with the extent in the message, some and only invalid points, a detail that is too fine, what is printed in a terminal and to a file, a full disk while thinning, a scan that gives a read error, and a working folder with nothing but the clouds afterwards. Replace the test that ingest is not built.
+- [x] 5.2 In `tests/test_ingest.py`, test the remaining scenarios of the spec `pipeline-ingest`: the shift of both examples, the detail of 73 m, a coarse scan kept whole, all points in one place, a point on the face of the box, an empty box with the extent in the message, some and only invalid points, a detail that is too fine, what is printed in a terminal and to a file, a full disk while thinning, a scan that gives a read error, and a working folder with nothing but the clouds afterwards. Replace the test that ingest is not built.
   Verify: `nix develop --command uv run pytest tests/test_ingest.py` fails with `StageNotBuiltError` in the new cases.
-- [ ] 5.3 Write `ingest.run` (design 2, 5, 6, 7 and 9).
+- [x] 5.3 Write `ingest.run` (design 2, 5, 6, 7 and 9).
   Verify: `nix develop --command uv run pytest tests/test_thinning.py tests/test_ingest.py` passes. Then, one at a time and undone again, sum positions in single precision, drop the last piece, and round colours down: each makes a test fail.
 
 ## 6. The command on real input
 
-- [ ] 6.1 Change `tests/test_cli.py` for the installed command: on the scene's scan it exits 1 with the meshing message and leaves the folder empty, and with `--keep-work` it leaves both clouds. Add Ctrl-C during ingest with small pieces: exit 130, "Interrupted", no traceback, an empty folder and an empty process group.
+- [x] 6.1 Change `tests/test_cli.py` for the installed command: on the scene's scan it exits 1 with the meshing message and leaves the folder empty, and with `--keep-work` it leaves both clouds. Add Ctrl-C during ingest with small pieces: exit 130, "Interrupted", no traceback, an empty folder and an empty process group.
   Verify: `nix develop --command uv run pytest tests/test_cli.py` passes, and `nix develop --command uv run pytest -m "not blender and not gpu" --durations=10` takes less than 40 s in total.
 - [ ] 6.2 Write `tests/check_sample_scan.py` (design 13), with the C program's counts 14,159,086 and 34,556,009 and where they come from in a comment. Run it on the real scan, which is only read. Give the measured time, memory and counts in the report.
   Verify: `nix develop --command uv run python tests/check_sample_scan.py /home/nixos/lidar-to-3d/data/boa_morte/raw/boa_morte.ply` exits 0, and exits 1 when its memory limit is temporarily set to 1 GB.
