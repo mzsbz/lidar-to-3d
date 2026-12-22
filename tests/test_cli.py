@@ -1,12 +1,31 @@
 """The command as the user meets it: options, messages and exit codes."""
 
+import io
+import os
+import signal
 import subprocess
+import sys
+import time
 from pathlib import Path
+from typing import IO
 
+import numpy as np
+import processes
 import pytest
+import scans
 import scene
 
-from lidar_to_3d import LidarTo3dError, blender, cli, export, ingest, meshing, pipeline, texturing
+from lidar_to_3d import (
+    LidarTo3dError,
+    blender,
+    cli,
+    export,
+    ingest,
+    meshing,
+    pipeline,
+    ply,
+    texturing,
+)
 from lidar_to_3d.ingest import CropBox
 
 
@@ -27,15 +46,15 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     """Record what reaches the pipeline instead of running it."""
     received = []
 
-    def run(scan, output, crop=None, keep_work=False):
-        received.append((scan, output, crop, keep_work))
+    def run(scan, output, crop=None, detail=None, move_to_origin=False, keep_work=False):
+        received.append((scan, output, crop, detail, move_to_origin, keep_work))
 
     monkeypatch.setattr(pipeline, "run", run)
     return received
 
 
 def fail_ingest(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
-    def run(scan, crop, work):
+    def run(scan, crop, detail, work):
         raise error
 
     monkeypatch.setattr(ingest, "run", run)
@@ -44,28 +63,37 @@ def fail_ingest(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
 def test_the_defaults(runs, capsys) -> None:
     assert cli.main(["scan.ply", "-o", "out/church.glb"]) == 0
 
-    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, False)]
+    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, None, False, False)]
     assert "out/church.glb" in capsys.readouterr().out
 
 
 def test_every_option_reaches_the_pipeline(runs) -> None:
     box = ["--crop", "-10", "-10", "0", "10", "10", "5.5"]
 
-    assert cli.main(["scan.ply", "-o", "church.obj", *box, "--keep-work"]) == 0
+    options = [*box, "--detail", "0.05", "--move-to-origin", "--keep-work"]
+    assert cli.main(["scan.ply", "-o", "church.obj", *options]) == 0
 
     crop = CropBox((-10, -10, 0), (10, 10, 5.5))
-    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, True)]
+    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, True, True)]
 
 
-def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+def build_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         ingest,
         "run",
-        lambda scan, crop, work: (scene.working_cloud(work), scene.colour_cloud(work)),
+        lambda scan, crop, detail, work: (scene.working_cloud(work), scene.colour_cloud(work)),
     )
     monkeypatch.setattr(meshing, "run", lambda cloud, work: scene.mesh(work))
     monkeypatch.setattr(texturing, "run", lambda mesh, colours, work: scene.textured_mesh(work))
-    monkeypatch.setattr(export, "run", lambda textured, work, name: scene.model(work, name))
+    monkeypatch.setattr(
+        export,
+        "run",
+        lambda surface, shift, move_to_origin, work, name: scene.model(work, name),
+    )
+
+
+def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    build_every_stage(monkeypatch)
 
     assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 0
 
@@ -73,16 +101,71 @@ def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, cap
     assert str(out / "church.glb") in capsys.readouterr().out.splitlines()[-1]
 
 
+def test_a_working_folder_that_cannot_be_deleted_after_a_success(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    build_every_stage(monkeypatch)
+    rename = Path.rename
+
+    def rename_and_lock(self: Path, target: Path) -> Path:
+        result = rename(self, target)
+        out.chmod(0o555)
+        return result
+
+    monkeypatch.setattr(Path, "rename", rename_and_lock)
+
+    code = cli.main([str(scan), "-o", str(out / "church.glb")])
+
+    out.chmod(0o755)
+    assert code == 0
+    model, work = sorted(out.iterdir(), key=Path.is_dir)
+    assert model.name == "church.glb"
+    printed = capsys.readouterr()
+    assert f"The working folder {work} could not be deleted: Permission denied" in printed.err
+    assert "Traceback" not in printed.err
+    assert "The model is ready" in printed.out
+
+
+def test_a_working_folder_that_cannot_be_deleted_after_a_failure(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    def run(scan, crop, detail, work):
+        out.chmod(0o555)
+        raise LidarTo3dError("the scan ends early")
+
+    monkeypatch.setattr(ingest, "run", run)
+
+    code = cli.main([str(scan), "-o", str(out / "church.glb")])
+
+    out.chmod(0o755)
+    assert code == 1
+    (work,) = out.iterdir()
+    message = capsys.readouterr().err
+    assert f"The working folder {work} could not be deleted: Permission denied" in message
+    assert "ingest stage failed: the scan ends early" in message
+    assert "Traceback" not in message
+
+
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
         (["absent.ply", "-o", "church.glb"], "absent.ply does not exist"),
-        (["{scan}", "-o", "church.fbx"], ".glb or .obj"),
+        (["{scan}", "-o", "church.stl"], ".glb, .fbx or .obj"),
         (["{scan}", "-o", "absent/church.glb"], "absent does not exist"),
         (["{scan}", "-o", "church.glb", "--crop", "1", "2", "3", "4", "5"], "6 arguments"),
         (["{scan}", "-o", "church.glb", "--crop", *"12345", "x"], "invalid float value: 'x'"),
         (["{scan}", "-o", "church.glb", "--crop", *"12345", "nan"], "ZMAX is nan"),
         (["{scan}", "-o", "church.glb", "--crop", *"123456"[::-1]], "XMIN (6) must be below"),
+        *(
+            (["{scan}", "-o", "church.glb", "--detail", value], f"detail must be {rest}")
+            for value, rest in [
+                ("0", "a finite number above zero, not 0.0"),
+                ("-1", "a finite number above zero, not -1.0"),
+                ("nan", "a finite number above zero, not nan"),
+                ("inf", "a finite number above zero, not inf"),
+            ]
+        ),
+        (["{scan}", "-o", "church.glb", "--detail", "x"], "invalid float value: 'x'"),
         (["{scan}"], "-o"),
     ],
 )
@@ -122,7 +205,7 @@ def test_a_blender_failure_shows_the_stage_and_what_blender_said(
         (commands / "blender").chmod(0o755)
     monkeypatch.setenv("PATH", str(commands))
     monkeypatch.setattr(
-        ingest, "run", lambda scan, crop, work: blender.run_script(Path("unwrap.py"))
+        ingest, "run", lambda scan, crop, detail, work: blender.run_script(Path("unwrap.py"))
     )
 
     assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
@@ -151,19 +234,239 @@ def test_help_explains_every_option(capsys) -> None:
     for expected in (
         "scan.ply the scan",
         "-o, --output MODEL",
-        ".glb or .obj",
+        ".glb, .fbx or .obj",
         "--crop XMIN YMIN ZMIN XMAX YMAX ZMAX use only",
+        "--detail METRES",
+        "--move-to-origin leave the model near zero",
+        "A GLB or FBX then gets",
+        "An OBJ always stays near zero and always gets that file",
         "--keep-work keep",
     ):
         assert expected in printed
+    assert "textured" not in printed
 
 
-def test_the_installed_command(scan: Path, out: Path) -> None:
+def test_open3d_is_not_loaded_before_it_is_needed() -> None:
+    # Every process that ingest starts imports the command's modules again, and Open3D
+    # would cost each of them about a second and 220 MB.
+    program = "import sys, lidar_to_3d.cli; sys.exit('open3d' in sys.modules)"
+
+    assert subprocess.run([sys.executable, "-c", program]).returncode == 0
+
+
+def open_instead(monkeypatch: pytest.MonkeyPatch, name: str, chosen_mode: str, file: IO) -> None:
+    """Open `file` in place of the one with this name, when it is opened in this mode."""
+    path_open = Path.open
+
+    def opened(self: Path, mode: str = "r", *args, **kwargs):
+        if self.name == name and mode == chosen_mode:
+            return file
+        return path_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", opened)
+
+
+def test_a_full_disk_is_explained(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    with open("/dev/full", "wb") as full:
+        open_instead(monkeypatch, "colour-cloud.ply", "wb", full)
+
+        assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    message = capsys.readouterr().err
+    assert "The ingest stage failed: " in message
+    assert "colour-cloud.ply could not be written: No space left on device" in message
+    assert "Traceback" not in message
+    assert list(out.iterdir()) == []
+
+
+def test_a_scan_that_cannot_be_read_any_more_is_explained(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    class Broken(io.BytesIO):
+        """A file on a disk that fails after the header."""
+
+        def seek(self, *_) -> int:
+            raise OSError(5, "Input/output error")
+
+        def close(self) -> None:
+            """Opened again for every read."""
+
+    header = ply.read_header(scan)
+    monkeypatch.setattr(ply, "read_header", lambda _: header)
+    open_instead(monkeypatch, scan.name, "rb", Broken())
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    message = capsys.readouterr().err
+    assert f"The ingest stage failed: {scan} could not be read: Input/output error" in message
+    assert "Traceback" not in message
+    assert list(out.iterdir()) == []
+
+
+@pytest.mark.parametrize("keep_work", [False, True])
+def test_the_installed_command_stops_at_the_first_stage_that_is_not_built(
+    scan: Path, out: Path, keep_work: bool
+) -> None:
+    options = ["--keep-work"] if keep_work else []
     result = subprocess.run(
-        ["lidar-to-3d", scan, "-o", out / "church.glb"], capture_output=True, text=True
+        ["lidar-to-3d", scan, "-o", out / "church.glb", *options], capture_output=True, text=True
     )
 
     assert result.returncode == 1
-    assert "The ingest stage is not built yet, so no model was written." in result.stderr
+    assert "Running ingest\n" in result.stdout
+    assert "Kept 651 points for the shape and 651 for the colours." in result.stdout
+    assert "The meshing stage is not built yet, so no model was written." in result.stderr
     assert "Traceback" not in result.stderr
+    if keep_work:
+        (work,) = out.iterdir()
+        assert {file.name for file in work.iterdir()} == {"working-cloud.ply", "colour-cloud.ply"}
+        assert str(work) in result.stdout
+    else:
+        assert list(out.iterdir()) == []
+
+
+def start_thinning(folder: Path) -> subprocess.Popen[str]:
+    """Start the command on a scan it reads in many small pieces, and wait for the last pass."""
+    points = np.random.default_rng(1).uniform(0, 10, (20_000, 3))
+    large = scans.write(folder / "large.ply", scans.columns(points, np.zeros((20_000, 3), int)))
+    program = (
+        "import sys; from lidar_to_3d import cli, ply; "
+        "ply.PIECE_BYTES = 1000; sys.exit(cli.command())"
+    )
+    command = processes.start(
+        sys.executable, "-c", program, large, "-o", folder / "out" / "church.glb"
+    )
+    assert command.stdout is not None
+    for line in command.stdout:
+        if line.startswith("Thinning the scan"):
+            return command
+    pytest.fail(f"ingest ended early: {command.communicate()[1]}")
+
+
+@pytest.mark.parametrize("times", [1, 3])
+def test_ctrl_c_during_ingest(out: Path, times: int) -> None:
+    command = start_thinning(out.parent)
+
+    for _ in range(times):
+        os.killpg(command.pid, signal.SIGINT)
+        time.sleep(0.03)
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
     assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, 1)
+
+
+def test_ctrl_c_pressed_until_the_command_is_gone(out: Path) -> None:
+    command = start_thinning(out.parent)
+
+    while command.poll() is None:
+        os.killpg(command.pid, signal.SIGINT)
+        time.sleep(0.0005)
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, 1)
+
+
+@pytest.mark.parametrize(
+    "place", ["nowhere", "deleting", "explaining", "exiting", "shutting down", "everywhere"]
+)
+def test_more_ctrl_c_cannot_interrupt_the_clean_up(scan: Path, out: Path, place: str) -> None:
+    command = processes.start(
+        sys.executable, "press_ctrl_c.py", place, scan, "-o", out / "church.glb"
+    )
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
+    assert list(out.iterdir()) == []
+
+
+@pytest.mark.parametrize("stronger", [signal.SIGTERM, signal.SIGQUIT])
+def test_a_clean_up_that_hangs_can_still_be_stopped(
+    scan: Path, out: Path, stronger: signal.Signals
+) -> None:
+    command = processes.start(
+        sys.executable,
+        "press_ctrl_c.py",
+        "a deletion that hangs",
+        *(scan, "-o", out / "church.glb"),
+    )
+    assert command.stdout is not None
+    assert any(line == "deleting\n" for line in command.stdout)
+
+    command.send_signal(signal.SIGINT)
+    command.send_signal(stronger)
+    command.communicate(timeout=10)
+
+    assert command.returncode == -stronger
+
+
+def press_before_printing(monkeypatch: pytest.MonkeyPatch) -> None:
+    def pressed(*args, **kwargs) -> None:
+        signal.raise_signal(signal.SIGINT)
+        print(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "print", pressed, raising=False)
+
+
+def test_ctrl_c_after_the_model_is_complete_comes_too_late(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    build_every_stage(monkeypatch)
+    press_before_printing(monkeypatch)
+    before = signal.getsignal(signal.SIGINT)
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 0
+
+    assert [path.name for path in out.iterdir()] == ["church.glb"]
+    assert "The model is ready" in capsys.readouterr().out
+    assert signal.getsignal(signal.SIGINT) is before
+
+
+def test_ctrl_c_while_a_failure_is_explained(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    fail_ingest(monkeypatch, LidarTo3dError("the scan ends early"))
+    press_before_printing(monkeypatch)
+    before = signal.getsignal(signal.SIGINT)
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 130
+
+    assert "Interrupted" in capsys.readouterr().err
+    assert signal.getsignal(signal.SIGINT) is before
+
+
+def test_the_command_is_killed_during_ingest(out: Path) -> None:
+    command = start_thinning(out.parent)
+    assert len(processes.running(command.pid)) > 1
+
+    command.kill()
+    command.wait()
+
+    assert processes.wait_until_empty(command.pid, 5)
+
+
+def test_a_process_is_killed_during_ingest(out: Path) -> None:
+    command = start_thinning(out.parent)
+    helpers = [
+        process
+        for process in processes.running(command.pid)
+        if "spawn_main" in Path(f"/proc/{process}/cmdline").read_text()
+    ]
+
+    os.kill(helpers[-1], signal.SIGKILL)
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 1
+    assert "The ingest stage failed: the system ended one of the processes" in errors
+    assert "memory ran out" in errors
+    assert "Traceback" not in errors
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, 1)

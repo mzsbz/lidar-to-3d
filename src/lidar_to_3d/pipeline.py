@@ -2,11 +2,13 @@
 
 import os
 import shutil
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from enum import StrEnum
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import mkdtemp
 
 from lidar_to_3d import (
     InputError,
@@ -14,6 +16,7 @@ from lidar_to_3d import (
     StageNotBuiltError,
     export,
     ingest,
+    interrupts,
     meshing,
     texturing,
 )
@@ -30,24 +33,41 @@ class Stage(StrEnum):
     EXPORT = "export"
 
 
-def run(scan: Path, output: Path, crop: CropBox | None = None, keep_work: bool = False) -> None:
+def run(
+    scan: Path,
+    output: Path,
+    crop: CropBox | None = None,
+    detail: float | None = None,
+    move_to_origin: bool = False,
+    keep_work: bool = False,
+) -> None:
     """Turn `scan` into a model at `output`, which appears there only when it is complete."""
     ingest.check_scan(scan)
-    _check_output(output)
+    if detail is not None:
+        ingest.check_detail(detail)
+    _check_output(output, move_to_origin)
     placed: list[Path] = []
     try:
         with _working_folder(output, keep_work) as work:
             with _stage(Stage.INGEST):
-                working_cloud, colour_cloud = ingest.run(scan, crop, work)
+                working_cloud, colour_cloud = ingest.run(scan, crop, detail, work)
             with _stage(Stage.MESHING):
                 mesh = meshing.run(working_cloud, work)
-            with _stage(Stage.TEXTURING):
-                textured = texturing.run(mesh, colour_cloud, work)
-                textured.check()
+            if colour_cloud is None:
+                print(
+                    f"Skipping {Stage.TEXTURING}: without colours the model will be plain grey",
+                    flush=True,
+                )
+                surface = mesh
+            else:
+                with _stage(Stage.TEXTURING):
+                    surface = texturing.run(mesh, colour_cloud, work)
+                    surface.check()
             with _stage(Stage.EXPORT):
-                model = export.run(textured, work, output.name)
+                model = export.run(surface, working_cloud.shift, move_to_origin, work, output.name)
                 model.check()
                 _place(model, output, placed)
+        interrupts.disarm()  # the model is complete, so Ctrl-C comes too late from here on
     except KeyboardInterrupt:
         # Ctrl-C can also come after placing, while the working folder is deleted. Any
         # other failure there leaves the finished model alone.
@@ -55,8 +75,10 @@ def run(scan: Path, output: Path, crop: CropBox | None = None, keep_work: bool =
         raise
 
 
-def _check_output(output: Path) -> None:
-    files = Model(output).files  # refuses an unknown format
+def _check_output(output: Path, move_to_origin: bool) -> None:
+    # Whether the scan has colours does not matter: a texture only adds a file.
+    model = Model(output, textured=True, move_to_origin=move_to_origin)
+    files = model.files  # refuses an unknown format
     if not output.parent.is_dir():
         raise InputError(
             f"The output folder {output.parent} does not exist. Create it or choose another one."
@@ -69,27 +91,50 @@ def _check_output(output: Path) -> None:
 @contextmanager
 def _working_folder(output: Path, keep: bool) -> Iterator[Path]:
     """A new folder next to the output, so that a finished file is one rename away from it."""
+    work = None
+    obstacle = None
     try:
-        folder = TemporaryDirectory(
-            dir=output.parent, prefix=f"{output.stem}-work-", delete=not keep
-        )
+        try:
+            with interrupts.held():  # no Ctrl-C between making the folder and knowing its name
+                work = _new_folder(output)
+            yield work
+        finally:
+            if work is None:
+                pass
+            elif keep:
+                print(f"The working folder is kept: {work}", flush=True)
+            else:
+                obstacle = _delete(work)
+    except KeyboardInterrupt:
+        # Ctrl-C may have broken off the deletion, so finish it.
+        if work is not None and not keep:
+            obstacle = _delete(work)
+        raise
+    finally:
+        # Not an error of its own: a finished model is ready, and a failure has its message.
+        if obstacle is not None:
+            print(f"The working folder {work} could not be deleted: {obstacle}.", file=sys.stderr)
+
+
+def _new_folder(output: Path) -> Path:
+    try:
+        return Path(mkdtemp(dir=output.parent, prefix=f"{output.stem}-work-"))
     except OSError as error:
         raise InputError(
             f"The output folder {output.parent} cannot be written to: {error.strerror}. "
             "Choose another one."
         ) from error
+
+
+def _delete(folder: Path) -> str | None:
+    """Delete a folder with everything in it. Returns the system's reason if that fails."""
     try:
-        with folder as work:
-            try:
-                yield Path(work)
-            finally:
-                if keep:
-                    print(f"The working folder is kept: {work}", flush=True)
-    except KeyboardInterrupt:
-        # Ctrl-C may have broken off the deletion, so finish it.
-        if not keep:
-            shutil.rmtree(folder.name, ignore_errors=True)
-        raise
+        shutil.rmtree(folder)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        return error.strerror or str(error)
+    return None
 
 
 @contextmanager
@@ -112,7 +157,7 @@ def _place(model: Model, output: Path, placed: list[Path]) -> None:
     Every file is added to `placed` before it is moved.
     """
     try:
-        for file, target in zip(model.files, Model(output).files, strict=True):
+        for file, target in zip(model.files, replace(model, path=output).files, strict=True):
             # A rename would replace a file that appeared since the check before the run.
             if os.path.lexists(target):
                 raise LidarTo3dError(f"{target} already exists. No model was written.")

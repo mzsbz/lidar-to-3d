@@ -1,7 +1,7 @@
 [project]
 name = "lidar-to-3d"
 version = "0.1.0"
-description = "Turn LiDAR point clouds (PLY) into textured meshes (OBJ, glTF)"
+description = "Turn LiDAR point clouds (PLY) into textured meshes (OBJ, FBX, glTF)"
 requires-python = "==3.13.*"
 dependencies = [
   "open3d>=0.20.0", # the CUDA build; falls back to the CPU without a GPU
@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [project.scripts]
-lidar-to-3d = "lidar_to_3d.cli:main"
+lidar-to-3d = "lidar_to_3d.cli:command"
 
 [dependency-groups]
 dev = ["pytest>=9.2"]

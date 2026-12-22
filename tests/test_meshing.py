@@ -53,6 +53,13 @@ def test_a_mesh_without_triangles_is_not_written(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
+def test_a_full_disk_is_reported_with_the_file(tmp_path: Path) -> None:
+    (tmp_path / "mesh.ply").symlink_to("/dev/full")
+
+    with pytest.raises(LidarTo3dError, match=f"{tmp_path}/mesh.ply.*No space left on device"):
+        scene.mesh(tmp_path)
+
+
 @pytest.mark.parametrize(
     ("vertices", "triangles"),
     [
