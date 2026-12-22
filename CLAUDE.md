@@ -32,15 +32,15 @@ Evidence over assertion. A task is done when a check proves it, not when the cod
 
 | Change kind | Exact check to run |
 | --- | --- |
-| any, before the pull request | `sh scripts/project.sh gates`: the project's lint, typecheck and tests, the same as the pre-push hook and CI. |
+| any, before the pull request | `sh scripts/project.sh gates`: the project's lint, typecheck and every test, the same call the pre-push hook makes. CI runs it with `--ci`, which leaves out the tests marked `blender` or `gpu`. |
 | behaviour | Test first: write it, watch it fail, make it pass. One file: `nix develop --command uv run pytest tests/test_<name>.py`. All: `nix develop --command uv run pytest`. |
 | types and signatures | `nix develop --command pyright` |
 | lint and format | `nix develop --command ruff check src tests` and `nix develop --command ruff format --check src tests`; repair with `ruff check --fix` and `ruff format`. |
-| Blender scripts | A pytest test that runs `blender --background --factory-startup --python-exit-code 1 --python <script>` and checks the files it wrote. Without `--python-exit-code 1` Blender exits 0 when the script fails. |
+| Blender scripts | A pytest test that runs `blender --background --factory-startup --python-exit-code 1 --python <script>` and checks the files it wrote. Without `--python-exit-code 1` Blender exits 0 when the script fails. Mark the test `@pytest.mark.blender`; never skip it by looking for Blender on the machine. CI leaves it out, so its green says nothing about Blender. |
 | meshes, textures, exported models | A pytest test on the output (loads again, triangle count, UVs, texture not blank), then render it with headless Blender to a PNG and look at the picture for holes, seams and flipped faces. |
-| anything that uses the GPU | `nix develop --command uv run pytest -rs tests/test_gpu.py` on a machine with an NVIDIA GPU, with nothing skipped. CI has no GPU and skips these tests, so its green says nothing about CUDA. |
+| anything that uses the GPU | `nix develop --command uv run pytest -m gpu` on a machine with an NVIDIA GPU. Mark the test `@pytest.mark.gpu`, and `@pytest.mark.blender` as well if it runs Blender; never skip it by looking for a GPU on the machine. CI leaves it out, so its green says nothing about CUDA. |
 | Python packages | `nix develop --command uv lock`, then `sh scripts/project.sh setup` and `sh scripts/project.sh gates` |
-| `flake.nix`, `nix/` | `git add flake.nix flake.lock nix` (Nix only sees files git knows), then `sh scripts/project.sh setup` and `sh scripts/project.sh gates` |
+| `flake.nix`, `nix/` | `git add flake.nix flake.lock nix` (Nix only sees files git knows), then `sh scripts/project.sh setup` and `sh scripts/project.sh gates`, and both again with `--ci`. Blender must stay out of CI: `nix path-info --derivation -r .#devShells.x86_64-linux.ci \| grep -ci blender` prints 0, and the same for `default` prints more than 0. |
 
 ## 4. Debug systematically
 

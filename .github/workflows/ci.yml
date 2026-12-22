@@ -34,18 +34,16 @@ jobs:
           # and CI run the suite on the same runtime.
           node-version: 24
 
-      # Everything else (Python, uv, ruff, pyright, Blender) comes from
-      # flake.nix, which scripts/project.sh enters by itself.
+      # Everything else (Python, uv, ruff, pyright) comes from flake.nix, which
+      # scripts/project.sh enters by itself.
       - uses: cachix/install-nix-action@v32
 
-      # The same two calls the worktrees and the pre-push hook make, so CI and a
-      # local push run the same checks. Anything the gates read as an input must
-      # NOT be in the paths-ignore list above.
+      # The same script the worktrees and the pre-push hook call. `--ci` leaves
+      # out the tests marked `blender` or `gpu`, and the tools only they need:
+      # those tests run in the local gates. Anything the gates read as an input
+      # must NOT be in the paths-ignore list above.
       - name: Install
-        run: sh scripts/project.sh setup
+        run: sh scripts/project.sh setup --ci
 
       - name: Lint, typecheck & test
-        run: sh scripts/project.sh gates
-
-      # FILL IN: end-to-end / smoke step, if the project has one — e.g. boot the
-      # server and gate on a health endpoint before driving the app.
+        run: sh scripts/project.sh gates --ci

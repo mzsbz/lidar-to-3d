@@ -33,3 +33,8 @@ pythonVersion = "3.13"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
+# CI leaves out the tests with either marker (`scripts/project.sh gates --ci`).
+markers = [
+  "blender: runs the blender command",
+  "gpu: computes on an NVIDIA GPU",
+]
