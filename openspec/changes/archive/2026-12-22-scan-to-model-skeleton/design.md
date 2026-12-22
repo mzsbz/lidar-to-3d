@@ -78,7 +78,7 @@ The mesh and textured mesh do not repeat it, because their readers need only pos
 
 ### 4. `load_point_cloud` goes, its check stays
 
-A public function that loads any path whole invites use on the scan. Between stages, reading a whole cloud is right: those files are the thinned ones. So `WorkingCloud.read()` and `ColourCloud.read()` return an Open3D cloud and raise when it is empty, since Open3D itself only logs a warning. No other function in `ingest.py` loads points.
+A public function that loads any path whole invites use on the scan. Between stages, reading a whole cloud is right: those files are the thinned ones. So `WorkingCloud.read()` and `ColourCloud.read()` return an Open3D cloud and raise when the file is damaged. Open3D itself only logs a warning. It returns no points, or, for a binary file that ends early, the full number of them with leftover memory in the gap, so checking for an empty result is not enough. `read()` therefore also requires exactly the properties of its shape, and a file size that matches the header and the number of points. No other function in `ingest.py` loads points.
 
 ### 5. Checks before the run
 
@@ -96,7 +96,7 @@ The folder is `<name>-work-<random>`, made with `tempfile.TemporaryDirectory` in
 - `/tmp` may be held in memory, which this machine cannot spare for a gigabyte of clouds.
 - A random part means two runs never collide and nothing has to be refused or emptied.
 
-Export writes to `model/` inside the folder, under the user's file name, since an OBJ refers to its companions by name. The pipeline then renames the companions into place and the main file last. If a rename fails, it removes the ones already placed. Ctrl-C arrives as `KeyboardInterrupt` and takes the same path.
+Export writes to `model/` inside the folder, under the user's file name, since an OBJ refers to its companions by name. The pipeline then renames the companions into place and the main file last. Just before each rename it checks again that nothing is at the target, because a rename would silently replace a file that appeared during the run. If that check or a rename fails, it removes the ones already placed. Ctrl-C arrives as `KeyboardInterrupt` and takes the same path.
 
 ### 7. Unbuilt stages
 

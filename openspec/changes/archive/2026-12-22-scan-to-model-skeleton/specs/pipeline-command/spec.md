@@ -56,7 +56,7 @@ The command SHALL check the scan, the output and the options before it creates a
 - **THEN** the command refuses it, names the folder, and does not create it
 
 ### Requirement: Existing files are never overwritten
-The command SHALL refuse to start when any file the model consists of already exists. For OBJ that includes the material and image files next to it.
+The command SHALL refuse to start when any file the model consists of already exists. For OBJ that includes the material and image files next to it. A file that appears at one of these paths during the run SHALL make the run fail and SHALL stay unchanged.
 
 #### Scenario: The model exists
 - **WHEN** `church.glb` exists and is given as the output
@@ -65,6 +65,10 @@ The command SHALL refuse to start when any file the model consists of already ex
 #### Scenario: Only a companion file exists
 - **WHEN** the output is `church.obj` and an unrelated `church.png` is in the same folder
 - **THEN** the command refuses, names `church.png`, and leaves it unchanged
+
+#### Scenario: A file appears during the run
+- **WHEN** another program creates `church.png` while a run for `church.obj` is under way
+- **THEN** the run fails, names `church.png`, leaves it unchanged, and places no file of the model
 
 ### Requirement: The output appears only when it is complete
 The model SHALL appear at the output path only after every stage has succeeded. A run that fails or is interrupted with Ctrl-C SHALL leave no file of the model there.

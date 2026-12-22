@@ -72,7 +72,7 @@ The model SHALL be one GLB file, or an OBJ file with an MTL file and a PNG image
 - **THEN** the run fails, names the file, and puts nothing at the output path
 
 ### Requirement: Invalid content is not handed over
-Writing a cloud or a mesh SHALL fail when it would be empty or its arrays do not fit together. Reading a cloud SHALL fail when no points can be read from it. An empty result SHALL never be passed on as if it were valid.
+Writing a cloud or a mesh SHALL fail when it would be empty or its arrays do not fit together. Reading a cloud SHALL fail when any of its points cannot be read. An empty result SHALL never be passed on as if it were valid.
 
 #### Scenario: Empty cloud
 - **WHEN** a stage tries to write a cloud without points
@@ -81,3 +81,7 @@ Writing a cloud or a mesh SHALL fail when it would be empty or its arrays do not
 #### Scenario: Damaged cloud
 - **WHEN** a stage reads a cloud file that is not a valid PLY
 - **THEN** it fails and names the file, instead of continuing with zero points
+
+#### Scenario: Cloud cut short
+- **WHEN** a stage reads a cloud file that ends before its last point
+- **THEN** it fails and names the file, instead of continuing with arbitrary values in place of the missing points
