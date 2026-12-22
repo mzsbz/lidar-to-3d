@@ -26,7 +26,7 @@ Next step: build ingest from [design-ingest.md](design-ingest.md). Every stage g
 - Trees, street and everything else in the scan stay. An option crops to a box. Removing vegetation automatically is out of scope.
 - Surfaces the scanner never saw stay open. Nothing is invented.
 - A scan without colours skips texturing and gives a grey model.
-- The model keeps the scan's coordinates. An option moves it to the origin and writes the offset to a file next to it.
+- The model's vertices are always near zero, and a transform moves it back to the scan's coordinates. An option leaves it at the origin and writes the offset to a file next to it. An OBJ has no transforms, so it always works like that.
 
 ## Sample scan
 
