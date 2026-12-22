@@ -92,7 +92,7 @@ Ingest SHALL stop when the file holds fewer points than its header lists, or whe
 
 #### Scenario: Cut off during copying
 - **WHEN** a file lists 1000 points and ends after 900
-- **THEN** the message says that 100 of 1000 points are missing
+- **THEN** the message says that 100 of 1,000 points are missing
 
 #### Scenario: A line that cannot be read
 - **WHEN** a line of an ASCII scan has a word, too few values or too many

@@ -70,17 +70,19 @@ The trial used `np.fromstring(sep=" ")`. In NumPy 2.5.5 its text mode is not dep
 - Call it with `comments=None`, or a `#` would hide the rest of a line, and with `ndmin=2`.
 - It skips empty lines. So the number of rows must equal the number of lines, and the number of columns that of the properties.
 - Colours must be whole and within their type. As numbers they would pass.
-- When a check fails, the piece is searched line by line for the first bad one. The message gives its number in the file and its text, cut to 80 characters.
+- When a check fails, the piece is halved again and again to find the first bad line. The message gives its number in the file and its text, cut to 80 characters.
 
 A last line without a line end counts as a line. A file cut off inside its very last number cannot be told from a complete one; that is accepted.
 
-**Binary:** a structured dtype made from the header, read with `np.fromfile` per piece. The file size gives the number of points that are there before anything is read.
+**Binary:** a structured dtype made from the header, read per piece with `file.read` and `np.frombuffer`. `np.fromfile` would lose the system's reason for a read error. The file size gives the number of points that are there before anything is read.
 
 Both return the same thing: positions as an n x 3 array of doubles, and colours or `None`.
 
 ### 4. What the header must say
 
-`_Header` keeps the encoding and, for each property of a point, name and type. All names of the number types count, such as `float` and `float32`. `check_scan` refuses, besides what it refuses now: an unknown type, a property listed twice, points that are not the first element, a list among the properties of a point, and colours that are incomplete or of another type. A list makes points different in size, so a binary file could not be cut into pieces.
+`Header` keeps the encoding and, for each property of a point, name and type. All names of the number types count, such as `float` and `float32`. `check_scan` refuses, besides what it refuses now: an unknown type, an element or a property listed twice, points that are not the first element, a list among the properties of a point, and colours that are incomplete or of another type. A list makes points different in size, so a binary file could not be cut into pieces.
+
+`check_scan` returns the header, and `ingest.run` calls it again, so the stage also refuses a bad scan when it runs alone.
 
 ### 5. Numbering the cubes
 
@@ -129,7 +131,7 @@ Results are taken in the order of the tasks, so of several damaged places the fi
 
 **A single task runs in the main process.** So a scan of up to 16 MB starts no processes. That is right for the user and keeps the tests fast.
 
-**Errors of the operating system.** Reading the scan and writing files are wrapped where they happen, and turn `OSError` into a `LidarTo3dError` with the path and the system's reason. `ndarray.tofile` loses the reason on a full disk ("3000000 requested and 0 written"), so arrays are written with `file.write(array)`, also in `meshing.py`.
+**Errors of the operating system.** Reading the scan and writing files are wrapped where they happen, by `explained()` in `__init__.py`, which turns `OSError` into a `LidarTo3dError` with the path and the system's reason. `ndarray.tofile` loses the reason on a full disk ("3000000 requested and 0 written"), so arrays are written with `file.write(array)`, also in `meshing.py`.
 
 ### 9. What is printed
 
@@ -143,7 +145,7 @@ Thinning the scan: 100 %
 Kept 14,159,117 points for the shape and 34,556,130 for the colours.
 ```
 
-The detail is in metres with three significant digits, so it can be passed to `--detail`. Lines for skipped points, points outside the box and missing colours appear only when they apply. In a terminal the percentage is updated in place. Otherwise there is a line for every tenth.
+The detail is in metres with three significant digits, so it can be passed to `--detail`. Lines for skipped points, points outside the box and missing colours appear only when they apply. The percentage of thinning also covers merging. In a terminal it is updated in place. Otherwise there is a line for every tenth.
 
 ### 10. The boundaries after amendment 1
 
