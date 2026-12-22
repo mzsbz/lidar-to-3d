@@ -9,7 +9,8 @@ The rules of the first stage: from the scan to the working cloud and the colour 
 3. **The longest side is that of the points used:** after cropping, and without invalid points. The run prints the size, the detail it chose and the number of points before and after, so that a stray point far away, which makes the detail coarser, can be noticed. The answer to it is `--crop` or `--detail`.
 4. **A scan without colours gives a plain grey model.** Ingest says so and writes no colour cloud. Texturing is skipped.
 5. **A crop box without points stops the run.** The message shows the scan's own extent, so that the numbers can be corrected.
-6. **Large coordinates are shifted.** An axis on which a used point lies more than 1000 m from zero is shifted by the middle of the used part on that axis, rounded to whole metres. Other axes stay as they are. The run prints the shift, and the model gets a file next to it that records it: `church.offset.json` for `church.glb`. Without a shift there is no such file.
+6. **The model keeps the scan's coordinates, unless the user asks otherwise.** With `--move-to-origin` it is moved near zero instead, and a file next to it records by how much: `church.offset.json` for `church.glb`. Without the option there is no such file.
+   Inside a run every scan is shifted, whatever the option says: by the middle of the used part in X and Y and by its lowest point in Z, each rounded to whole metres. The files between stages need this, because single precision cannot hold a survey's coordinates. Export puts the shift back, or leaves it out and writes it down.
 7. **Metres and Z up are assumed.** A PLY does not state either. There is no option for another unit or axis yet.
 8. **A damaged scan stops the run.** That is a file with fewer points than its header lists, or a line or value that cannot be read. No model is made from part of a scan.
 9. **Invalid points are skipped and counted.** A point is invalid when a coordinate is not a finite number. If none is left, the run stops.
@@ -28,7 +29,7 @@ The scan is never held whole. Memory follows the number of points kept, not the 
 
 ## The offset file
 
-Belongs to the model and is written by export. It is placed, refused when it already exists, and removed on failure like the model's other files. The check before the run always covers its name, because the shift is not known yet, and an old file next to a new model would mislead.
+Belongs to the model and is written by export, only with `--move-to-origin`. It is placed, refused when it already exists, and removed on failure like the model's other files. Without the option its name is not checked.
 
 It holds the shift as three numbers in metres, in the scan's axes with Z up, and a sentence that says how to use them: scan position = model position, read with Z up, plus the offset.
 
@@ -36,11 +37,11 @@ It holds the shift as three numbers in metres, in the scan's axes with Z up, and
 
 | Scan | Result |
 | --- | --- |
-| The church: 177 million points, 73 m, within 50 m of zero | 1.8 cm and 0.9 cm, no shift, no offset file |
+| The church: 177 million points, 73 m, within 50 m of zero | 1.8 cm and 0.9 cm, model at the scan's coordinates |
+| The church with `--move-to-origin` | model near zero, offset file written |
 | The church, cropped to one tower of 8 m | 2 mm and 1 mm, close to the scan's own spacing |
 | A chair, 1 m, spacing 1 mm | every point kept |
-| A survey at 500 km east, 4100 km north, 800 m up | east and north shifted, height kept, offset file written |
-| A scan of 3 km around zero | shifted on that axis by its middle, which may be 0 and then changes nothing |
+| A survey at 500 km east, 4100 km north, 800 m up | the model stands at those coordinates, with the same detail as a scan near zero |
 | Points with intensity only | grey model |
 | One point at 5 km by mistake | 1.25 m detail; the printed size and detail show that something is wrong |
 | A crop box in the wrong coordinates | stops, shows the extent |
@@ -49,5 +50,9 @@ It holds the shift as three numbers in metres, in the scan's axes with Z up, and
 ## Left to other sittings
 
 - **Meshing:** what it needs in memory for a very fine `--detail`, floating fragments, normals.
-- **Export:** which grey, and how the offset file relates to formats that swap axes.
+- **Export:** which grey, how the offset file relates to formats that swap axes, and how the shift is put back without losing detail. Vertices in a GLB are single precision, which at 4100 km is a step of half a metre, so the shift cannot simply be added to them. The transform of the GLB's node can carry it, and an OBJ can write enough digits. Some viewers may still shake or show nothing at such distances; `--move-to-origin` is the answer to that.
 - **Later:** other units and axes, for scans from phones.
+
+## Entries
+
+- **2026-12-22.** The first version shifted only coordinates beyond 1000 m, left the model shifted and always wrote the offset file then. The user decided that the model goes back to the scan's coordinates by default, with an option to move it to the origin.

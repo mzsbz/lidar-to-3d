@@ -25,7 +25,7 @@ Terms already defined in `openspec/config.yaml` (scan, point cloud, mesh, bake, 
 | Mesh | Triangles in scan coordinates, simplified to the target count. No colours, no UVs | meshing |
 | Position map | For every texture pixel, the point on the mesh it covers | texturing, never leaves it |
 | Textured mesh | The mesh with UVs, and its colour image | texturing |
-| Model | The files the user gets: with the texture, or plain grey when the scan has no colours. If the coordinates were shifted, one of them records the offset | export |
+| Model | The files the user gets: with the texture, or plain grey when the scan has no colours. If the user asked to move it to the origin, one of them records the offset | export |
 
 ## Regions
 
@@ -45,7 +45,7 @@ Modules live in `src/lidar_to_3d/`. A stage imports the shapes it reads and neve
 2. **Ingest is the only stage that reads the scan, and it reads it in pieces.** No stage holds the full scan in memory. Ingest makes both clouds in one pass and does the cropping, so no later stage knows about cropping.
 3. **Stages hand over files in a working folder.** Blender is a separate process and needs files anyway. It also lets each stage be tested alone and its result be looked at. The folder is temporary unless the user asks to keep it.
 4. **One way to run Blender.** `blender.py` in the spine builds the command with the flags `openspec/config.yaml` requires and turns a failed script into an error. Texturing and export both use it.
-5. **Coordinates stay the scan's own until export.** Metres, Z up. Export alone converts to what a format expects, such as Y up in glTF. If a scan's coordinates are too large for single precision, ingest shifts them and the shift is part of both clouds. The model stays shifted, and export writes the offset to a file next to it.
+5. **Coordinates stay the scan's own until export.** Metres, Z up. Export alone converts to what a format expects, such as Y up in glTF. Single precision cannot hold large coordinates, so ingest shifts every scan near zero and the shift is part of both clouds. Export puts the shift back. When the user asks for a model at the origin, it does not, and writes the offset to a file next to the model.
 6. **Unseen stays unseen.** Meshing removes surface that no scan point supports. No later stage adds geometry.
 7. **The GPU is an accelerator, not a requirement of the command.** Baking uses CUDA when it is there and the CPU otherwise.
 8. **Colours are optional.** Only the pipeline knows about it: it skips texturing and hands the mesh to export. Texturing itself always has a colour cloud.
@@ -60,4 +60,4 @@ Aligning several scans, scans that are not PLY, removing vegetation, filling hol
 
 ## Amendments
 
-1. **2026-12-22, from the ingest sitting.** The map took for granted that every scan has colours, and that the shift ends with the clouds. The user decided that a scan without colours gives a grey model without texturing, and that a shifted model gets its offset in a file next to it. So the colour cloud became optional, export reads a mesh as well as a textured mesh, and it receives the shift (decisions 5 and 8). No stage was filled yet. The skeleton's signatures, the definition of the model's files, and the specs `pipeline-command` and `pipeline-stage-files` have to follow; the change that builds ingest does that.
+1. **2026-12-22, from the ingest sitting.** The map took for granted that every scan has colours, and that the shift ends with the clouds. The user decided that a scan without colours gives a grey model without texturing, that the model stands at the scan's own coordinates, and that an option moves it to the origin and writes the offset to a file next to it. So the colour cloud became optional, export reads a mesh as well as a textured mesh, and it receives the shift (decisions 5 and 8). No stage was filled yet. The skeleton's signatures, the definition of the model's files, and the specs `pipeline-command` and `pipeline-stage-files` have to follow; the change that builds ingest does that.

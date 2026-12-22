@@ -26,7 +26,7 @@ Next step: build ingest from [design-ingest.md](design-ingest.md). Every stage g
 - Trees, street and everything else in the scan stay. An option crops to a box. Removing vegetation automatically is out of scope.
 - Surfaces the scanner never saw stay open. Nothing is invented.
 - A scan without colours skips texturing and gives a grey model.
-- When coordinates are shifted, the offset goes into a file next to the output.
+- The model keeps the scan's coordinates. An option moves it to the origin and writes the offset to a file next to it.
 
 ## Sample scan
 
