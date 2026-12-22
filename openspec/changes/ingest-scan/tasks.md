@@ -39,9 +39,9 @@ Baseline at `a841356`: `sh scripts/project.sh gates` is fully green, 149 passed 
 
 ## 4. Running in processes
 
-- [ ] 4.1 Write `tests/test_workers.py` with functions from a small module of its own: results come in the order of the tasks; one task runs in the test's own process; an error in a task arrives as it is and the first one in order wins; a process that ends itself gives a `LidarTo3dError` that mentions memory, within 10 s. With a script started in its own process group: Ctrl-C sent to the group at ten moments from 0.1 to 1 s, and twice in a row, gives no traceback from a process and leaves the group empty. Killing the script with SIGKILL leaves the group empty within 5 s. In `tests/test_cli.py`: importing `lidar_to_3d.cli` in a fresh Python does not load `open3d`.
+- [x] 4.1 Write `tests/test_workers.py` with functions from a small module of its own: results come in the order of the tasks; one task runs in the test's own process; an error in a task arrives as it is and the first one in order wins; a process that ends itself gives a `LidarTo3dError` that mentions memory, within 10 s. With a script started in its own process group: Ctrl-C sent to the group at ten moments from 0.1 to 1 s, and twice in a row, gives no traceback from a process and leaves the group empty. Killing the script with SIGKILL leaves the group empty within 5 s. In `tests/test_cli.py`: importing `lidar_to_3d.cli` in a fresh Python does not load `open3d`.
   Verify: `nix develop --command uv run pytest tests/test_workers.py tests/test_cli.py` fails because `lidar_to_3d.workers` does not exist and `open3d` is loaded.
-- [ ] 4.2 Write `workers.py` (design 8) and import Open3D in `ingest.py` only when a cloud is read.
+- [x] 4.2 Write `workers.py` (design 8) and import Open3D in `ingest.py` only when a cloud is read.
   Verify: this passes ten times in a row: `nix develop --command sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do uv run pytest -q tests/test_workers.py tests/test_cli.py || exit 1; done'`.
 
 ## 5. From points to clouds

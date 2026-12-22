@@ -1,6 +1,7 @@
 """The command as the user meets it: options, messages and exit codes."""
 
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -225,6 +226,14 @@ def test_help_explains_every_option(capsys) -> None:
     ):
         assert expected in printed
     assert "textured" not in printed
+
+
+def test_open3d_is_not_loaded_before_it_is_needed() -> None:
+    # Every process that ingest starts imports the command's modules again, and Open3D
+    # would cost each of them about a second and 220 MB.
+    program = "import sys, lidar_to_3d.cli; sys.exit('open3d' in sys.modules)"
+
+    assert subprocess.run([sys.executable, "-c", program]).returncode == 0
 
 
 def test_the_installed_command(scan: Path, out: Path) -> None:

@@ -3,12 +3,14 @@
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 import numpy as np
-import open3d as o3d
 
 from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError, explained, ply
+
+if TYPE_CHECKING:
+    import open3d as o3d
 
 type Position = tuple[float, float, float]
 
@@ -46,7 +48,7 @@ class WorkingCloud:
     def shift(self) -> Position:
         return _read_shift(self.path)
 
-    def read(self) -> o3d.geometry.PointCloud:
+    def read(self) -> "o3d.geometry.PointCloud":
         return _read_cloud(self.path, _POSITION_FIELDS)
 
 
@@ -75,7 +77,7 @@ class ColourCloud:
     def shift(self) -> Position:
         return _read_shift(self.path)
 
-    def read(self) -> o3d.geometry.PointCloud:
+    def read(self) -> "o3d.geometry.PointCloud":
         return _read_cloud(self.path, _POSITION_FIELDS + _COLOUR_FIELDS)
 
 
@@ -170,7 +172,10 @@ def _read_shift(path: Path) -> Position:
     raise LidarTo3dError(f"{path} does not say by how much it is shifted")
 
 
-def _read_cloud(path: Path, fields: list[tuple[str, str]]) -> o3d.geometry.PointCloud:
+def _read_cloud(path: Path, fields: list[tuple[str, str]]) -> "o3d.geometry.PointCloud":
+    # Takes about a second, which every process that ingest starts would pay as well.
+    import open3d as o3d
+
     _read_shift(path)
     header = _read_cloud_header(path)
     expected = [name for name, _ in fields]
