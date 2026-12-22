@@ -180,7 +180,7 @@ def pieces(path: Path, header: Header, spans: list[Span], counts: list[int]) -> 
     if first < header.points:
         raise LidarTo3dError(
             f"{path} ends too early: {header.points - first:,} of {header.points:,} points are "
-            "missing. Copy or export the scan again"
+            "missing. Copy or export the scan again."
         )
     return result
 
@@ -230,7 +230,7 @@ def _rows(path: Path, header: Header, piece: Piece, content: bytes) -> np.ndarra
     shown = line if len(line) <= 80 else line[:80] + "…"
     raise LidarTo3dError(
         f"line {header.lines + piece.first + good + 1} of {path} cannot be read: '{shown}'. "
-        f"{_fault(header, line)}. Copy or export the scan again"
+        f"{_fault(header, line)}. Copy or export the scan again."
     )
 
 

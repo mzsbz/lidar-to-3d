@@ -58,7 +58,7 @@ class Pool:
         except BrokenProcessPool as error:
             raise LidarTo3dError(
                 "the system ended one of the processes, most likely because the memory ran out. "
-                "Close other programs and try again"
+                "Close other programs and try again."
             ) from error
 
     def note_interrupt(self, *_: object) -> None:

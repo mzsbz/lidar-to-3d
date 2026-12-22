@@ -261,7 +261,8 @@ def _measure(
             for axis, low, high in zip("XYZ", valid.low, valid.high, strict=True)
         )
         raise LidarTo3dError(
-            f"no point lies inside the crop box. The scan reaches from {', '.join(ranges)}."
+            f"no point lies inside the crop box. The scan reaches from {', '.join(ranges)}. "
+            "Choose a box that overlaps it."
         )
     size = " x ".join(f"{side:,.2f}" for side in used.size)
     print(f"The scan has {_points(header.points)}. The part used is {size} m.", flush=True)
@@ -296,7 +297,8 @@ def _edge(used: _Extent, detail: float | None) -> float:
         if detail < longest / _MOST_CUBES:
             finest = _three_digits(longest / _MOST_CUBES, ROUND_CEILING)
             raise LidarTo3dError(
-                f"the detail is too fine for a scan of this size. The finest possible is {finest} m"
+                "the detail is too fine for a scan of this size. "
+                f"The finest possible is {finest} m."
             )
         return detail
     # If all points lie in one place, any width gives one cube.
