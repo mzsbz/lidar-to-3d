@@ -1,4 +1,4 @@
-status: mapped
+status: filling
 opened: 2026-12-22
 map: map.md
 amendments: 0
@@ -10,13 +10,13 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 ## Progress
 
 - [x] Map
-- [ ] Skeleton: the command, the shared shapes and the stage boundaries, with stages that do nothing yet
+- [x] Skeleton: the command, the shared shapes and the stage boundaries, with stages that do nothing yet
 - [ ] Ingest
 - [ ] Meshing
 - [ ] Texturing
 - [ ] Export
 
-Next step: propose the skeleton. Each stage then gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: the design sitting for ingest, which writes `design-ingest.md`. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
 
 ## What the user decided
 
@@ -59,4 +59,4 @@ Known problems for the design sittings:
 
 - **Texturing:** Smart UV Project leaves 94 % of the image empty, so a pixel covers about 4 cm. A well-filled image of the same size would reach about 1 cm.
 - **Meshing:** tower ledges and cornices have ragged gaps where the scan is thin, and trees turn into many small pieces.
-- **Ingest:** reading the whole file with Open3D almost fills the machine's memory.
+- **Ingest:** reading the whole file with Open3D almost fills the machine's memory. The skeleton leaves three questions open: what happens to a scan without colours, what happens when the crop box contains no points, and how the user learns that the coordinates were shifted.

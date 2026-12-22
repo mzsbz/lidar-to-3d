@@ -8,6 +8,9 @@ dependencies = [
   "numpy>=2.5",
 ]
 
+[project.scripts]
+lidar-to-3d = "lidar_to_3d.cli:main"
+
 [dependency-groups]
 dev = ["pytest>=9.2"]
 
