@@ -1,5 +1,7 @@
 """The run as a whole, with the stages replaced by functions that write the scene."""
 
+import contextlib
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 
@@ -287,6 +289,47 @@ def test_a_run_that_does_not_finish_leaves_no_model(
         assert str(work) in capsys.readouterr().out
     else:
         assert names(out) == []
+
+
+def fail_the_first_deletion(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
+    """Break off the first deletion of a folder halfway. Later ones work."""
+    rmtree = shutil.rmtree
+
+    def failing(path, *args, **kwargs):
+        monkeypatch.setattr(shutil, "rmtree", rmtree)
+        (Path(path) / "mesh.ply").unlink()
+        raise error
+
+    monkeypatch.setattr(shutil, "rmtree", failing)
+
+
+@pytest.mark.parametrize("name", ["church.glb", "church.obj"])
+@pytest.mark.usefixtures("calls")
+def test_ctrl_c_while_the_working_folder_is_deleted_leaves_nothing(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    fail_the_first_deletion(monkeypatch, KeyboardInterrupt())
+
+    with pytest.raises(KeyboardInterrupt):
+        pipeline.run(scan, out / name)
+
+    assert names(out) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "files"),
+    [("church.glb", ["church.glb"]), ("church.obj", ["church.mtl", "church.obj", "church.png"])],
+)
+@pytest.mark.usefixtures("calls")
+def test_a_finished_model_stays_when_the_working_folder_cannot_be_deleted(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, name: str, files: list[str]
+) -> None:
+    fail_the_first_deletion(monkeypatch, OSError(5, "Input/output error"))
+
+    with contextlib.suppress(OSError):
+        pipeline.run(scan, out / name)
+
+    assert [path.name for path in sorted(out.iterdir()) if path.is_file()] == files
 
 
 @pytest.mark.usefixtures("calls")

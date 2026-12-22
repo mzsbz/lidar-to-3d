@@ -96,7 +96,7 @@ The folder is `<name>-work-<random>`, made with `tempfile.TemporaryDirectory` in
 - `/tmp` may be held in memory, which this machine cannot spare for a gigabyte of clouds.
 - A random part means two runs never collide and nothing has to be refused or emptied.
 
-Export writes to `model/` inside the folder, under the user's file name, since an OBJ refers to its companions by name. The pipeline then renames the companions into place and the main file last. Just before each rename it checks again that nothing is at the target, because a rename would silently replace a file that appeared during the run. If that check or a rename fails, it removes the ones already placed. Ctrl-C arrives as `KeyboardInterrupt` and takes the same path.
+Export writes to `model/` inside the folder, under the user's file name, since an OBJ refers to its companions by name. The pipeline then renames the companions into place and the main file last. Just before each rename it checks again that nothing is at the target, because a rename would silently replace a file that appeared during the run. If that check or a rename fails, it removes the ones already placed. Ctrl-C arrives as `KeyboardInterrupt` and takes the same path. It can also come after placing, while the working folder is deleted: the run then removes the placed files and finishes deleting the folder. Any other failure to delete the folder leaves the finished model alone.
 
 ### 7. Unbuilt stages
 

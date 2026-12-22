@@ -1,6 +1,7 @@
 """The run: every stage in order, and what is left behind."""
 
 import os
+import shutil
 from collections.abc import Iterator
 from contextlib import contextmanager
 from enum import StrEnum
@@ -33,18 +34,25 @@ def run(scan: Path, output: Path, crop: CropBox | None = None, keep_work: bool =
     """Turn `scan` into a model at `output`, which appears there only when it is complete."""
     ingest.check_scan(scan)
     _check_output(output)
-    with _working_folder(output, keep_work) as work:
-        with _stage(Stage.INGEST):
-            working_cloud, colour_cloud = ingest.run(scan, crop, work)
-        with _stage(Stage.MESHING):
-            mesh = meshing.run(working_cloud, work)
-        with _stage(Stage.TEXTURING):
-            textured = texturing.run(mesh, colour_cloud, work)
-            textured.check()
-        with _stage(Stage.EXPORT):
-            model = export.run(textured, work, output.name)
-            model.check()
-            _place(model, output)
+    placed: list[Path] = []
+    try:
+        with _working_folder(output, keep_work) as work:
+            with _stage(Stage.INGEST):
+                working_cloud, colour_cloud = ingest.run(scan, crop, work)
+            with _stage(Stage.MESHING):
+                mesh = meshing.run(working_cloud, work)
+            with _stage(Stage.TEXTURING):
+                textured = texturing.run(mesh, colour_cloud, work)
+                textured.check()
+            with _stage(Stage.EXPORT):
+                model = export.run(textured, work, output.name)
+                model.check()
+                _place(model, output, placed)
+    except KeyboardInterrupt:
+        # Ctrl-C can also come after placing, while the working folder is deleted. Any
+        # other failure there leaves the finished model alone.
+        _remove(placed)
+        raise
 
 
 def _check_output(output: Path) -> None:
@@ -70,12 +78,18 @@ def _working_folder(output: Path, keep: bool) -> Iterator[Path]:
             f"The output folder {output.parent} cannot be written to: {error.strerror}. "
             "Choose another one."
         ) from error
-    with folder as work:
-        try:
-            yield Path(work)
-        finally:
-            if keep:
-                print(f"The working folder is kept: {work}", flush=True)
+    try:
+        with folder as work:
+            try:
+                yield Path(work)
+            finally:
+                if keep:
+                    print(f"The working folder is kept: {work}", flush=True)
+    except KeyboardInterrupt:
+        # Ctrl-C may have broken off the deletion, so finish it.
+        if not keep:
+            shutil.rmtree(folder.name, ignore_errors=True)
+        raise
 
 
 @contextmanager
@@ -92,9 +106,11 @@ def _stage(stage: Stage) -> Iterator[None]:
         raise LidarTo3dError(f"The {stage} stage failed: {error}") from error
 
 
-def _place(model: Model, output: Path) -> None:
-    """Move the files of a finished model to the output, all of them or none."""
-    placed = []
+def _place(model: Model, output: Path, placed: list[Path]) -> None:
+    """Move the files of a finished model to the output, all of them or none.
+
+    Every file is added to `placed` before it is moved.
+    """
     try:
         for file, target in zip(model.files, Model(output).files, strict=True):
             # A rename would replace a file that appeared since the check before the run.
@@ -108,6 +124,11 @@ def _place(model: Model, output: Path) -> None:
                     f"{target} could not be written: {error.strerror}. No model was written."
                 ) from error
     except BaseException:
-        for target in placed:
-            target.unlink(missing_ok=True)
+        _remove(placed)
         raise
+
+
+def _remove(placed: list[Path]) -> None:
+    while placed:
+        placed[-1].unlink(missing_ok=True)
+        placed.pop()
