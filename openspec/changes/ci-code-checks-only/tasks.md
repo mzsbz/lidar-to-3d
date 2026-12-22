@@ -29,7 +29,7 @@ Baseline at `d3e86ed`: `sh scripts/project.sh gates` is fully green, 5 passed, n
 
 ## 4. Whole-change check
 
-- [ ] 4.1 Run the complete local gates on this machine, with its RTX 4080, after everything above is committed.
+- [x] 4.1 Run the complete local gates on this machine, with its RTX 4080, after everything above is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with 5 passed and no test skipped or deselected.
 
 ## Workflow follow-up
