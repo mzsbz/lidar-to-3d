@@ -193,7 +193,7 @@ def _read_cloud(path: Path, fields: list[tuple[str, str]]) -> o3d.geometry.Point
             f"not {' '.join(header.properties)}"
         )
     # Open3D only logs a warning for a damaged file. It returns no points, or for a
-    # file that ends early the full number of them, with zeros for the missing ones.
+    # file that ends early the full number of them, with arbitrary values in the gap.
     if path.stat().st_size != header.size + header.points * np.dtype(fields).itemsize:
         raise LidarTo3dError(f"{path} is damaged: its size does not match its number of points")
     cloud = o3d.io.read_point_cloud(path, format="ply")
