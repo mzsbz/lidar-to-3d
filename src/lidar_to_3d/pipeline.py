@@ -4,6 +4,7 @@ import os
 import shutil
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from enum import StrEnum
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -30,22 +31,38 @@ class Stage(StrEnum):
     EXPORT = "export"
 
 
-def run(scan: Path, output: Path, crop: CropBox | None = None, keep_work: bool = False) -> None:
+def run(
+    scan: Path,
+    output: Path,
+    crop: CropBox | None = None,
+    detail: float | None = None,
+    move_to_origin: bool = False,
+    keep_work: bool = False,
+) -> None:
     """Turn `scan` into a model at `output`, which appears there only when it is complete."""
     ingest.check_scan(scan)
-    _check_output(output)
+    if detail is not None:
+        ingest.check_detail(detail)
+    _check_output(output, move_to_origin)
     placed: list[Path] = []
     try:
         with _working_folder(output, keep_work) as work:
             with _stage(Stage.INGEST):
-                working_cloud, colour_cloud = ingest.run(scan, crop, work)
+                working_cloud, colour_cloud = ingest.run(scan, crop, detail, work)
             with _stage(Stage.MESHING):
                 mesh = meshing.run(working_cloud, work)
-            with _stage(Stage.TEXTURING):
-                textured = texturing.run(mesh, colour_cloud, work)
-                textured.check()
+            if colour_cloud is None:
+                print(
+                    f"Skipping {Stage.TEXTURING}: without colours the model will be plain grey",
+                    flush=True,
+                )
+                surface = mesh
+            else:
+                with _stage(Stage.TEXTURING):
+                    surface = texturing.run(mesh, colour_cloud, work)
+                    surface.check()
             with _stage(Stage.EXPORT):
-                model = export.run(textured, work, output.name)
+                model = export.run(surface, working_cloud.shift, move_to_origin, work, output.name)
                 model.check()
                 _place(model, output, placed)
     except KeyboardInterrupt:
@@ -55,8 +72,10 @@ def run(scan: Path, output: Path, crop: CropBox | None = None, keep_work: bool =
         raise
 
 
-def _check_output(output: Path) -> None:
-    files = Model(output).files  # refuses an unknown format
+def _check_output(output: Path, move_to_origin: bool) -> None:
+    # Whether the scan has colours does not matter: a texture only adds a file.
+    model = Model(output, textured=True, move_to_origin=move_to_origin)
+    files = model.files  # refuses an unknown format
     if not output.parent.is_dir():
         raise InputError(
             f"The output folder {output.parent} does not exist. Create it or choose another one."
@@ -112,7 +131,7 @@ def _place(model: Model, output: Path, placed: list[Path]) -> None:
     Every file is added to `placed` before it is moved.
     """
     try:
-        for file, target in zip(model.files, Model(output).files, strict=True):
+        for file, target in zip(model.files, replace(model, path=output).files, strict=True):
             # A rename would replace a file that appeared since the check before the run.
             if os.path.lexists(target):
                 raise LidarTo3dError(f"{target} already exists. No model was written.")

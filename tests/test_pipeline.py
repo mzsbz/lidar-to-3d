@@ -1,6 +1,7 @@
 """The run as a whole, with the stages replaced by functions that write the scene."""
 
 import contextlib
+import math
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -21,6 +22,7 @@ from lidar_to_3d import (
 from lidar_to_3d.ingest import CropBox
 
 BOX = CropBox((-10, -10, 0), (10, 10, 5))
+SHIFT = (500040.0, 4100030.0, 812.0)
 
 
 @pytest.fixture
@@ -42,9 +44,9 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     """Replace every stage with a working one and record what each receives."""
     received = []
 
-    def run_ingest(scan, crop, work):
-        received.append(("ingest", scan, crop, work))
-        return scene.working_cloud(work), scene.colour_cloud(work)
+    def run_ingest(scan, crop, detail, work):
+        received.append(("ingest", scan, crop, detail, work))
+        return scene.working_cloud(work, SHIFT), scene.colour_cloud(work, SHIFT)
 
     def run_meshing(cloud, work):
         received.append(("meshing", cloud, work))
@@ -54,15 +56,30 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
         received.append(("texturing", mesh, colours, work))
         return scene.textured_mesh(work)
 
-    def run_export(textured, work, name):
-        received.append(("export", textured, work, name))
-        return scene.model(work, name)
+    def run_export(surface, shift, move_to_origin, work, name):
+        received.append(("export", surface, shift, move_to_origin, work, name))
+        textured = isinstance(surface, texturing.TexturedMesh)
+        return scene.model(work, name, textured, move_to_origin, shift)
 
     monkeypatch.setattr(ingest, "run", run_ingest)
     monkeypatch.setattr(meshing, "run", run_meshing)
     monkeypatch.setattr(texturing, "run", run_texturing)
     monkeypatch.setattr(export, "run", run_export)
     return received
+
+
+@pytest.fixture
+def no_colours(calls, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let the scan have no colours, so that ingest writes no colour cloud."""
+    run_ingest = ingest.run
+
+    def run(scan, crop, detail, work):
+        working_cloud, colour_cloud = run_ingest(scan, crop, detail, work)
+        assert colour_cloud is not None
+        colour_cloud.path.unlink()
+        return working_cloud, None
+
+    monkeypatch.setattr(ingest, "run", run)
 
 
 def names(folder: Path) -> list[str]:
@@ -77,40 +94,80 @@ def raising(error: BaseException) -> Callable:
 
 
 def test_every_stage_gets_what_the_one_before_it_wrote(scan: Path, out: Path, calls, capsys):
-    pipeline.run(scan, out / "church.glb", crop=BOX)
+    pipeline.run(scan, out / "church.glb", crop=BOX, detail=0.05, move_to_origin=True)
 
     work = calls[0][-1]
     assert work.parent == out
     assert calls == [
-        ("ingest", scan, BOX, work),
+        ("ingest", scan, BOX, 0.05, work),
         ("meshing", ingest.WorkingCloud.at(work), work),
         ("texturing", meshing.Mesh.at(work), ingest.ColourCloud.at(work), work),
-        ("export", texturing.TexturedMesh.at(work), work, "church.glb"),
+        ("export", texturing.TexturedMesh.at(work), SHIFT, True, work, "church.glb"),
     ]
     printed = capsys.readouterr().out.lower()
     positions = [printed.index(stage) for stage in pipeline.Stage]
     assert positions == sorted(positions)
 
 
-def test_without_a_box_the_whole_scan_is_used(scan: Path, out: Path, calls):
+def test_without_options_the_whole_scan_is_used_and_the_model_keeps_its_place(
+    scan: Path, out: Path, calls
+):
     pipeline.run(scan, out / "church.glb")
 
-    assert calls[0][2] is None
+    _, _, crop, detail, _ = calls[0]
+    assert crop is None
+    assert detail is None
+    _, _, _, move_to_origin, _, _ = calls[-1]
+    assert move_to_origin is False
 
 
-@pytest.mark.parametrize(
-    ("name", "files"),
-    [
-        ("church.glb", ["church.glb"]),
-        ("church.GLB", ["church.GLB"]),
-        ("church.obj", ["church.mtl", "church.obj", "church.png"]),
-    ],
-)
-def test_a_finished_model_is_all_that_is_left(scan: Path, out: Path, calls, name, files):
-    pipeline.run(scan, out / name)
+@pytest.mark.usefixtures("no_colours")
+def test_without_colours_texturing_is_skipped(scan: Path, out: Path, calls, capsys):
+    pipeline.run(scan, out / "church.glb")
+
+    work = calls[0][-1]
+    assert calls[1:] == [
+        ("meshing", ingest.WorkingCloud.at(work), work),
+        ("export", meshing.Mesh.at(work), SHIFT, False, work, "church.glb"),
+    ]
+    printed = capsys.readouterr().out
+    assert "Running texturing" not in printed
+    assert "Skipping texturing" in printed
+    assert "plain grey" in printed
+
+
+MODELS = [
+    ("church.glb", False, ["church.glb"]),
+    ("church.GLB", False, ["church.GLB"]),
+    ("church.glb", True, ["church.glb", "church.offset.json"]),
+    ("church.fbx", False, ["church.fbx"]),
+    ("church.fbx", True, ["church.fbx", "church.offset.json"]),
+    ("church.obj", False, ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
+    ("church.obj", True, ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
+]
+
+
+@pytest.mark.parametrize(("name", "move_to_origin", "files"), MODELS)
+@pytest.mark.usefixtures("calls")
+def test_a_finished_model_is_all_that_is_left(
+    scan: Path, out: Path, name: str, move_to_origin: bool, files: list[str]
+):
+    pipeline.run(scan, out / name, move_to_origin=move_to_origin)
 
     assert names(out) == files
     assert all((out / file).stat().st_size > 0 for file in files)
+    if "church.offset.json" in files:
+        assert "[500040.0, 4100030.0, 812.0]" in (out / "church.offset.json").read_text()
+
+
+@pytest.mark.parametrize(("name", "move_to_origin", "files"), MODELS)
+@pytest.mark.usefixtures("no_colours")
+def test_a_finished_model_without_colours_has_no_image(
+    scan: Path, out: Path, name: str, move_to_origin: bool, files: list[str]
+):
+    pipeline.run(scan, out / name, move_to_origin=move_to_origin)
+
+    assert names(out) == [file for file in files if file != "church.png"]
 
 
 @pytest.mark.usefixtures("calls")
@@ -133,8 +190,17 @@ def test_a_bad_scan_is_refused(out: Path, calls, tmp_path: Path):
 
 
 def test_an_unknown_extension_is_refused(scan: Path, out: Path, calls):
-    with pytest.raises(InputError, match=r"church\.fbx.*\.glb or \.obj"):
-        pipeline.run(scan, out / "church.fbx")
+    with pytest.raises(InputError, match=r"church\.stl.*\.glb, \.fbx or \.obj"):
+        pipeline.run(scan, out / "church.stl")
+
+    assert calls == []
+    assert names(out) == []
+
+
+@pytest.mark.parametrize("detail", [0, -1, math.nan, math.inf])
+def test_a_detail_that_cannot_be_used_is_refused(scan: Path, out: Path, calls, detail: float):
+    with pytest.raises(InputError, match=f"detail.*{detail}"):
+        pipeline.run(scan, out / "church.glb", detail=detail)
 
     assert calls == []
     assert names(out) == []
@@ -160,25 +226,41 @@ def test_an_output_folder_without_write_permission_is_refused(scan: Path, out: P
 
 
 @pytest.mark.parametrize(
-    ("output", "existing"),
+    ("output", "move_to_origin", "existing"),
     [
-        ("church.glb", "church.glb"),
-        ("church.obj", "church.obj"),
-        ("church.obj", "church.mtl"),
-        ("church.obj", "church.png"),
+        ("church.glb", False, "church.glb"),
+        ("church.glb", True, "church.offset.json"),
+        ("church.fbx", False, "church.fbx"),
+        ("church.fbx", True, "church.offset.json"),
+        ("church.obj", False, "church.obj"),
+        ("church.obj", False, "church.mtl"),
+        ("church.obj", False, "church.png"),
+        ("church.obj", False, "church.offset.json"),
+        ("church.obj", True, "church.offset.json"),
     ],
 )
 def test_an_existing_file_is_refused_and_unchanged(
-    scan: Path, out: Path, calls, output: str, existing: str
+    scan: Path, out: Path, calls, output: str, move_to_origin: bool, existing: str
 ):
     (out / existing).write_text("mine")
 
     with pytest.raises(InputError, match=f"{out / existing} already exists"):
-        pipeline.run(scan, out / output)
+        pipeline.run(scan, out / output, move_to_origin=move_to_origin)
 
     assert calls == []
     assert names(out) == [existing]
     assert (out / existing).read_text() == "mine"
+
+
+@pytest.mark.parametrize("output", ["church.glb", "church.fbx"])
+@pytest.mark.usefixtures("calls")
+def test_an_offset_file_the_model_does_not_have_is_left_alone(scan: Path, out: Path, output: str):
+    (out / "church.offset.json").write_text("mine")
+
+    pipeline.run(scan, out / output)
+
+    assert names(out) == [output, "church.offset.json"]
+    assert (out / "church.offset.json").read_text() == "mine"
 
 
 def test_a_link_to_nothing_counts_as_an_existing_file(scan: Path, out: Path, calls):
@@ -212,7 +294,7 @@ def leave_the_textured_mesh_without_its_image(monkeypatch: pytest.MonkeyPatch) -
 
 
 def leave_the_model_without_its_image(monkeypatch: pytest.MonkeyPatch) -> None:
-    def run_export(textured, work, name):
+    def run_export(surface, shift, move_to_origin, work, name):
         model = scene.model(work, name)
         model.path.with_suffix(".png").unlink()
         return model
@@ -221,7 +303,7 @@ def leave_the_model_without_its_image(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def leave_the_model_with_an_empty_image(monkeypatch: pytest.MonkeyPatch) -> None:
-    def run_export(textured, work, name):
+    def run_export(surface, shift, move_to_origin, work, name):
         model = scene.model(work, name)
         model.path.with_suffix(".png").write_bytes(b"")
         return model
@@ -318,7 +400,10 @@ def test_ctrl_c_while_the_working_folder_is_deleted_leaves_nothing(
 
 @pytest.mark.parametrize(
     ("name", "files"),
-    [("church.glb", ["church.glb"]), ("church.obj", ["church.mtl", "church.obj", "church.png"])],
+    [
+        ("church.glb", ["church.glb"]),
+        ("church.obj", ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
+    ],
 )
 @pytest.mark.usefixtures("calls")
 def test_a_finished_model_stays_when_the_working_folder_cannot_be_deleted(
@@ -336,7 +421,7 @@ def test_a_finished_model_stays_when_the_working_folder_cannot_be_deleted(
 def test_a_file_that_appears_during_the_run_is_not_overwritten(
     scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def run_export(textured, work, name):
+    def run_export(surface, shift, move_to_origin, work, name):
         (out / "church.png").write_text("mine")
         return scene.model(work, name)
 

@@ -113,7 +113,15 @@ def check_scan(path: Path) -> None:
         raise InputError(f"The scan {path} cannot be used: it lists no points with x, y and z.")
 
 
-def run(scan: Path, crop: CropBox | None, work: Path) -> tuple[WorkingCloud, ColourCloud]:
+def check_detail(detail: float) -> None:
+    """Refuse a detail that no scan could be thinned to."""
+    if not math.isfinite(detail) or detail <= 0:
+        raise InputError(f"The detail must be a finite number above zero, not {detail}.")
+
+
+def run(
+    scan: Path, crop: CropBox | None, detail: float | None, work: Path
+) -> tuple[WorkingCloud, ColourCloud | None]:
     raise StageNotBuiltError
 
 

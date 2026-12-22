@@ -218,4 +218,4 @@ def test_a_scan_without_read_permission_is_refused(tmp_path: Path) -> None:
 
 def test_the_stage_is_not_built(tmp_path: Path) -> None:
     with pytest.raises(StageNotBuiltError):
-        ingest.run(scene.scan(tmp_path), None, tmp_path)
+        ingest.run(scene.scan(tmp_path), None, None, tmp_path)

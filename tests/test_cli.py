@@ -27,15 +27,15 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     """Record what reaches the pipeline instead of running it."""
     received = []
 
-    def run(scan, output, crop=None, keep_work=False):
-        received.append((scan, output, crop, keep_work))
+    def run(scan, output, crop=None, detail=None, move_to_origin=False, keep_work=False):
+        received.append((scan, output, crop, detail, move_to_origin, keep_work))
 
     monkeypatch.setattr(pipeline, "run", run)
     return received
 
 
 def fail_ingest(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
-    def run(scan, crop, work):
+    def run(scan, crop, detail, work):
         raise error
 
     monkeypatch.setattr(ingest, "run", run)
@@ -44,28 +44,33 @@ def fail_ingest(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
 def test_the_defaults(runs, capsys) -> None:
     assert cli.main(["scan.ply", "-o", "out/church.glb"]) == 0
 
-    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, False)]
+    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, None, False, False)]
     assert "out/church.glb" in capsys.readouterr().out
 
 
 def test_every_option_reaches_the_pipeline(runs) -> None:
     box = ["--crop", "-10", "-10", "0", "10", "10", "5.5"]
 
-    assert cli.main(["scan.ply", "-o", "church.obj", *box, "--keep-work"]) == 0
+    options = [*box, "--detail", "0.05", "--move-to-origin", "--keep-work"]
+    assert cli.main(["scan.ply", "-o", "church.obj", *options]) == 0
 
     crop = CropBox((-10, -10, 0), (10, 10, 5.5))
-    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, True)]
+    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, True, True)]
 
 
 def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     monkeypatch.setattr(
         ingest,
         "run",
-        lambda scan, crop, work: (scene.working_cloud(work), scene.colour_cloud(work)),
+        lambda scan, crop, detail, work: (scene.working_cloud(work), scene.colour_cloud(work)),
     )
     monkeypatch.setattr(meshing, "run", lambda cloud, work: scene.mesh(work))
     monkeypatch.setattr(texturing, "run", lambda mesh, colours, work: scene.textured_mesh(work))
-    monkeypatch.setattr(export, "run", lambda textured, work, name: scene.model(work, name))
+    monkeypatch.setattr(
+        export,
+        "run",
+        lambda surface, shift, move_to_origin, work, name: scene.model(work, name),
+    )
 
     assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 0
 
@@ -77,12 +82,22 @@ def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, cap
     ("arguments", "message"),
     [
         (["absent.ply", "-o", "church.glb"], "absent.ply does not exist"),
-        (["{scan}", "-o", "church.fbx"], ".glb or .obj"),
+        (["{scan}", "-o", "church.stl"], ".glb, .fbx or .obj"),
         (["{scan}", "-o", "absent/church.glb"], "absent does not exist"),
         (["{scan}", "-o", "church.glb", "--crop", "1", "2", "3", "4", "5"], "6 arguments"),
         (["{scan}", "-o", "church.glb", "--crop", *"12345", "x"], "invalid float value: 'x'"),
         (["{scan}", "-o", "church.glb", "--crop", *"12345", "nan"], "ZMAX is nan"),
         (["{scan}", "-o", "church.glb", "--crop", *"123456"[::-1]], "XMIN (6) must be below"),
+        *(
+            (["{scan}", "-o", "church.glb", "--detail", value], f"detail must be {rest}")
+            for value, rest in [
+                ("0", "a finite number above zero, not 0.0"),
+                ("-1", "a finite number above zero, not -1.0"),
+                ("nan", "a finite number above zero, not nan"),
+                ("inf", "a finite number above zero, not inf"),
+            ]
+        ),
+        (["{scan}", "-o", "church.glb", "--detail", "x"], "invalid float value: 'x'"),
         (["{scan}"], "-o"),
     ],
 )
@@ -122,7 +137,7 @@ def test_a_blender_failure_shows_the_stage_and_what_blender_said(
         (commands / "blender").chmod(0o755)
     monkeypatch.setenv("PATH", str(commands))
     monkeypatch.setattr(
-        ingest, "run", lambda scan, crop, work: blender.run_script(Path("unwrap.py"))
+        ingest, "run", lambda scan, crop, detail, work: blender.run_script(Path("unwrap.py"))
     )
 
     assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
@@ -151,11 +166,16 @@ def test_help_explains_every_option(capsys) -> None:
     for expected in (
         "scan.ply the scan",
         "-o, --output MODEL",
-        ".glb or .obj",
+        ".glb, .fbx or .obj",
         "--crop XMIN YMIN ZMIN XMAX YMAX ZMAX use only",
+        "--detail METRES",
+        "--move-to-origin leave the model near zero",
+        "A GLB or FBX then gets",
+        "An OBJ always stays near zero and always gets that file",
         "--keep-work keep",
     ):
         assert expected in printed
+    assert "textured" not in printed
 
 
 def test_the_installed_command(scan: Path, out: Path) -> None:

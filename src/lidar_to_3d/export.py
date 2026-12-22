@@ -1,11 +1,14 @@
-"""Export: from the textured mesh to the model the user gets."""
+"""Export: from the mesh to the model the user gets."""
 
+import json
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Self
 
-from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError
+from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError, explained
+from lidar_to_3d.ingest import Position
+from lidar_to_3d.meshing import Mesh
 from lidar_to_3d.texturing import TexturedMesh
 
 
@@ -13,6 +16,7 @@ class ModelFormat(StrEnum):
     """The formats a model can have. Each value is the file extension without its dot."""
 
     GLB = "glb"
+    FBX = "fbx"
     OBJ = "obj"
 
     @classmethod
@@ -21,30 +25,63 @@ class ModelFormat(StrEnum):
         try:
             return cls(path.suffix.lower().removeprefix("."))
         except ValueError:
-            accepted = " or ".join(f".{member}" for member in cls)
-            raise InputError(f"The output {path} must end in {accepted}.") from None
+            raise InputError(f"The output {path} must end in {cls.extensions()}.") from None
+
+    @classmethod
+    def extensions(cls) -> str:
+        """Every extension, for a message."""
+        *others, last = (f".{member}" for member in cls)
+        return f"{', '.join(others)} or {last}"
+
+    @property
+    def has_transform(self) -> bool:
+        """Whether a file of this format can say where the model stands."""
+        return self is not ModelFormat.OBJ
 
 
 @dataclass(frozen=True)
 class Model:
-    """The main file of a model and the files it refers to, which share its name."""
+    """The main file of a model and the files that belong to it, which share its name."""
 
     path: Path
+    textured: bool
+    move_to_origin: bool
 
     @classmethod
-    def at(cls, work: Path, name: str) -> Self:
+    def at(cls, work: Path, name: str, textured: bool, move_to_origin: bool) -> Self:
         """The model in the working folder, under the file name the user chose."""
-        return cls(work / "model" / name)
+        return cls(work / "model" / name, textured, move_to_origin)
+
+    @property
+    def offset_file(self) -> Path | None:
+        """The file with the shift, or None when the main file moves the model back itself."""
+        if ModelFormat.of(self.path).has_transform and not self.move_to_origin:
+            return None
+        return self.path.with_suffix(".offset.json")
 
     @property
     def files(self) -> list[Path]:
         """Every file of the model, the main file last."""
-        match ModelFormat.of(self.path):
-            case ModelFormat.GLB:
-                companions = []
-            case ModelFormat.OBJ:
-                companions = [self.path.with_suffix(".mtl"), self.path.with_suffix(".png")]
+        companions = []
+        if ModelFormat.of(self.path) is ModelFormat.OBJ:
+            companions.append(self.path.with_suffix(".mtl"))
+            if self.textured:
+                companions.append(self.path.with_suffix(".png"))
+        if self.offset_file is not None:
+            companions.append(self.offset_file)
         return [*companions, self.path]
+
+    def write_offset(self, shift: Position) -> None:
+        """Write the offset file. Only for a model that has one."""
+        if self.offset_file is None:
+            raise ValueError(f"{self.path.name} has no offset file")
+        offset = json.dumps([float(value) for value in shift])
+        note = json.dumps(
+            "In metres, along the scan's axes with Z up. "
+            "Scan position = model position, read with Z up, plus the offset."
+        )
+        with explained(f"{self.offset_file} could not be written"):
+            self.offset_file.write_text(f'{{\n  "offset": {offset},\n  "note": {note}\n}}\n')
 
     def check(self) -> None:
         """Raise unless every file is there and has content."""
@@ -55,5 +92,8 @@ class Model:
                 raise LidarTo3dError(f"{file.name} of the model is empty")
 
 
-def run(textured: TexturedMesh, work: Path, name: str) -> Model:
+def run(
+    surface: TexturedMesh | Mesh, shift: Position, move_to_origin: bool, work: Path, name: str
+) -> Model:
+    """A mesh without a texture becomes a plain grey model."""
     raise StageNotBuiltError

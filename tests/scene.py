@@ -33,7 +33,8 @@ CORNER_COLOURS = [RED, GREEN, BLUE, YELLOW]
 
 IMAGE_WIDTH, IMAGE_HEIGHT = 64, 96
 
-NO_SHIFT = (0.0, 0.0, 0.0)
+type Shift = tuple[float, float, float]
+NO_SHIFT: Shift = (0.0, 0.0, 0.0)
 
 
 def points() -> np.ndarray:
@@ -72,12 +73,12 @@ def scan(folder: Path) -> Path:
     return path
 
 
-def working_cloud(work: Path) -> WorkingCloud:
-    return WorkingCloud.write(work, points(), NO_SHIFT)
+def working_cloud(work: Path, shift: Shift = NO_SHIFT) -> WorkingCloud:
+    return WorkingCloud.write(work, points(), shift)
 
 
-def colour_cloud(work: Path) -> ColourCloud:
-    return ColourCloud.write(work, points(), colours(), NO_SHIFT)
+def colour_cloud(work: Path, shift: Shift = NO_SHIFT) -> ColourCloud:
+    return ColourCloud.write(work, points(), colours(), shift)
 
 
 def mesh(work: Path) -> Mesh:
@@ -87,25 +88,40 @@ def mesh(work: Path) -> Mesh:
 def textured_mesh(work: Path) -> TexturedMesh:
     textured = TexturedMesh.at(work)
     textured.path.parent.mkdir()
-    _write_obj(textured.path, *textured.files[1:])
+    _, material, image = textured.files
+    _write_obj(textured.path, material, image)
     return textured
 
 
-def model(work: Path, name: str) -> Model:
-    result = Model.at(work, name)
+def model(
+    work: Path,
+    name: str,
+    textured: bool = True,
+    move_to_origin: bool = False,
+    shift: Shift = NO_SHIFT,
+) -> Model:
+    result = Model.at(work, name, textured=textured, move_to_origin=move_to_origin)
     result.path.parent.mkdir()
-    if ModelFormat.of(result.path) is ModelFormat.OBJ:
-        material, image, obj = result.files
-        _write_obj(obj, material, image)
-    else:
-        surface = o3d.geometry.TriangleMesh(
-            o3d.utility.Vector3dVector(VERTICES), o3d.utility.Vector3iVector(TRIANGLES)
-        )
-        assert o3d.io.write_triangle_mesh(result.path, surface)
+    match ModelFormat.of(result.path):
+        case ModelFormat.OBJ:
+            image = result.path.with_suffix(".png") if textured else None
+            _write_obj(result.path, result.path.with_suffix(".mtl"), image)
+        case ModelFormat.GLB:
+            surface = o3d.geometry.TriangleMesh(
+                o3d.utility.Vector3dVector(VERTICES), o3d.utility.Vector3iVector(TRIANGLES)
+            )
+            assert o3d.io.write_triangle_mesh(result.path, surface)
+        case ModelFormat.FBX:
+            # Only Blender could write a real one, and CI has no Blender. These bytes
+            # stand in for it: a file with content, which no program can open.
+            result.path.write_bytes(b"stands in for an FBX")
+    if result.offset_file is not None:
+        result.write_offset(shift)
     return result
 
 
-def _write_obj(path: Path, material: Path, image: Path) -> None:
+def _write_obj(path: Path, material: Path, image: Path | None) -> None:
+    """Without an image the material is plain grey."""
     corners = [" ".join(f"{i + 1}/{i + 1}" for i in triangle) for triangle in TRIANGLES]
     lines = [
         f"mtllib {material.name}",
@@ -115,6 +131,9 @@ def _write_obj(path: Path, material: Path, image: Path) -> None:
         *(f"f {corner}" for corner in corners),
     ]
     path.write_text("\n".join(lines) + "\n")
+    if image is None:
+        material.write_text("newmtl scan\nKd 0.5 0.5 0.5\n")
+        return
     material.write_text(f"newmtl scan\nmap_Kd {image.name}\n")
 
     red, green, blue, yellow = (np.array(colour, dtype=np.uint8) for colour in CORNER_COLOURS)
