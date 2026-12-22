@@ -337,7 +337,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },
-    { name = "open3d-cpu" },
+    { name = "open3d" },
 ]
 
 [package.dev-dependencies]
@@ -348,7 +348,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=2.5" },
-    { name = "open3d-cpu", specifier = ">=0.20.0" },
+    { name = "open3d", specifier = ">=0.20.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -421,7 +421,7 @@ wheels = [
 ]
 
 [[package]]
-name = "open3d-cpu"
+name = "open3d"
 version = "0.20.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
@@ -434,7 +434,7 @@ dependencies = [
     { name = "werkzeug" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b1/04/3e7f69aa13866a961317b9ebf4ba6d3d3f374902c4f29bda3952825b0e30/open3d_cpu-0.20.0-cp313-cp313-manylinux_2_35_x86_64.whl", hash = "sha256:9f0d8e8f2a897f16e04c79864862a042afc5b6e1a0cb16079da12a11f7ac706d", size = 104985068, upload-time = "2026-09-28T21:57:25.256Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/13/787f1594b422492c367a55789718e4c77e1f9a588701310b9e383b5c2de8/open3d-0.20.0-cp313-cp313-manylinux_2_35_x86_64.whl", hash = "sha256:fd67667543fb1a0e2c05200f0ae3433038562cf93050965ac8e8fdda5964a1ab", size = 400787766, upload-time = "2026-09-16T21:19:02.908Z" },
 ]
 
 [[package]]

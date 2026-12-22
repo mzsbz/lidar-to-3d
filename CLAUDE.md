@@ -38,8 +38,9 @@ Evidence over assertion. A task is done when a check proves it, not when the cod
 | lint and format | `nix develop --command ruff check src tests` and `nix develop --command ruff format --check src tests`; repair with `ruff check --fix` and `ruff format`. |
 | Blender scripts | A pytest test that runs `blender --background --factory-startup --python-exit-code 1 --python <script>` and checks the files it wrote. Without `--python-exit-code 1` Blender exits 0 when the script fails. |
 | meshes, textures, exported models | A pytest test on the output (loads again, triangle count, UVs, texture not blank), then render it with headless Blender to a PNG and look at the picture for holes, seams and flipped faces. |
+| anything that uses the GPU | `nix develop --command uv run pytest -rs tests/test_gpu.py` on a machine with an NVIDIA GPU, with nothing skipped. CI has no GPU and skips these tests, so its green says nothing about CUDA. |
 | Python packages | `nix develop --command uv lock`, then `sh scripts/project.sh setup` and `sh scripts/project.sh gates` |
-| `flake.nix` | `git add flake.nix flake.lock` (Nix only sees files git knows), then `sh scripts/project.sh setup` and `sh scripts/project.sh gates` |
+| `flake.nix`, `nix/` | `git add flake.nix flake.lock nix` (Nix only sees files git knows), then `sh scripts/project.sh setup` and `sh scripts/project.sh gates` |
 
 ## 4. Debug systematically
 

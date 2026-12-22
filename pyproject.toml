@@ -4,8 +4,7 @@ version = "0.1.0"
 description = "Turn LiDAR point clouds (PLY) into textured meshes (OBJ, glTF)"
 requires-python = "==3.13.*"
 dependencies = [
-  # Open3D without CUDA: a quarter of the download, same `import open3d`.
-  "open3d-cpu>=0.20.0",
+  "open3d>=0.20.0", # the CUDA build; falls back to the CPU without a GPU
   "numpy>=2.5",
 ]
 
