@@ -1,11 +1,13 @@
 """The command as the user meets it: options, messages and exit codes."""
 
+import io
 import os
 import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import IO
 
 import numpy as np
 import processes
@@ -13,7 +15,17 @@ import pytest
 import scans
 import scene
 
-from lidar_to_3d import LidarTo3dError, blender, cli, export, ingest, meshing, pipeline, texturing
+from lidar_to_3d import (
+    LidarTo3dError,
+    blender,
+    cli,
+    export,
+    ingest,
+    meshing,
+    pipeline,
+    ply,
+    texturing,
+)
 from lidar_to_3d.ingest import CropBox
 
 
@@ -240,6 +252,57 @@ def test_open3d_is_not_loaded_before_it_is_needed() -> None:
     program = "import sys, lidar_to_3d.cli; sys.exit('open3d' in sys.modules)"
 
     assert subprocess.run([sys.executable, "-c", program]).returncode == 0
+
+
+def open_instead(monkeypatch: pytest.MonkeyPatch, name: str, chosen_mode: str, file: IO) -> None:
+    """Open `file` in place of the one with this name, when it is opened in this mode."""
+    path_open = Path.open
+
+    def opened(self: Path, mode: str = "r", *args, **kwargs):
+        if self.name == name and mode == chosen_mode:
+            return file
+        return path_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", opened)
+
+
+def test_a_full_disk_is_explained(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    with open("/dev/full", "wb") as full:
+        open_instead(monkeypatch, "colour-cloud.ply", "wb", full)
+
+        assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    message = capsys.readouterr().err
+    assert "The ingest stage failed: " in message
+    assert "colour-cloud.ply could not be written: No space left on device" in message
+    assert "Traceback" not in message
+    assert list(out.iterdir()) == []
+
+
+def test_a_scan_that_cannot_be_read_any_more_is_explained(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    class Broken(io.BytesIO):
+        """A file on a disk that fails after the header."""
+
+        def seek(self, *_) -> int:
+            raise OSError(5, "Input/output error")
+
+        def close(self) -> None:
+            """Opened again for every read."""
+
+    header = ply.read_header(scan)
+    monkeypatch.setattr(ply, "read_header", lambda _: header)
+    open_instead(monkeypatch, scan.name, "rb", Broken())
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    message = capsys.readouterr().err
+    assert f"The ingest stage failed: {scan} could not be read: Input/output error" in message
+    assert "Traceback" not in message
+    assert list(out.iterdir()) == []
 
 
 @pytest.mark.parametrize("keep_work", [False, True])

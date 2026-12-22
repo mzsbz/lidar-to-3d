@@ -11,12 +11,12 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 
 - [x] Map
 - [x] Skeleton: the command, the shared shapes and the stage boundaries, with stages that do nothing yet
-- [ ] Ingest
+- [x] Ingest: any PLY scan to the working cloud and the colour cloud
 - [ ] Meshing
 - [ ] Texturing
 - [ ] Export
 
-Next step: build ingest from [design-ingest.md](design-ingest.md). Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: the design sitting for meshing. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
 
 ## What the user decided
 
@@ -63,4 +63,4 @@ Known problems for the design sittings:
 
 - **Texturing:** Smart UV Project leaves 94 % of the image empty, so a pixel covers about 4 cm. A well-filled image of the same size would reach about 1 cm.
 - **Meshing:** tower ledges and cornices have ragged gaps where the scan is thin, and trees turn into many small pieces.
-- **Ingest:** reading the whole file with Open3D almost fills the machine's memory. The rules are settled in [design-ingest.md](design-ingest.md).
+- **Ingest:** solved. It reads the sample scan in pieces, in 28 s with the file in the system's cache and 40 s without, with 2.3 GB of memory for all its processes. 14.2 million points are left at 1.8 cm for the shape and 34.6 million at 0.9 cm for the colours. `tests/check_sample_scan.py` measures it again. The rules are in [design-ingest.md](design-ingest.md).

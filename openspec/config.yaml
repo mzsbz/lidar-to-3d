@@ -5,7 +5,7 @@ skillsScope: project
 # to what an agent cannot learn from the code, since all of it is sent every
 # time. The process itself lives in .claude/agents/.
 context: |
-  Turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, glTF).
+  Turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX, glTF).
   Open3D does the meshing; Blender, run headless as a separate process, does
   the UV unwrapping, texture baking and export.
   Domain vocabulary:
@@ -13,7 +13,7 @@ context: |
   - point cloud: the points of a scan in memory, with colours or normals if the file has them.
   - mesh: the triangle surface built from a point cloud, before it has a texture.
   - bake: writing the scan's colour into an image texture through the mesh's UV map.
-  - model: the finished, textured result, exported as OBJ or glTF.
+  - model: the finished result, textured or, for a scan without colours, plain grey, exported as OBJ, FBX or glTF.
 
 rules:
   proposal:
@@ -30,4 +30,4 @@ rules:
   design:
     - "Code under `src/` never imports `bpy` into the project's own Python. Blender has its own interpreter and packages; scripts for it run through the `blender` command."
     - "Every Blender call passes `--background --factory-startup --python-exit-code 1`. Without the last one, Blender exits 0 when its script fails."
-    - "Open3D readers return an empty result instead of raising. Code under `src/` that calls one checks for that and raises."
+    - "Open3D readers do not raise on a damaged file. They return an empty result or, for a binary file that ends early, the full number of points with arbitrary values in place of the missing ones. Code under `src/` that calls one checks that the file is complete and the result is not empty, and raises."

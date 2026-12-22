@@ -60,3 +60,8 @@ It holds the shift as three numbers in metres, in the scan's axes with Z up, and
 - **2026-12-22.** The first version shifted only coordinates beyond 1000 m, left the model shifted and always wrote the offset file then. The user decided that the model goes back to the scan's coordinates by default, with an option to move it to the origin.
 - **2026-12-22, later.** The user decided that vertices are always near zero and that only a transform moves the model back. An OBJ has none, so it stays near zero and always gets the offset file.
 - **2026-12-22, FBX.** The user asked for FBX as a third format, chosen by the extension `.fbx`. It is one file with the image inside, and carries the shift like a GLB.
+- **2026-12-22, built.** Building ingest added two refusals that the rules above did not name:
+  - A `--detail` below a millionth of the longest side. Below that, positions in single precision are too coarse for the cubes, which would be filled with rounding errors. The message names the finest detail the scan allows.
+  - A list among the properties of a point. It makes points different in size, so a binary file could not be read in pieces.
+
+  The limit of 6 GB holds: on the sample scan all processes together used 2.3 GB at the peak.
