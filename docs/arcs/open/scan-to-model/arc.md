@@ -1,7 +1,7 @@
 status: filling
 opened: 2026-12-22
 map: map.md
-amendments: 0
+amendments: 1
 
 # Scan to model
 
@@ -16,7 +16,7 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 - [ ] Texturing
 - [ ] Export
 
-Next step: the design sitting for ingest, which writes `design-ingest.md`. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: build ingest from [design-ingest.md](design-ingest.md). Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
 
 ## What the user decided
 
@@ -25,6 +25,8 @@ Next step: the design sitting for ingest, which writes `design-ingest.md`. Every
 - The result is for viewing: about 1 million triangles, with the fine detail in the texture. GLB first, OBJ as well.
 - Trees, street and everything else in the scan stay. An option crops to a box. Removing vegetation automatically is out of scope.
 - Surfaces the scanner never saw stay open. Nothing is invented.
+- A scan without colours skips texturing and gives a grey model.
+- When coordinates are shifted, the offset goes into a file next to the output.
 
 ## Sample scan
 
@@ -59,4 +61,4 @@ Known problems for the design sittings:
 
 - **Texturing:** Smart UV Project leaves 94 % of the image empty, so a pixel covers about 4 cm. A well-filled image of the same size would reach about 1 cm.
 - **Meshing:** tower ledges and cornices have ragged gaps where the scan is thin, and trees turn into many small pieces.
-- **Ingest:** reading the whole file with Open3D almost fills the machine's memory. The skeleton leaves three questions open: what happens to a scan without colours, what happens when the crop box contains no points, and how the user learns that the coordinates were shifted.
+- **Ingest:** reading the whole file with Open3D almost fills the machine's memory. The rules are settled in [design-ingest.md](design-ingest.md).

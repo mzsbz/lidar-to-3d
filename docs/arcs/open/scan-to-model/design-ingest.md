@@ -1,0 +1,53 @@
+# Design: ingest
+
+The rules of the first stage: from the scan to the working cloud and the colour cloud. Settled with the user on 2026-12-22. How the code does it belongs to the change that builds it.
+
+## What a user meets
+
+1. **Detail follows the size of the scan.** The working cloud keeps one point per cube with an edge of 1/4000 of the longest side of the part that is used. The colour cloud's cubes are half as wide. The church, 73 m, gets 1.8 cm and 0.9 cm; a chair of 1 m gets 0.25 mm and 0.125 mm. `--detail METRES` sets the working cloud's edge instead, and the colour cloud stays at half of it. Where the scan is coarser than the cubes, every point is kept.
+2. **Points in one cube become their average**, position and colour alike. That evens out the scanner's noise.
+3. **The longest side is that of the points used:** after cropping, and without invalid points. The run prints the size, the detail it chose and the number of points before and after, so that a stray point far away, which makes the detail coarser, can be noticed. The answer to it is `--crop` or `--detail`.
+4. **A scan without colours gives a plain grey model.** Ingest says so and writes no colour cloud. Texturing is skipped.
+5. **A crop box without points stops the run.** The message shows the scan's own extent, so that the numbers can be corrected.
+6. **Large coordinates are shifted.** An axis on which a used point lies more than 1000 m from zero is shifted by the middle of the used part on that axis, rounded to whole metres. Other axes stay as they are. The run prints the shift, and the model gets a file next to it that records it: `church.offset.json` for `church.glb`. Without a shift there is no such file.
+7. **Metres and Z up are assumed.** A PLY does not state either. There is no option for another unit or axis yet.
+8. **A damaged scan stops the run.** That is a file with fewer points than its header lists, or a line or value that cannot be read. No model is made from part of a scan.
+9. **Invalid points are skipped and counted.** A point is invalid when a coordinate is not a finite number. If none is left, the run stops.
+10. **Progress is shown** while the scan is read, since that takes a minute or more on a large one.
+
+## Input
+
+- PLY in any of its three encodings, with the points as its first element. Further elements, such as faces, are ignored.
+- Positions `x y z` in any number type. They are handled in double precision until the shift is taken off.
+- Colours `red green blue`, as 8-bit or 16-bit whole numbers, the latter scaled to 8 bits. Colours of another type, or only some of the three, are refused before the run with a message, not treated as missing.
+- All other properties are ignored, normals included.
+
+## Memory
+
+The scan is never held whole. Memory follows the number of points kept, not the size of the file. On the sample scan the stage must stay under 6 GB on a machine with 16 threads.
+
+## The offset file
+
+Belongs to the model and is written by export. It is placed, refused when it already exists, and removed on failure like the model's other files. The check before the run always covers its name, because the shift is not known yet, and an old file next to a new model would mislead.
+
+It holds the shift as three numbers in metres, in the scan's axes with Z up, and a sentence that says how to use them: scan position = model position, read with Z up, plus the offset.
+
+## Played through
+
+| Scan | Result |
+| --- | --- |
+| The church: 177 million points, 73 m, within 50 m of zero | 1.8 cm and 0.9 cm, no shift, no offset file |
+| The church, cropped to one tower of 8 m | 2 mm and 1 mm, close to the scan's own spacing |
+| A chair, 1 m, spacing 1 mm | every point kept |
+| A survey at 500 km east, 4100 km north, 800 m up | east and north shifted, height kept, offset file written |
+| A scan of 3 km around zero | shifted on that axis by its middle, which may be 0 and then changes nothing |
+| Points with intensity only | grey model |
+| One point at 5 km by mistake | 1.25 m detail; the printed size and detail show that something is wrong |
+| A crop box in the wrong coordinates | stops, shows the extent |
+| A file cut off during copying | stops, says how many points are missing |
+
+## Left to other sittings
+
+- **Meshing:** what it needs in memory for a very fine `--detail`, floating fragments, normals.
+- **Export:** which grey, and how the offset file relates to formats that swap axes.
+- **Later:** other units and axes, for scans from phones.
