@@ -5,7 +5,7 @@ amendments: 1
 
 # Scan to model
 
-One command that turns a LiDAR scan (PLY) into a textured model that opens in an ordinary viewer (GLB, OBJ). The structure is in [map.md](map.md); merging the pull request that adds it ratifies it.
+One command that turns a LiDAR scan (PLY) into a textured model that opens in an ordinary viewer (GLB, FBX, OBJ). The structure is in [map.md](map.md); merging the pull request that adds it ratifies it.
 
 ## Progress
 
@@ -22,7 +22,7 @@ Next step: build ingest from [design-ingest.md](design-ingest.md). Every stage g
 
 2026-12-22:
 
-- The result is for viewing: about 1 million triangles, with the fine detail in the texture. GLB first, OBJ as well.
+- The result is for viewing: about 1 million triangles, with the fine detail in the texture. GLB first, OBJ and FBX as well.
 - Trees, street and everything else in the scan stay. An option crops to a box. Removing vegetation automatically is out of scope.
 - Surfaces the scanner never saw stay open. Nothing is invented.
 - A scan without colours skips texturing and gives a grey model.
@@ -56,6 +56,8 @@ Throwaway scripts on 2026-12-22, 16 threads, 15 GB of memory, RTX 4080. They sho
 | Unwrap and bake positions in Blender, 8192 px | 6 % of the image used | 22 s | |
 | Colour each pixel from the 1 cm scan | sharp roof tiles and clock face | 34 s | 4.0 GB |
 | Export GLB | 59 MB | 3 s | |
+
+FBX, tried the same day with the 1 million triangle church at 500 km east, 4100 km north and 800 m up: Blender writes one file of 59 MB with the 8192 px image inside in 2 s (`path_mode='COPY'`, `embed_textures=True`, `apply_scale_options='FBX_SCALE_ALL'`). Both of Blender's importers read it back with the vertices near zero, the transform exact, positions within 0.01 mm, scale 1 and the image present. No program other than Blender was tried.
 
 Known problems for the design sittings:
 

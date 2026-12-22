@@ -11,7 +11,7 @@ The rules of the first stage: from the scan to the working cloud and the colour 
 5. **A crop box without points stops the run.** The message shows the scan's own extent, so that the numbers can be corrected.
 6. **The model keeps the scan's coordinates, unless the user asks otherwise.** With `--move-to-origin` it is left near zero instead, and a file next to it records by how much: `church.offset.json` for `church.glb`.
    Inside a run every scan is shifted, whatever the option says: by the middle of the used part in X and Y and by its lowest point in Z, each rounded to whole metres. The files between stages need this, because single precision cannot hold a survey's coordinates. **The vertices of the model stay near zero too, always.** What moves the model back to the scan's coordinates is a transform in the file, never changed vertices.
-   - **GLB:** the transform is on the model's node. With `--move-to-origin` it is left out and the offset file is written.
+   - **GLB and FBX:** the transform is on the model's node. With `--move-to-origin` it is left out and the offset file is written.
    - **OBJ:** the format has no transforms. The model is near zero with or without the option, and the offset file is always written.
 7. **Metres and Z up are assumed.** A PLY does not state either. There is no option for another unit or axis yet.
 8. **A damaged scan stops the run.** That is a file with fewer points than its header lists, or a line or value that cannot be read. No model is made from part of a scan.
@@ -31,7 +31,7 @@ The scan is never held whole. Memory follows the number of points kept, not the 
 
 ## The offset file
 
-Belongs to the model and is written by export whenever the model file itself does not carry the shift: for a GLB with `--move-to-origin`, and for every OBJ. It is placed, refused when it already exists, and removed on failure like the model's other files. When none will be written, its name is not checked.
+Belongs to the model and is written by export whenever the model file itself does not carry the shift: for a GLB or FBX with `--move-to-origin`, and for every OBJ. It is placed, refused when it already exists, and removed on failure like the model's other files. When none will be written, its name is not checked.
 
 It holds the shift as three numbers in metres, in the scan's axes with Z up, and a sentence that says how to use them: scan position = model position, read with Z up, plus the offset.
 
@@ -52,10 +52,11 @@ It holds the shift as three numbers in metres, in the scan's axes with Z up, and
 ## Left to other sittings
 
 - **Meshing:** what it needs in memory for a very fine `--detail`, floating fragments, normals.
-- **Export:** which grey, how the offset file and the GLB's transform relate to swapped axes. Some viewers may still shake or show nothing at such distances; `--move-to-origin` is the answer to that.
+- **Export:** which grey, how the offset file and the transform relate to swapped axes. Some viewers may still shake or show nothing at such distances; `--move-to-origin` is the answer to that.
 - **Later:** other units and axes, for scans from phones.
 
 ## Entries
 
 - **2026-12-22.** The first version shifted only coordinates beyond 1000 m, left the model shifted and always wrote the offset file then. The user decided that the model goes back to the scan's coordinates by default, with an option to move it to the origin.
 - **2026-12-22, later.** The user decided that vertices are always near zero and that only a transform moves the model back. An OBJ has none, so it stays near zero and always gets the offset file.
+- **2026-12-22, FBX.** The user asked for FBX as a third format, chosen by the extension `.fbx`. It is one file with the image inside, and carries the shift like a GLB.

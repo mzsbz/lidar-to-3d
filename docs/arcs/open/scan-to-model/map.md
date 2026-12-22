@@ -12,7 +12,7 @@ scan without colours:
 scan ──> ingest ──> working cloud ──> meshing ──> mesh ──────────────────────────────────> export ──> model
 ```
 
-One command runs the four stages in this order: `lidar-to-3d <scan.ply> -o <model.glb|model.obj>`. The stages are not commands of their own.
+One command runs the four stages in this order: `lidar-to-3d <scan.ply> -o <model.glb|model.fbx|model.obj>`. The stages are not commands of their own.
 
 ## Kinds of thing
 
@@ -60,4 +60,4 @@ Aligning several scans, scans that are not PLY, removing vegetation, filling hol
 
 ## Amendments
 
-1. **2026-12-22, from the ingest sitting.** The map took for granted that every scan has colours, and that the shift ends with the clouds. The user decided that a scan without colours gives a grey model without texturing, that a transform puts the model at the scan's own coordinates, and that an option leaves it at the origin and writes the offset to a file next to it. So the colour cloud became optional, export reads a mesh as well as a textured mesh, and it receives the shift (decisions 5 and 8). No stage was filled yet. The skeleton's signatures, the definition of the model's files, and the specs `pipeline-command` and `pipeline-stage-files` have to follow; the change that builds ingest does that.
+1. **2026-12-22, from the ingest sitting.** The map took for granted that every scan has colours, and that the shift ends with the clouds. The user decided that a scan without colours gives a grey model without texturing, that a transform puts the model at the scan's own coordinates, and that an option leaves it at the origin and writes the offset to a file next to it. So the colour cloud became optional, export reads a mesh as well as a textured mesh, and it receives the shift (decisions 5 and 8). The user also added FBX as a format; it changes no boundary. No stage was filled yet. The skeleton's signatures, the definition of the model's files, and the specs `pipeline-command` and `pipeline-stage-files` have to follow; the change that builds ingest does that.
