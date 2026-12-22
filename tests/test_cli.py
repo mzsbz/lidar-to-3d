@@ -333,7 +333,7 @@ def start_thinning(folder: Path) -> subprocess.Popen[str]:
     large = scans.write(folder / "large.ply", scans.columns(points, np.zeros((20_000, 3), int)))
     program = (
         "import sys; from lidar_to_3d import cli, ply; "
-        "ply.PIECE_BYTES = 1000; sys.exit(cli.main(sys.argv[1:]))"
+        "ply.PIECE_BYTES = 1000; sys.exit(cli.command())"
     )
     command = processes.start(
         sys.executable, "-c", program, large, "-o", folder / "out" / "church.glb"
@@ -358,6 +358,89 @@ def test_ctrl_c_during_ingest(out: Path, times: int) -> None:
     assert errors == "Interrupted, so no model was written.\n"
     assert list(out.iterdir()) == []
     assert processes.wait_until_empty(command.pid, 1)
+
+
+def test_ctrl_c_pressed_until_the_command_is_gone(out: Path) -> None:
+    command = start_thinning(out.parent)
+
+    while command.poll() is None:
+        os.killpg(command.pid, signal.SIGINT)
+        time.sleep(0.0005)
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, 1)
+
+
+@pytest.mark.parametrize(
+    "place", ["nowhere", "deleting", "explaining", "exiting", "shutting down", "everywhere"]
+)
+def test_more_ctrl_c_cannot_interrupt_the_clean_up(scan: Path, out: Path, place: str) -> None:
+    command = processes.start(
+        sys.executable, "press_ctrl_c.py", place, scan, "-o", out / "church.glb"
+    )
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
+    assert list(out.iterdir()) == []
+
+
+@pytest.mark.parametrize("stronger", [signal.SIGTERM, signal.SIGQUIT])
+def test_a_clean_up_that_hangs_can_still_be_stopped(
+    scan: Path, out: Path, stronger: signal.Signals
+) -> None:
+    command = processes.start(
+        sys.executable,
+        "press_ctrl_c.py",
+        "a deletion that hangs",
+        *(scan, "-o", out / "church.glb"),
+    )
+    assert command.stdout is not None
+    assert any(line == "deleting\n" for line in command.stdout)
+
+    command.send_signal(signal.SIGINT)
+    command.send_signal(stronger)
+    command.communicate(timeout=10)
+
+    assert command.returncode == -stronger
+
+
+def press_before_printing(monkeypatch: pytest.MonkeyPatch) -> None:
+    def pressed(*args, **kwargs) -> None:
+        signal.raise_signal(signal.SIGINT)
+        print(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "print", pressed, raising=False)
+
+
+def test_ctrl_c_after_the_model_is_complete_comes_too_late(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    build_every_stage(monkeypatch)
+    press_before_printing(monkeypatch)
+    before = signal.getsignal(signal.SIGINT)
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 0
+
+    assert [path.name for path in out.iterdir()] == ["church.glb"]
+    assert "The model is ready" in capsys.readouterr().out
+    assert signal.getsignal(signal.SIGINT) is before
+
+
+def test_ctrl_c_while_a_failure_is_explained(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    fail_ingest(monkeypatch, LidarTo3dError("the scan ends early"))
+    press_before_printing(monkeypatch)
+    before = signal.getsignal(signal.SIGINT)
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 130
+
+    assert "Interrupted" in capsys.readouterr().err
+    assert signal.getsignal(signal.SIGINT) is before
 
 
 def test_the_command_is_killed_during_ingest(out: Path) -> None:

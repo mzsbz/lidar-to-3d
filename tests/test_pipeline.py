@@ -3,6 +3,7 @@
 import math
 import re
 import shutil
+import signal
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -378,6 +379,24 @@ def test_a_run_that_does_not_finish_leaves_no_model(
         assert str(work) in capsys.readouterr().out
     else:
         assert names(out) == []
+
+
+def test_ctrl_c_while_the_working_folder_is_made_leaves_nothing(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make = pipeline.mkdtemp
+
+    def make_and_press(**kwargs) -> str:
+        folder = make(**kwargs)
+        signal.raise_signal(signal.SIGINT)
+        return folder
+
+    monkeypatch.setattr(pipeline, "mkdtemp", make_and_press)
+
+    with pytest.raises(KeyboardInterrupt):
+        pipeline.run(scan, out / "church.glb")
+
+    assert names(out) == []
 
 
 def fail_the_first_deletion(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:

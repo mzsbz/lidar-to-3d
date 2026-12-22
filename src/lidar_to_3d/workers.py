@@ -10,15 +10,15 @@ from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
 from multiprocessing import get_context, parent_process
 
-from lidar_to_3d import LidarTo3dError
+from lidar_to_3d import LidarTo3dError, interrupts
 
 
 class Pool:
     """Made by :func:`pool`. The processes start when there is work for more than one."""
 
-    def __init__(self) -> None:
+    def __init__(self, ctrl_c: interrupts.Held) -> None:
         self._executor: ProcessPoolExecutor | None = None
-        self._interrupted = False
+        self._ctrl_c = ctrl_c
 
     def map[Task, Result](
         self, function: Callable[[Task], Result], tasks: Sequence[Task]
@@ -32,7 +32,7 @@ class Pool:
         else:
             results = self._map_in_processes(function, tasks)
         for result in results:
-            self.raise_interrupt()
+            self._ctrl_c.check()
             yield result
 
     def _map_in_processes[Task, Result](
@@ -61,13 +61,6 @@ class Pool:
                 "Close other programs and try again."
             ) from error
 
-    def note_interrupt(self, *_: object) -> None:
-        self._interrupted = True
-
-    def raise_interrupt(self) -> None:
-        if self._interrupted:
-            raise KeyboardInterrupt
-
     def close(self) -> None:
         """Wait for the tasks in progress, drop the others and end the processes."""
         if self._executor is not None:
@@ -78,19 +71,15 @@ class Pool:
 def pool() -> Iterator[Pool]:
     """Processes for as long as the context lasts. Only for the main thread.
 
-    In the meantime Ctrl-C is noted, and raised after the task in progress. Raised at once,
-    it would tear the executor's own code apart, which can hang or leave processes behind.
+    In the meantime Ctrl-C is held back, and raised after the task in progress. Raised at
+    once, it would tear the executor's own code apart, which can hang or leave processes behind.
     """
-    result = Pool()
-    before = signal.signal(signal.SIGINT, result.note_interrupt)
-    try:
+    with interrupts.held() as ctrl_c:
+        result = Pool(ctrl_c)
         try:
             yield result
         finally:
             result.close()
-    finally:
-        signal.signal(signal.SIGINT, before)
-    result.raise_interrupt()
 
 
 def _end_with_the_command() -> None:

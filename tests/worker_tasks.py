@@ -8,7 +8,7 @@ import signal
 import sys
 import time
 
-from lidar_to_3d import LidarTo3dError, workers
+from lidar_to_3d import LidarTo3dError, interrupts, workers
 
 
 def slow_when_early(number: int) -> int:
@@ -42,9 +42,11 @@ def nap(_: int) -> None:
 
 if __name__ == "__main__":
     print("started", flush=True)
-    try:
-        with workers.pool() as pool:
-            for _ in pool.map(nap, range(2_000)):
-                pass
-    except KeyboardInterrupt:
-        sys.exit(130)
+    with interrupts.once():
+        try:
+            with workers.pool() as pool:
+                for _ in pool.map(nap, range(2_000)):
+                    pass
+        except KeyboardInterrupt:
+            interrupts.ignore_until_exit()
+            sys.exit(130)

@@ -4,12 +4,38 @@ import argparse
 import sys
 from pathlib import Path
 
-from lidar_to_3d import InputError, LidarTo3dError, pipeline
+from lidar_to_3d import InputError, LidarTo3dError, interrupts, pipeline
 from lidar_to_3d.export import ModelFormat
 from lidar_to_3d.ingest import CropBox
 
 
+def command() -> int:
+    """What is installed as `lidar-to-3d`: :func:`main` for a process that ends after it."""
+    with interrupts.once():
+        try:
+            return _run(None)
+        finally:
+            interrupts.ignore_until_exit()
+
+
 def main(argv: list[str] | None = None) -> int:
+    """Run the command and return its exit code. Ctrl-C works as before once it returns."""
+    with interrupts.once():
+        return _run(argv)
+
+
+def _run(argv: list[str] | None) -> int:
+    try:
+        try:
+            return _run_to_the_end(argv)
+        finally:
+            interrupts.disarm()
+    except KeyboardInterrupt:
+        print("Interrupted, so no model was written.", file=sys.stderr)
+        return 130
+
+
+def _run_to_the_end(argv: list[str] | None) -> int:
     parser = _parser()
     options = parser.parse_args(argv)
     try:
@@ -27,9 +53,6 @@ def main(argv: list[str] | None = None) -> int:
     except LidarTo3dError as error:
         print(f"{parser.prog}: error: {error}", file=sys.stderr)
         return 1
-    except KeyboardInterrupt:
-        print("Interrupted, so no model was written.", file=sys.stderr)
-        return 130
     print(f"The model is ready: {options.output}")
     return 0
 

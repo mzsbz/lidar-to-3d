@@ -41,8 +41,9 @@ So 6 GB for the default detail is realistic, with room to spare.
 | `ingest.py` | The shapes, `CropBox`, `check_scan`, `check_detail`, `run`, and the rules: measuring, detail, shift, thinning, averaging, messages |
 | `ply.py` (new) | The header, and reading the points of a scan in pieces. Knows nothing about thinning |
 | `workers.py` (new) | Running a function over many tasks in processes, with Ctrl-C and dead processes handled. Knows nothing about scans |
+| `interrupts.py` (new) | What Ctrl-C does, for the whole command |
 
-Both new modules belong to the ingest region and are used by nothing else, so no boundary moves. Together in one file they would be about 700 lines on three subjects.
+`ply.py` and `workers.py` belong to the ingest region and are used by nothing else, so no boundary moves. `interrupts.py` belongs to the spine: the command, the pipeline and `workers.py` use it. Ingest, `ply.py` and `workers.py` together in one file would be about 700 lines on three subjects.
 
 Every worker process imports the command's own modules again. So **no module may import Open3D when it is loaded**: it costs 0.4 to 1.2 s and 220 MB per process. `_read_cloud` imports it when called, the type in signatures comes from `TYPE_CHECKING`, and a test keeps it that way for the stages still to come.
 
@@ -122,10 +123,19 @@ Points come out ordered by bucket, then by cube. No later stage depends on an or
 `workers.py` wraps `ProcessPoolExecutor` with the start method `spawn`, one process per usable processor (`os.process_cpu_count()`). A plain pool was tried and is not enough. Interrupted at random moments, it printed up to 15 tracebacks from its processes, and twice it hung for good. What the wrapper does, each point tried with interrupts every 40 ms over the first second and later:
 
 1. **The processes never see Ctrl-C.** The terminal sends it to all of them. The main thread blocks SIGINT with `signal.pthread_sigmask` while it submits tasks, because the pool starts its processes then, and they inherit the block.
-2. **The main process notes Ctrl-C instead of being torn out of the pool's code.** While the pool exists, the handler for SIGINT sets a flag. The flag is checked after each result, and at the end, and raises `KeyboardInterrupt` there. Blocking the signal in the main thread alone is not enough: NumPy's own threads would receive it.
+2. **The main process notes Ctrl-C instead of being torn out of the pool's code.** While the pool exists, `interrupts.held()` sets a flag on SIGINT. The flag is checked after each result and raises `KeyboardInterrupt` there. At the end, a noted Ctrl-C is handed to the handler from before, the one under "Only the first Ctrl-C counts". Blocking the signal in the main thread alone is not enough: NumPy's own threads would receive it.
 3. **Leaving always means `shutdown(cancel_futures=True)`,** which waits for the pieces in progress. In the trial that took 0.1 to 1.2 s, also with Ctrl-C pressed twice. Only then does the pipeline delete the working folder, so no process writes into it any more.
 4. **When the main process is killed,** the others end: a thread in each waits for `multiprocessing.parent_process()` and calls `os._exit`. Without it they would wait for work forever. The working folder stays in this case, as already accepted for `kill`.
 5. **When a process is killed,** `BrokenProcessPool` becomes a `LidarTo3dError` that names memory as the likely reason. `multiprocessing.Pool` would wait forever here.
+
+**Only the first Ctrl-C counts, for the whole command.** The first version put Python's own handler back when the pool was gone. That one raises for every press, so a later one broke off the deletion of the working folder, or ended the process with a traceback or with SIGINT's exit code while it printed its message or shut down. With presses until the process was gone, all of 25 runs ended wrongly, 22 of them with the working folder left behind. Now `interrupts.once()` is in force from the start of the command to its end:
+
+- The first press raises `KeyboardInterrupt`; later ones do nothing. The clean-up needs no protection of its own.
+- When the model is complete, or the outcome has been told, `disarm()` makes a first press come too late as well.
+- The installed command is `cli.command`. It ends with SIGINT ignored by the system, because Python drops handlers written in Python before the process is gone. `cli.main`, which can be called as a function, puts the handler from before back instead.
+- Making the working folder is held as well, so that a press cannot come between the folder and its name.
+- SIGTERM and SIGQUIT (Ctrl-\) are untouched, so a clean-up that hangs can still be stopped.
+- A command started with SIGINT ignored, as a shell does for a job in the background of a script, goes on ignoring it.
 
 Results are taken in the order of the tasks, so of several damaged places the first is reported, on every run.
 
@@ -193,7 +203,7 @@ The random points include a set at survey coordinates and one with many points p
 
 The size of a piece and of a bucket are module constants, `ply.PIECE_BYTES` and `ingest.POINTS_PER_BUCKET`. Tests lower them to drive a few hundred points through many pieces, buckets and processes. Tests that need no processes keep to one piece.
 
-Ctrl-C, a killed command and a killed process are tested with real processes: the test starts the command in its own process group, sends the signal once progress appears, and then requires that the group is empty.
+Ctrl-C, a killed command and a killed process are tested with real processes: the test starts the command in its own process group, sends the signal once progress appears, and then requires that the group is empty. That later presses change nothing is tested without timing: `tests/press_ctrl_c.py` runs the command and presses Ctrl-C from inside, each time it deletes a folder, writes its message, runs its exit functions or has its modules cleared.
 
 `tests/check_sample_scan.py <scan>` checks the real one. It is a script, not a test: pytest does not collect it, since the file is 6.76 GB and not in git, and the local gates promise to leave no test out. It runs the installed command with `--keep-work`, adds up the memory (PSS) of all its processes ten times a second, and fails when:
 

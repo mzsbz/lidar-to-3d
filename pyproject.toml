@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [project.scripts]
-lidar-to-3d = "lidar_to_3d.cli:main"
+lidar-to-3d = "lidar_to_3d.cli:command"
 
 [dependency-groups]
 dev = ["pytest>=9.2"]

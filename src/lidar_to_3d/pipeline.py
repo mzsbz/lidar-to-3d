@@ -16,6 +16,7 @@ from lidar_to_3d import (
     StageNotBuiltError,
     export,
     ingest,
+    interrupts,
     meshing,
     texturing,
 )
@@ -66,6 +67,7 @@ def run(
                 model = export.run(surface, working_cloud.shift, move_to_origin, work, output.name)
                 model.check()
                 _place(model, output, placed)
+        interrupts.disarm()  # the model is complete, so Ctrl-C comes too late from here on
     except KeyboardInterrupt:
         # Ctrl-C can also come after placing, while the working folder is deleted. Any
         # other failure there leaves the finished model alone.
@@ -89,31 +91,39 @@ def _check_output(output: Path, move_to_origin: bool) -> None:
 @contextmanager
 def _working_folder(output: Path, keep: bool) -> Iterator[Path]:
     """A new folder next to the output, so that a finished file is one rename away from it."""
-    try:
-        work = Path(mkdtemp(dir=output.parent, prefix=f"{output.stem}-work-"))
-    except OSError as error:
-        raise InputError(
-            f"The output folder {output.parent} cannot be written to: {error.strerror}. "
-            "Choose another one."
-        ) from error
+    work = None
     obstacle = None
     try:
         try:
+            with interrupts.held():  # no Ctrl-C between making the folder and knowing its name
+                work = _new_folder(output)
             yield work
         finally:
-            if keep:
+            if work is None:
+                pass
+            elif keep:
                 print(f"The working folder is kept: {work}", flush=True)
             else:
                 obstacle = _delete(work)
     except KeyboardInterrupt:
         # Ctrl-C may have broken off the deletion, so finish it.
-        if not keep:
+        if work is not None and not keep:
             obstacle = _delete(work)
         raise
     finally:
         # Not an error of its own: a finished model is ready, and a failure has its message.
         if obstacle is not None:
             print(f"The working folder {work} could not be deleted: {obstacle}.", file=sys.stderr)
+
+
+def _new_folder(output: Path) -> Path:
+    try:
+        return Path(mkdtemp(dir=output.parent, prefix=f"{output.stem}-work-"))
+    except OSError as error:
+        raise InputError(
+            f"The output folder {output.parent} cannot be written to: {error.strerror}. "
+            "Choose another one."
+        ) from error
 
 
 def _delete(folder: Path) -> str | None:
