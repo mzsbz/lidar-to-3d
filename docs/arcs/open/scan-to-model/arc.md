@@ -1,0 +1,62 @@
+status: mapped
+opened: 2026-12-22
+map: map.md
+amendments: 0
+
+# Scan to model
+
+One command that turns a LiDAR scan (PLY) into a textured model that opens in an ordinary viewer (GLB, OBJ). The structure is in [map.md](map.md); merging the pull request that adds it ratifies it.
+
+## Progress
+
+- [x] Map
+- [ ] Skeleton: the command, the shared shapes and the stage boundaries, with stages that do nothing yet
+- [ ] Ingest
+- [ ] Meshing
+- [ ] Texturing
+- [ ] Export
+
+Next step: propose the skeleton. Each stage then gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+
+## What the user decided
+
+2026-12-22:
+
+- The result is for viewing: about 1 million triangles, with the fine detail in the texture. GLB first, OBJ as well.
+- Trees, street and everything else in the scan stay. An option crops to a box. Removing vegetation automatically is out of scope.
+- Surfaces the scanner never saw stay open. Nothing is invented.
+
+## Sample scan
+
+Good Death's Church (`boa_morte`) from CHAS, https://doi.org/10.5281/zenodo.2609498, file `raw_boa_morte.7z`, md5 `f9e8446cdebd71555cf8b185b1a18764`. Licence CC BY 4.0: anything published from it credits Paiva, Cogima, Dezen-Kempter and Carvalho. It is kept in `data/boa_morte/raw/boa_morte.ply` in the main checkout, which git ignores, so a worktree reads it from there.
+
+| Measured | Value |
+| --- | --- |
+| File | 6.76 GB, ASCII PLY, colours, no normals |
+| Points | 177,481,850, no exact duplicates in 24 sampled boxes |
+| Size | 73 x 73 x 30 along the axes, Z up, taken to be metres |
+| Point spacing | median about 2 mm, up to 8 mm on sparse parts |
+| Noise | about 1 mm from a local plane |
+| Left after thinning | 30.5 million points at 1 cm, 12.7 million at 2 cm, 3.9 million at 5 cm |
+
+## Trial of the whole chain
+
+Throwaway scripts on 2026-12-22, 16 threads, 15 GB of memory, RTX 4080. They show that the structure works, not which settings are right.
+
+| Step | Result | Time | Peak memory |
+| --- | --- | --- | --- |
+| Open3D reads the whole file | 177 million points | 56 s | 14.2 GB |
+| Thin to 2 cm, estimate normals | 12.7 million points | 26 s | |
+| Point the normals outward on a 10 cm copy, pass them on | correct on the facade, roofs and towers | 32 s | 3.9 GB |
+| Poisson, depth 11 | 15.2 million triangles | 79 s | 7.9 GB |
+| Cut surface more than 8 cm from a point | 12.9 million triangles | 6 s | 7.9 GB |
+| Drop fragments, simplify | 1 million triangles, 12 mm off at the 95th percentile | 110 s | 9.6 GB |
+| Unwrap and bake positions in Blender, 8192 px | 6 % of the image used | 22 s | |
+| Colour each pixel from the 1 cm scan | sharp roof tiles and clock face | 34 s | 4.0 GB |
+| Export GLB | 59 MB | 3 s | |
+
+Known problems for the design sittings:
+
+- **Texturing:** Smart UV Project leaves 94 % of the image empty, so a pixel covers about 4 cm. A well-filled image of the same size would reach about 1 cm.
+- **Meshing:** tower ledges and cornices have ragged gaps where the scan is thin, and trees turn into many small pieces.
+- **Ingest:** reading the whole file with Open3D almost fills the machine's memory.
