@@ -58,7 +58,7 @@ def test_every_option_reaches_the_pipeline(runs) -> None:
     assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, True, True)]
 
 
-def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+def build_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         ingest,
         "run",
@@ -72,10 +72,59 @@ def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, cap
         lambda surface, shift, move_to_origin, work, name: scene.model(work, name),
     )
 
+
+def test_a_whole_run(scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    build_every_stage(monkeypatch)
+
     assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 0
 
     assert [path.name for path in out.iterdir()] == ["church.glb"]
     assert str(out / "church.glb") in capsys.readouterr().out.splitlines()[-1]
+
+
+def test_a_working_folder_that_cannot_be_deleted_after_a_success(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    build_every_stage(monkeypatch)
+    rename = Path.rename
+
+    def rename_and_lock(self: Path, target: Path) -> Path:
+        result = rename(self, target)
+        out.chmod(0o555)
+        return result
+
+    monkeypatch.setattr(Path, "rename", rename_and_lock)
+
+    code = cli.main([str(scan), "-o", str(out / "church.glb")])
+
+    out.chmod(0o755)
+    assert code == 0
+    model, work = sorted(out.iterdir(), key=Path.is_dir)
+    assert model.name == "church.glb"
+    printed = capsys.readouterr()
+    assert f"The working folder {work} could not be deleted: Permission denied" in printed.err
+    assert "Traceback" not in printed.err
+    assert "The model is ready" in printed.out
+
+
+def test_a_working_folder_that_cannot_be_deleted_after_a_failure(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    def run(scan, crop, detail, work):
+        out.chmod(0o555)
+        raise LidarTo3dError("the scan ends early")
+
+    monkeypatch.setattr(ingest, "run", run)
+
+    code = cli.main([str(scan), "-o", str(out / "church.glb")])
+
+    out.chmod(0o755)
+    assert code == 1
+    (work,) = out.iterdir()
+    message = capsys.readouterr().err
+    assert f"The working folder {work} could not be deleted: Permission denied" in message
+    assert "ingest stage failed: the scan ends early" in message
+    assert "Traceback" not in message
 
 
 @pytest.mark.parametrize(

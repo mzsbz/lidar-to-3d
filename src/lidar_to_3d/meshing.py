@@ -6,7 +6,7 @@ from typing import ClassVar, Self
 
 import numpy as np
 
-from lidar_to_3d import LidarTo3dError, StageNotBuiltError
+from lidar_to_3d import LidarTo3dError, StageNotBuiltError, explained
 from lidar_to_3d.ingest import WorkingCloud
 
 
@@ -50,10 +50,10 @@ class Mesh:
             "end_header",
         ]
         mesh = cls.at(work)
-        with mesh.path.open("wb") as file:
+        with explained(f"{mesh.path} could not be written"), mesh.path.open("wb") as file:
             file.write(("\n".join(header) + "\n").encode())
-            vertices.astype("<f4").tofile(file)
-            faces.tofile(file)
+            file.write(np.ascontiguousarray(vertices, dtype="<f4"))
+            file.write(faces)
         return mesh
 
 

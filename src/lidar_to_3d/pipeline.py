@@ -2,12 +2,13 @@
 
 import os
 import shutil
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from enum import StrEnum
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import mkdtemp
 
 from lidar_to_3d import (
     InputError,
@@ -89,26 +90,41 @@ def _check_output(output: Path, move_to_origin: bool) -> None:
 def _working_folder(output: Path, keep: bool) -> Iterator[Path]:
     """A new folder next to the output, so that a finished file is one rename away from it."""
     try:
-        folder = TemporaryDirectory(
-            dir=output.parent, prefix=f"{output.stem}-work-", delete=not keep
-        )
+        work = Path(mkdtemp(dir=output.parent, prefix=f"{output.stem}-work-"))
     except OSError as error:
         raise InputError(
             f"The output folder {output.parent} cannot be written to: {error.strerror}. "
             "Choose another one."
         ) from error
+    obstacle = None
     try:
-        with folder as work:
-            try:
-                yield Path(work)
-            finally:
-                if keep:
-                    print(f"The working folder is kept: {work}", flush=True)
+        try:
+            yield work
+        finally:
+            if keep:
+                print(f"The working folder is kept: {work}", flush=True)
+            else:
+                obstacle = _delete(work)
     except KeyboardInterrupt:
         # Ctrl-C may have broken off the deletion, so finish it.
         if not keep:
-            shutil.rmtree(folder.name, ignore_errors=True)
+            obstacle = _delete(work)
         raise
+    finally:
+        # Not an error of its own: a finished model is ready, and a failure has its message.
+        if obstacle is not None:
+            print(f"The working folder {work} could not be deleted: {obstacle}.", file=sys.stderr)
+
+
+def _delete(folder: Path) -> str | None:
+    """Delete a folder with everything in it. Returns the system's reason if that fails."""
+    try:
+        shutil.rmtree(folder)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        return error.strerror or str(error)
+    return None
 
 
 @contextmanager

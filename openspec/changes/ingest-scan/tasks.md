@@ -17,13 +17,13 @@ Baseline at `a841356`: `sh scripts/project.sh gates` is fully green, 149 passed 
 
 ## 2. Failures the skeleton left open
 
-- [ ] 2.1 Test in `tests/test_pipeline.py` and `tests/test_cli.py` a working folder that the system refuses to delete, by taking the write permission from the output folder once the model is placed: the message has the folder and the reason, the model stays, "The model is ready" is printed, exit 0. The same after a failed stage: both messages, exit 1. No traceback in either.
+- [x] 2.1 Test in `tests/test_pipeline.py` and `tests/test_cli.py` a working folder that the system refuses to delete, by taking the write permission from the output folder once the model is placed: the message has the folder and the reason, the model stays, "The model is ready" is printed, exit 0. The same after a failed stage: both messages, exit 1. No traceback in either.
   Verify: `nix develop --command uv run pytest tests/test_pipeline.py tests/test_cli.py` fails with `PermissionError` in the new tests.
-- [ ] 2.2 Handle it in `_working_folder` (design 11).
+- [x] 2.2 Handle it in `_working_folder` (design 11).
   Verify: `nix develop --command uv run pytest tests/test_pipeline.py tests/test_cli.py` passes.
-- [ ] 2.3 Test in `tests/test_ingest.py` and `tests/test_meshing.py` that writing a cloud or a mesh to a full disk gives an error with the file and "No space left on device", through a link to `/dev/full` at the file's name; and that a cloud with a position of 1e300 or `nan` is refused and not written.
+- [x] 2.3 Test in `tests/test_ingest.py` and `tests/test_meshing.py` that writing a cloud or a mesh to a full disk gives an error with the file and "No space left on device", through a link to `/dev/full` at the file's name; and that a cloud with a position of 1e300 or `nan` is refused and not written.
   Verify: `nix develop --command uv run pytest tests/test_ingest.py tests/test_meshing.py` fails on the new cases.
-- [ ] 2.4 Write arrays with `file.write` instead of `tofile` in `ingest.py` and `meshing.py`, turn the error into a `LidarTo3dError`, and check the positions (design 8, last paragraph).
+- [x] 2.4 Write arrays with `file.write` instead of `tofile` in `ingest.py` and `meshing.py`, turn the error into a `LidarTo3dError`, and check the positions (design 8, last paragraph).
   Verify: `nix develop --command uv run pytest tests/test_ingest.py tests/test_meshing.py` passes, and `git grep -n tofile -- src` finds nothing.
 
 ## 3. Reading the scan in pieces

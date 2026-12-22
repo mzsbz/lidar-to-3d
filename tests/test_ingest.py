@@ -78,6 +78,31 @@ def test_a_cloud_without_points_is_not_written(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("value", [1e300, -1e300, math.nan, math.inf])
+@pytest.mark.filterwarnings("error")
+def test_a_position_that_cannot_be_stored_is_not_written(tmp_path: Path, value: float) -> None:
+    points = scene.points().astype(np.float64)
+    points[-1, 1] = value
+
+    with pytest.raises(LidarTo3dError, match=r"working-cloud\.ply.*not a finite number"):
+        WorkingCloud.write(tmp_path, points, scene.NO_SHIFT)
+    with pytest.raises(LidarTo3dError, match=r"colour-cloud\.ply.*not a finite number"):
+        ColourCloud.write(tmp_path, points, scene.colours(), scene.NO_SHIFT)
+
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("write", [scene.working_cloud, scene.colour_cloud])
+def test_a_full_disk_is_reported_with_the_file(tmp_path: Path, write) -> None:
+    for cloud in (WorkingCloud, ColourCloud):
+        (tmp_path / cloud.NAME).symlink_to("/dev/full")
+
+    with pytest.raises(LidarTo3dError, match=r"-cloud\.ply.*No space left on device") as failure:
+        write(tmp_path)
+
+    assert str(tmp_path) in str(failure.value)
+
+
 @pytest.mark.parametrize(
     ("points", "colours"),
     [

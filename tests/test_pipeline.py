@@ -1,9 +1,9 @@
 """The run as a whole, with the stages replaced by functions that write the scene."""
 
-import contextlib
 import math
+import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -37,6 +37,13 @@ def out(tmp_path: Path) -> Path:
     folder = tmp_path / "out"
     folder.mkdir()
     return folder
+
+
+@pytest.fixture
+def lock(out: Path) -> Iterator[Callable[[], None]]:
+    """Take the write permission from the output folder, so that nothing in it can be deleted."""
+    yield lambda: out.chmod(0o555)
+    out.chmod(0o755)
 
 
 @pytest.fixture
@@ -407,14 +414,65 @@ def test_ctrl_c_while_the_working_folder_is_deleted_leaves_nothing(
 )
 @pytest.mark.usefixtures("calls")
 def test_a_finished_model_stays_when_the_working_folder_cannot_be_deleted(
-    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, name: str, files: list[str]
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys, name: str, files: list[str]
 ) -> None:
     fail_the_first_deletion(monkeypatch, OSError(5, "Input/output error"))
 
-    with contextlib.suppress(OSError):
-        pipeline.run(scan, out / name)
+    pipeline.run(scan, out / name)
 
     assert [path.name for path in sorted(out.iterdir()) if path.is_file()] == files
+    (work,) = (path for path in out.iterdir() if path.is_dir())
+    message = capsys.readouterr().err
+    assert str(work) in message
+    assert "Input/output error" in message
+
+
+def lock_after_placing(monkeypatch: pytest.MonkeyPatch, lock: Callable[[], None]) -> None:
+    rename = Path.rename
+
+    def last(self: Path, target: Path) -> Path:
+        result = rename(self, target)
+        lock()
+        return result
+
+    monkeypatch.setattr(Path, "rename", last)
+
+
+@pytest.mark.usefixtures("calls")
+def test_a_working_folder_that_cannot_be_deleted_does_not_fail_a_finished_run(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys, lock
+) -> None:
+    lock_after_placing(monkeypatch, lock)
+
+    pipeline.run(scan, out / "church.glb")
+
+    model, work = sorted(out.iterdir(), key=Path.is_dir)
+    assert model.name == "church.glb"
+    message = capsys.readouterr().err
+    assert str(work) in message
+    assert "Permission denied" in message
+
+
+@pytest.mark.parametrize(
+    "error", [LidarTo3dError("the roof fell in"), KeyboardInterrupt(), OSError(7, "a bug")]
+)
+@pytest.mark.usefixtures("calls")
+def test_a_working_folder_that_cannot_be_deleted_does_not_hide_the_failure(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys, lock, error: BaseException
+) -> None:
+    def run_meshing(cloud, work):
+        lock()
+        raise error
+
+    monkeypatch.setattr(meshing, "run", run_meshing)
+
+    with pytest.raises(type(error), match=re.escape(str(error)) or None):
+        pipeline.run(scan, out / "church.glb")
+
+    (work,) = out.iterdir()
+    message = capsys.readouterr().err
+    assert message.count(str(work)) == 1
+    assert "Permission denied" in message
 
 
 @pytest.mark.usefixtures("calls")

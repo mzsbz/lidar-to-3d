@@ -8,7 +8,7 @@ from typing import ClassVar, Self
 import numpy as np
 import open3d as o3d
 
-from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError
+from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError, explained
 
 type Position = tuple[float, float, float]
 
@@ -228,8 +228,13 @@ def _write_cloud(
 
     fields = _POSITION_FIELDS + ([] if colours is None else _COLOUR_FIELDS)
     vertices = np.empty(len(points), dtype=fields)
-    for column, (name, _) in enumerate(_POSITION_FIELDS):
-        vertices[name] = points[:, column]
+    with np.errstate(over="ignore"):  # refused below, with a message
+        for column, (name, _) in enumerate(_POSITION_FIELDS):
+            vertices[name] = points[:, column]
+    if not all(np.isfinite(vertices[name]).all() for name, _ in _POSITION_FIELDS):
+        raise LidarTo3dError(
+            f"{path.name} cannot be written: a position is not a finite number in single precision"
+        )
     if colours is not None:
         for column, (name, _) in enumerate(_COLOUR_FIELDS):
             vertices[name] = colours[:, column]
@@ -243,6 +248,6 @@ def _write_cloud(
         *(f"property {_PLY_TYPES[kind]} {name}" for name, kind in fields),
         "end_header",
     ]
-    with path.open("wb") as file:
+    with explained(f"{path} could not be written"), path.open("wb") as file:
         file.write(("\n".join(header) + "\n").encode())
-        vertices.tofile(file)
+        file.write(vertices)
