@@ -1,9 +1,11 @@
 """Open3D and Blender compute on the GPU. Where there is no usable NVIDIA GPU, these tests fail."""
 
-import subprocess
+from pathlib import Path
 
 import open3d as o3d
 import pytest
+
+from lidar_to_3d.blender import run_script
 
 pytestmark = pytest.mark.gpu
 
@@ -53,11 +55,8 @@ def test_open3d_computes_on_cuda() -> None:
 
 
 @pytest.mark.blender
-def test_blender_bakes_on_the_gpu() -> None:
-    command = ["blender", "--background", "--factory-startup", "--python-exit-code", "1"]
-    result = subprocess.run(
-        [*command, "--python-expr", BAKE_ON_GPU], capture_output=True, text=True, timeout=300
-    )
+def test_blender_bakes_on_the_gpu(tmp_path: Path) -> None:
+    script = tmp_path / "bake.py"
+    script.write_text(BAKE_ON_GPU)
 
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "BAKE OK" in result.stdout
+    assert "BAKE OK" in run_script(script)
