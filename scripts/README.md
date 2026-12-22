@@ -10,7 +10,7 @@ standing harness from a stale one-off.
 | Script | Role |
 | --- | --- |
 | `harness-sync.mjs` | Move to a harness version (`update`), show local drift (`diff`), fetch a new harness file (`copy`) — see `.harness.json` for the pin |
-| `project.sh` | The project's own toolchain: `setup` installs dependencies, `gates` runs lint, typecheck and tests. Called by `change.mjs start`, the pre-push hook and CI |
+| `project.sh` | The project's own toolchain: `setup` installs dependencies, `gates` runs lint, typecheck and tests. Called by `change.mjs start`, the pre-push hook and CI. CI passes `--ci`, which leaves out Blender and the tests marked `blender` or `gpu` |
 | `change.mjs` | The git, treehouse and GitHub side of one change: `start` leases its worktree, `list` finds it, `pr` checks it is complete and opens the pull request, `finish` closes the issue and returns the worktree |
 | `check-tasks-verify.mjs` | Rails check: every change task carries a concrete Verify clause |
 | `check-spec-purpose.mjs` | Rails check: every capability spec has an authored Purpose |

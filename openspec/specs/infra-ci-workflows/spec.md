@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines what the repo's GitHub Actions workflow set guarantees: every workflow runs on pull requests only, so a change is tested once and a push to `main` starts no run; the repo-convention rail scripts (`scripts/check-tasks-verify.mjs`, `scripts/check-spec-purpose.mjs`, `scripts/check-arc-status.mjs`) run on every pull request, with no path filter and no dependency install, and again in the pre-push hook, which is the gate a direct push to `main` passes through; the heavy `build-test` job (the project's install, lint, typecheck, build, and test steps) is path-filtered away from documentation and planning paths; and the two together guarantee every pull request carries at least one check, so the merge watch never reports a pull request without checks.
+Defines what the repo's GitHub Actions workflow set guarantees: every workflow runs on pull requests only, so a change is tested once and a push to `main` starts no run; the repo-convention rail scripts (`scripts/check-tasks-verify.mjs`, `scripts/check-spec-purpose.mjs`, `scripts/check-arc-status.mjs`) run on every pull request, with no path filter and no dependency install, and again in the pre-push hook, which is the gate a direct push to `main` passes through; the heavy `build-test` job (the project's install, lint, type check, and the tests that need neither Blender nor a GPU) is path-filtered away from documentation and planning paths; the local gates run every test, and are the only place the ones that need Blender or a GPU run; and the two workflows together guarantee every pull request carries at least one check, so the merge watch never reports a pull request without checks.
 
 ## Requirements
 

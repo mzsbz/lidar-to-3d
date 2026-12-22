@@ -17,14 +17,14 @@ Baseline at `d3e86ed`: `sh scripts/project.sh gates` is fully green, 5 passed, n
   Verify: `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0 with 2 passed, 3 deselected. With one marker temporarily misspelled, `nix develop --command uv run pytest` stops with an error naming it.
 - [x] 2.2 Check that the local gates fail, and do not skip, when something is missing or broken. Take each planted fault out again.
   Verify: `CUDA_VISIBLE_DEVICES=-1 sh scripts/project.sh gates` exits non-zero with both GPU tests failed and none skipped. With an `assert False` planted in the script `tests/test_blender.py` runs, `sh scripts/project.sh gates` fails and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` passes.
-- [ ] 2.3 In `.github/workflows/ci.yml`, call `setup --ci` and `gates --ci`. Correct the comments that list Blender among the tools and say CI and a local push run the same checks. Delete the `FILL IN` note about an end-to-end step: such a step would need Blender.
+- [x] 2.3 In `.github/workflows/ci.yml`, call `setup --ci` and `gates --ci`. Correct the comments that list Blender among the tools and say CI and a local push run the same checks. Delete the `FILL IN` note about an end-to-end step: such a step would need Blender.
   Verify: `grep -n -E "project.sh|Blender|FILL IN" .github/workflows/ci.yml` shows both calls with `--ci`, no claim that CI has Blender, and no `FILL IN`.
 
 ## 3. Correct what the documents say
 
-- [ ] 3.1 In the `CLAUDE.md` playbook: the first row says `gates` matches the pre-push hook and that CI runs the same without the tests marked `blender` or `gpu`; the Blender and GPU rows name the marker to use, forbid skipping by looking at the machine, and say CI's green covers neither; the `flake.nix` row adds `setup --ci`, `gates --ci` and the closure check from task 1.1. In `scripts/README.md`, the `project.sh` row mentions `--ci`.
+- [x] 3.1 In the `CLAUDE.md` playbook: the first row says `gates` matches the pre-push hook and that CI runs the same without the tests marked `blender` or `gpu`; the Blender and GPU rows name the marker to use, forbid skipping by looking at the machine, and say CI's green covers neither; the `flake.nix` row adds `setup --ci`, `gates --ci` and the closure check from task 1.1. In `scripts/README.md`, the `project.sh` row mentions `--ci`.
   Verify: `git grep -n -i -E "same as the pre-push hook and CI|skips these tests|as in CI" -- CLAUDE.md scripts tests flake.nix .github` finds no statement that is now false.
-- [ ] 3.2 Edit the Purpose of `openspec/specs/infra-ci-workflows/spec.md` directly, since a delta cannot change it: the heavy job is the project's install, lint, type check and the tests that need neither Blender nor a GPU, and the local gates are where the rest run. Leave the requirements to the archive step.
+- [x] 3.2 Edit the Purpose of `openspec/specs/infra-ci-workflows/spec.md` directly, since a delta cannot change it: the heavy job is the project's install, lint, type check and the tests that need neither Blender nor a GPU, and the local gates are where the rest run. Leave the requirements to the archive step.
   Verify: `node scripts/check-spec-purpose.mjs` and `openspec validate infra-ci-workflows --type spec` pass.
 
 ## 4. Whole-change check
