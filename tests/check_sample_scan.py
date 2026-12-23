@@ -60,6 +60,9 @@ IMAGE_SIZE = 8192
 LEAST_FILLED = 0.64
 WIDEST_PIXEL = 0.011  # metres, at the median of the surface
 LEAST_WITH_COLOUR = 0.999
+# At the edge of a patch a place can fall on a pixel whose middle is outside. Its colour comes
+# from the pixel next to it, so it is not compared. When this was written, 1.1 % did.
+LEAST_COMPARED = 0.98
 
 
 def main() -> int:
@@ -270,8 +273,10 @@ def check_texture(folder: Path) -> list[str]:
     nearest = search.knn_search(middles, 1)[0].numpy()[:, 0]
     right = (image[row, column] == colours[nearest]).all(axis=1).mean()
     print(f"image: {right:.3%} of {len(row):,} pixels have the colour of the nearest point")
-    if right < LEAST_WITH_COLOUR or is_covered.mean() < LEAST_WITH_COLOUR:
-        problems.append(f"only {right:.2%} of the pixels have the colour of the nearest point")
+    if right < LEAST_WITH_COLOUR:
+        problems.append(f"only {right:.3%} of the pixels have the colour of the nearest point")
+    if is_covered.mean() < LEAST_COMPARED:
+        problems.append(f"only {is_covered.mean():.2%} of the places are on a covered pixel")
     return problems
 
 
