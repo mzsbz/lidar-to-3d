@@ -2,10 +2,13 @@
 
 import io
 import os
+import shutil
 import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import IO
 
@@ -16,6 +19,7 @@ import pytest
 import scans
 import scene
 import shapes
+import worker_tasks
 
 from lidar_to_3d import (
     LidarTo3dError,
@@ -27,6 +31,7 @@ from lidar_to_3d import (
     pipeline,
     ply,
     texturing,
+    unwrapping,
 )
 from lidar_to_3d.ingest import CropBox
 
@@ -54,10 +59,13 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
         crop=None,
         detail=None,
         triangles=None,
+        texture_size=None,
         move_to_origin=False,
         keep_work=False,
     ):
-        received.append((scan, output, crop, detail, triangles, move_to_origin, keep_work))
+        received.append(
+            (scan, output, crop, detail, triangles, texture_size, move_to_origin, keep_work)
+        )
 
     monkeypatch.setattr(pipeline, "run", run)
     return received
@@ -73,18 +81,21 @@ def fail_ingest(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
 def test_the_defaults(runs, capsys) -> None:
     assert cli.main(["scan.ply", "-o", "out/church.glb"]) == 0
 
-    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, None, 1_000_000, False, False)]
+    assert runs == [
+        (Path("scan.ply"), Path("out/church.glb"), None, None, 1_000_000, 8192, False, False)
+    ]
     assert "out/church.glb" in capsys.readouterr().out
 
 
 def test_every_option_reaches_the_pipeline(runs) -> None:
     box = ["--crop", "-10", "-10", "0", "10", "10", "5.5"]
 
-    options = [*box, "--detail", "0.05", "--triangles", "200000", "--move-to-origin", "--keep-work"]
+    numbers = ["--detail", "0.05", "--triangles", "200000", "--texture-size", "4096"]
+    options = [*box, *numbers, "--move-to-origin", "--keep-work"]
     assert cli.main(["scan.ply", "-o", "church.obj", *options]) == 0
 
     crop = CropBox((-10, -10, 0), (10, 10, 5.5))
-    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, 200_000, True, True)]
+    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, 200_000, 4096, True, True)]
 
 
 @pytest.mark.parametrize(
@@ -108,6 +119,44 @@ def test_the_number_of_triangles_reaches_meshing(
     assert received == [expected]
 
 
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [([], 8192), *((["--texture-size", str(size)], size) for size in (512, 4096, 16384))],
+)
+def test_the_size_of_the_image_reaches_texturing(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, options: list[str], expected: int
+) -> None:
+    build_every_stage(monkeypatch)
+    received = []
+
+    def run(mesh, colours, size, work):
+        received.append(size)
+        return scene.textured_mesh(work)
+
+    monkeypatch.setattr(texturing, "run", run)
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb"), *options]) == 0
+
+    assert received == [expected]
+
+
+def test_the_size_of_the_image_changes_nothing_without_colours(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    build_every_stage(monkeypatch)
+    monkeypatch.setattr(
+        ingest, "run", lambda scan, crop, detail, work: (scene.working_cloud(work), None)
+    )
+    printed = []
+    for options in ([], ["--texture-size", "4096"]):
+        assert cli.main([str(scan), "-o", str(out / "church.glb"), *options]) == 0
+        printed.append(capsys.readouterr())
+        (out / "church.glb").unlink()
+
+    assert "Skipping texturing" in printed[0].out
+    assert printed[0] == printed[1]
+
+
 def build_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         ingest,
@@ -115,7 +164,7 @@ def build_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
         lambda scan, crop, detail, work: (scene.working_cloud(work), scene.colour_cloud(work)),
     )
     monkeypatch.setattr(meshing, "run", lambda cloud, triangles, work: scene.mesh(work))
-    monkeypatch.setattr(texturing, "run", lambda mesh, colours, work: scene.textured_mesh(work))
+    monkeypatch.setattr(texturing, "run", lambda *arguments: scene.textured_mesh(arguments[-1]))
     monkeypatch.setattr(
         export,
         "run",
@@ -207,6 +256,17 @@ def test_a_working_folder_that_cannot_be_deleted_after_a_failure(
                 ("x", "invalid int value: 'x'"),
             ]
         ),
+        *(
+            (["{scan}", "-o", "church.glb", "--texture-size", value], message)
+            for value, message in [
+                *(
+                    (size, f"The colour image must be from 512 to 16384 pixels wide, not {size}")
+                    for size in ("511", "16385", "0", "-1")
+                ),
+                ("1.5", "invalid int value: '1.5'"),
+                ("x", "invalid int value: 'x'"),
+            ]
+        ),
         (["{scan}"], "-o"),
     ],
 )
@@ -280,6 +340,8 @@ def test_help_explains_every_option(capsys) -> None:
         "--detail METRES",
         "--triangles COUNT about how many triangles the mesh has, at least 100; by default "
         "1000000. A surface with fewer stays as it is",
+        "--texture-size PIXELS the width and height of the colour image, from 512 to 16384; by "
+        "default 8192. More pixels show more only where the scan has points for them",
         "--move-to-origin leave the model near zero",
         "A GLB or FBX then gets",
         "An OBJ always stays near zero and always gets that file",
@@ -289,10 +351,11 @@ def test_help_explains_every_option(capsys) -> None:
     assert "textured" not in printed
 
 
-def test_open3d_is_not_loaded_before_it_is_needed() -> None:
+@pytest.mark.parametrize("name", ["open3d", "xatlas"])
+def test_the_libraries_are_not_loaded_before_they_are_needed(name: str) -> None:
     # Every process that ingest starts imports the command's modules again, and Open3D
     # would cost each of them about a second and 220 MB.
-    program = "import sys, lidar_to_3d.cli; sys.exit('open3d' in sys.modules)"
+    program = f"import sys, lidar_to_3d.cli; sys.exit('{name}' in sys.modules)"
 
     assert subprocess.run([sys.executable, "-c", program]).returncode == 0
 
@@ -355,9 +418,14 @@ def test_the_installed_command_stops_at_the_first_stage_that_is_not_built(
 ) -> None:
     if not has_colours:
         scans.write(scan, scans.columns(scene.points()))
-    options = ["--keep-work"] if keep_work else []
+    options = ["--keep-work", "--texture-size", "512"] if keep_work else []
+    command = shutil.which("lidar-to-3d")
+    assert command is not None
     result = subprocess.run(
-        ["lidar-to-3d", scan, "-o", out / "church.glb", *options], capture_output=True, text=True
+        [command, scan, "-o", out / "church.glb", *options],
+        capture_output=True,
+        text=True,
+        env=os.environ | {"PATH": str(out)},  # without Blender
     )
 
     assert result.returncode == 1
@@ -366,18 +434,58 @@ def test_the_installed_command_stops_at_the_first_stage_that_is_not_built(
     assert "Running meshing\nThe points are 0.102 m apart" in result.stdout
     assert "The mesh has" in result.stdout
     assert ("Skipping texturing" in result.stdout) is not has_colours
-    stage = "texturing" if has_colours else "export"
+    size = "512 x 512" if keep_work else "8,192 x 8,192"
+    texturing_said = f"Colouring the pixels\nThe colour image has {size} pixels."
+    assert (texturing_said in result.stdout) is has_colours
     assert result.stderr == (
-        f"lidar-to-3d: error: The {stage} stage is not built yet, so no model was written.\n"
+        "lidar-to-3d: error: The export stage is not built yet, so no model was written.\n"
     )
     if keep_work:
         (work,) = out.iterdir()
-        colours = {"colour-cloud.ply"} if has_colours else set()
+        colours = {"colour-cloud.ply", "textured-mesh"} if has_colours else set()
         assert {file.name for file in work.iterdir()} == {"working-cloud.ply", "mesh.ply"} | colours
         assert str(work) in result.stdout
         assert_covers_the_rectangle(work / "mesh.ply")
+        if has_colours:
+            texturing.TexturedMesh.at(work).check()
+            assert len(list((work / "textured-mesh").iterdir())) == 3
     else:
         assert list(out.iterdir()) == []
+
+
+def test_a_black_scan_is_a_scan_without_colours(scan: Path, out: Path, capsys) -> None:
+    points = scene.points()
+    scans.write(scan, scans.columns(points, np.zeros((len(points), 3), dtype=int)))
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    printed = capsys.readouterr()
+    assert "Every point used is exactly black" in printed.out
+    assert "Skipping texturing: without colours the model will be plain grey" in printed.out
+    assert "The export stage is not built yet" in printed.err
+
+
+def test_places_without_a_colour_take_their_neighbours(scan: Path, out: Path) -> None:
+    """A fifth of the points is black."""
+    points = scene.points()
+    x, _, z = points.T
+    colours = np.column_stack([np.where(x > 11, 200, 90), np.where(z > 2.5, 180, 60), x * 0 + 130])
+    colours[::5] = 0
+    scans.write(scan, scans.columns(points, colours.astype(int)))
+
+    result = subprocess.run(
+        ["lidar-to-3d", scan, "-o", out / "church.glb", "--keep-work", "--texture-size", "512"],
+        capture_output=True,
+        text=True,
+    )
+
+    assert "which counts as no colour: 131 points" in result.stdout
+    (work,) = out.iterdir()
+    image = np.asarray(o3d.io.read_image(work / "textured-mesh" / "colour.png"))
+    shown = np.unique(image[:, :, :3].reshape(-1, 3), axis=0)
+    # The four colours of the scan, and the average in the pixels that show nothing.
+    assert len(shown) == 5
+    assert (shown.min(axis=0) >= (90, 60, 130)).all()
 
 
 def assert_covers_the_rectangle(mesh: Path) -> None:
@@ -586,3 +694,129 @@ def test_the_system_ends_meshing(building: subprocess.Popen[str], out: Path) -> 
     assert "Traceback" not in errors
     assert list(out.iterdir()) == []
     assert processes.wait_until_empty(building.pid, 1)
+
+
+# The command with a large rough surface in place of the mesh of the scan, so that unwrapping
+# takes many seconds.
+WITH_A_LARGE_MESH = """
+import sys
+
+import test_unwrapping
+import worker_tasks
+
+from lidar_to_3d import cli, meshing, unwrapping
+
+if "xatlas fails" in sys.argv:
+    sys.argv.remove("xatlas fails")
+    unwrapping.xatlas_alone = worker_tasks.let_xatlas_raise
+meshing.run = lambda cloud, triangles, work: meshing.Mesh.write(
+    work, *test_unwrapping.rough(700, 700, 0.1)
+)
+sys.exit(cli.command())
+"""
+
+
+def wait_until_loaded(command: subprocess.Popen[str], name: str) -> int:
+    """Wait until a process of the command has loaded a file of this name, and give it a
+    moment to get to work. Returns the process."""
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        for process in processes.running(command.pid):
+            with suppress(FileNotFoundError, ProcessLookupError):
+                if name in Path(f"/proc/{process}/maps").read_text():
+                    time.sleep(0.7)
+                    assert process in processes.running(command.pid)
+                    return process
+        time.sleep(0.02)
+    pytest.fail(f"no process loaded {name}")
+
+
+def start_unwrapping(scan: Path, out: Path) -> tuple[subprocess.Popen[str], int]:
+    """Until xatlas is at work."""
+    command = processes.start(
+        sys.executable, "-c", WITH_A_LARGE_MESH, scan, "-o", out / "church.glb"
+    )
+    processes.wait_for_line(command, "Unwrapping the surface")
+    return command, wait_until_loaded(command, "/xatlas")
+
+
+def start_colouring(scan: Path, out: Path) -> tuple[subprocess.Popen[str], int]:
+    """Until the pixels are coloured, 8192 x 8192 of them."""
+    command = processes.start("lidar-to-3d", scan, "-o", out / "church.glb")
+    processes.wait_for_line(command, "Colouring the pixels")
+    return command, wait_until_loaded(command, "/open3d/")
+
+
+def start_the_fallback(scan: Path, out: Path) -> tuple[subprocess.Popen[str], int]:
+    """Until Blender is at work."""
+    command = processes.start(
+        sys.executable, "-c", WITH_A_LARGE_MESH, "xatlas fails", scan, "-o", out / "church.glb"
+    )
+    processes.wait_for_line(command, "Unwrapping the surface")
+    return command, wait_until_loaded(command, "/blender")
+
+
+TEXTURING = [
+    start_unwrapping,
+    start_colouring,
+    pytest.param(start_the_fallback, marks=pytest.mark.blender),
+]
+
+
+@pytest.mark.parametrize("times", [1, 3])
+@pytest.mark.parametrize("start", TEXTURING)
+def test_ctrl_c_during_texturing(scan: Path, out: Path, start: Callable, times: int) -> None:
+    command, _ = start(scan, out)
+    end = time.monotonic() + 2
+
+    for _ in range(times):
+        os.killpg(command.pid, signal.SIGINT)
+        time.sleep(0.03)
+    _, errors = command.communicate(timeout=20)
+
+    assert time.monotonic() < end
+    assert command.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, end - time.monotonic())
+
+
+@pytest.mark.parametrize("start", TEXTURING)
+def test_the_command_is_killed_during_texturing(scan: Path, out: Path, start: Callable) -> None:
+    command, _ = start(scan, out)
+
+    command.kill()
+    command.wait()
+
+    assert processes.wait_until_empty(command.pid, 2)
+
+
+def test_the_system_ends_colouring(scan: Path, out: Path) -> None:
+    command, helper = start_colouring(scan, out)
+    assert helper != command.pid
+
+    os.kill(helper, signal.SIGKILL)
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 1
+    assert "The texturing stage failed: the system ended one of the processes" in errors
+    assert "memory ran out" in errors
+    assert "Traceback" not in errors
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, 1)
+
+
+def test_neither_xatlas_nor_blender(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capfd
+) -> None:
+    monkeypatch.setattr(unwrapping, "xatlas_alone", worker_tasks.let_xatlas_raise)
+    monkeypatch.setenv("PATH", str(out))
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    printed, errors = capfd.readouterr()
+    assert "Blender unwraps the surface instead" in printed
+    assert "The texturing stage failed: Blender was not found" in errors
+    assert "development shell" in errors
+    assert "Traceback" not in errors
+    assert list(out.iterdir()) == []

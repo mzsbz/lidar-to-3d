@@ -2,7 +2,7 @@
 
 Turns a LiDAR scan (a PLY point cloud) into a textured 3D model that opens in an ordinary viewer.
 
-**Not finished yet.** The command reads a scan of any size and builds a surface of about 1 million triangles from it. Putting the scan's colours on the surface is being built, and writing the finished model (GLB, FBX or OBJ) comes after that. Until then the command stops and says which step is missing.
+**Not finished yet.** The command reads a scan of any size, builds a surface of about 1 million triangles from it and puts the scan's colours on it. Only writing the finished model (GLB, FBX or OBJ) is missing. Until that is built, the command stops there and says so.
 
 ## Running it
 
@@ -13,11 +13,11 @@ sh scripts/project.sh setup
 nix develop --command uv run lidar-to-3d scan.ply -o model.glb --keep-work
 ```
 
-`--keep-work` keeps the files between the steps, among them the surface. `--help` lists every option.
+`--keep-work` keeps the files between the steps, among them the surface with its colours. `--help` lists every option.
 
 ## How it works
 
-[Open3D](https://www.open3d.org/) builds the surface, and [Blender](https://www.blender.org/) will write the finished model. The plan and the reasons behind it are in [docs/arcs/open/scan-to-model](docs/arcs/open/scan-to-model/arc.md).
+[Open3D](https://www.open3d.org/) builds the surface, [xatlas](https://github.com/jpcy/xatlas) lays it flat for the image with its colours, and Open3D finds the place on the surface of each pixel. [Blender](https://www.blender.org/) will write the finished model. The plan and the reasons behind it are in [docs/arcs/open/scan-to-model](docs/arcs/open/scan-to-model/arc.md).
 
 ## Licence
 

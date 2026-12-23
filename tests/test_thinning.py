@@ -23,14 +23,23 @@ type Point = tuple[Fraction, ...]
 
 
 def reference(
-    positions: np.ndarray, colours: np.ndarray | None, limit: int, edge: Fraction
+    positions: np.ndarray,
+    colours: np.ndarray | None,
+    limit: int,
+    edge: Fraction,
+    with_colour_only: bool = False,
 ) -> dict[tuple[int, ...], tuple[Point, tuple[int, ...]]]:
-    """The average position and the 8-bit colour of the points in each cube."""
+    """The average position and the 8-bit colour of the points in each cube.
+
+    With `with_colour_only`, points that are exactly black do not count.
+    """
     points = [tuple(Fraction(value) for value in row) for row in positions.tolist()]
     paints = colours.tolist() if colours is not None else [()] * len(points)
     low = [min(axis) for axis in zip(*points, strict=True)]
     cubes = defaultdict(list)
     for point, paint in zip(points, paints, strict=True):
+        if with_colour_only and paint == [0, 0, 0]:
+            continue
         cube = tuple(math.floor((p - q) / edge) for p, q in zip(point, low, strict=True))
         cubes[cube].append((point, paint))
     result = {}
@@ -67,6 +76,16 @@ def test_the_reference_on_cubes_worked_out_by_hand() -> None:
     }
 
 
+def test_the_reference_without_black_points() -> None:
+    # The first cube has both kinds, the second only a black point.
+    positions = np.array([[10, 0, 0], [10.5, 0, 0.5], [11, 0, 0]])
+    colours = np.array([[0, 0, 0], [20, 1, 255], [0, 0, 0]])
+
+    assert reference(positions, colours, 255, Fraction(1), with_colour_only=True) == {
+        (0, 0, 0): ((Fraction(21, 2), 0, Fraction(1, 2)), (20, 1, 255)),
+    }
+
+
 def test_the_reference_scales_16_bits_after_averaging() -> None:
     positions = np.zeros((3, 3))
     colours = np.array([[65535, 32896, 0], [65535, 32896, 0], [65535, 32896, 385]])
@@ -86,6 +105,7 @@ class Case:
     limit: int | None = 255  # the brightest colour; None for a scan without colours
     detail: float | None = None
     cropped: bool = False
+    black: float = 0  # the share of points without a colour
 
     def scan(self, path: Path) -> tuple[np.ndarray, np.ndarray | None, CropBox | None]:
         """Write the scan. Returns the points to use, their colours and the box."""
@@ -109,6 +129,7 @@ class Case:
         colours = None
         if self.limit is not None:
             colours = random.integers(0, self.limit, steps.shape, endpoint=True)
+            colours[random.random(len(steps)) < self.black] = 0
         kind = "uchar" if self.limit == 255 else "ushort"
         scans.write(path, scans.columns(positions, colours, colour_kind=kind))
         return positions[used], None if colours is None else colours[used], box
@@ -122,6 +143,9 @@ CASES = {
     "no colours": Case(5, limit=None),
     "cropped": Case(6, cropped=True),
     "detail": Case(7, detail=0.125),
+    "a third is black": Case(8, black=1 / 3),
+    "a third is black, 16 bits": Case(9, limit=65535, black=1 / 3),
+    "a third is black, cropped": Case(10, cropped=True, black=1 / 3),
 }
 
 
@@ -146,8 +170,10 @@ def test_the_clouds_are_those_of_the_reference(
     else:
         assert coloured is not None
         assert coloured.shift == working.shift
-        fine = reference(positions, colours, case.limit or 1, edge / 2)
-        assert len(fine) > len(expected)
+        fine = reference(positions, colours, case.limit or 1, edge / 2, with_colour_only=True)
+        everywhere = reference(positions, colours, case.limit or 1, edge / 2)
+        assert len(everywhere) > len(expected)
+        assert (len(fine) < len(everywhere)) is (case.black > 0)
         compare(coloured, fine, with_colours=True)
 
 

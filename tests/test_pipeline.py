@@ -60,8 +60,8 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
         received.append(("meshing", cloud, triangles, work))
         return scene.mesh(work)
 
-    def run_texturing(mesh, colours, work):
-        received.append(("texturing", mesh, colours, work))
+    def run_texturing(mesh, colours, size, work):
+        received.append(("texturing", mesh, colours, size, work))
         return scene.textured_mesh(work)
 
     def run_export(surface, shift, move_to_origin, work, name):
@@ -103,7 +103,13 @@ def raising(error: BaseException) -> Callable:
 
 def test_every_stage_gets_what_the_one_before_it_wrote(scan: Path, out: Path, calls, capsys):
     pipeline.run(
-        scan, out / "church.glb", crop=BOX, detail=0.05, triangles=200_000, move_to_origin=True
+        scan,
+        out / "church.glb",
+        crop=BOX,
+        detail=0.05,
+        triangles=200_000,
+        texture_size=4096,
+        move_to_origin=True,
     )
 
     work = calls[0][-1]
@@ -111,7 +117,7 @@ def test_every_stage_gets_what_the_one_before_it_wrote(scan: Path, out: Path, ca
     assert calls == [
         ("ingest", scan, BOX, 0.05, work),
         ("meshing", ingest.WorkingCloud.at(work), 200_000, work),
-        ("texturing", meshing.Mesh.at(work), ingest.ColourCloud.at(work), work),
+        ("texturing", meshing.Mesh.at(work), ingest.ColourCloud.at(work), 4096, work),
         ("export", texturing.TexturedMesh.at(work), SHIFT, True, work, "church.glb"),
     ]
     printed = capsys.readouterr().out.lower()
@@ -129,11 +135,14 @@ def test_without_options_the_whole_scan_is_used_and_the_model_keeps_its_place(
     assert detail is None
     _, _, _, move_to_origin, _, _ = calls[-1]
     assert move_to_origin is False
+    (size,) = (call[3] for call in calls if call[0] == "texturing")
+    assert size == 8192
 
 
 @pytest.mark.usefixtures("no_colours")
-def test_without_colours_texturing_is_skipped(scan: Path, out: Path, calls, capsys):
-    pipeline.run(scan, out / "church.glb")
+@pytest.mark.parametrize("options", [{}, {"texture_size": 4096}])
+def test_without_colours_texturing_is_skipped(scan: Path, out: Path, calls, capsys, options):
+    pipeline.run(scan, out / "church.glb", **options)
 
     work = calls[0][-1]
     assert calls[1:] == [
@@ -225,6 +234,15 @@ def test_too_few_triangles_are_refused(scan: Path, out: Path, calls, triangles: 
     assert names(out) == []
 
 
+@pytest.mark.parametrize("size", [511, 16385, 0, -1])
+def test_an_image_size_that_cannot_be_used_is_refused(scan: Path, out: Path, calls, size: int):
+    with pytest.raises(InputError, match=f"512 to 16384 pixels wide, not {size}"):
+        pipeline.run(scan, out / "church.glb", texture_size=size)
+
+    assert calls == []
+    assert names(out) == []
+
+
 def test_a_missing_output_folder_is_refused_and_not_created(scan: Path, tmp_path: Path, calls):
     with pytest.raises(InputError, match=f"{tmp_path / 'absent'} "):
         pipeline.run(scan, tmp_path / "absent" / "church.glb")
@@ -304,7 +322,7 @@ def hit_a_bug(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def leave_the_textured_mesh_without_its_image(monkeypatch: pytest.MonkeyPatch) -> None:
-    def run_texturing(mesh, colours, work):
+    def run_texturing(mesh, colours, size, work):
         textured = scene.textured_mesh(work)
         textured.path.with_name("colour.png").unlink()
         return textured
@@ -536,8 +554,8 @@ def test_two_kept_runs_have_their_own_folders(scan: Path, out: Path, capsys) -> 
 
 
 def test_a_stage_that_is_not_built_is_named(scan: Path, out: Path) -> None:
-    with pytest.raises(LidarTo3dError, match=r"texturing stage is not built yet.*no model"):
-        pipeline.run(scan, out / "church.glb")
+    with pytest.raises(LidarTo3dError, match=r"export stage is not built yet.*no model"):
+        pipeline.run(scan, out / "church.glb", texture_size=512)
 
     assert names(out) == []
 

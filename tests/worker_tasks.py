@@ -1,6 +1,6 @@
 """Functions for test_workers.py. Run as a script, it runs one of them until it is stopped.
 
-    python worker_tasks.py nap|pool|alone
+    python worker_tasks.py nap|pool|alone|within
 
 They need a module of their own, because every process imports it again.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from lidar_to_3d import LidarTo3dError, interrupts, meshing, workers
+from lidar_to_3d import LidarTo3dError, colouring, interrupts, meshing, unwrapping, workers
 from lidar_to_3d.ingest import WorkingCloud
 
 
@@ -99,6 +99,54 @@ def build_with_warnings(cloud: WorkingCloud, work: Path) -> None:
     meshing.build(cloud, 1_000_000, work)
 
 
+# These take the place of unwrapping.xatlas_alone.
+
+
+def hang(*_) -> None:
+    while True:
+        time.sleep(1)
+
+
+def crash(*_) -> None:
+    os.abort()
+
+
+def have_a_bug(*_) -> None:
+    raise ZeroDivisionError("a bug")
+
+
+def let_xatlas_raise(path: Path, size: int) -> unwrapping.Unwrapped:
+    import xatlas
+
+    class Atlas:
+        def add_mesh(self, *_) -> None:
+            raise RuntimeError("no such chart")
+
+    setattr(xatlas, "Atlas", Atlas)  # noqa: B010
+    return unwrapping.xatlas_alone(path, size)
+
+
+def let_xatlas_return_nothing_usable(path: Path, size: int) -> unwrapping.Unwrapped:
+    lay_out = unwrapping._lay_out
+
+    def without_every_tenth(*arguments):
+        layout = lay_out(*arguments)
+        layout.uvs[::10] = np.nan
+        return layout
+
+    unwrapping._lay_out = without_every_tenth
+    return unwrapping.xatlas_alone(path, size)
+
+
+# This takes the place of colouring.build.
+
+
+def build_on_a_full_disk(*arguments) -> float:
+    textured = arguments[-1]
+    textured.path.symlink_to("/dev/full")
+    return colouring.build(*arguments)
+
+
 def nap_in_the_pool() -> None:
     map_in_a_pool(nap, range(2_000))
 
@@ -111,6 +159,10 @@ def compute_alone() -> None:
     workers.alone(compute_without_end)
 
 
+def compute_within_a_limit() -> None:
+    workers.alone_within(60, compute_without_end)
+
+
 def map_in_a_pool(function: Callable[[int], None], tasks: range) -> None:
     with workers.pool() as pool:
         for _ in pool.map(function, tasks):
@@ -118,7 +170,12 @@ def map_in_a_pool(function: Callable[[int], None], tasks: range) -> None:
 
 
 if __name__ == "__main__":
-    work = {"nap": nap_in_the_pool, "pool": compute_in_the_pool, "alone": compute_alone}
+    work = {
+        "nap": nap_in_the_pool,
+        "pool": compute_in_the_pool,
+        "alone": compute_alone,
+        "within": compute_within_a_limit,
+    }
     with interrupts.once():
         try:
             print("started", flush=True)

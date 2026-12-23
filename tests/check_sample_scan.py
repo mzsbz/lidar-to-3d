@@ -1,10 +1,11 @@
-"""Checks ingest and meshing on the sample scan: time, memory, counts, averages and the surface.
+"""Checks the command on the sample scan: time, memory, counts, averages, surface and colours.
 
     uv run python tests/check_sample_scan.py <boa_morte.ply>
 
 Not a test that pytest collects: the scan is 6.76 GB and not in git. It is only read.
-Where to get it is in docs/arcs/open/scan-to-model/arc.md. The clouds go to a temporary
-folder, about 1 GB, plus 2.2 GB while the command runs. Meshing needs 9 GB of free memory.
+Where to get it is in docs/arcs/open/scan-to-model/arc.md. What the stages write goes to a
+temporary folder, about 1.3 GB, plus 2.2 GB while the command runs. Meshing needs 9 GB of free
+memory.
 """
 
 import re
@@ -16,17 +17,20 @@ import time
 from itertools import islice
 from pathlib import Path
 
+import flat
 import numpy as np
 import processes
+from test_colouring import read_obj
 
-from lidar_to_3d import ingest, ply
+from lidar_to_3d import ingest, ply, unwrapping
 from lidar_to_3d.ingest import ColourCloud, WorkingCloud
 from lidar_to_3d.meshing import Mesh
 from lidar_to_3d.pipeline import Stage
+from lidar_to_3d.texturing import TexturedMesh
 
 # A regression is more than this. It is no promise to the user.
-MOST_SECONDS = {Stage.INGEST: 120, Stage.MESHING: 400}
-MOST_MEMORY = {Stage.INGEST: 6e9, Stage.MESHING: 10e9}
+MOST_SECONDS = {Stage.INGEST: 120, Stage.MESHING: 400, Stage.TEXTURING: 200}
+MOST_MEMORY = {Stage.INGEST: 6e9, Stage.MESHING: 10e9, Stage.TEXTURING: 6e9}
 
 # From a C program written only for this comparison: it reads the scan with strtod, takes
 # 1/4000 and 1/8000 of the longest side, numbers the cubes in another way, sorts the numbers
@@ -52,6 +56,15 @@ POINTS_TO_SURFACE = {0.5: 0.5, 0.9: 3}
 LEAST_FACING_UP = 0.97  # of what is seen from straight above
 PLACES = 1_000_000
 
+IMAGE_SIZE = 8192
+LONGEST_UNWRAPPING = 0.2  # of the time limit
+LEAST_FILLED = 0.64
+WIDEST_PIXEL = 0.011  # metres, at the median of the surface
+LEAST_WITH_COLOUR = 0.999
+# At the edge of a patch a place can fall on a pixel whose middle is outside. Its colour comes
+# from the pixel next to it, so it is not compared. When this was written, 1.1 % did.
+LEAST_COMPARED = 0.98
+
 
 def main() -> int:
     if len(sys.argv) != 2:
@@ -61,6 +74,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="sample-scan-") as folder:
         problems = check_command(scan, Path(folder))
         problems += check_mesh(Path(folder))
+        problems += check_texture(Path(folder))
         problems += compare_with_open3d(scan, Path(folder))
     for problem in problems:
         print(f"FAILED: {problem}")
@@ -80,9 +94,11 @@ def check_command(scan: Path, folder: Path) -> list[str]:
     assert command.stdout is not None and command.stderr is not None
     stages = Stages(command.pid)
     lines = []
+    printed_at = {}
     for line in command.stdout:
         print(line, end="", flush=True)
         lines.append(line)
+        printed_at[line.strip()] = time.monotonic()
         if line.startswith("Running "):
             stages.begin(line.split()[1])
     message = command.stderr.read()
@@ -91,9 +107,9 @@ def check_command(scan: Path, folder: Path) -> list[str]:
     print(message, end="")
 
     problems = []
-    if command.returncode != 1 or "texturing stage is not built" not in message:
-        problems.append(f"the command did not stop at texturing, but with {command.returncode}")
-    for stage in (Stage.INGEST, Stage.MESHING):
+    if command.returncode != 1 or "export stage is not built" not in message:
+        problems.append(f"the command did not stop at export, but with {command.returncode}")
+    for stage in MOST_SECONDS:
         seconds, most_memory = stages.seconds.get(stage, 0), stages.memory.get(stage, 0)
         print(f"{stage}: {seconds:.1f} s, {most_memory / 1e9:.2f} GB in all processes together")
         if seconds > MOST_SECONDS[stage]:
@@ -101,6 +117,12 @@ def check_command(scan: Path, folder: Path) -> list[str]:
         if most_memory > MOST_MEMORY[stage]:
             problems.append(f"{stage} used more than {MOST_MEMORY[stage] / 1e9:.0f} GB")
     problems += check_output("".join(lines))
+    if "Colouring the pixels" in printed_at:
+        seconds = printed_at["Colouring the pixels"] - printed_at["Unwrapping the surface"]
+        share = seconds / unwrapping.time_limit(TRIANGLES[0])
+        print(f"unwrapping: {seconds:.1f} s, {share:.0%} of its limit")
+        if share > LONGEST_UNWRAPPING:
+            problems.append(f"unwrapping took {share:.0%} of its time limit")
     if processes.running(command.pid):
         problems.append("a process is left")
     works = list(folder.glob("church-work-*"))
@@ -150,13 +172,18 @@ class Stages:
 
 
 def check_output(printed: str) -> list[str]:
-    """The limits and the area that meshing names."""
+    """The limits and the area that meshing names, and the size of a pixel."""
     problems = []
     if printed.count(LIMIT) != 2:
         problems.append(f"the output does not name the limit {LIMIT} for gaps and for pieces")
     area = re.search(r"([\d.]+) m2 added", printed)
     if area is None or not AREA_ADDED[0] <= float(area[1]) <= AREA_ADDED[1]:
         problems.append(f"the area added is not {AREA_ADDED[0]} to {AREA_ADDED[1]} m2")
+    pixel = re.search(r"One pixel covers about ([\d.]+) m", printed)
+    if pixel is None or float(pixel[1]) > WIDEST_PIXEL:
+        problems.append(f"a pixel does not cover {WIDEST_PIXEL} m or less")
+    if "Blender" in printed or "image is small" in printed:
+        problems.append("xatlas failed, or patches are too close together")
     if "apart" in printed or "not clear" in printed:
         problems.append("the output has a remark that does not apply to this scan")
     return problems
@@ -209,6 +236,56 @@ def check_mesh(folder: Path) -> list[str]:
     print(f"seen from above: {up:.2%} faces up")
     if up < LEAST_FACING_UP:
         problems.append(f"only {up:.1%} of what is seen from above faces up")
+    return problems
+
+
+def check_texture(folder: Path) -> list[str]:
+    """Work out from the finished files what the pixels show, and compare it with the points."""
+    import open3d as o3d
+
+    works = list(folder.glob("church-work-*"))
+    if len(works) != 1 or not TexturedMesh.at(works[0]).path.exists():
+        return ["there is no textured mesh"]
+    textured = TexturedMesh.at(works[0])
+    vertices, triangles, uvs = read_obj(textured.path)
+    image = np.asarray(o3d.io.read_image(textured.path.with_name("colour.png")))[::-1]
+    problems = []
+    if image.shape != (IMAGE_SIZE, IMAGE_SIZE, 3):
+        return [f"the image has the shape {image.shape}"]
+    seen = flat.rasterise(vertices, triangles, uvs, IMAGE_SIZE)
+    filled = seen.covered.mean()
+    print(f"image: {filled:.1%} filled")
+    if filled < LEAST_FILLED:
+        problems.append(f"only {filled:.1%} of the image is filled")
+
+    corners = vertices[triangles].astype(np.float64)
+    chosen, weights = flat.random_places(flat.areas(corners), PLACES)
+    places = (weights[:, :, None] * uvs[chosen].astype(np.float64)).sum(axis=1)
+    patch = flat.patches(triangles, uvs)
+    rows, columns = flat.around(places, IMAGE_SIZE)
+    owner = seen.owner[rows, columns]
+    is_foreign = (owner >= 0) & (patch[owner] != patch[chosen][:, None])
+    blended = is_foreign.any(axis=1).sum()
+    print(f"image: {len(np.unique(patch)):,} patches, {blended:,} of {PLACES:,} places blended")
+    if blended:
+        problems.append(f"at {blended:,} places a viewer blends in the colour of another patch")
+
+    column, row = (places * IMAGE_SIZE).astype(int).clip(0, IMAGE_SIZE - 1).T
+    is_covered = seen.covered[row, column]
+    row, column = row[is_covered], column[is_covered]
+    cloud = ColourCloud.at(works[0]).read()
+    points = np.asarray(cloud.points).astype(np.float32)
+    colours = np.rint(np.asarray(cloud.colors) * 255).astype(np.uint8)
+    search = o3d.core.nns.NearestNeighborSearch(o3d.core.Tensor.from_numpy(points))
+    search.knn_index()
+    middles = o3d.core.Tensor.from_numpy(seen.positions[row, column].astype(np.float32))
+    nearest = search.knn_search(middles, 1)[0].numpy()[:, 0]
+    right = (image[row, column] == colours[nearest]).all(axis=1).mean()
+    print(f"image: {right:.3%} of {len(row):,} pixels have the colour of the nearest point")
+    if right < LEAST_WITH_COLOUR:
+        problems.append(f"only {right:.3%} of the pixels have the colour of the nearest point")
+    if is_covered.mean() < LEAST_COMPARED:
+        problems.append(f"only {is_covered.mean():.2%} of the places are on a covered pixel")
     return problems
 
 

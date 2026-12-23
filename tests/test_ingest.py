@@ -521,6 +521,84 @@ def test_points_in_one_cube_become_their_average(tmp_path: Path) -> None:
     assert [15, 0, 0] in colours_of(colour)
 
 
+def test_a_black_point_gives_a_cube_neither_its_colour_nor_its_place(tmp_path: Path) -> None:
+    # The first cube has both kinds, the one at 5 only a black point.
+    points = along_x(1.0, 1.002, 5, 9)
+    colours = [[0, 0, 0], [200, 100, 50], [0, 0, 0], [7, 7, 7]]
+
+    working, colour = ingested(tmp_path, points, colours, detail=0.01)
+
+    np.testing.assert_allclose(in_the_scan(working), along_x(1.001, 5, 9), atol=1e-6)
+    np.testing.assert_allclose(in_the_scan(colour), along_x(1.002, 9), atol=1e-6)
+    assert sorted(colours_of(colour)) == [[7, 7, 7], [200, 100, 50]]
+
+
+def test_the_shape_does_not_depend_on_the_colours(tmp_path: Path) -> None:
+    points = random_points(500)
+    colours = np.random.default_rng(3).integers(0, 256, (500, 3))
+    contents = []
+    for black in (0, 200):
+        colours[:black] = 0
+        working, _ = ingested(tmp_path, points, colours, detail=5)
+        contents.append(np.asarray(working.read().points))
+
+    np.testing.assert_allclose(contents[0], contents[1], atol=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("kind", "paint", "stored"),
+    [("ushort", [1, 0, 0], [0, 0, 0]), ("uchar", [0, 0, 1], [0, 0, 1])],
+)
+def test_almost_black_is_a_colour(tmp_path: Path, capsys, kind: str, paint, stored) -> None:
+    columns = scans.columns(np.zeros((1, 3)), np.array([paint]), colour_kind=kind)
+
+    _, colour = ingest.run(scans.write(tmp_path / "scan.ply", columns), None, None, tmp_path)
+
+    assert colours_of(colour) == [stored]
+    assert "no colour" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("crop", [None, CropBox((-1, -1, -1), (80, 80, 80))])
+def test_a_black_scan_counts_as_one_without_colours(tmp_path: Path, capsys, crop) -> None:
+    points, colours = random_points(20), np.zeros((20, 3), dtype=int)
+    if crop is not None:  # what lies outside it has a colour, and does not matter
+        points = np.concatenate([points, points + 100])
+        colours = np.concatenate([colours, colours + 9])
+
+    working, colour = ingested(tmp_path, points, colours, crop=crop)
+
+    assert colour is None
+    assert len(in_the_scan(working)) == 20
+    assert not (tmp_path / "colour-cloud.ply").exists()
+    printed = capsys.readouterr().out
+    assert (
+        "Every point used is exactly black, so the scan counts as one without colours.\n" in printed
+    )
+    assert "Kept 20 points for the shape.\n" in printed
+
+
+@pytest.mark.parametrize(
+    ("points", "black", "remark"),
+    [(1000, 47, "47 points"), (1000, 1, "1 point"), (2000, 1, None), (1000, 0, None)],
+)
+def test_many_points_without_a_colour_are_mentioned(
+    tmp_path: Path, capsys, points: int, black: int, remark: str | None
+) -> None:
+    colours = np.full((points, 3), 90)
+    colours[5 : 5 + black] = 0
+
+    ingested(tmp_path, random_points(points), colours)
+
+    printed = capsys.readouterr().out
+    if remark is None:
+        assert "black" not in printed
+    else:
+        assert (
+            f"Exactly black, which counts as no colour: {remark}. Their places take the colour "
+            "of the nearest point that has one.\n"
+        ) in printed
+
+
 def test_the_first_and_last_point_of_a_file_can_share_a_cube(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

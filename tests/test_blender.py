@@ -4,8 +4,13 @@ The unmarked tests use a stand-in `blender` and prove what our code sends and
 reports. The marked ones prove that the real Blender reacts as assumed.
 """
 
+import os
+import signal
+import subprocess
+import time
 from pathlib import Path
 
+import processes
 import pytest
 
 from lidar_to_3d.blender import BlenderError, run_script
@@ -17,6 +22,21 @@ bpy.ops.wm.ply_import.get_rna_type()
 bpy.ops.export_scene.gltf.get_rna_type()
 bpy.ops.wm.obj_export.get_rna_type()
 print("PROBE OK")
+"""
+
+# Unwraps 2.25 million faces, again and again. Python stands still during each call.
+COMPUTE_WITHOUT_END = """
+import sys
+from pathlib import Path
+
+import bpy
+
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=1500, y_subdivisions=1500)
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
+Path(sys.argv[-1]).touch()
+while True:
+    bpy.ops.uv.smart_project()
 """
 
 
@@ -80,6 +100,130 @@ def test_a_missing_blender_is_explained(tmp_path: Path, monkeypatch: pytest.Monk
 
     with pytest.raises(BlenderError, match=r"Blender was not found.*nix develop"):
         run_script(Path("/scripts/unwrap.py"))
+
+
+def test_a_script_past_its_limit_is_ended(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    process = tmp_path / "process"
+    stand_in(tmp_path / "bin", monkeypatch, f"echo $$ > {process}; while :; do :; done")
+    start = time.monotonic()
+
+    with pytest.raises(BlenderError, match=r"unwrap\.py.* within 2 s"):
+        run_script(Path("/scripts/unwrap.py"), seconds=2)
+
+    assert 2 <= time.monotonic() - start < 3
+    assert not Path(f"/proc/{process.read_text().strip()}").exists()
+
+
+def test_a_script_within_its_limit_is_not_affected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stand_in(tmp_path / "bin", monkeypatch, "echo done")
+
+    assert run_script(Path("/scripts/unwrap.py"), seconds=20) == "done\n"
+
+
+def test_running_out_of_memory_is_explained(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stand_in(tmp_path / "bin", monkeypatch, "echo started; kill -KILL $$")
+
+    with pytest.raises(BlenderError, match=r"unwrap\.py.*memory ran out.*Close other programs"):
+        run_script(Path("/scripts/unwrap.py"))
+
+
+def test_the_system_ends_blender_first_when_the_memory_runs_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stand_in(tmp_path / "bin", monkeypatch, 'read score < /proc/self/oom_score_adj; echo "$score"')
+
+    assert run_script(Path("/scripts/unwrap.py")) == "1000\n"
+
+
+@pytest.fixture
+def standing_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> subprocess.Popen[str]:
+    """A command whose `blender` computes without end, and does not react to Ctrl-C."""
+    marker = tmp_path / "computing"
+    stand_in(tmp_path / "bin", monkeypatch, f"trap '' INT; : > {marker}; while :; do :; done")
+    return computing(Path("/scripts/unwrap.py"), marker)
+
+
+@pytest.fixture
+def unwrapping(tmp_path: Path) -> subprocess.Popen[str]:
+    """A command whose Blender is inside a call without end."""
+    script = tmp_path / "endless.py"
+    script.write_text(COMPUTE_WITHOUT_END)
+    return computing(script, tmp_path / "computing")
+
+
+def computing(script: Path, marker: Path) -> subprocess.Popen[str]:
+    command = processes.start_python("run_blender.py", str(script), str(marker))
+    while not marker.exists():
+        if command.poll() is not None:
+            pytest.fail(f"it ended early: {command.communicate()[1]}")
+        time.sleep(0.02)
+    time.sleep(0.2)  # from the marker into the call
+    assert len(processes.running(command.pid)) == 2
+    return command
+
+
+COMMANDS = ["standing_in", pytest.param("unwrapping", marks=pytest.mark.blender)]
+
+
+@pytest.mark.parametrize("command", COMMANDS)
+@pytest.mark.parametrize("times", [1, 3])
+def test_ctrl_c_ends_blender(request: pytest.FixtureRequest, command: str, times: int) -> None:
+    running = request.getfixturevalue(command)
+    end = time.monotonic() + 2
+
+    for _ in range(times):
+        os.killpg(running.pid, signal.SIGINT)
+        time.sleep(0.03)
+    printed = running.communicate(timeout=20)
+
+    assert processes.wait_until_empty(running.pid, end - time.monotonic())
+    assert running.returncode == 130
+    assert printed == ("", "")
+
+
+@pytest.mark.parametrize("command", COMMANDS)
+def test_blender_ends_when_the_command_is_killed(
+    request: pytest.FixtureRequest, command: str
+) -> None:
+    running = request.getfixturevalue(command)
+
+    running.kill()
+    running.wait()
+
+    assert processes.wait_until_empty(running.pid, 2)
+
+
+@pytest.mark.blender
+def test_blender_past_its_limit_is_ended(tmp_path: Path) -> None:
+    script = tmp_path / "endless.py"
+    script.write_text(COMPUTE_WITHOUT_END)
+    start = time.monotonic()
+
+    with pytest.raises(BlenderError, match=r"endless\.py.* within 5 s"):
+        run_script(script, str(tmp_path / "computing"), seconds=5)
+
+    assert 5 <= time.monotonic() - start < 6
+    assert (tmp_path / "computing").exists()
+    assert str(script) not in subprocess.check_output(["ps", "-eo", "args"], text=True)
+
+
+@pytest.mark.blender
+def test_a_real_script_is_ended_first_and_says_so(tmp_path: Path) -> None:
+    script = tmp_path / "score.py"
+    script.write_text(
+        "import os, signal\n"
+        "print('SCORE', open('/proc/self/oom_score_adj').read(), flush=True)\n"
+        "if 'die' in __import__('sys').argv:\n"
+        "    os.kill(os.getpid(), signal.SIGKILL)\n"
+    )
+
+    assert "SCORE 1000" in run_script(script)
+    with pytest.raises(BlenderError, match="memory ran out"):
+        run_script(script, "die")
 
 
 @pytest.mark.blender

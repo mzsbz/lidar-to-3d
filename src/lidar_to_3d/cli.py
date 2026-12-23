@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from lidar_to_3d import InputError, LidarTo3dError, interrupts, meshing, pipeline
+from lidar_to_3d import InputError, LidarTo3dError, interrupts, meshing, pipeline, texturing
 from lidar_to_3d.export import ModelFormat
 from lidar_to_3d.ingest import CropBox
 
@@ -46,6 +46,7 @@ def _run_to_the_end(argv: list[str] | None) -> int:
             crop=crop,
             detail=options.detail,
             triangles=options.triangles,
+            texture_size=options.texture_size,
             move_to_origin=options.move_to_origin,
             keep_work=options.keep_work,
         )
@@ -93,6 +94,15 @@ def _parser() -> argparse.ArgumentParser:
         metavar="COUNT",
         help=f"about how many triangles the mesh has, at least {meshing.LEAST_TRIANGLES}; "
         "by default %(default)s. A surface with fewer stays as it is",
+    )
+    parser.add_argument(
+        "--texture-size",
+        type=int,
+        default=texturing.DEFAULT_SIZE,
+        metavar="PIXELS",
+        help=f"the width and height of the colour image, from {texturing.SMALLEST_SIZE} to "
+        f"{texturing.LARGEST_SIZE}; by default %(default)s. More pixels show more only where "
+        "the scan has points for them",
     )
     parser.add_argument(
         "--move-to-origin",

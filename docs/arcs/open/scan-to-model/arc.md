@@ -1,7 +1,7 @@
 status: filling
 opened: 2026-12-22
 map: map.md
-amendments: 2
+amendments: 4
 
 # Scan to model
 
@@ -13,10 +13,10 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 - [x] Skeleton: the command, the shared shapes and the stage boundaries, with stages that do nothing yet
 - [x] Ingest: any PLY scan to the working cloud and the colour cloud
 - [x] Meshing: the working cloud to a mesh of about 1 million triangles
-- [ ] Texturing
+- [x] Texturing: the mesh gets a colour image of 8192 px from the colour cloud
 - [ ] Export
 
-Next step: the design sitting for texturing. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: the design sitting for export. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
 
 ## What the user decided
 
@@ -33,6 +33,9 @@ Next step: the design sitting for texturing. Every stage gets its design documen
 
 - The limit for gaps and loose pieces is ten times the larger of the detail and the distance between the points.
 - When the memory is too small for meshing, the run stops and names a `--detail` that should fit, if there is one.
+- The colour image is 8192 px by default, with an option for another size. The finished model holds it as JPEG. Closed gaps take the colour of the nearest scanned points.
+- xatlas unwraps the mesh, and Open3D finds the place of every pixel, which Blender was meant to bake. The methods that were compared, and why the others lost, are in [design-texturing.md](design-texturing.md).
+- A point that is exactly black, 0, 0, 0, has no colour. It counts for the shape, and its place takes the colour of the nearest point that has one. A scan with only such points counts as one without colours.
 
 ## Sample scan
 
@@ -67,7 +70,11 @@ FBX, tried the same day with the 1 million triangle church at 500 km east, 4100 
 
 Known problems for the design sittings:
 
-- **Texturing:** Smart UV Project leaves 94 % of the image empty, so a pixel covers about 4 cm. A well-filled image of the same size would reach about 1 cm.
+- **Texturing:** built. The sample scan takes 92 s and 3.6 GB, 67 % of the image is filled, and a pixel covers 1.06 cm. A real street and a raccoon figurine work too. The rules are in [design-texturing.md](design-texturing.md). Still open:
+  - A flat strip without any roughness can stay one patch and leave much of the image empty.
+  - When xatlas fails on a long scan, Blender's unwrapping leaves much of the image empty.
+  - Points further apart than a pixel show as spots of one colour.
+  - On the church, colours of neighbouring patches run together at 1024 px and below. The run says so.
 - **Meshing:** built. The sample scan takes 225 s and 8.1 GB, and gives 995,015 triangles. The roof and the spires are closed, and 99.4 % of what is seen from above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
   - Thin crosses and wires break into pieces, and the smallest of them are removed.
   - Walls thinner than about 8 measures, 15 cm on the church, can show their back on one side.
