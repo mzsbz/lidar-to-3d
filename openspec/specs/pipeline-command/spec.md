@@ -7,7 +7,7 @@ Defines the one command that turns a scan into a model: what the user can ask fo
 ## Requirements
 
 ### Requirement: One command turns a scan into a model
-The project SHALL install a command `lidar-to-3d <scan.ply> -o <model>` that runs ingest, meshing, texturing and export in that order, names each stage as it starts, and exits 0 only when the model is written. When the scan has no colours it SHALL skip texturing and say so.
+The project SHALL install a command `lidar-to-3d <scan.ply> -o <model>` that runs ingest, meshing, texturing and export in that order, names each stage as it starts, and exits 0 only when the model is written. When the scan has no colours, or every point used is exactly black, it SHALL skip texturing and say so.
 
 #### Scenario: All stages succeed
 - **WHEN** the command runs on a scan and every stage succeeds
@@ -16,6 +16,10 @@ The project SHALL install a command `lidar-to-3d <scan.ply> -o <model>` that run
 #### Scenario: A scan without colours
 - **WHEN** ingest writes no colour cloud
 - **THEN** texturing does not run, the command says that the model will be plain grey, and export gets the mesh
+
+#### Scenario: Every point is black
+- **WHEN** the command runs on a scan whose colours are all 0
+- **THEN** it says that the scan counts as one without colours, and texturing does not run
 
 #### Scenario: Help
 - **WHEN** the user runs `lidar-to-3d --help`
@@ -64,6 +68,25 @@ The option `--triangles COUNT` SHALL set about how many triangles the mesh has. 
 #### Scenario: Help
 - **WHEN** the user runs `lidar-to-3d --help`
 - **THEN** the option's text gives the default and says that a surface with fewer triangles stays as it is
+
+### Requirement: The user can set the size of the colour image
+The option `--texture-size PIXELS` SHALL set the width and height of the colour image. It SHALL be a whole number from 512 to 16384. Without it the size is 8192.
+
+#### Scenario: Another size
+- **WHEN** the user passes `--texture-size 4096`
+- **THEN** texturing gets 4096 as the size of the image
+
+#### Scenario: Not a usable size
+- **WHEN** the size is 511, 16385, 0, negative, `1.5` or a word
+- **THEN** the command refuses it before any work starts and names the value
+
+#### Scenario: A scan without colours
+- **WHEN** the user passes the option for a scan that has no colours
+- **THEN** the run skips texturing as it does without the option
+
+#### Scenario: Help
+- **WHEN** the user runs `lidar-to-3d --help`
+- **THEN** the option's text gives the default, the smallest and the largest size
 
 ### Requirement: The user can ask for a model near zero
 The option `--move-to-origin` SHALL ask for a model that stays near zero, with the offset in a file next to it, instead of one that stands at the scan's coordinates. An OBJ cannot carry its place, so it SHALL be treated that way with or without the option.
@@ -138,8 +161,8 @@ The model SHALL appear at the output path only after every stage has succeeded. 
 While a stage is not built, a run SHALL do the stages before it, then stop, say which stage is not built and that no model was written, and exit 1. It SHALL NOT write a placeholder that could be taken for a model.
 
 #### Scenario: The next stage is not built
-- **WHEN** the command runs on a valid scan with colours while meshing is built and texturing is not
-- **THEN** ingest and meshing run, and the command then says that the texturing stage is not built yet and that no model was written
+- **WHEN** the command runs on a valid scan with colours while texturing is built and export is not
+- **THEN** ingest, meshing and texturing run, and the command then says that the export stage is not built yet and that no model was written
 - **AND** it exits 1 and the output path does not exist
 
 #### Scenario: A scan without colours
@@ -148,13 +171,13 @@ While a stage is not built, a run SHALL do the stages before it, then stop, say 
 
 #### Scenario: The mesh can be looked at
 - **WHEN** such a run has `--keep-work`
-- **THEN** the kept folder holds the mesh next to the clouds
+- **THEN** the kept folder holds the mesh next to the clouds, and the textured mesh if the scan has colours
 
 ### Requirement: A failed run is explained
 When a run fails for a reason the program foresees, the command SHALL name the stage, say what went wrong without a Python traceback, and exit 1.
 
 #### Scenario: A Blender script fails
-- **WHEN** Blender fails during a stage
+- **WHEN** a script fails with an error in Blender during a stage
 - **THEN** the message names the stage and includes what Blender printed
 
 #### Scenario: The disk is full
