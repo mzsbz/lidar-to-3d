@@ -8,7 +8,7 @@ lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX,
 
 ## Next up
 
-1. **`scan-to-model` export**: write GLB, FBX and OBJ, the last stage. Blocking input: its design sitting with the user.
+1. **`scan-to-model` export**: write GLB, FBX and OBJ, the last stage. Its design is settled; change `export-model`, issue #20.
 
 ## Open arcs
 
