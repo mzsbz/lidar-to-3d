@@ -5,6 +5,7 @@ multiple of one measure, see :class:`Measure`.
 """
 
 import math
+import re
 from dataclasses import dataclass
 from decimal import ROUND_CEILING
 from pathlib import Path
@@ -55,6 +56,18 @@ _RIM_WEIGHT = 100
 _MEMORY_AT_LEAST = 1e9
 _MEMORY_PER_POINT = 500
 
+_HEADER = """ply
+format binary_little_endian 1.0
+element vertex {vertices}
+property float x
+property float y
+property float z
+element face {triangles}
+property list uchar int vertex_indices
+end_header
+"""
+_FACE = np.dtype([("corners", "u1"), ("indices", "<i4", 3)])
+
 
 @dataclass(frozen=True)
 class Mesh:
@@ -81,26 +94,48 @@ class Mesh:
         if triangles.min() < 0 or triangles.max() >= len(vertices):
             raise ValueError(f"triangles must be indices into the {len(vertices)} vertices")
 
-        faces = np.empty(len(triangles), dtype=[("corners", "u1"), ("indices", "<i4", 3)])
+        faces = np.empty(len(triangles), dtype=_FACE)
         faces["corners"] = 3
         faces["indices"] = triangles
-        header = [
-            "ply",
-            "format binary_little_endian 1.0",
-            f"element vertex {len(vertices)}",
-            "property float x",
-            "property float y",
-            "property float z",
-            f"element face {len(faces)}",
-            "property list uchar int vertex_indices",
-            "end_header",
-        ]
+        header = _HEADER.format(vertices=len(vertices), triangles=len(faces))
         mesh = cls.at(work)
         with explained(f"{mesh.path} could not be written"), mesh.path.open("wb") as file:
-            file.write(("\n".join(header) + "\n").encode())
+            file.write(header.encode())
             file.write(np.ascontiguousarray(vertices, dtype="<f4"))
             file.write(faces)
         return mesh
+
+    def read(self) -> tuple[np.ndarray, np.ndarray]:
+        """The vertices, in single precision, and the triangles, as they were written.
+
+        Not with Open3D's reader: for a damaged file it returns no mesh or a partly arbitrary one.
+        """
+        with explained(f"{self.path} could not be read"):
+            content = self.path.read_bytes()
+        layout = _HEADER.format(vertices=r"(\d+)", triangles=r"(\d+)")
+        header = re.match(layout.encode(), content)
+        if header is None:
+            raise LidarTo3dError(f"{self.path} is damaged: it does not start like a mesh")
+        vertex_count, triangle_count = map(int, header.groups())
+        faces_start = header.end() + 12 * vertex_count
+        if len(content) != faces_start + _FACE.itemsize * triangle_count:
+            raise LidarTo3dError(
+                f"{self.path} is damaged: its size does not match its numbers of vertices and "
+                "triangles"
+            )
+        vertices = np.frombuffer(content[header.end() : faces_start], dtype="<f4").reshape(-1, 3)
+        faces = np.frombuffer(content[faces_start:], dtype=_FACE)
+        triangles = faces["indices"]
+        if (
+            triangle_count == 0
+            or (faces["corners"] != 3).any()
+            or triangles.min() < 0
+            or triangles.max() >= vertex_count
+        ):
+            raise LidarTo3dError(
+                f"{self.path} is damaged: its triangles are missing or do not fit its vertices"
+            )
+        return vertices, np.ascontiguousarray(triangles)
 
 
 def check_triangles(triangles: int) -> None:

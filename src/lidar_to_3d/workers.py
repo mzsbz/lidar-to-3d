@@ -1,7 +1,8 @@
 """Running functions in processes of their own, with Ctrl-C and dead processes handled.
 
 :func:`pool` runs one function over many short tasks. :func:`alone` runs one that can take
-long, in a process that can be ended at any moment.
+long, in a process that can be ended at any moment, and :func:`alone_within` ends it after a
+time.
 """
 
 import ctypes
@@ -31,6 +32,10 @@ _LINES_SHOWN = 20
 _BYTES_READ = 20_000
 
 _PR_SET_PDEATHSIG = 1  # from <linux/prctl.h>
+
+
+class TookTooLongError(LidarTo3dError):
+    """A function did not return within its time."""
 
 
 class Pool:
@@ -106,6 +111,19 @@ def alone[**Arguments, Result](
     An error in the function is raised here. What the function prints is shown. What a library
     writes past Python is not, but its last lines are in the message if the process breaks down.
     """
+    return alone_within(None, function, *args, **kwargs)
+
+
+def alone_within[**Arguments, Result](
+    seconds: float | None,
+    function: Callable[Arguments, Result],
+    *args: Arguments.args,
+    **kwargs: Arguments.kwargs,
+) -> Result:
+    """:func:`alone` with a limit, which includes the start of the process.
+
+    After it the process is ended, whatever it is doing, and `TookTooLongError` is raised.
+    """
     context = get_context("spawn")
     with explained("no temporary file could be made"):
         log = NamedTemporaryFile(prefix="lidar-to-3d-")  # noqa: SIM115
@@ -119,6 +137,8 @@ def alone[**Arguments, Result](
             with interrupts.held(), _ctrl_c_only_here():
                 process.start()
             sender.close()
+            if not receiver.poll(seconds):  # the end of the process counts as an answer
+                raise TookTooLongError(f"the work did not finish within {seconds:g} s")
             try:
                 result, error, trace = receiver.recv()
             except EOFError:
@@ -140,7 +160,7 @@ def alone[**Arguments, Result](
 
 
 def _run_alone(sender: Connection, log: str, function: Callable, args: tuple, kwargs: dict) -> None:
-    """What the process of :func:`alone` does."""
+    """What the process of :func:`alone_within` does."""
     _end_with_the_command()
     with suppress(OSError):
         # When the memory runs out, the system should end this process and no other.

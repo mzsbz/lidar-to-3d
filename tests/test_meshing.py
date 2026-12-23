@@ -52,6 +52,68 @@ def test_a_mesh_is_a_binary_ply_of_positions_and_triangles_only(tmp_path: Path) 
     ]
 
 
+def test_a_mesh_is_read_as_it_was_written(tmp_path: Path) -> None:
+    generator = np.random.default_rng(0)
+    vertices = generator.normal(size=(1000, 3)).astype(np.float32) * 1000
+    triangles = generator.integers(0, 1000, (2000, 3))
+
+    read_vertices, read_triangles = Mesh.write(tmp_path, vertices, triangles).read()
+
+    assert read_vertices.dtype == np.float32
+    np.testing.assert_array_equal(read_vertices, vertices)
+    np.testing.assert_array_equal(read_triangles, triangles)
+
+
+def swap(old: bytes, new: bytes) -> Callable[[bytes], bytes]:
+    def swapped(content: bytes) -> bytes:
+        assert content.count(old) == 1
+        return content.replace(old, new)
+
+    return swapped
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        lambda content: content[:-1],
+        lambda content: content + b"\0",
+        lambda content: content[:40],
+        lambda content: b"",
+        lambda content: b"solid roof\n" + content,
+        swap(b"binary_little_endian", b"binary_big_endian"),
+        swap(b"property float z\n", b"property float z\nproperty uchar red\n"),
+        swap(b"property float z\n", b""),
+        swap(b"element vertex 4", b"element vertex 5"),
+        swap(b"element vertex 4", b"element vertex -4"),
+        swap(b"element face 2", b"element face 1"),
+        swap(b"element face 2", b"element face 0"),
+        # The last triangle is 0 2 3, and there are four vertices.
+        lambda content: content[:-4] + (4).to_bytes(4, "little"),
+        lambda content: content[:-4] + (-1).to_bytes(4, "little", signed=True),
+        # It says that it has four corners.
+        lambda content: content[:-13] + b"\4" + content[-12:],
+    ],
+    ids=[
+        *("a byte short", "a byte too many", "ends in the header", "empty", "not a PLY"),
+        *("big endian", "with colours", "without z", "too few vertices", "negative number"),
+        *("too few triangles", "no triangles", "vertex too high", "vertex negative", "a quad"),
+    ],
+)
+def test_a_damaged_mesh_is_refused_with_its_name(
+    tmp_path: Path, damage: Callable[[bytes], bytes]
+) -> None:
+    mesh = scene.mesh(tmp_path)
+    mesh.path.write_bytes(damage(mesh.path.read_bytes()))
+
+    with pytest.raises(LidarTo3dError, match=re.escape(str(mesh.path))):
+        mesh.read()
+
+
+def test_a_missing_mesh_is_explained(tmp_path: Path) -> None:
+    with pytest.raises(LidarTo3dError, match=r"mesh\.ply could not be read: No such file"):
+        Mesh.at(tmp_path).read()
+
+
 def test_a_mesh_without_triangles_is_not_written(tmp_path: Path) -> None:
     with pytest.raises(LidarTo3dError, match="no triangles"):
         Mesh.write(tmp_path, np.array(scene.VERTICES), np.empty((0, 3), dtype=np.int32))

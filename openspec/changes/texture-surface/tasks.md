@@ -8,16 +8,16 @@
   Verify: `nix develop --command uv run pytest tests/test_cli.py tests/test_pipeline.py` fails on the new cases.
 - [x] 1.3 Add `texturing.check_size`, the parameter in `pipeline.py`, the option in `cli.py`, and the signature of the stub.
   Verify: `nix develop --command uv run pytest tests/test_cli.py tests/test_pipeline.py` passes, and so does `nix develop --command pyright`.
-- [ ] 1.4 Test `Mesh.read` in `tests/test_meshing.py` (design 1): it gives back what `Mesh.write` got, to the last digit and in order; it raises a `LidarTo3dError` with the file's name for a file cut short by one byte, a file with a byte too many, a file that is not a PLY, a PLY of another layout, and a triangle that names a vertex that does not exist.
+- [x] 1.4 Test `Mesh.read` in `tests/test_meshing.py` (design 1): it gives back what `Mesh.write` got, to the last digit and in order; it raises a `LidarTo3dError` with the file's name for a file cut short by one byte, a file with a byte too many, a file that is not a PLY, a PLY of another layout, and a triangle that names a vertex that does not exist.
   Verify: `nix develop --command uv run pytest tests/test_meshing.py` fails because `Mesh.read` does not exist.
-- [ ] 1.5 Write `Mesh.read`.
+- [x] 1.5 Write `Mesh.read`.
   Verify: `nix develop --command uv run pytest tests/test_meshing.py` passes.
 
 ## 2. Processes with a time limit
 
-- [ ] 2.1 Test `workers.alone_within` in `tests/test_workers.py` (design 5): a result within the limit comes back; a function inside a long native call (`compute_without_end` in `tests/worker_tasks.py`) is ended after a limit of 2 s, with `TookTooLongError` within 1 s more and no process left; Ctrl-C before the limit works as in `alone`.
+- [x] 2.1 Test `workers.alone_within` in `tests/test_workers.py` (design 5): a result within the limit comes back; a function inside a long native call (`compute_without_end` in `tests/worker_tasks.py`) is ended after a limit of 2 s, with `TookTooLongError` within 1 s more and no process left; Ctrl-C before the limit works as in `alone`.
   Verify: `nix develop --command uv run pytest tests/test_workers.py` fails because `alone_within` does not exist.
-- [ ] 2.2 Write it, with `alone` as the case without a limit.
+- [x] 2.2 Write it, with `alone` as the case without a limit.
   Verify: this passes five times in a row: `nix develop --command sh -c 'for i in 1 2 3 4 5; do uv run pytest -q tests/test_workers.py tests/test_interrupts.py || exit 1; done'`.
 - [ ] 2.3 Test `run_script` in `tests/test_blender.py` (design 9), with a command in a process group of its own that runs a script inside a native call without end: Ctrl-C to the group ends both within 2 s without a traceback; SIGKILL to the command alone leaves the group empty within 2 s; a limit of 5 s gives a `BlenderError` that names the script and the limit, and leaves no process; Blender killed by SIGKILL gives the message about memory; `/proc/self/oom_score_adj` is 1000 in the script. The tests that exist, arguments included, stay as they are.
   Verify: `nix develop --command uv run pytest tests/test_blender.py` fails on the killed command, the limit, the message and the score.

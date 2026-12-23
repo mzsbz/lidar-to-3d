@@ -161,6 +161,26 @@ def test_alone_leaves_no_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
     assert list(tmp_path.iterdir()) == []
 
 
+def test_a_result_within_the_limit_comes_back() -> None:
+    assert workers.alone_within(20, worker_tasks.add, 3, second=4) == 7
+    with pytest.raises(LidarTo3dError, match="task 1 is odd"):
+        workers.alone_within(20, worker_tasks.fail_when_odd, 1)
+
+    assert multiprocessing.active_children() == []
+
+
+def test_a_library_that_computes_past_the_limit_is_ended(capfd) -> None:
+    start = time.monotonic()
+
+    with pytest.raises(workers.TookTooLongError, match="within 2 s") as failure:
+        workers.alone_within(2, worker_tasks.compute_without_end)
+
+    assert 2 <= time.monotonic() - start < 3
+    assert isinstance(failure.value, LidarTo3dError)
+    assert multiprocessing.active_children() == []
+    assert capfd.readouterr() == ("computing\n", "")
+
+
 def test_ctrl_c_is_as_before_after_alone() -> None:
     before = signal.getsignal(signal.SIGINT)
 
@@ -206,9 +226,9 @@ def test_the_processes_end_when_the_command_is_killed(delay: float) -> None:
 
 # In the tests below the function never ends by itself, and one call of Open3D takes many
 # times longer than what is allowed here. So they do not depend on when the signal comes.
-@pytest.mark.parametrize("times", [1, 3])
-def test_ctrl_c_ends_alone_while_a_library_computes(times: int) -> None:
-    command = start("alone", "computing")
+@pytest.mark.parametrize(("work", "times"), [("alone", 1), ("alone", 3), ("within", 1)])
+def test_ctrl_c_ends_alone_while_a_library_computes(work: str, times: int) -> None:
+    command = start(work, "computing")
 
     interrupt(command, times)
 
@@ -234,7 +254,7 @@ def interrupt(command: subprocess.Popen[str], times: int) -> None:
     assert errors == ""
 
 
-@pytest.mark.parametrize("work", ["alone", "pool"])
+@pytest.mark.parametrize("work", ["alone", "within", "pool"])
 def test_a_computing_process_ends_when_the_command_is_killed(work: str) -> None:
     command = start(work, "computing")
 

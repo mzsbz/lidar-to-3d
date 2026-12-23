@@ -1,6 +1,6 @@
 """Functions for test_workers.py. Run as a script, it runs one of them until it is stopped.
 
-    python worker_tasks.py nap|pool|alone
+    python worker_tasks.py nap|pool|alone|within
 
 They need a module of their own, because every process imports it again.
 """
@@ -111,6 +111,10 @@ def compute_alone() -> None:
     workers.alone(compute_without_end)
 
 
+def compute_within_a_limit() -> None:
+    workers.alone_within(60, compute_without_end)
+
+
 def map_in_a_pool(function: Callable[[int], None], tasks: range) -> None:
     with workers.pool() as pool:
         for _ in pool.map(function, tasks):
@@ -118,7 +122,12 @@ def map_in_a_pool(function: Callable[[int], None], tasks: range) -> None:
 
 
 if __name__ == "__main__":
-    work = {"nap": nap_in_the_pool, "pool": compute_in_the_pool, "alone": compute_alone}
+    work = {
+        "nap": nap_in_the_pool,
+        "pool": compute_in_the_pool,
+        "alone": compute_alone,
+        "within": compute_within_a_limit,
+    }
     with interrupts.once():
         try:
             print("started", flush=True)
