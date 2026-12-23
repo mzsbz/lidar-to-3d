@@ -97,3 +97,44 @@ A larger image was not tried. The colour points are 0.9 cm apart, so it could ad
 ## Left to other sittings
 
 - **Export:** writing the JPEG into each format, and whether a viewer shows both sides of the surface.
+
+## Entries
+
+The church is the sample scan. The street in Talamone and the raccoon figurine are real scans too: "Mobile laser scan of Talamone", scan 021, by Cmielewski, Legut-Pintal and Pintal ([source](https://zenodo.org/records/16603801)), and the scan by afinia3dprint ([source](https://zenodo.org/records/10341727)), both CC BY 4.0. "Generated" means made by a formula: as a mesh, or as a point cloud that went through the whole command.
+
+- **2026-12-23, built.** Building texturing, and planning it, showed what the rules above did not say.
+  - **The mesh is scaled before unwrapping,** so that the average triangle has the area 1. xatlas has fixed limits of about 1e-7 for areas. A generated mesh of a ball of 1 mm radius got no UVs at all without it.
+  - **No patch is larger than 1/64 of the surface.** Otherwise a smooth, long surface becomes one strip and leaves the image empty. A generated mesh of a street, 1000 by 10 m, used 1 % of the image without the limit and 70 % with it, a generated point cloud of such a street 2.5 % and 53 to 57 % (plan's trial). The finished command fills 52 to 54 % at 2048 px. The church does not change.
+  - **Triangles without area** are left out of the unwrapping, because Blender hangs on some of them and xatlas gives them no patch. They stay in the mesh and get the place of the nearest triangle that has one.
+  - **Blocks have at most 62,500 triangles,** 16 on the church. More, smaller blocks save nothing there (plan's trial).
+  - **The time limit** is 60 s and another 240 s for each million triangles, for xatlas and for the fallback. On the church xatlas and the preparation together took 44 s, 15 % of the limit. In the plan's trial it took 90 s with a single processor.
+  - **The fallback's margin** starts at 2 px between patches and becomes 1 or 0.5 px when that does not fit. Below 200 patches Blender packs them as boxes: with exact shapes it needed two minutes for the 6 patches of a generated box and filled no more. On the church the fallback fills 44 %, a pixel covers 1.29 cm, and texturing takes 66 s and 3.8 GB
+  - **The rays are exact** to 0.005 mm at most on the church (plan's trial). They are cast in bands of 256 rows and each band is coloured at once, so no position map ever exists as a whole.
+  - **The image can have 512 to 16384 px.** Below 512 px patches of the church would lie less than a pixel apart, above 16384 px many graphics cards show nothing. How much of the church's image is filled (plan's trial):
+
+    | 512 | 1024 | 2048 | 4096 | 8192 | 16384 |
+    | --- | --- | --- | --- | --- | --- |
+    | 6 % | 16 % | 33 % | 53 % | 68 % | 74 % |
+
+  - **A patch without a pixel of its own** gets the pixels it lies on, unless another patch covers them. That goes for its whole length: a triangle of 231 by 7.5 mm, half a pixel wide, first showed the colour of its neighbour as a thin line.
+  - **Small images mix colours before the run says so.** The remark comes when patches lie less than one pixel apart. On the church, of 4 million places read by blending four pixels, 11 % got some colour of another patch at 512 px, 0.3 % at 1024 px, 0.001 % at 2048 px and practically none at 8192 px. No remark appears at any of these sizes. Whether it should come earlier is open.
+  - **Points that are exactly black have no colour. Decided by the user:** 5.07 million of the street's 108.5 million points, 4.7 %, are black, and none has a brightest channel from 1 to 9, so no camera saw them. They count for the shape only. The rule is in [design-ingest.md](design-ingest.md).
+  - **For export:** Open3D's image writer can report success on a full disk when the image is small. Texturing checks that the PNG has its end mark.
+  - **Points further apart than a pixel show as spots of one colour.** On the church they are 0.9 cm apart and a pixel covers 1.06 cm, so this shows only from very close by.
+  - **Measured with the finished command,** 16 threads, 8192 px unless it says otherwise, memory of all processes of texturing together:
+
+    | Real scan | Triangles | One pixel covers | Time | Peak memory |
+    | --- | --- | --- | --- | --- |
+    | Church | 994,996 | 1.06 cm | 92 s | 3.6 GB |
+    | Church, 512 px | 995,000 | 59.9 cm | 59 s | 4.3 GB |
+    | Church, 16384 px | 995,015 | 0.51 cm | 165 s | 4.0 GB |
+    | Church, `--triangles 100` | 3,711 | 1.05 cm | 48 s | 3.8 GB |
+    | Church, `--triangles 3000000` | 2,998,121 | 1.08 cm | 172 s | 4.1 GB |
+    | One tower of the church, cropped | 744,354 | 0.13 cm | 50 s | 1.3 GB |
+    | Street in Talamone, 367 m long | 999,872 | 2.04 cm | 62 s | 1.8 GB |
+    | Raccoon, 15 cm high | 306,329 | 0.033 mm | 29 s | 1.2 GB |
+
+    The rows for 512 px, 100 and 3,000,000 triangles were measured before the last change to the colouring of narrow patches.
+
+    On the church 67.3 % of the image is filled. Of 989,250 pixels under random places, 99.996 % have exactly the colour of the nearest point, and at none of a million places does a viewer blend in another patch. `tests/check_sample_scan.py` measures it again. On the generated street and a generated object of 6 mm, 50 to 54 % of the image is filled at 2048 px, and the middle of every triangle away from the borders of colours has the colour of the formula.
+  - **Looked at in Blender:** the church, the street and the raccoon show no seams, and no black or misplaced areas. White and green fringes on the street's roofs and trees, and blue leaves on the church's trees, are in the colours of the scans. This was checked against pictures that take the nearest point for every pixel of the screen, without unwrapping or image.

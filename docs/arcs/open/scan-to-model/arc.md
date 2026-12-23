@@ -70,7 +70,11 @@ FBX, tried the same day with the 1 million triangle church at 500 km east, 4100 
 
 Known problems for the design sittings:
 
-- **Texturing:** settled, not built. The trial above used other settings for Smart UV Project, and a mesh from before meshing was built. xatlas in blocks fills 68 %, so a pixel covers about 1.06 cm.
+- **Texturing:** built. The sample scan takes 92 s and 3.6 GB, 67 % of the image is filled, and a pixel covers 1.06 cm. A real street and a raccoon figurine work too. The rules are in [design-texturing.md](design-texturing.md). Still open:
+  - A flat strip without any roughness can stay one patch and leave much of the image empty.
+  - When xatlas fails on a long scan, Blender's unwrapping leaves much of the image empty.
+  - Points further apart than a pixel show as spots of one colour.
+  - Below about 2048 px, colours of neighbouring patches run together a little without a remark.
 - **Meshing:** built. The sample scan takes 225 s and 8.1 GB, and gives 995,015 triangles. The roof and the spires are closed, and 99.4 % of what is seen from above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
   - Thin crosses and wires break into pieces, and the smallest of them are removed.
   - Walls thinner than about 8 measures, 15 cm on the church, can show their back on one side.
