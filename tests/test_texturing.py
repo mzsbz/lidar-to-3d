@@ -60,7 +60,7 @@ def test_a_missing_or_empty_file_is_named(tmp_path: Path, name: str) -> None:
 
 def test_the_stage_is_not_built(tmp_path: Path) -> None:
     with pytest.raises(StageNotBuiltError):
-        texturing.run(scene.mesh(tmp_path), scene.colour_cloud(tmp_path), tmp_path)
+        texturing.run(scene.mesh(tmp_path), scene.colour_cloud(tmp_path), 512, tmp_path)
 
 
 @pytest.mark.blender

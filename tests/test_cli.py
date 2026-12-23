@@ -54,10 +54,13 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
         crop=None,
         detail=None,
         triangles=None,
+        texture_size=None,
         move_to_origin=False,
         keep_work=False,
     ):
-        received.append((scan, output, crop, detail, triangles, move_to_origin, keep_work))
+        received.append(
+            (scan, output, crop, detail, triangles, texture_size, move_to_origin, keep_work)
+        )
 
     monkeypatch.setattr(pipeline, "run", run)
     return received
@@ -73,18 +76,21 @@ def fail_ingest(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
 def test_the_defaults(runs, capsys) -> None:
     assert cli.main(["scan.ply", "-o", "out/church.glb"]) == 0
 
-    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, None, 1_000_000, False, False)]
+    assert runs == [
+        (Path("scan.ply"), Path("out/church.glb"), None, None, 1_000_000, 8192, False, False)
+    ]
     assert "out/church.glb" in capsys.readouterr().out
 
 
 def test_every_option_reaches_the_pipeline(runs) -> None:
     box = ["--crop", "-10", "-10", "0", "10", "10", "5.5"]
 
-    options = [*box, "--detail", "0.05", "--triangles", "200000", "--move-to-origin", "--keep-work"]
+    numbers = ["--detail", "0.05", "--triangles", "200000", "--texture-size", "4096"]
+    options = [*box, *numbers, "--move-to-origin", "--keep-work"]
     assert cli.main(["scan.ply", "-o", "church.obj", *options]) == 0
 
     crop = CropBox((-10, -10, 0), (10, 10, 5.5))
-    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, 200_000, True, True)]
+    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, 200_000, 4096, True, True)]
 
 
 @pytest.mark.parametrize(
@@ -108,6 +114,44 @@ def test_the_number_of_triangles_reaches_meshing(
     assert received == [expected]
 
 
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [([], 8192), *((["--texture-size", str(size)], size) for size in (512, 4096, 16384))],
+)
+def test_the_size_of_the_image_reaches_texturing(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, options: list[str], expected: int
+) -> None:
+    build_every_stage(monkeypatch)
+    received = []
+
+    def run(mesh, colours, size, work):
+        received.append(size)
+        return scene.textured_mesh(work)
+
+    monkeypatch.setattr(texturing, "run", run)
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb"), *options]) == 0
+
+    assert received == [expected]
+
+
+def test_the_size_of_the_image_changes_nothing_without_colours(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    build_every_stage(monkeypatch)
+    monkeypatch.setattr(
+        ingest, "run", lambda scan, crop, detail, work: (scene.working_cloud(work), None)
+    )
+    printed = []
+    for options in ([], ["--texture-size", "4096"]):
+        assert cli.main([str(scan), "-o", str(out / "church.glb"), *options]) == 0
+        printed.append(capsys.readouterr())
+        (out / "church.glb").unlink()
+
+    assert "Skipping texturing" in printed[0].out
+    assert printed[0] == printed[1]
+
+
 def build_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         ingest,
@@ -115,7 +159,7 @@ def build_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
         lambda scan, crop, detail, work: (scene.working_cloud(work), scene.colour_cloud(work)),
     )
     monkeypatch.setattr(meshing, "run", lambda cloud, triangles, work: scene.mesh(work))
-    monkeypatch.setattr(texturing, "run", lambda mesh, colours, work: scene.textured_mesh(work))
+    monkeypatch.setattr(texturing, "run", lambda *arguments: scene.textured_mesh(arguments[-1]))
     monkeypatch.setattr(
         export,
         "run",
@@ -207,6 +251,17 @@ def test_a_working_folder_that_cannot_be_deleted_after_a_failure(
                 ("x", "invalid int value: 'x'"),
             ]
         ),
+        *(
+            (["{scan}", "-o", "church.glb", "--texture-size", value], message)
+            for value, message in [
+                *(
+                    (size, f"The colour image must be from 512 to 16384 pixels wide, not {size}")
+                    for size in ("511", "16385", "0", "-1")
+                ),
+                ("1.5", "invalid int value: '1.5'"),
+                ("x", "invalid int value: 'x'"),
+            ]
+        ),
         (["{scan}"], "-o"),
     ],
 )
@@ -280,6 +335,8 @@ def test_help_explains_every_option(capsys) -> None:
         "--detail METRES",
         "--triangles COUNT about how many triangles the mesh has, at least 100; by default "
         "1000000. A surface with fewer stays as it is",
+        "--texture-size PIXELS the width and height of the colour image, from 512 to 16384; by "
+        "default 8192. More pixels show more only where the scan has points for them",
         "--move-to-origin leave the model near zero",
         "A GLB or FBX then gets",
         "An OBJ always stays near zero and always gets that file",

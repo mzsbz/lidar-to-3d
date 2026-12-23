@@ -4,9 +4,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Self
 
-from lidar_to_3d import LidarTo3dError, StageNotBuiltError
+from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError
 from lidar_to_3d.ingest import ColourCloud
 from lidar_to_3d.meshing import Mesh
+
+DEFAULT_SIZE = 8192  # pixels
+# Below, the patches of a large mesh lie less than a pixel apart. Above, many graphics cards
+# do not show the image.
+SMALLEST_SIZE = 512
+LARGEST_SIZE = 16384
 
 
 @dataclass(frozen=True)
@@ -33,5 +39,14 @@ class TexturedMesh:
                 raise LidarTo3dError(f"{file.name} of the textured mesh is empty")
 
 
-def run(mesh: Mesh, colours: ColourCloud, work: Path) -> TexturedMesh:
+def check_size(size: int) -> None:
+    """Refuse a width of the colour image that cannot be used."""
+    if not SMALLEST_SIZE <= size <= LARGEST_SIZE:
+        raise InputError(
+            f"The colour image must be from {SMALLEST_SIZE} to {LARGEST_SIZE} pixels wide, "
+            f"not {size}."
+        )
+
+
+def run(mesh: Mesh, colours: ColourCloud, size: int, work: Path) -> TexturedMesh:
     raise StageNotBuiltError

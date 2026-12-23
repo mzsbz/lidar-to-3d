@@ -39,6 +39,7 @@ def run(
     crop: CropBox | None = None,
     detail: float | None = None,
     triangles: int = meshing.DEFAULT_TRIANGLES,
+    texture_size: int = texturing.DEFAULT_SIZE,
     move_to_origin: bool = False,
     keep_work: bool = False,
 ) -> None:
@@ -47,6 +48,7 @@ def run(
     if detail is not None:
         ingest.check_detail(detail)
     meshing.check_triangles(triangles)
+    texturing.check_size(texture_size)
     _check_output(output, move_to_origin)
     placed: list[Path] = []
     try:
@@ -63,7 +65,7 @@ def run(
                 surface = mesh
             else:
                 with _stage(Stage.TEXTURING):
-                    surface = texturing.run(mesh, colour_cloud, work)
+                    surface = texturing.run(mesh, colour_cloud, texture_size, work)
                     surface.check()
             with _stage(Stage.EXPORT):
                 model = export.run(surface, working_cloud.shift, move_to_origin, work, output.name)

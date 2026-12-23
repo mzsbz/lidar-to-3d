@@ -4,9 +4,9 @@
 
 - [x] 1.1 Add `xatlas` to the dependencies in `pyproject.toml` with a comment on what it is for, and lock it.
   Verify: `nix develop --command uv lock`, then `sh scripts/project.sh setup` and `sh scripts/project.sh gates` pass. In both shells, `nix develop .#default --command uv run python -c "import xatlas; xatlas.Atlas()"` and the same with `.#ci` exit 0.
-- [ ] 1.2 Test the option in `tests/test_cli.py` and `tests/test_pipeline.py`: 8192 without it; 512, 4096 and 16384 reach `texturing.run` through the pipeline; 511, 16385, 0, -1, `1.5` and `x` exit 2, name the value and leave no trace; the help has the default, the smallest and the largest size; without colours the option changes nothing. Change the fakes to the signature `texturing.run(mesh, colours, size, work)`.
+- [x] 1.2 Test the option in `tests/test_cli.py` and `tests/test_pipeline.py`: 8192 without it; 512, 4096 and 16384 reach `texturing.run` through the pipeline; 511, 16385, 0, -1, `1.5` and `x` exit 2, name the value and leave no trace; the help has the default, the smallest and the largest size; without colours the option changes nothing. Change the fakes to the signature `texturing.run(mesh, colours, size, work)`.
   Verify: `nix develop --command uv run pytest tests/test_cli.py tests/test_pipeline.py` fails on the new cases.
-- [ ] 1.3 Add `texturing.check_size`, the parameter in `pipeline.py`, the option in `cli.py`, and the signature of the stub.
+- [x] 1.3 Add `texturing.check_size`, the parameter in `pipeline.py`, the option in `cli.py`, and the signature of the stub.
   Verify: `nix develop --command uv run pytest tests/test_cli.py tests/test_pipeline.py` passes, and so does `nix develop --command pyright`.
 - [ ] 1.4 Test `Mesh.read` in `tests/test_meshing.py` (design 1): it gives back what `Mesh.write` got, to the last digit and in order; it raises a `LidarTo3dError` with the file's name for a file cut short by one byte, a file with a byte too many, a file that is not a PLY, a PLY of another layout, and a triangle that names a vertex that does not exist.
   Verify: `nix develop --command uv run pytest tests/test_meshing.py` fails because `Mesh.read` does not exist.
