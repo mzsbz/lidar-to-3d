@@ -149,6 +149,30 @@ def test_a_small_patch_does_not_take_a_pixel_from_another() -> None:
     assert (image == (200, 0, 0)).all()
 
 
+@pytest.mark.parametrize("turned", [False, True])
+def test_a_long_patch_narrower_than_a_pixel_keeps_its_colours(turned: bool) -> None:
+    """Three pixels from a large patch, whose colour must not spread onto it."""
+    corners = [(0, 0, 0), (9, 0, 0), (0, 9, 0), (50, 0, 0), (90, 0, 0), (90, 1, 0)]
+    places = [(0, 0), (200, 0), (0, 200), (10.6, -3.3), (50.6, -3.3), (50.6, -3.0)]
+    uvs = np.array(places, dtype=np.float32)
+    uvs[:, 1] += 10
+    uvs = (uvs[:, ::-1] if turned else uvs) / SIZE
+    triangles = np.arange(6).reshape(2, 3)
+    surface = np.array(corners, dtype=np.float32), triangles
+    assert (flat.rasterise(*surface, uvs[triangles], SIZE).owner != 1).all()
+    points = [(3, 3, 0), (60, 0, 0), (80, 0, 0)]
+    colours = [(200, 0, 0), (0, 0, 200), (0, 200, 0)]
+
+    image = painted(surface, uvs[triangles], points, colours)
+
+    weights = np.random.default_rng(0).dirichlet([1, 1, 1], 1000)
+    rows, columns = flat.around(weights @ uvs[3:], SIZE)
+    assert (image[rows, columns] != (200, 0, 0)).any(axis=2).all()
+    x = (weights @ surface[0][3:])[:, 0]
+    assert (image[rows, columns][x < 67] == (0, 0, 200)).all()
+    assert (image[rows, columns][x > 73] == (0, 200, 0)).all()
+
+
 def test_blending_pixels_never_shows_another_patch(a_ball, random_ball) -> None:
     (vertices, triangles), uvs, seen = a_ball
     image, _, _ = random_ball

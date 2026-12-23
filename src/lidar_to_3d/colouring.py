@@ -18,6 +18,9 @@ if TYPE_CHECKING:
 
 _ROWS_AT_ONCE = 256
 _REACH = 8  # pixels that the colour reaches past the edge of a patch
+# In pixels. The pixel under the middle of a higher triangle always belongs to it.
+_NARROW = 2.2
+_STEPS_AT_ONCE = 2_000_000
 _LINES_AT_ONCE = 100_000
 
 _END_OF_PNG = b"\0\0\0\0IEND\xaeB`\x82"
@@ -84,19 +87,58 @@ def paint(
         total += found.sum(axis=0)
         count += len(found)
 
-    # A patch can be so small that it covers the middle of no pixel.
-    column, row = (uvs.mean(axis=1, dtype=np.float64) * size).astype(int).clip(0, size - 1).T
-    hidden = ~is_painted[row, column]
-    if hidden.any():
-        found = colour_at(vertices[triangles[hidden]].mean(axis=1))
-        image[row[hidden], column[hidden]] = found
-        is_painted[row[hidden], column[hidden]] = True
+    # A patch can be so small or narrow that it covers the middle of no pixel, or of few.
+    pixel, positions = _hidden(vertices, triangles, uvs, is_painted)
+    if len(pixel):
+        found = colour_at(positions)
+        image.reshape(-1, 3)[pixel] = found
+        is_painted.ravel()[pixel] = True
         total += found.sum(axis=0)
         count += len(found)
 
     _spread(image, is_painted)
     image[~is_painted] = np.rint(total / count)
     return np.ascontiguousarray(image[::-1])
+
+
+def _hidden(
+    vertices: np.ndarray, triangles: np.ndarray, uvs: np.ndarray, is_painted: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """The empty pixels under narrow triangles, and a place of the surface for each.
+
+    It walks along each triangle, from one end of the longest edge over the middle to the other.
+    """
+    size = len(is_painted)
+    corners = uvs.astype(np.float64) * size
+    a, b, c = (corners[:, i] for i in range(3))
+    edges = np.stack([b - a, c - b, a - c], axis=1)
+    lengths = np.linalg.norm(edges, axis=2)
+    longest = lengths.argmax(axis=1)
+    twice_the_area = np.abs(edges[:, 0, 0] * edges[:, 1, 1] - edges[:, 0, 1] * edges[:, 1, 0])
+    narrow = np.flatnonzero(twice_the_area < _NARROW * lengths.max(axis=1))
+    all_steps = np.ceil(lengths.max(axis=1)).astype(int) * 2 + 2  # always even
+    part = np.cumsum(all_steps[narrow]) // _STEPS_AT_ONCE
+    pixels, positions = [np.empty(0, dtype=int)], [np.empty((0, 3))]
+    for chosen in np.split(narrow, np.flatnonzero(np.diff(part)) + 1):
+        steps = all_steps[chosen]
+        one = np.repeat(chosen, steps + 1)
+        first = np.repeat(np.cumsum(steps + 1) - steps - 1, steps + 1)
+        along = (np.arange(len(one)) - first) / np.repeat(steps, steps + 1)
+        to_middle = 1 - np.abs(2 * along - 1)
+        weights = np.repeat(to_middle[:, None] / 3, 3, axis=1)
+        end = np.where(along < 0.5, longest[one], (longest[one] + 1) % 3)
+        weights[np.arange(len(one)), end] += 1 - to_middle
+        column, row = (
+            (weights[:, :, None] * corners[one]).sum(axis=1).astype(int).clip(0, size - 1).T
+        )
+        empty = np.flatnonzero(~is_painted[row, column])
+        pixel, kept = np.unique(row[empty] * size + column[empty], return_index=True)
+        kept = empty[kept]
+        pixels.append(pixel)
+        places = vertices[triangles[one[kept]]].astype(np.float64)
+        positions.append((weights[kept][:, :, None] * places).sum(axis=1))
+    pixel, kept = np.unique(np.concatenate(pixels), return_index=True)
+    return pixel, np.concatenate(positions)[kept].astype(np.float32)
 
 
 def _spread(image: np.ndarray, is_painted: np.ndarray) -> None:
