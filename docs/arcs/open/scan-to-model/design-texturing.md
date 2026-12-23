@@ -46,6 +46,13 @@ All methods ran on the church: 995,015 triangles, about 5,040 m2, an image of 81
 | texture-defrag (2021) | Improves a model that already has a texture; cannot unwrap a bare mesh. GPL-3.0, no Python package | [code](https://github.com/maggio-a/texture-defrag) |
 | UVAtlas on its own | Archived in April 2026, and its page advises against using it in new projects. Has problems with meshes that are not manifold, which ours is not | [code](https://github.com/microsoft/UVAtlas), [wiki](https://github.com/microsoft/UVAtlas/wiki/UVAtlas) |
 
+Two research methods came up in the search and were set aside from their summaries alone: [MeshQuery](https://arxiv.org/abs/2610.02507), which plans seams on clean quad meshes, and [ArtUV](https://arxiv.org/abs/2509.20710), which imitates the layouts artists make. Neither aims at noisy scans.
+
+### When to look again
+
+- **PartUV:** when all of it may be used commercially, and someone shows it on a noisy mesh of about 1 million triangles. Its strength, few patches, matters when people edit the texture by hand, which is not the goal here.
+- **xatlas:** when it hangs in real use, or when the fallback runs more than rarely.
+
 ### What is known against xatlas
 
 - **Slow on large meshes.** Users report hours at 1 to 5 million triangles ([36](https://github.com/jpcy/xatlas/issues/36), [103](https://github.com/jpcy/xatlas/issues/103)). Hence the blocks.
