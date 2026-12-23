@@ -41,9 +41,9 @@
 
 ## 4. The places of the pixels
 
-- [ ] 4.1 Write `tests/test_places.py` (design 6). In CI, against numbers worked out by hand for the rectangle of `tests/scene.py` in an image of 8 x 8, and against `tests/flat.py` for a ball, a box and a rough floor at 512 and 700 px, moved so that some coordinates are negative, and for the ball at 0.001 and 100 times its size: the same pixels are covered, except at most 0.1 % at edges, and positions agree within a hundred-thousandth of the shape's size. Rows asked for in bands of 256, 100 and 1 give the same as all at once. A band no triangle covers is empty and no error. One test marked `blender`: a real bake of the ball at 512 px, by a script that belongs to the test, gives positions within a ten-thousandth of its size, on the same pixels except at most 1 % at edges.
+- [x] 4.1 Write `tests/test_places.py` (design 6). In CI, against numbers worked out by hand for the rectangle of `tests/scene.py` in an image of 8 x 8, and against `tests/flat.py` for a ball, a box and a rough floor at 512 and 700 px, moved so that some coordinates are negative, and for the ball at 0.001 and 100 times its size: the same pixels are covered, except at most 0.1 % at edges, and positions agree within a hundred-thousandth of the shape's size. Rows asked for in bands of 256, 100 and 1 give the same as all at once. A band no triangle covers is empty and no error. One test marked `blender`: a real bake of the ball at 512 px, by a script that belongs to the test, gives positions within a ten-thousandth of its size, on the same pixels except at most 1 % at edges.
   Verify: `nix develop --command uv run pytest tests/test_places.py` fails because `lidar_to_3d.places` does not exist.
-- [ ] 4.2 Write `places.py`, and move what keeps Open3D quiet from `meshing.py` to a shared function in the spine.
+- [x] 4.2 Write `places.py`, and move what keeps Open3D quiet from `meshing.py` to a shared function in the spine.
   Verify: `nix develop --command uv run pytest tests/test_places.py tests/test_meshing.py` passes. Then swap rows and columns, cast at the corners of the pixels instead of their middles, and start each band one row late, one at a time and undone again: each makes a test in CI fail.
 
 ## 5. The colours and the finished files

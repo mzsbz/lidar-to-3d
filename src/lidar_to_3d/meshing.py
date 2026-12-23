@@ -16,7 +16,7 @@ import numpy as np
 from lidar_to_3d import InputError, LidarTo3dError, explained, facing, workers
 from lidar_to_3d.ingest import WorkingCloud
 from lidar_to_3d.messages import points as count_points
-from lidar_to_3d.messages import three_digits
+from lidar_to_3d.messages import silence_open3d, three_digits
 from lidar_to_3d.nearest import Nearest
 
 if TYPE_CHECKING:
@@ -187,11 +187,7 @@ def run(cloud: WorkingCloud, triangles: int, work: Path) -> Mesh:
 
 def build(cloud: WorkingCloud, triangles: int, work: Path) -> Mesh:
     """All of the stage, in this process."""
-    import open3d as o3d
-
-    # It prints through Python otherwise, where :func:`workers.alone` does not hide it.
-    with o3d.utility.VerbosityContextManager(o3d.utility.VerbosityLevel.Error):
-        o3d.utility.reset_print_function()  # says so, if allowed to
+    silence_open3d()
     points = np.asarray(cloud.read().points)
     measure = Measure.of(points, cloud.detail)
     if measure.is_spacing:
