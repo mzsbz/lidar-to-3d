@@ -94,7 +94,7 @@ Added on 2026-12-23, after a real street showed them (design 14). Done before gr
 
 ## 8. Whole-change check
 
-- [ ] 8.1 Run the full local gates and the CI variant after everything is committed. The baseline is 726 tests, all green.
+- [x] 8.1 Run the full local gates and the CI variant after everything is committed. The baseline is 726 tests, all green.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped or deselected, and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, leaving out only tests marked `blender` or `gpu`.
 
 ## Workflow follow-up
