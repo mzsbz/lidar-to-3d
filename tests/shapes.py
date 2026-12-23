@@ -46,15 +46,76 @@ def walls(corner, size, density: float = 1.5) -> Surface:
     )
 
 
-def box(corner, size) -> Surface:
+def box(corner, size, density: float = 1.5) -> Surface:
     x, y, z = corner
     width, depth, height = size
     along, across = (width, 0, 0), (0, depth, 0)
     return join(
-        walls(corner, size),
-        patch((x, y, z), along, across, (0, 0, -1), seed=5),
-        patch((x, y, z + height), along, across, (0, 0, 1), seed=6),
+        walls(corner, size, density),
+        patch((x, y, z), along, across, (0, 0, -1), density, seed=5),
+        patch((x, y, z + height), along, across, (0, 0, 1), density, seed=6),
     )
+
+
+def disc(radius: float, height: float, facing: int, density: float, seed: int) -> Surface:
+    """A level disc about the Z axis, which faces up (1) or down (-1)."""
+    corner, width = (-radius, -radius, height), 2 * radius
+    points, normals = patch(
+        corner, (width, 0, 0), (0, width, 0), (0, 0, facing), density, seed=seed
+    )
+    inside = np.linalg.norm(points[:, :2], axis=1) < radius
+    return points[inside], normals[inside]
+
+
+def tube(radius: float, bottom: float, top: float, density: float, seed: int) -> Surface:
+    """The side of an upright cylinder about the Z axis, which faces away from it."""
+    count = int(2 * np.pi * radius * (top - bottom) * density)
+    around, up = np.random.default_rng([seed, count]).random((count, 2)).T
+    angle = 2 * np.pi * around
+    facing = np.column_stack([np.cos(angle), np.sin(angle), np.zeros(count)])
+    points = radius * facing
+    points[:, 2] = bottom + up * (top - bottom)
+    return points, facing
+
+
+def figurine(ring: float, step: float, dome: float, density: float = 1.5) -> Surface:
+    """A column on a round base 300 wide and 60 high, whose underside is hollow.
+
+    From the rim inwards the underside has a flat ring this wide, a step up and a shallow dome.
+    The surface is closed: there is nothing between base and column.
+    """
+    radius, base, column, top = 150, 60, 60, 180
+    points, normals = disc(radius, 0, -1, density, seed=21)
+    distance = np.linalg.norm(points[:, :2], axis=1)
+    inner = radius - ring
+    hollow = distance < inner
+    points[hollow, 2] = step + dome * (1 - (distance[hollow] / inner) ** 2)
+    normals[hollow, :2] = -2 * dome * points[hollow, :2] / inner**2
+    normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+    side, inwards = tube(inner, 0, step, density, seed=22)
+    shelf, up = disc(radius, base, 1, density, seed=24)
+    open_above = np.linalg.norm(shelf[:, :2], axis=1) > column
+    return join(
+        (points, normals),
+        (side, -inwards),
+        tube(radius, 0, base, density, seed=23),
+        (shelf[open_above], up[open_above]),
+        tube(column, base, top, density, seed=25),
+        disc(column, top, 1, density, seed=26),
+    )
+
+
+def roofed_ground(width: float, height: float, density: float = 1.5) -> Surface:
+    """A square roof this wide at this height, above a ground that reaches 50 further."""
+    roof = patch((50, 50, height), (width, 0, 0), (0, width, 0), (0, 0, 1), density, seed=31)
+    return join(floor(width + 100, density=density), roof)
+
+
+def two_thirds(surface: Surface, generator: np.random.Generator) -> Surface:
+    """A part of the points at random: the same surface, scanned once more."""
+    points, facing = surface
+    chosen = generator.random(len(points)) < 2 / 3
+    return points[chosen], facing[chosen]
 
 
 def house(corner, size, density: float = 1.5) -> Surface:

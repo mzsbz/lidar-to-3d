@@ -2,7 +2,9 @@
 
 Normals estimated from points know the plane but not the side. Passing one side on from point
 to point is not reliable: one wrong step turns everything behind it. Here every part of the
-surface is looked at from many directions instead, and neighbours are heard as well.
+surface is looked at from many directions instead, and neighbours are heard as well. The looks
+from above and from the sides decide. Those from below count so little that they only matter
+where nothing better is known, as on the underside of an object.
 """
 
 import numpy as np
@@ -14,8 +16,11 @@ _COPY_CUBES = 4
 _VIEW_SQUARES = 6
 
 _DIRECTIONS = 48
+# What a look from below counts, against 1 for the same look from above. It has to be this small:
+# ground that was scanned from above shows its back to a look from below.
+_FROM_BELOW = 0.003
 _FIXED_SIDE = 0.2  # its part of the decision, which only matters when the votes are even
-_ROUNDS = 30
+_ROUNDS = 100  # enough to reach the middle of a wide underside from its rim
 _NEIGHBOURS = 8
 
 # The outside is not clear when the vote is weaker than this on half of the surface.
@@ -92,18 +97,25 @@ def _with_neighbours(values: np.ndarray, around: np.ndarray, influence: np.ndarr
 
 
 def _votes(points: np.ndarray, normals: np.ndarray, width: float) -> tuple[np.ndarray, np.ndarray]:
-    """How much more of each point's front than of its back is seen, and how much of both."""
+    """How much more of each point's front than of its back is seen, and how much of both.
+
+    Seen from above and the sides, and with a small weight from the opposite directions.
+    """
     votes, weights = np.zeros(len(points)), np.zeros(len(points))
     for direction in _directions():
-        seen = _outermost(points, direction, width)
-        vote = normals[seen] @ direction
-        votes[seen] += vote
-        weights[seen] += np.abs(vote)
+        for way, weight in ((direction, 1), (-direction, _FROM_BELOW)):
+            seen = _outermost(points, way, width)
+            vote = weight * (normals[seen] @ way)
+            votes[seen] += vote
+            weights[seen] += np.abs(vote)
     return votes, weights
 
 
 def _directions() -> np.ndarray:
-    """Spread evenly over the upper half of a sphere, along a spiral."""
+    """Spread evenly over the upper half of a sphere, along a spiral.
+
+    Reversed, they are the looks from below.
+    """
     turns = np.arange(_DIRECTIONS) + 0.5
     height = turns / _DIRECTIONS
     angle = np.pi * (1 + 5**0.5) * turns
