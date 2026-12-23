@@ -56,8 +56,8 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
         received.append(("ingest", scan, crop, detail, work))
         return scene.working_cloud(work, SHIFT), scene.colour_cloud(work, SHIFT)
 
-    def run_meshing(cloud, work):
-        received.append(("meshing", cloud, work))
+    def run_meshing(cloud, triangles, work):
+        received.append(("meshing", cloud, triangles, work))
         return scene.mesh(work)
 
     def run_texturing(mesh, colours, work):
@@ -102,13 +102,15 @@ def raising(error: BaseException) -> Callable:
 
 
 def test_every_stage_gets_what_the_one_before_it_wrote(scan: Path, out: Path, calls, capsys):
-    pipeline.run(scan, out / "church.glb", crop=BOX, detail=0.05, move_to_origin=True)
+    pipeline.run(
+        scan, out / "church.glb", crop=BOX, detail=0.05, triangles=200_000, move_to_origin=True
+    )
 
     work = calls[0][-1]
     assert work.parent == out
     assert calls == [
         ("ingest", scan, BOX, 0.05, work),
-        ("meshing", ingest.WorkingCloud.at(work), work),
+        ("meshing", ingest.WorkingCloud.at(work), 200_000, work),
         ("texturing", meshing.Mesh.at(work), ingest.ColourCloud.at(work), work),
         ("export", texturing.TexturedMesh.at(work), SHIFT, True, work, "church.glb"),
     ]
@@ -135,7 +137,7 @@ def test_without_colours_texturing_is_skipped(scan: Path, out: Path, calls, caps
 
     work = calls[0][-1]
     assert calls[1:] == [
-        ("meshing", ingest.WorkingCloud.at(work), work),
+        ("meshing", ingest.WorkingCloud.at(work), 1_000_000, work),
         ("export", meshing.Mesh.at(work), SHIFT, False, work, "church.glb"),
     ]
     printed = capsys.readouterr().out
@@ -209,6 +211,15 @@ def test_an_unknown_extension_is_refused(scan: Path, out: Path, calls):
 def test_a_detail_that_cannot_be_used_is_refused(scan: Path, out: Path, calls, detail: float):
     with pytest.raises(InputError, match=f"detail.*{detail}"):
         pipeline.run(scan, out / "church.glb", detail=detail)
+
+    assert calls == []
+    assert names(out) == []
+
+
+@pytest.mark.parametrize("triangles", [99, 0, -1])
+def test_too_few_triangles_are_refused(scan: Path, out: Path, calls, triangles: int):
+    with pytest.raises(InputError, match=f"triangles.*100, not {triangles}"):
+        pipeline.run(scan, out / "church.glb", triangles=triangles)
 
     assert calls == []
     assert names(out) == []
@@ -479,7 +490,7 @@ def test_a_working_folder_that_cannot_be_deleted_does_not_fail_a_finished_run(
 def test_a_working_folder_that_cannot_be_deleted_does_not_hide_the_failure(
     scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys, lock, error: BaseException
 ) -> None:
-    def run_meshing(cloud, work):
+    def run_meshing(cloud, triangles, work):
         lock()
         raise error
 
@@ -525,7 +536,7 @@ def test_two_kept_runs_have_their_own_folders(scan: Path, out: Path, capsys) -> 
 
 
 def test_a_stage_that_is_not_built_is_named(scan: Path, out: Path) -> None:
-    with pytest.raises(LidarTo3dError, match=r"meshing stage is not built yet.*no model"):
+    with pytest.raises(LidarTo3dError, match=r"texturing stage is not built yet.*no model"):
         pipeline.run(scan, out / "church.glb")
 
     assert names(out) == []

@@ -17,7 +17,7 @@ LARGE_SHIFT = (500000.25, 4100000.5, 0.0)
 
 
 def write_working(work: Path, shift: tuple[float, float, float]) -> WorkingCloud:
-    return WorkingCloud.write(work, scene.points(), shift)
+    return WorkingCloud.write(work, scene.points(), shift, scene.DETAIL)
 
 
 def write_colour(work: Path, shift: tuple[float, float, float]) -> ColourCloud:
@@ -46,24 +46,32 @@ def test_colours_survive_as_8_bit(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("write", "name", "properties"),
+    ("write", "name", "comments", "properties"),
     [
-        (scene.working_cloud, "working-cloud.ply", ["float x", "float y", "float z"]),
+        (
+            scene.working_cloud,
+            "working-cloud.ply",
+            ["shift 0.0 0.0 0.0", "detail 0.00075"],
+            ["float x", "float y", "float z"],
+        ),
         (
             scene.colour_cloud,
             "colour-cloud.ply",
+            ["shift 0.0 0.0 0.0"],
             ["float x", "float y", "float z", "uchar red", "uchar green", "uchar blue"],
         ),
     ],
 )
-def test_a_cloud_is_an_ordinary_binary_ply(tmp_path: Path, write, name, properties) -> None:
+def test_a_cloud_is_an_ordinary_binary_ply(
+    tmp_path: Path, write, name, comments, properties
+) -> None:
     write(tmp_path)
 
     header = (tmp_path / name).read_bytes().split(b"end_header")[0].decode().splitlines()
     assert header == [
         "ply",
         "format binary_little_endian 1.0",
-        "comment shift 0.0 0.0 0.0",
+        *(f"comment {comment}" for comment in comments),
         "element vertex 651",
         *(f"property {declared}" for declared in properties),
     ]
@@ -75,7 +83,7 @@ def test_a_cloud_without_points_is_not_written(tmp_path: Path) -> None:
     nothing = np.empty((0, 3), dtype=np.float32)
 
     with pytest.raises(LidarTo3dError, match="no points"):
-        WorkingCloud.write(tmp_path, nothing, scene.NO_SHIFT)
+        WorkingCloud.write(tmp_path, nothing, scene.NO_SHIFT, scene.DETAIL)
     with pytest.raises(LidarTo3dError, match="no points"):
         ColourCloud.write(tmp_path, nothing, nothing.astype(np.uint8), scene.NO_SHIFT)
 
@@ -89,7 +97,7 @@ def test_a_position_that_cannot_be_stored_is_not_written(tmp_path: Path, value: 
     points[-1, 1] = value
 
     with pytest.raises(LidarTo3dError, match=r"working-cloud\.ply.*not a finite number"):
-        WorkingCloud.write(tmp_path, points, scene.NO_SHIFT)
+        WorkingCloud.write(tmp_path, points, scene.NO_SHIFT, scene.DETAIL)
     with pytest.raises(LidarTo3dError, match=r"colour-cloud\.ply.*not a finite number"):
         ColourCloud.write(tmp_path, points, scene.colours(), scene.NO_SHIFT)
 
@@ -144,6 +152,32 @@ def test_a_cloud_without_its_shift_is_refused(tmp_path: Path, write, replacement
 
     with pytest.raises(LidarTo3dError, match=rf"{cloud.path.name}.*shift"):
         cloud.read()
+
+
+@pytest.mark.parametrize("detail", [0.018232475, 1 / 3, 1e-17])
+def test_the_detail_survives_exactly(tmp_path: Path, detail: float) -> None:
+    WorkingCloud.write(tmp_path, scene.points(), scene.NO_SHIFT, detail)
+
+    assert WorkingCloud.at(tmp_path).detail == detail
+
+
+@pytest.mark.parametrize("detail", [0, -0.5, math.nan, math.inf])
+def test_a_detail_that_no_cube_can_have_is_not_written(tmp_path: Path, detail: float) -> None:
+    with pytest.raises(ValueError, match="detail"):
+        WorkingCloud.write(tmp_path, scene.points(), scene.NO_SHIFT, detail)
+
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("value", [None, "", "fine", "0", "-0.5", "nan", "inf", "0.1 0.2"])
+def test_a_cloud_without_a_usable_detail_is_named(tmp_path: Path, value: str | None) -> None:
+    cloud = scene.working_cloud(tmp_path)
+    replacement = b"" if value is None else f"comment detail {value}\n".encode()
+    content = cloud.path.read_bytes()
+    cloud.path.write_bytes(content.replace(b"comment detail 0.00075\n", replacement))
+
+    with pytest.raises(LidarTo3dError, match=rf"{cloud.path}.*detail"):
+        _ = cloud.detail
 
 
 def test_a_colour_cloud_without_colours_is_refused(tmp_path: Path) -> None:
@@ -439,6 +473,19 @@ def test_a_given_detail_is_used(tmp_path: Path, capsys) -> None:
         in_the_scan(colour), along_x(0.012, 0.0375, 0.051, 73), rtol=0, atol=1e-5
     )
     assert "Detail: 0.05 m" in capsys.readouterr().out
+
+
+def test_the_working_cloud_records_the_default_detail(tmp_path: Path) -> None:
+    working, _ = ingested(tmp_path, along_x(0, 1, 125))
+
+    assert working.detail == 0.03125
+
+
+@pytest.mark.parametrize("spacing", [0.01, 1.0], ids=["dense", "coarse"])
+def test_the_working_cloud_records_the_detail_given(tmp_path: Path, spacing: float) -> None:
+    working, _ = ingested(tmp_path, along_x(*(np.arange(9) * spacing)), detail=0.05)
+
+    assert working.detail == 0.05
 
 
 def test_a_coarse_scan_is_kept_whole(tmp_path: Path) -> None:

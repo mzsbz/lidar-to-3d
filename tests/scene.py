@@ -36,6 +36,9 @@ IMAGE_WIDTH, IMAGE_HEIGHT = 64, 96
 type Shift = tuple[float, float, float]
 NO_SHIFT: Shift = (0.0, 0.0, 0.0)
 
+# What ingest records for this scene: 1/4000 of its longest side.
+DETAIL = (TOP - BOTTOM) / 4000
+
 
 def points() -> np.ndarray:
     """A point every 10 cm."""
@@ -74,7 +77,7 @@ def scan(folder: Path) -> Path:
 
 
 def working_cloud(work: Path, shift: Shift = NO_SHIFT) -> WorkingCloud:
-    return WorkingCloud.write(work, points(), shift)
+    return WorkingCloud.write(work, points(), shift, DETAIL)
 
 
 def colour_cloud(work: Path, shift: Shift = NO_SHIFT) -> ColourCloud:

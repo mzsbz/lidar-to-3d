@@ -38,6 +38,7 @@ def run(
     output: Path,
     crop: CropBox | None = None,
     detail: float | None = None,
+    triangles: int = meshing.DEFAULT_TRIANGLES,
     move_to_origin: bool = False,
     keep_work: bool = False,
 ) -> None:
@@ -45,6 +46,7 @@ def run(
     ingest.check_scan(scan)
     if detail is not None:
         ingest.check_detail(detail)
+    meshing.check_triangles(triangles)
     _check_output(output, move_to_origin)
     placed: list[Path] = []
     try:
@@ -52,7 +54,7 @@ def run(
             with _stage(Stage.INGEST):
                 working_cloud, colour_cloud = ingest.run(scan, crop, detail, work)
             with _stage(Stage.MESHING):
-                mesh = meshing.run(working_cloud, work)
+                mesh = meshing.run(working_cloud, triangles, work)
             if colour_cloud is None:
                 print(
                     f"Skipping {Stage.TEXTURING}: without colours the model will be plain grey",

@@ -1,0 +1,179 @@
+"""Scenes whose surface is known from how they are made. Lengths are in measures.
+
+A surface is its points and, for each of them, the direction in which it faces.
+"""
+
+import numpy as np
+
+type Surface = tuple[np.ndarray, np.ndarray]
+
+
+def patch(corner, side, other, facing, density: float = 1.5, seed: int = 0) -> Surface:
+    """Random points on a parallelogram, with this many in a square of one measure."""
+    side, other, facing = (np.array(edge, dtype=float) for edge in (side, other, facing))
+    count = int(np.linalg.norm(np.cross(side, other)) * density)
+    along = np.random.default_rng([seed, count]).random((count, 2))
+    points = np.array(corner) + along[:, :1] * side + along[:, 1:] * other
+    return points, np.tile(facing / np.linalg.norm(facing), (count, 1))
+
+
+def floor(width: float, height: float = 0, density: float = 1.5) -> Surface:
+    return patch((0, 0, height), (width, 0, 0), (0, width, 0), (0, 0, 1), density)
+
+
+def ball(centre, radius: float, density: float = 1.5) -> Surface:
+    count = int(4 * np.pi * radius**2 * density)
+    facing = np.random.default_rng(count).normal(size=(count, 3))
+    facing /= np.linalg.norm(facing, axis=1, keepdims=True)
+    return np.array(centre) + radius * facing, facing
+
+
+def join(*surfaces: Surface) -> Surface:
+    points, facing = zip(*surfaces, strict=True)
+    return np.concatenate(points), np.concatenate(facing)
+
+
+def walls(corner, size, density: float = 1.5) -> Surface:
+    """The four sides of an upright box."""
+    x, y, z = corner
+    width, depth, height = size
+    along, across, up = (width, 0, 0), (0, depth, 0), (0, 0, height)
+    return join(
+        patch((x, y, z), along, up, (0, -1, 0), density, seed=1),
+        patch((x, y + depth, z), along, up, (0, 1, 0), density, seed=2),
+        patch((x, y, z), across, up, (-1, 0, 0), density, seed=3),
+        patch((x + width, y, z), across, up, (1, 0, 0), density, seed=4),
+    )
+
+
+def box(corner, size) -> Surface:
+    x, y, z = corner
+    width, depth, height = size
+    along, across = (width, 0, 0), (0, depth, 0)
+    return join(
+        walls(corner, size),
+        patch((x, y, z), along, across, (0, 0, -1), seed=5),
+        patch((x, y, z + height), along, across, (0, 0, 1), seed=6),
+    )
+
+
+def house(corner, size, density: float = 1.5) -> Surface:
+    """Walls and a gable roof half as high as the walls, open below."""
+    x, y, z = corner
+    width, depth, height = size
+    top, rise, half = z + height, height / 2, width / 2
+    gables = []
+    for front, facing in ((y, -1), (y + depth, 1)):
+        points, normals = patch(
+            (x, front, top), (width, 0, 0), (0, 0, rise), (0, facing, 0), density, facing + 8
+        )
+        below = points[:, 2] - top < rise * (1 - np.abs(points[:, 0] - x - half) / half)
+        gables.append((points[below], normals[below]))
+    along, west, east = (0, depth, 0), (half, 0, rise), (-half, 0, rise)
+    return join(
+        walls(corner, size, density),
+        *gables,
+        patch((x, y, top), west, along, (-rise, 0, half), density, seed=10),
+        patch((x + width, y, top), east, along, (rise, 0, half), density, seed=11),
+    )
+
+
+def town(density: float = 1.5) -> Surface:
+    """Ground, two houses, a free-standing wall and a ball in the air."""
+    first, second = ((20, 20, 0), (40, 60, 30)), ((90, 40, 0), (50, 50, 40))
+    wall = ((20, 120, 0), (60, 12, 25))
+    points, normals = floor(150, density=density)
+    under = np.zeros(len(points), dtype=bool)
+    for (x, y, _), (width, depth, _) in (first, second, wall):
+        inside = (points[:, :2] > (x, y)) & (points[:, :2] < (x + width, y + depth))
+        under |= inside.all(axis=1)
+    x, y, _ = wall[0]
+    width, depth, height = wall[1]
+    return join(
+        (points[~under], normals[~under]),
+        house(*first, density),
+        house(*second, density),
+        walls(*wall, density),
+        patch((x, y, height), (width, 0, 0), (0, depth, 0), (0, 0, 1), density, seed=12),
+        ball((110, 125, 30), 12, density),
+    )
+
+
+# Where the pierced floor has its round holes and the squares above it, by their diameter and
+# diagonal.
+HOLES = {6: (15, 20), 9: (35, 20), 12: (60, 20), 20: (95, 20)}
+SQUARES = {6: (25, 45), 14: (75, 45)}
+FLOOR = (120, 60)
+ABOVE = 30
+
+
+def pierced_floor(kind: str, pitch: float, larger: float = 1) -> np.ndarray:
+    """A floor with round holes, and squares that float above it.
+
+    The points are this far apart, on a grid or at random. `larger` stretches the holes, the
+    squares and the distances between them, but not the pitch.
+    """
+    floor = sheet(kind, pitch, (FLOOR[0] * larger, FLOOR[1] * larger))
+    for width, centre in HOLES.items():
+        distance = np.linalg.norm(floor[:, :2] - np.array(centre) * larger, axis=1)
+        floor = floor[distance >= width * larger / 2]
+    parts = [floor]
+    for diagonal, centre in SQUARES.items():
+        side = diagonal * larger / 2**0.5
+        square = sheet(kind, pitch, (side, side))
+        parts.append(square - square.mean(axis=0) + np.array([*centre, ABOVE]) * larger)
+    points = np.concatenate(parts)
+    points[:, 2] += np.random.default_rng(6).normal(size=len(points)) * 0.05
+    return points
+
+
+def moved(points: np.ndarray, *by: float) -> np.ndarray:
+    return points + np.array(by)
+
+
+def sheet(kind: str, pitch: float, size: tuple[float, float]) -> np.ndarray:
+    """Points this far apart on a level rectangle, on a grid or at random."""
+    width, depth = size
+    if kind == "grid":
+        x, y = np.meshgrid(np.arange(0, width, pitch), np.arange(0, depth, pitch))
+        return np.column_stack([x.ravel(), y.ravel(), np.zeros(x.size)])
+    count = int(width * depth / pitch**2)
+    return np.random.default_rng([7, count]).random((count, 3)) * (width, depth, 0)
+
+
+def twigs() -> np.ndarray:
+    """Thin straight branches in all directions, which touch here and there."""
+    generator = np.random.default_rng(0)
+    starts = generator.random((150, 3)) * 60
+    along = generator.normal(size=(150, 3))
+    along /= np.linalg.norm(along, axis=1, keepdims=True)
+    points = starts[:, None] + np.arange(0, 40, 0.35)[:, None] * along[:, None]
+    points = points.reshape(-1, 3)
+    return thinned(points + generator.normal(size=points.shape) * 0.8, 1)
+
+
+def small_balls(radius: float, rows: int) -> np.ndarray:
+    """Balls in a square of so many rows, far enough apart to stay separate."""
+    one, _ = ball((0, 0, 0), radius, density=1)
+    return np.concatenate([moved(one, 20 * x, 20 * y, 0) for x in range(rows) for y in range(rows)])
+
+
+def thinned(points: np.ndarray, detail: float) -> np.ndarray:
+    """One point for each cube of this width, the average of those in it, as from ingest."""
+    cubes = np.floor((points - points.min(axis=0)) / detail).astype(np.int64)
+    _, cube, counts = np.unique(cubes, axis=0, return_inverse=True, return_counts=True)
+    sums = np.zeros((len(counts), 3))
+    np.add.at(sums, cube.ravel(), points)
+    return sums / counts[:, None]
+
+
+def tilted(points: np.ndarray, degrees: float) -> np.ndarray:
+    """Turned about the X axis. The negative angle undoes it."""
+    cosine, sine = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+    return points @ np.array([[1, 0, 0], [0, cosine, sine], [0, -sine, cosine]])
+
+
+def turned(points: np.ndarray, degrees: float) -> np.ndarray:
+    """Turned about the vertical axis."""
+    cosine, sine = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+    return points @ np.array([[cosine, sine, 0], [-sine, cosine, 0], [0, 0, 1]])

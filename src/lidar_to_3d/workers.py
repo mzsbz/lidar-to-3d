@@ -1,16 +1,36 @@
-"""Running one function over many tasks in processes, with Ctrl-C and dead processes handled."""
+"""Running functions in processes of their own, with Ctrl-C and dead processes handled.
 
+:func:`pool` runs one function over many short tasks. :func:`alone` runs one that can take
+long, in a process that can be ended at any moment.
+"""
+
+import ctypes
 import os
 import signal
-import threading
+import sys
+import traceback
 from collections import deque
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from multiprocessing import get_context, parent_process
+from multiprocessing.connection import Connection
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-from lidar_to_3d import LidarTo3dError, interrupts
+from lidar_to_3d import LidarTo3dError, explained, interrupts
+
+_OUT_OF_MEMORY = (
+    "the system ended one of the processes, most likely because the memory ran out. "
+    "Close other programs and try again."
+)
+
+# How much of what a library printed becomes part of a message.
+_LINES_SHOWN = 20
+_BYTES_READ = 20_000
+
+_PR_SET_PDEATHSIG = 1  # from <linux/prctl.h>
 
 
 class Pool:
@@ -46,20 +66,13 @@ class Pool:
                 initializer=_end_with_the_command,
             )
         try:
-            # The executor starts its processes while tasks are submitted. They inherit the
-            # block, so the Ctrl-C that a terminal sends to all of them reaches only this one.
-            mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})
-            try:
+            # The executor starts its processes while tasks are submitted.
+            with _ctrl_c_only_here():
                 futures = deque(self._executor.submit(function, task) for task in tasks)
-            finally:
-                signal.pthread_sigmask(signal.SIG_SETMASK, mask)
             while futures:
                 yield futures.popleft().result()
         except BrokenProcessPool as error:
-            raise LidarTo3dError(
-                "the system ended one of the processes, most likely because the memory ran out. "
-                "Close other programs and try again."
-            ) from error
+            raise LidarTo3dError(_OUT_OF_MEMORY) from error
 
     def close(self) -> None:
         """Wait for the tasks in progress, drop the others and end the processes."""
@@ -82,16 +95,117 @@ def pool() -> Iterator[Pool]:
             result.close()
 
 
-def _end_with_the_command() -> None:
-    """Runs first in every process: end it when the command is killed.
+def alone[**Arguments, Result](
+    function: Callable[Arguments, Result], *args: Arguments.args, **kwargs: Arguments.kwargs
+) -> Result:
+    """Run one function in a process of its own. Only for the main thread.
 
-    It would wait for its next task forever otherwise.
+    Ctrl-C ends the process at once, whatever it is doing. Libraries like Open3D do not let
+    Python react before their call returns, so a thread or the function itself could not.
+
+    An error in the function is raised here. What the function prints is shown. What a library
+    writes past Python is not, but its last lines are in the message if the process breaks down.
     """
+    context = get_context("spawn")
+    with explained("no temporary file could be made"):
+        log = NamedTemporaryFile(prefix="lidar-to-3d-")  # noqa: SIM115
+    with log:
+        receiver, sender = context.Pipe(duplex=False)
+        process = context.Process(
+            target=_run_alone, args=(sender, log.name, function, args, kwargs)
+        )
+        try:
+            # No Ctrl-C between the start and knowing that there is something to end.
+            with interrupts.held(), _ctrl_c_only_here():
+                process.start()
+            sender.close()
+            try:
+                result, error, trace = receiver.recv()
+            except EOFError:
+                process.join()
+                raise LidarTo3dError(_breakdown(process.exitcode, log.name)) from None
+        finally:
+            with interrupts.held():
+                if process.pid is not None:
+                    process.kill()
+                    process.join()
+                receiver.close()
+    if isinstance(error, MemoryError):
+        raise LidarTo3dError(_OUT_OF_MEMORY) from error
+    if error is not None:
+        if not isinstance(error, LidarTo3dError):  # a bug, so say where it is
+            error.add_note(f"\nIn the process that ran {function.__name__}:\n\n{trace}")
+        raise error
+    return result
+
+
+def _run_alone(sender: Connection, log: str, function: Callable, args: tuple, kwargs: dict) -> None:
+    """What the process of :func:`alone` does."""
+    _end_with_the_command()
+    with suppress(OSError):
+        # When the memory runs out, the system should end this process and no other.
+        Path("/proc/self/oom_score_adj").write_text("1000")
+    _hide_what_libraries_print(log)
+    result = error = trace = None
+    try:
+        result = function(*args, **kwargs)
+    except Exception as raised:
+        error, trace = raised, traceback.format_exc()
+    sys.stdout.flush()
+    sender.send((result, error, trace))
+
+
+def _hide_what_libraries_print(log: str) -> None:
+    """Send what is written past Python to a file. `print` works as before."""
+    shown = sys.stdout
+    sys.stdout = open(  # noqa: SIM115
+        os.dup(shown.fileno()), "w", buffering=1, encoding=shown.encoding, errors=shown.errors
+    )
+    with open(log, "ab") as file:
+        os.dup2(file.fileno(), 1)
+        os.dup2(file.fileno(), 2)
+
+
+def _breakdown(exit_code: int | None, log: str) -> str:
+    """Why a process ended without a result."""
+    if exit_code == -signal.SIGKILL:
+        return _OUT_OF_MEMORY
+    if exit_code is not None and exit_code < 0:
+        cause = f"the signal {signal.Signals(-exit_code).name}"
+    else:
+        cause = f"the exit code {exit_code}"
+    with open(log, "rb") as file:
+        file.seek(max(0, os.path.getsize(log) - _BYTES_READ))
+        lines = file.read().decode("utf-8", "replace").splitlines()[-_LINES_SHOWN:]
+    printed = "\n".join(["It printed:", *lines]) if lines else "It printed nothing."
+    return (
+        f"the process that did the work broke down with {cause}. "
+        f"This can be a rare accident, so try again. {printed}"
+    )
+
+
+@contextmanager
+def _ctrl_c_only_here() -> Iterator[None]:
+    """For starting processes: the Ctrl-C a terminal sends to all of them reaches only this one.
+
+    They inherit the block.
+    """
+    mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+
+
+def _end_with_the_command() -> None:
+    """Runs first in every process: let the system end it when the command is killed.
+
+    A thread that waits for the command's end would not run while a library computes.
+    """
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(_PR_SET_PDEATHSIG, signal.SIGKILL) != 0:
+        raise OSError(ctypes.get_errno(), "prctl failed")
     command = parent_process()
     assert command is not None
-
-    def watch() -> None:
-        command.join()
+    if os.getppid() != command.pid:  # it was killed before the call above
         os._exit(1)
-
-    threading.Thread(target=watch, daemon=True).start()

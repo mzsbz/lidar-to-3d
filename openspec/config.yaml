@@ -31,3 +31,4 @@ rules:
     - "Code under `src/` never imports `bpy` into the project's own Python. Blender has its own interpreter and packages; scripts for it run through the `blender` command."
     - "Every Blender call passes `--background --factory-startup --python-exit-code 1`. Without the last one, Blender exits 0 when its script fails."
     - "Open3D readers do not raise on a damaged file. They return an empty result or, for a binary file that ends early, the full number of points with arbitrary values in place of the missing ones. Code under `src/` that calls one checks that the file is complete and the result is not empty, and raises."
+    - "Open3D's native calls keep Python from running until they return, so nothing else in the process reacts, Ctrl-C included, and they print warnings directly to the terminal. Code under `src/` runs one that can take longer than a second through `workers.alone`."

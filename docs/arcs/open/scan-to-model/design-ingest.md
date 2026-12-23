@@ -65,3 +65,4 @@ It holds the shift as three numbers in metres, in the scan's axes with Z up, and
   - A list among the properties of a point. It makes points different in size, so a binary file could not be read in pieces.
 
   The limit of 6 GB holds: on the sample scan all processes together used 2.3 GB at the peak.
+- **2026-12-23, from meshing.** A stray point more than 16,000 times the measure away stops the run in meshing. The measure is the detail or, on a coarser scan, the distance between the points. `--detail` alone is then no answer: one coarse enough to be accepted is too coarse for the rest of the scan. Only `--crop` helps.
