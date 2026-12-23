@@ -28,6 +28,8 @@ _MOST_CUBES = 1_000_000
 _AXES = ("x", "y", "z")
 _CHANNELS = ("red", "green", "blue")
 _COLOUR_TYPES = (np.uint8, np.uint16)
+# The share of points without a colour from which on the run mentions them.
+_WORTH_A_REMARK = 1 / 1000
 
 _POSITION_FIELDS = [(name, "<f4") for name in _AXES]
 _COLOUR_FIELDS = [(name, "u1") for name in _CHANNELS]
@@ -177,17 +179,17 @@ def _is_usable_detail(detail: float) -> bool:
 def run(
     scan: Path, crop: CropBox | None, detail: float | None, work: Path
 ) -> tuple[WorkingCloud, ColourCloud | None]:
-    """Thin the scan. There is no colour cloud when the scan has no colours."""
+    """Thin the scan. There is no colour cloud when the scan has no colours.
+
+    A point that is exactly black in the scan has no colour. It counts for the shape only.
+    """
     header = check_scan(scan)
-    has_colours = _CHANNELS[0] in header.names
     with _folder_for_sums(work) as folder, workers.pool() as pool:
         pieces = _find_points(pool, scan, header)
-        used = _measure(pool, scan, header, crop, pieces)
+        used, has_colours = _measure(pool, scan, header, crop, pieces)
         grid = _Grid.over(used, _edge(used, detail))
         shift = _shift(used)
         print(f"Detail: {messages.three_digits(grid.edge)} m", flush=True)
-        if not has_colours:
-            print("The scan has no colours.", flush=True)
 
         buckets = math.ceil(used.points / POINTS_PER_BUCKET)
         with _Progress("Thinning the scan", len(pieces) + buckets) as progress:
@@ -255,11 +257,16 @@ def _measure(
     header: ply.Header,
     crop: CropBox | None,
     pieces: list[ply.Piece],
-) -> _Extent:
-    """Say how large the scan is. Returns the extent of the points to use."""
+) -> tuple[_Extent, bool]:
+    """Say how large the scan is and whether it has colours.
+
+    Returns the extent of the points to use, and whether any of them has a colour.
+    """
     with _Progress("Measuring the scan", len(pieces)) as progress:
         measure = partial(_measure_piece, scan, header, crop)
-        valid_parts, used_parts = zip(*progress.follow(pool.map(measure, pieces)), strict=True)
+        valid_parts, used_parts, black_parts = zip(
+            *progress.follow(pool.map(measure, pieces)), strict=True
+        )
     valid, used = _Extent.around(valid_parts), _Extent.around(used_parts)
 
     if valid.points == 0:
@@ -284,20 +291,44 @@ def _measure(
     if used.points < valid.points:
         outside = messages.points(valid.points - used.points)
         print(f"Outside the box: {outside}. Used: {used.points:,}.", flush=True)
-    return used
+
+    black = sum(black_parts)
+    if _CHANNELS[0] not in header.names:
+        print("The scan has no colours.", flush=True)
+        return used, False
+    if black == used.points:
+        print(
+            "Every point used is exactly black, so the scan counts as one without colours.",
+            flush=True,
+        )
+        return used, False
+    if black >= _WORTH_A_REMARK * used.points:
+        print(
+            f"Exactly black, which counts as no colour: {messages.points(black)}. Their places "
+            "take the colour of the nearest point that has one.",
+            flush=True,
+        )
+    return used, True
 
 
 def _measure_piece(
     scan: Path, header: ply.Header, crop: CropBox | None, piece: ply.Piece
-) -> tuple[_Extent, _Extent]:
-    """The extent of the valid points, and of those to use."""
-    positions, _ = ply.read(scan, header, piece)
-    valid = positions[_is_valid(positions)]
-    return _Extent.of(valid), _Extent.of(valid if crop is None else valid[crop.holds(valid)])
+) -> tuple[_Extent, _Extent, int]:
+    """The extent of the valid points, and of those to use, and how many of these are black."""
+    positions, colours = ply.read(scan, header, piece)
+    valid = _is_valid(positions)
+    used = valid if crop is None else valid & crop.holds(positions)
+    black = 0 if colours is None else np.count_nonzero(~_has_colour(colours[used]))
+    return _Extent.of(positions[valid]), _Extent.of(positions[used]), int(black)
 
 
 def _is_valid(positions: np.ndarray) -> np.ndarray:
     return np.isfinite(positions).all(axis=1)
+
+
+def _has_colour(colours: np.ndarray) -> np.ndarray:
+    """By the scan's own numbers: a colour in 16 bits can become 0 0 0 in 8 and still be one."""
+    return (colours != 0).any(axis=1)
 
 
 def _edge(used: _Extent, detail: float | None) -> float:
@@ -365,9 +396,12 @@ type _Rows = tuple[Path, int, int]
 
 
 def _row(header: ply.Header) -> np.dtype:
-    """A cube with the sums of its points: x, y, z, the colours if any, and the count."""
+    """A cube with the sums of its points: x, y, z, the colours if any, and the count.
+
+    A cube that has points with a colour and points without has two rows.
+    """
     width = 7 if _CHANNELS[0] in header.names else 4
-    return np.dtype([("cube", np.int64), ("sums", np.float64, (width,))])
+    return np.dtype([("cube", np.int64), ("has_colour", bool), ("sums", np.float64, (width,))])
 
 
 def _thin(
@@ -390,18 +424,30 @@ def _thin(
     cubes, inside = grid.place(positions[chosen])
     # Summed from the corner of the coarse cube, the numbers stay small and exact.
     parts = [inside, np.ones((len(inside), 1))]
+    has_colour = np.zeros(len(inside), dtype=bool)
     if colours is not None:
         parts.insert(1, colours[chosen])
-    cubes, sums = _add_up(cubes, np.concatenate(parts, axis=1))
+        has_colour = _has_colour(colours[chosen])
+    sums = np.concatenate(parts, axis=1)
+    rows = np.concatenate(
+        [
+            _rows(header, kind, *_add_up(cubes[has_colour == kind], sums[has_colour == kind]))
+            for kind in (True, False)
+        ]
+    )
 
-    bucket = _bucket(cubes, buckets)
+    bucket = _bucket(rows["cube"], buckets)
     order = np.argsort(bucket, kind="stable")
-    rows = np.empty(len(cubes), dtype=_row(header))
-    rows["cube"], rows["sums"] = cubes[order], sums[order]
     path = Path(folder) / str(piece.first)
     with explained(f"{path} could not be written"), path.open("wb") as file:
-        file.write(rows)
+        file.write(rows[order])
     return path, np.searchsorted(bucket[order], np.arange(buckets + 1))
+
+
+def _rows(header: ply.Header, has_colour: bool, cubes: np.ndarray, sums: np.ndarray) -> np.ndarray:
+    rows = np.empty(len(cubes), dtype=_row(header))
+    rows["cube"], rows["has_colour"], rows["sums"] = cubes, has_colour, sums
+    return rows
 
 
 def _add_up(cubes: np.ndarray, sums: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -436,12 +482,16 @@ def _merge(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """The averages of one bucket: positions for the shape, and positions and 8-bit colours.
 
-    Without colours in the scan, the last two are empty.
+    The last two are only of points that have a colour. Without any they are empty.
     """
     row = _row(header)
     rows = np.concatenate([_read_rows(row, *part) for part in parts] or [np.empty(0, row)])
-    cubes, sums = _add_up(rows["cube"], rows["sums"])
-    coarse, coarse_sums = _add_up(cubes >> 3, sums)
+    has_colour = rows["has_colour"]
+    cubes, sums = _add_up(rows["cube"][has_colour], rows["sums"][has_colour])
+    coarse, coarse_sums = _add_up(
+        np.concatenate([cubes, rows["cube"][~has_colour]]) >> 3,
+        np.concatenate([sums, rows["sums"][~has_colour]]),
+    )
     origin = grid.low - shift
 
     def average(numbers: np.ndarray, sums: np.ndarray) -> np.ndarray:

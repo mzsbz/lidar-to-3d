@@ -437,6 +437,18 @@ def test_the_installed_command_stops_at_the_first_stage_that_is_not_built(
         assert list(out.iterdir()) == []
 
 
+def test_a_black_scan_is_a_scan_without_colours(scan: Path, out: Path, capsys) -> None:
+    points = scene.points()
+    scans.write(scan, scans.columns(points, np.zeros((len(points), 3), dtype=int)))
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
+
+    printed = capsys.readouterr()
+    assert "Every point used is exactly black" in printed.out
+    assert "Skipping texturing: without colours the model will be plain grey" in printed.out
+    assert "The export stage is not built yet" in printed.err
+
+
 def assert_covers_the_rectangle(mesh: Path) -> None:
     """The scene is 2 by 3 m, and the working cloud is shifted by whole metres."""
     surface = o3d.io.read_triangle_mesh(mesh)
