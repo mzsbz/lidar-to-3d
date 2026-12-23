@@ -102,7 +102,7 @@
   Verify: every command in `README.md` runs as written with a scan in place of `scan.ply`. Quote them in the report.
 - [x] 7.2 Update the arc. In `design-export.md`, answer "Not known yet" with a dated entry in the style of `design-texturing.md`: every decision of `design.md` that a user or a later change can meet, the comparison of the normals, the table of programs, and the time and memory measured in 6.1, each number with its source. In `design-ingest.md`, a dated entry for the shift and for the sentence of the offset file. In `arc.md`, tick export and replace the next step and the known problems of export. Leave `map.md`, `docs/HANDOFF.md` and the closing of the arc to the parent session. With the `openspec` skill, correct `openspec/config.yaml`: the program writes GLB and OBJ, Blender writes FBX and unwraps when xatlas fails. In the playbook of `CLAUDE.md`, the row for exported models says that a GLB also has to pass the validator through `tests/gltf.py`, without an error or a warning.
   Verify: `node scripts/check-arc-status.mjs` passes, `openspec instructions design --change export-model --json` shows the new text, and `git diff --stat main -- docs` lists only the three files besides `map.md`, and `git diff main -- CLAUDE.md` only that row.
-- [ ] 7.3 Run the full gates and the CI variant after everything is committed.
+- [x] 7.3 Run the full gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped or deselected, and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0 and takes at most 20 s longer in pytest than in 1.2.
 
 ## Workflow follow-up
