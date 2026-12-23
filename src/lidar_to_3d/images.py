@@ -19,7 +19,7 @@ def write(path: Path, image: np.ndarray) -> None:
     quality = JPEG_QUALITY if path.suffix == ".jpg" else -1  # -1 is Open3D's own choice
     with o3d.utility.VerbosityContextManager(o3d.utility.VerbosityLevel.Error):
         is_written = o3d.io.write_image(path, o3d.geometry.Image(image), quality)
-    # On a full disk it reports success if the image is small.
+    # The end is looked at as well, so that nothing depends on what Open3D reports.
     if not is_written or not _is_complete(path):
         raise LidarTo3dError(
             f"{path} is incomplete. Most likely no space is left on the disk, so make room and "

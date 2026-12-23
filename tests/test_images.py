@@ -39,7 +39,6 @@ def test_a_jpeg_looks_like_the_image(tmp_path: Path) -> None:
 @pytest.mark.parametrize("name", ["colour.png", "church.jpg"])
 @pytest.mark.parametrize("width", [8, 64, 500, 2048])
 def test_a_full_disk_is_noticed(tmp_path: Path, capfd, name: str, width: int) -> None:
-    """For a small PNG, Open3D's writer reports success."""
     (tmp_path / name).symlink_to("/dev/full")
     noise = np.random.default_rng(0).integers(0, 256, (width, width, 3), dtype=np.uint8)
 
@@ -47,6 +46,23 @@ def test_a_full_disk_is_noticed(tmp_path: Path, capfd, name: str, width: int) ->
         images.write(tmp_path / name, noise)
 
     assert capfd.readouterr().out == ""
+
+
+@pytest.mark.parametrize("name", ["colour.png", "church.jpg"])
+def test_a_writer_that_wrongly_reports_success_is_noticed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    write_image = o3d.io.write_image
+
+    def cut_short(path: Path, *arguments) -> bool:
+        assert write_image(path, *arguments)
+        path.write_bytes(path.read_bytes()[:-1])
+        return True
+
+    monkeypatch.setattr(o3d.io, "write_image", cut_short)
+
+    with pytest.raises(LidarTo3dError, match=f"{name} is incomplete"):
+        images.write(tmp_path / name, photo())
 
 
 @pytest.mark.parametrize("share", [0, 0.5, 0.99])
