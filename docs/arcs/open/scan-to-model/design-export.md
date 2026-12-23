@@ -19,13 +19,46 @@ The rules of the last stage: from the textured mesh, or the mesh of a scan witho
 - **Z up in OBJ, or an option for it:** see rule 4. An option can come when someone needs it.
 - **PNG in the finished model:** three times as large on the church.
 
-## Not known yet
+## Entries
 
-Decided above, but not tried. The change has to find out and write the answers here:
+"Trial" means scripts of the planning, on the church with 1 million triangles and 8192 px unless it says otherwise. "Finished command" means the code of this change. The scans and their sources are named in [design-texturing.md](design-texturing.md), under Entries.
 
-- How the files look in at least one program besides Blender. So far nothing else has opened any of them.
-- Whether a model far from zero, such as 500 km east and 4100 km north, shakes or stays invisible there. `--move-to-origin` is the answer if so, and the user should then be told.
-- Whether that program respects "both sides" in GLB, and what it does with FBX and OBJ.
-- Time and memory of export for the church in each format.
+- **2026-12-23, built.** Planning and building export answered what was open here.
+  - **The program writes GLB and OBJ itself, and Blender writes FBX.** Agreed with the user. Blender leaves out 137 triangles of the church when it writes a GLB, the ones that lie back to back with another; trimesh compresses the image a second time. GLB and OBJ need no Blender, and CI tests them completely. FBX has no public description, and Blender's exporter is the one that has been used with other programs for years. An FBX without Blender is refused before any work.
+  - **Every GLB must pass the validator of the Khronos Group** without an error or a warning, in the automatic tests and in CI. It is packaged in `nix/gltf-validator.nix`.
+  - **Normals are smooth everywhere:** each vertex gets the average of its triangles, weighted by their area, before vertices are split for the image. Every format has the same ones. Compared in the trial, from close by:
 
-Known from texturing: Open3D's image writer can report success on a full disk when the image is small, so the written JPEG has to be checked too.
+    | | Raccoon | Buildings | GLB of the church |
+    | --- | --- | --- | --- |
+    | No normals | stripes and steps | single triangles show on walls, ledges and arches | 55.9 MB |
+    | **Smooth, weighted by area** | smooth | even walls, edges slightly rounded | 66.2 MB |
+    | Smooth, weighted by angle | smooth | as above, with a white wedge on a plain wall | 66.2 MB |
+    | Split above 45 or 60 degrees | smooth | triangles show again on ledges and arches | 74.5 or 71.0 MB |
+    | Smooth, but after the split for the image | a line around the base | lines and steps at arches | 66.2 MB |
+
+    On small folds a normal can point behind its own triangle: 0.4 % of the corners of the church (trial and finished command).
+  - **The materials.** With colours: not metallic, no gloss, white under the image. Without: grey of 0.6 in GLB, which counts linearly, and 0.8 in FBX and OBJ. Blender counts the latter linearly as well and shows them a little lighter than the GLB. An FBX from Blender would name the user's folders and be paler in three.js; both are corrected in `export_fbx.py`.
+  - **Y up is in the vertices of all three formats,** so no program has to follow a header.
+  - **What other programs show.** Files of the finished command, except where it says trial. None left the machine.
+
+    | Program | GLB near zero | GLB far from zero | FBX, OBJ | Back of a surface |
+    | --- | --- | --- | --- | --- |
+    | three.js 0.188 in Chromium 159 | right | right | right | GLB shows it, FBX and OBJ hide it |
+    | Babylon.js 9.40 in Chromium 159 | right | **broken** | not tried | GLB shows it |
+    | F3D 4.0.1 | right | right | right | shows it (trial) |
+    | Blender 5.2.3, rendered with Cycles | right | **broken** | right; FBX broken when far (trial) | shows it |
+
+    "Far" is 500 km east and 4100 km north. Babylon.js and Blender compute in single precision, which knows only steps of 0.25 to 0.5 m there: the raccoon disappears or becomes flat strips. Not looked at, because they cannot run here: the viewers of Windows, macOS and telephones, Unity, Unreal, Maya, 3ds Max, SketchUp and surveying programs.
+  - **When the run points out the distance:** when the steps of single precision at the largest number of the shift are wider than the detail. In the trial the church looked right in Babylon.js at 65 km, almost right at 130 km, and wavy at 500 km. The raccoon, with its detail of 0.04 mm, was right at 1 km and broken at 10 km. An OBJ, or a run with `--move-to-origin`, gets no remark.
+  - **When Blender opens an FBX or OBJ,** it leaves out triangles that lie back to back with another one: 4 of the raccoon's 306,329. The files hold them.
+  - **A full disk** is explained in one sentence, also when it fills up inside Blender, and leaves nothing. Tried with a small disk that was filled when export began. A written image has to have its end mark.
+  - **A GLB above 4 GB** is refused with a hint at `--triangles`, because the format cannot hold it.
+  - **Time and memory** of the finished command on the church, 995,003 triangles and 8192 px, 16 threads, measured by `tests/check_sample_scan.py`:
+
+    | Format | Time | Peak memory of all processes | Size |
+    | --- | --- | --- | --- |
+    | GLB | 4.2 s | 1.45 GB | 66.2 MB |
+    | FBX | 7.6 s | 0.87 GB | 64.7 MB |
+    | OBJ | 5.1 s | 0.73 GB | 127.9 MB, and 26.7 MB for the image |
+
+    FBX and OBJ were measured with the stage alone, the GLB inside the whole command. The JPEG differs from the image of the textured mesh by 3.2 of 255 on average. With 3 million triangles the peak was 1.7 GB in Python and 1.9 GB in Blender (trial).

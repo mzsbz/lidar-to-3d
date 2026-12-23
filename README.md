@@ -2,7 +2,7 @@
 
 Turns a LiDAR scan (a PLY point cloud) into a textured 3D model that opens in an ordinary viewer.
 
-**Not finished yet.** The command reads a scan of any size, builds a surface of about 1 million triangles from it and puts the scan's colours on it. Only writing the finished model (GLB, FBX or OBJ) is missing. Until that is built, the command stops there and says so.
+The command reads a scan of any size, builds a surface of about 1 million triangles from it, puts the scan's colours on it as an image, and writes the model as GLB, FBX or OBJ. A scan without colours gives a plain grey model.
 
 ## Running it
 
@@ -10,14 +10,30 @@ It needs Linux on x86-64 and [Nix](https://nixos.org/download/) with flakes. Nix
 
 ```sh
 sh scripts/project.sh setup
-nix develop --command uv run lidar-to-3d scan.ply -o model.glb --keep-work
+nix develop --command uv run lidar-to-3d scan.ply -o model.glb
 ```
 
-`--keep-work` keeps the files between the steps, among them the surface with its colours. `--help` lists every option.
+The extension of the output chooses the format:
+
+| | `.glb` | `.fbx` | `.obj` |
+| --- | --- | --- | --- |
+| Files | one | one | `model.obj`, `model.mtl`, `model.jpg` and `model.offset.json` |
+| Where the model stands | at the scan's coordinates | at the scan's coordinates | near zero |
+| Seen from behind | visible | depends on the program | depends on the program |
+| Needs Blender | no | yes | no |
+
+- **GLB** is the one to start with.
+- **An OBJ belongs together with its other files.** Without the `.mtl` and the `.jpg` next to it, it has no colours. A grey one has no `.jpg`.
+- **The model has Y up**, as most viewers expect. The file holds no lights: the viewer lights the model as it does by default, on top of the light and shadow that are in the scan's colours.
+- **If the model looks jagged, or nothing shows**, the scan may lie far from zero, as surveys do. Some programs, Blender among them, cannot show a model there properly. Run the command again with `--move-to-origin`: the model then stays near zero, and `model.offset.json` says how to get from it to the scan's coordinates. The command points this out when it reads such a scan.
+
+`--help` lists every option, such as `--crop` for a part of the scan and `--triangles` for a smaller model. `--keep-work` keeps the files between the steps.
+
+**Tried with** three.js, F3D and Blender in all three formats, and Babylon.js with GLB. The viewers of Windows, macOS and telephones, and Unity, Unreal, Maya, 3ds Max and SketchUp, were not tried.
 
 ## How it works
 
-[Open3D](https://www.open3d.org/) builds the surface, [xatlas](https://github.com/jpcy/xatlas) lays it flat for the image with its colours, and Open3D finds the place on the surface of each pixel. [Blender](https://www.blender.org/) will write the finished model. The plan and the reasons behind it are in [docs/arcs/open/scan-to-model](docs/arcs/open/scan-to-model/arc.md).
+[Open3D](https://www.open3d.org/) builds the surface, [xatlas](https://github.com/jpcy/xatlas) lays it flat for the image with its colours, and Open3D finds the place on the surface of each pixel. The program writes GLB and OBJ itself, and [Blender](https://www.blender.org/) writes FBX. The plan and the reasons behind it are in [docs/arcs/open/scan-to-model](docs/arcs/open/scan-to-model/arc.md).
 
 ## Licence
 
