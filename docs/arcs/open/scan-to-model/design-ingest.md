@@ -33,7 +33,7 @@ The scan is never held whole. Memory follows the number of points kept, not the 
 
 Belongs to the model and is written by export whenever the model file itself does not carry the shift: for a GLB or FBX with `--move-to-origin`, and for every OBJ. It is placed, refused when it already exists, and removed on failure like the model's other files. When none will be written, its name is not checked.
 
-It holds the shift as three numbers in metres, in the scan's axes with Z up, and a sentence that says how to use them: scan position = model position, read with Z up, plus the offset.
+It holds the shift as three numbers in metres, in the scan's axes with Z up, and a sentence that says how to use them. The model has Y up, so the sentence gives the sum for each axis; see the entry of 2026-12-23, from export.
 
 ## Played through
 
@@ -67,3 +67,7 @@ It holds the shift as three numbers in metres, in the scan's axes with Z up, and
   The limit of 6 GB holds: on the sample scan all processes together used 2.3 GB at the peak.
 - **2026-12-23, from meshing.** A stray point more than 16,000 times the measure away stops the run in meshing. The measure is the detail or, on a coarser scan, the distance between the points. `--detail` alone is then no answer: one coarse enough to be accepted is too coarse for the rest of the scan. Only `--crop` helps.
 - **2026-12-23, points without a colour.** The user decided that a point that is exactly 0, 0, 0 in the scan has no colour. It counts for the shape, but not for the colour cloud, so its place takes the colour of the nearest point that has one. When every point used is black, the scan counts as one without colours. A real street showed the need: 4.7 % of its points are black because no camera saw them, and none has a brightest channel from 1 to 9. The run mentions such points from one in a thousand on. Accepted: a place that really is pure black takes its neighbour's colour.
+- **2026-12-23, from export.**
+  - **The shift is rounded to a whole number that single precision holds.** Up to 16,777,216 m that is every whole metre, so nothing changes. Above, as with a zone number in front of the coordinates, it is every second or fourth. Blender keeps transforms in single precision, and turned a shift of 32,500,041 m into 32,500,040, so the model stood a metre off.
+  - **The model has Y up, so the offset file spells out the sums:** scan x = model x + 500040, scan y = 4100030 - model z, scan z = model y + 812. For a program that turns the model so that Z is up, such as Blender, it adds: scan position = shown position + offset.
+  - **Some programs do show a model far from zero jagged or not at all.** The run says so right after ingest, and names `--move-to-origin`. Which ones, and from where on, is in [design-export.md](design-export.md).

@@ -348,10 +348,22 @@ def _edge(used: _Extent, detail: float | None) -> float:
     return longest / _DEFAULT_CUBES or 1.0
 
 
+# Up to here, in metres, single precision holds every whole number, and beyond it no other.
+_WHOLE_IN_SINGLE = 2**24
+
+
 def _shift(used: _Extent) -> Position:
-    """The middle in X and Y and the lowest point in Z, in whole metres."""
+    """The middle in X and Y and the lowest point in Z, in whole metres.
+
+    Many programs keep the place of a model in single precision, so it must hold the shift.
+    """
     x, y, _ = used.low / 2 + used.high / 2
-    return float(round(x)), float(round(y)), float(round(used.low[2]))
+    shift = np.array([x, y, used.low[2]])
+    if np.abs(shift).max() > np.finfo(np.float32).max:
+        raise LidarTo3dError("the scan lies too far from zero for a model. Move it closer.")
+    is_far = np.abs(shift) > _WHOLE_IN_SINGLE
+    x, y, z = np.where(is_far, shift.astype(np.float32), np.rint(shift)) + 0.0
+    return float(x), float(y), float(z)
 
 
 @dataclass(frozen=True)

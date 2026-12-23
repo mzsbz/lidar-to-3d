@@ -12,10 +12,6 @@ class InputError(LidarTo3dError):
     """The user's input was refused before any work started."""
 
 
-class StageNotBuiltError(Exception):
-    """Raised by a stage that does nothing yet. Goes away with the last such stage."""
-
-
 @contextmanager
 def explained(failure: str) -> Iterator[None]:
     """Turn an error of the operating system into a message: `failure`, then the reason."""

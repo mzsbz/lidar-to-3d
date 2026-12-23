@@ -13,7 +13,7 @@ import scene
 from lidar_to_3d import (
     InputError,
     LidarTo3dError,
-    StageNotBuiltError,
+    blender,
     export,
     ingest,
     meshing,
@@ -73,6 +73,7 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     monkeypatch.setattr(meshing, "run", run_meshing)
     monkeypatch.setattr(texturing, "run", run_texturing)
     monkeypatch.setattr(export, "run", run_export)
+    monkeypatch.setattr(blender, "is_found", lambda: True)  # CI has no Blender
     return received
 
 
@@ -161,8 +162,8 @@ MODELS = [
     ("church.glb", True, ["church.glb", "church.offset.json"]),
     ("church.fbx", False, ["church.fbx"]),
     ("church.fbx", True, ["church.fbx", "church.offset.json"]),
-    ("church.obj", False, ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
-    ("church.obj", True, ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
+    ("church.obj", False, ["church.jpg", "church.mtl", "church.obj", "church.offset.json"]),
+    ("church.obj", True, ["church.jpg", "church.mtl", "church.obj", "church.offset.json"]),
 ]
 
 
@@ -186,7 +187,7 @@ def test_a_finished_model_without_colours_has_no_image(
 ):
     pipeline.run(scan, out / name, move_to_origin=move_to_origin)
 
-    assert names(out) == [file for file in files if file != "church.png"]
+    assert names(out) == [file for file in files if file != "church.jpg"]
 
 
 @pytest.mark.usefixtures("calls")
@@ -271,7 +272,7 @@ def test_an_output_folder_without_write_permission_is_refused(scan: Path, out: P
         ("church.fbx", True, "church.offset.json"),
         ("church.obj", False, "church.obj"),
         ("church.obj", False, "church.mtl"),
-        ("church.obj", False, "church.png"),
+        ("church.obj", False, "church.jpg"),
         ("church.obj", False, "church.offset.json"),
         ("church.obj", True, "church.offset.json"),
     ],
@@ -333,7 +334,7 @@ def leave_the_textured_mesh_without_its_image(monkeypatch: pytest.MonkeyPatch) -
 def leave_the_model_without_its_image(monkeypatch: pytest.MonkeyPatch) -> None:
     def run_export(surface, shift, move_to_origin, work, name):
         model = scene.model(work, name)
-        model.path.with_suffix(".png").unlink()
+        model.path.with_suffix(".jpg").unlink()
         return model
 
     monkeypatch.setattr(export, "run", run_export)
@@ -342,7 +343,7 @@ def leave_the_model_without_its_image(monkeypatch: pytest.MonkeyPatch) -> None:
 def leave_the_model_with_an_empty_image(monkeypatch: pytest.MonkeyPatch) -> None:
     def run_export(surface, shift, move_to_origin, work, name):
         model = scene.model(work, name)
-        model.path.with_suffix(".png").write_bytes(b"")
+        model.path.with_suffix(".jpg").write_bytes(b"")
         return model
 
     monkeypatch.setattr(export, "run", run_export)
@@ -352,7 +353,7 @@ def fail_the_second_rename(monkeypatch: pytest.MonkeyPatch) -> None:
     rename = Path.rename
 
     def failing(self: Path, target: Path) -> Path:
-        if self.suffix == ".png":
+        if self.suffix == ".jpg":
             raise OSError(5, "Input/output error")
         return rename(self, target)
 
@@ -364,7 +365,7 @@ def press_ctrl_c_during_the_second_rename(monkeypatch: pytest.MonkeyPatch) -> No
 
     def interrupted(self: Path, target: Path) -> Path:
         result = rename(self, target)
-        if self.suffix == ".png":
+        if self.suffix == ".jpg":
             raise KeyboardInterrupt
         return result
 
@@ -378,9 +379,9 @@ def press_ctrl_c_during_the_second_rename(monkeypatch: pytest.MonkeyPatch) -> No
         (press_ctrl_c, KeyboardInterrupt, None),
         (hit_a_bug, ZeroDivisionError, None),
         (leave_the_textured_mesh_without_its_image, LidarTo3dError, r"texturing.*colour\.png"),
-        (leave_the_model_without_its_image, LidarTo3dError, r"export.*church\.png.*missing"),
-        (leave_the_model_with_an_empty_image, LidarTo3dError, r"export.*church\.png.*empty"),
-        (fail_the_second_rename, LidarTo3dError, r"export.*church\.png.*Input/output error"),
+        (leave_the_model_without_its_image, LidarTo3dError, r"export.*church\.jpg.*missing"),
+        (leave_the_model_with_an_empty_image, LidarTo3dError, r"export.*church\.jpg.*empty"),
+        (fail_the_second_rename, LidarTo3dError, r"export.*church\.jpg.*Input/output error"),
         (press_ctrl_c_during_the_second_rename, KeyboardInterrupt, None),
     ],
 )
@@ -457,7 +458,7 @@ def test_ctrl_c_while_the_working_folder_is_deleted_leaves_nothing(
     ("name", "files"),
     [
         ("church.glb", ["church.glb"]),
-        ("church.obj", ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
+        ("church.obj", ["church.jpg", "church.mtl", "church.obj", "church.offset.json"]),
     ],
 )
 @pytest.mark.usefixtures("calls")
@@ -528,16 +529,16 @@ def test_a_file_that_appears_during_the_run_is_not_overwritten(
     scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def run_export(surface, shift, move_to_origin, work, name):
-        (out / "church.png").write_text("mine")
+        (out / "church.jpg").write_text("mine")
         return scene.model(work, name)
 
     monkeypatch.setattr(export, "run", run_export)
 
-    with pytest.raises(LidarTo3dError, match=r"export.*church\.png already exists"):
+    with pytest.raises(LidarTo3dError, match=r"export.*church\.jpg already exists"):
         pipeline.run(scan, out / "church.obj")
 
-    assert names(out) == ["church.png"]
-    assert (out / "church.png").read_text() == "mine"
+    assert names(out) == ["church.jpg"]
+    assert (out / "church.jpg").read_text() == "mine"
 
 
 @pytest.mark.usefixtures("calls")
@@ -553,21 +554,74 @@ def test_two_kept_runs_have_their_own_folders(scan: Path, out: Path, capsys) -> 
     assert all(str(folder) in printed for folder in folders)
 
 
-def test_a_stage_that_is_not_built_is_named(scan: Path, out: Path) -> None:
-    with pytest.raises(LidarTo3dError, match=r"export stage is not built yet.*no model"):
-        pipeline.run(scan, out / "church.glb", texture_size=512)
-
-    assert names(out) == []
-
-
-@pytest.mark.usefixtures("calls")
-def test_a_run_goes_as_far_as_the_built_stages(
-    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("has_colours", [True, False])
+def test_a_folder_kept_after_a_success_holds_what_the_stages_handed_over(
+    scan: Path, out: Path, request: pytest.FixtureRequest, has_colours: bool
 ) -> None:
-    monkeypatch.setattr(texturing, "run", raising(StageNotBuiltError()))
+    request.getfixturevalue("calls" if has_colours else "no_colours")
 
-    with pytest.raises(LidarTo3dError, match="texturing stage is not built"):
-        pipeline.run(scan, out / "church.glb", keep_work=True)
+    pipeline.run(scan, out / "church.obj", keep_work=True)
 
-    (work,) = out.iterdir()
-    assert names(work) == ["colour-cloud.ply", "mesh.ply", "working-cloud.ply"]
+    (work,) = (path for path in out.iterdir() if path.is_dir())
+    of_the_colours = ["colour-cloud.ply", "textured-mesh"] if has_colours else []
+    assert names(work) == sorted([*of_the_colours, "mesh.ply", "working-cloud.ply"])
+
+
+def test_an_fbx_without_blender_is_refused(
+    scan: Path, out: Path, calls, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(blender, "is_found", lambda: False)
+
+    with pytest.raises(InputError) as refusal:
+        pipeline.run(scan, out / "church.fbx")
+
+    assert str(refusal.value) == (
+        "An FBX is written with Blender, which was not found. The project's development shell "
+        "provides it: run the command inside `nix develop`. A GLB or OBJ does not need it."
+    )
+    assert calls == []
+    assert names(out) == []
+    for name in ("church.glb", "church.obj"):
+        pipeline.run(scan, out / name)
+        assert (out / name).exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "place", "move_to_origin", "is_pointed_out"),
+    [
+        ("church.glb", 4_100_030, False, True),
+        ("church.fbx", 4_100_030, False, True),
+        ("church.glb", -4_100_030, False, True),
+        ("church.glb", 100_000, False, False),
+        ("church.obj", 4_100_030, False, False),
+        ("church.glb", 4_100_030, True, False),
+        ("church.fbx", 4_100_030, True, False),
+    ],
+)
+@pytest.mark.usefixtures("calls")
+def test_a_scan_far_from_zero_is_pointed_out_before_the_long_stages(
+    scan: Path,
+    out: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+    name: str,
+    place: int,
+    move_to_origin: bool,
+    is_pointed_out: bool,
+) -> None:
+    def run_ingest(scan, crop, detail, work):
+        shift = (-40.0, float(place), 812.0)
+        cloud = ingest.WorkingCloud.write(work, scene.points(), shift, 0.018)
+        return cloud, scene.colour_cloud(work, shift)
+
+    monkeypatch.setattr(ingest, "run", run_ingest)
+
+    pipeline.run(scan, out / name, move_to_origin=move_to_origin)
+
+    before_meshing, _ = capsys.readouterr().out.split("Running meshing\n")
+    remark = (
+        "The scan lies up to 4,100,030 m from zero. Some programs, such as Blender, show a model "
+        "there jagged or not at all. With --move-to-origin the model stays near zero, and a file "
+        "next to it says where it belongs.\n"
+    )
+    assert before_meshing == "Running ingest\n" + (remark if is_pointed_out else "")

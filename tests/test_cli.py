@@ -1,6 +1,7 @@
 """The command as the user meets it: options, messages and exit codes."""
 
 import io
+import json
 import os
 import shutil
 import signal
@@ -12,6 +13,9 @@ from contextlib import suppress
 from pathlib import Path
 from typing import IO
 
+import flat
+import gltf
+import models
 import numpy as np
 import open3d as o3d
 import processes
@@ -345,6 +349,7 @@ def test_help_explains_every_option(capsys) -> None:
         "--move-to-origin leave the model near zero",
         "A GLB or FBX then gets",
         "An OBJ always stays near zero and always gets that file",
+        "Some programs cannot show a model far from zero properly",
         "--keep-work keep",
     ):
         assert expected in printed
@@ -411,58 +416,119 @@ def test_a_scan_that_cannot_be_read_any_more_is_explained(
     assert list(out.iterdir()) == []
 
 
-@pytest.mark.parametrize("keep_work", [False, True])
-@pytest.mark.parametrize("has_colours", [True, False])
-def test_the_installed_command_stops_at_the_first_stage_that_is_not_built(
-    scan: Path, out: Path, keep_work: bool, has_colours: bool
+WITH_COLOURS, WITHOUT_COLOURS, BLACK = "colours", "no colours", "every point black"
+
+
+@pytest.mark.parametrize(
+    ("name", "kind", "keep_work"),
+    [
+        ("church.glb", WITH_COLOURS, False),
+        ("church.obj", WITH_COLOURS, True),
+        ("church.glb", WITHOUT_COLOURS, True),
+        ("church.obj", WITHOUT_COLOURS, False),
+        ("church.glb", BLACK, False),
+    ],
+)
+def test_the_installed_command_without_blender(
+    scan: Path, out: Path, name: str, kind: str, keep_work: bool
 ) -> None:
-    if not has_colours:
-        scans.write(scan, scans.columns(scene.points()))
+    points = scene.points()
+    if kind == WITHOUT_COLOURS:
+        scans.write(scan, scans.columns(points))
+    if kind == BLACK:
+        scans.write(scan, scans.columns(points, np.zeros((len(points), 3), dtype=int)))
     options = ["--keep-work", "--texture-size", "512"] if keep_work else []
     command = shutil.which("lidar-to-3d")
     assert command is not None
     result = subprocess.run(
-        [command, scan, "-o", out / "church.glb", *options],
+        [command, scan, "-o", out / name, *options],
         capture_output=True,
         text=True,
         env=os.environ | {"PATH": str(out)},  # without Blender
     )
 
-    assert result.returncode == 1
+    assert result.stderr == ""
+    assert result.returncode == 0
     assert "Running ingest\n" in result.stdout
     assert "Kept 651 points for the shape" in result.stdout
     assert "Running meshing\nThe points are 0.102 m apart" in result.stdout
     assert "The mesh has" in result.stdout
-    assert ("Skipping texturing" in result.stdout) is not has_colours
+    has_colours = kind == WITH_COLOURS
     size = "512 x 512" if keep_work else "8,192 x 8,192"
     texturing_said = f"Colouring the pixels\nThe colour image has {size} pixels."
     assert (texturing_said in result.stdout) is has_colours
-    assert result.stderr == (
-        "lidar-to-3d: error: The export stage is not built yet, so no model was written.\n"
-    )
-    if keep_work:
-        (work,) = out.iterdir()
+    skipped = "Skipping texturing: without colours the model will be plain grey"
+    assert (skipped in result.stdout) is not has_colours
+    assert ("Every point used is exactly black" in result.stdout) is (kind == BLACK)
+    assert result.stdout.endswith(f"The model is ready: {out / name}\n")
+
+    files = {name}
+    if name == "church.obj":
+        files |= {"church.mtl", "church.offset.json"} | ({"church.jpg"} if has_colours else set())
+        assert "church.offset.json says where it belongs" in result.stdout
+    assert {path.name for path in out.iterdir() if path.is_file()} == files
+    works = [path for path in out.iterdir() if path.is_dir()]
+    assert len(works) == keep_work
+    for work in works:
         colours = {"colour-cloud.ply", "textured-mesh"} if has_colours else set()
         assert {file.name for file in work.iterdir()} == {"working-cloud.ply", "mesh.ply"} | colours
         assert str(work) in result.stdout
-        assert_covers_the_rectangle(work / "mesh.ply")
         if has_colours:
             texturing.TexturedMesh.at(work).check()
             assert len(list((work / "textured-mesh").iterdir())) == 3
-    else:
-        assert list(out.iterdir()) == []
+
+    seen = models.read(out / name)
+    assert (seen.image is not None) is has_colours
+    if name == "church.glb":
+        gltf.assert_valid(out / name)
+    assert_covers_the_rectangle(models.to_scan(seen.positions + seen.moved_by) + offset(out))
 
 
-def test_a_black_scan_is_a_scan_without_colours(scan: Path, out: Path, capsys) -> None:
-    points = scene.points()
-    scans.write(scan, scans.columns(points, np.zeros((len(points), 3), dtype=int)))
+def offset(folder: Path) -> tuple[float, ...]:
+    """What the offset file next to a model says, if there is one."""
+    file = folder / "church.offset.json"
+    return tuple(json.loads(file.read_text())["offset"]) if file.exists() else (0, 0, 0)
 
-    assert cli.main([str(scan), "-o", str(out / "church.glb")]) == 1
 
-    printed = capsys.readouterr()
-    assert "Every point used is exactly black" in printed.out
-    assert "Skipping texturing: without colours the model will be plain grey" in printed.out
-    assert "The export stage is not built yet" in printed.err
+def assert_covers_the_rectangle(corners: np.ndarray) -> None:
+    low, high = corners.min(axis=(0, 1)), corners.max(axis=(0, 1))
+    # The surface ends within 1.65 measures, 0.17 m, of the outermost points.
+    np.testing.assert_allclose(low, [scene.LEFT, scene.DEPTH, scene.BOTTOM], atol=0.2)
+    np.testing.assert_allclose(high, [scene.RIGHT, scene.DEPTH, scene.TOP], atol=0.2)
+    assert 2 * 3 <= flat.areas(corners).sum() <= 2.33 * 3.33
+
+
+@pytest.mark.parametrize("move_to_origin", [False, True])
+def test_a_scan_far_from_zero_comes_out_at_its_place(
+    scan: Path, out: Path, capsys, move_to_origin: bool
+) -> None:
+    """A ball around a place with a zone number, where single precision has steps of 2 m."""
+    centre = np.array([32_500_041.4, 5_800_031.0, 812.3])
+    ball, _ = shapes.ball((0, 0, 0), 1, density=2500)
+    scans.write(scan, scans.columns(ball + centre), "binary_little_endian")
+    options = ["--move-to-origin"] if move_to_origin else []
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb"), "--detail", "0.02", *options]) == 0
+
+    seen = models.read(out / "church.glb")
+    places = models.to_scan(seen.positions) + models.to_scan(np.array(seen.moved_by)) + offset(out)
+    radii = np.linalg.norm(places - centre, axis=2)
+    assert np.abs(radii - 1).max() < 0.01
+    printed = capsys.readouterr().out
+    assert ("The scan lies up to 32,500,042 m from zero" in printed) is not move_to_origin
+
+
+def test_an_fbx_without_blender_exits_2(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.setenv("PATH", str(out))
+
+    with pytest.raises(SystemExit) as exit:
+        cli.main([str(scan), "-o", str(out / "church.fbx")])
+
+    assert exit.value.code == 2
+    assert "A GLB or OBJ does not need it." in capsys.readouterr().err
+    assert list(out.iterdir()) == []
 
 
 def test_places_without_a_colour_take_their_neighbours(scan: Path, out: Path) -> None:
@@ -480,22 +546,12 @@ def test_places_without_a_colour_take_their_neighbours(scan: Path, out: Path) ->
     )
 
     assert "which counts as no colour: 131 points" in result.stdout
-    (work,) = out.iterdir()
+    (work,) = out.glob("church-work-*")
     image = np.asarray(o3d.io.read_image(work / "textured-mesh" / "colour.png"))
     shown = np.unique(image[:, :, :3].reshape(-1, 3), axis=0)
     # The four colours of the scan, and the average in the pixels that show nothing.
     assert len(shown) == 5
     assert (shown.min(axis=0) >= (90, 60, 130)).all()
-
-
-def assert_covers_the_rectangle(mesh: Path) -> None:
-    """The scene is 2 by 3 m, and the working cloud is shifted by whole metres."""
-    surface = o3d.io.read_triangle_mesh(mesh)
-    low, high = np.asarray(surface.vertices).min(axis=0), np.asarray(surface.vertices).max(axis=0)
-    # The surface ends within 1.65 measures, 0.17 m, of the outermost points.
-    np.testing.assert_allclose(low, [-1, 0, 0], atol=0.2)
-    np.testing.assert_allclose(high, [1, 0, 3], atol=0.2)
-    assert 2 * 3 <= surface.get_surface_area() <= 2.33 * 3.33
 
 
 def start_thinning(folder: Path) -> subprocess.Popen[str]:
@@ -820,3 +876,99 @@ def test_neither_xatlas_nor_blender(
     assert "development shell" in errors
     assert "Traceback" not in errors
     assert list(out.iterdir()) == []
+
+
+# The command with stages that are done at once, and an image that is compressed again and again.
+QUICK_UP_TO_EXPORT = """
+import sys
+
+import scene
+import worker_tasks
+
+from lidar_to_3d import cli, export, meshing, texturing
+
+meshing.run = lambda cloud, triangles, work: scene.mesh(work)
+texturing.run = lambda mesh, colours, size, work: scene.textured_mesh(work)
+if sys.argv[-1].endswith(".glb"):
+    export.build = worker_tasks.compress_without_end
+sys.exit(cli.command())
+"""
+
+
+def start_compressing(scan: Path, out: Path) -> subprocess.Popen[str]:
+    """Until an image of 8192 x 8192 pixels is compressed."""
+    command = processes.start(
+        sys.executable, "-c", QUICK_UP_TO_EXPORT, scan, "-o", out / "church.glb"
+    )
+    processes.wait_for_line(command, "compressing")
+    time.sleep(0.2)  # from the line into the call
+    return command
+
+
+def start_blender(scan: Path, out: Path) -> subprocess.Popen[str]:
+    """Until a stand-in for Blender computes. It does not react to Ctrl-C."""
+    commands, marker = scan.with_name("bin"), scan.with_name("computing")
+    commands.mkdir()
+    (commands / "blender").write_text(
+        f"#!/bin/sh\ntrap '' INT\n: > '{marker}'\nwhile :; do :; done\n"
+    )
+    (commands / "blender").chmod(0o755)
+    command = processes.start(
+        *("env", f"PATH={commands}:{os.environ['PATH']}"),
+        *(sys.executable, "-c", QUICK_UP_TO_EXPORT, scan, "-o", out / "church.fbx"),
+    )
+    processes.wait_for_line(command, "Running export")
+    end = time.monotonic() + 20
+    while not marker.exists():
+        assert time.monotonic() < end
+        time.sleep(0.02)
+    return command
+
+
+@pytest.mark.parametrize("times", [1, 3])
+@pytest.mark.parametrize("start", [start_compressing, start_blender])
+def test_ctrl_c_during_export(scan: Path, out: Path, start: Callable, times: int) -> None:
+    command = start(scan, out)
+    end = time.monotonic() + 2
+
+    for _ in range(times):
+        os.killpg(command.pid, signal.SIGINT)
+        time.sleep(0.03)
+    _, errors = command.communicate(timeout=20)
+
+    assert time.monotonic() < end
+    assert command.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, end - time.monotonic())
+
+
+@pytest.mark.parametrize("start", [start_compressing, start_blender])
+def test_the_command_is_killed_during_export(scan: Path, out: Path, start: Callable) -> None:
+    command = start(scan, out)
+    assert len(processes.running(command.pid)) > 1
+
+    command.kill()
+    command.wait()
+
+    assert processes.wait_until_empty(command.pid, 2)
+    assert not list(out.glob("church.*"))
+
+
+def test_the_system_ends_export(scan: Path, out: Path) -> None:
+    command = start_compressing(scan, out)
+    (helper,) = (
+        process
+        for process in processes.running(command.pid)
+        if "spawn_main" in Path(f"/proc/{process}/cmdline").read_text()
+    )
+
+    os.kill(helper, signal.SIGKILL)
+    _, errors = command.communicate(timeout=20)
+
+    assert command.returncode == 1
+    assert "The export stage failed: the system ended one of the processes" in errors
+    assert "memory ran out" in errors
+    assert "Traceback" not in errors
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(command.pid, 1)

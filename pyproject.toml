@@ -14,7 +14,10 @@ dependencies = [
 lidar-to-3d = "lidar_to_3d.cli:command"
 
 [dependency-groups]
-dev = ["pytest>=9.2"]
+dev = [
+  "pytest>=9.2",
+  "trimesh>=5.2.6", # reads the finished models back
+]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]

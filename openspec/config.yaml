@@ -6,9 +6,9 @@ skillsScope: project
 # time. The process itself lives in .claude/agents/.
 context: |
   Turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX, glTF).
-  Open3D does the meshing and the texturing; xatlas unwraps the mesh. Blender,
-  run headless as a separate process, does the export, and unwraps the mesh
-  when xatlas fails.
+  Open3D does the meshing and the texturing; xatlas unwraps the mesh. The
+  program writes the finished GLB and OBJ itself. Blender, run headless as a
+  separate process, writes FBX, and unwraps the mesh when xatlas fails.
   Domain vocabulary:
   - scan: one input PLY file as it came from the LiDAR device or app.
   - point cloud: the points of a scan in memory, with colours or normals if the file has them.

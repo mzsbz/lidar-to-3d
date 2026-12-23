@@ -1,13 +1,15 @@
-"""Checks the command on the sample scan: time, memory, counts, averages, surface and colours.
+"""Checks the command on the sample scan: time, memory, counts, averages, surface, colours and
+the finished model in every format.
 
     uv run python tests/check_sample_scan.py <boa_morte.ply>
 
 Not a test that pytest collects: the scan is 6.76 GB and not in git. It is only read.
 Where to get it is in docs/arcs/open/scan-to-model/arc.md. What the stages write goes to a
-temporary folder, about 1.3 GB, plus 2.2 GB while the command runs. Meshing needs 9 GB of free
-memory.
+temporary folder, about 1.7 GB with the models, plus 2.2 GB while the command runs. Meshing needs
+9 GB of free memory. The FBX needs Blender, and the GLB gltf_validator: use `nix develop`.
 """
 
+import json
 import re
 import subprocess
 import sys
@@ -18,19 +20,21 @@ from itertools import islice
 from pathlib import Path
 
 import flat
+import gltf
+import models
 import numpy as np
 import processes
 from test_colouring import read_obj
 
-from lidar_to_3d import ingest, ply, unwrapping
+from lidar_to_3d import ingest, normals, ply, unwrapping
 from lidar_to_3d.ingest import ColourCloud, WorkingCloud
 from lidar_to_3d.meshing import Mesh
 from lidar_to_3d.pipeline import Stage
 from lidar_to_3d.texturing import TexturedMesh
 
 # A regression is more than this. It is no promise to the user.
-MOST_SECONDS = {Stage.INGEST: 120, Stage.MESHING: 400, Stage.TEXTURING: 200}
-MOST_MEMORY = {Stage.INGEST: 6e9, Stage.MESHING: 10e9, Stage.TEXTURING: 6e9}
+MOST_SECONDS = {Stage.INGEST: 120, Stage.MESHING: 400, Stage.TEXTURING: 200, Stage.EXPORT: 20}
+MOST_MEMORY = {Stage.INGEST: 6e9, Stage.MESHING: 10e9, Stage.TEXTURING: 6e9, Stage.EXPORT: 3e9}
 
 # From a C program written only for this comparison: it reads the scan with strtod, takes
 # 1/4000 and 1/8000 of the longest side, numbers the cubes in another way, sorts the numbers
@@ -65,6 +69,27 @@ LEAST_WITH_COLOUR = 0.999
 # from the pixel next to it, so it is not compared. When this was written, 1.1 % did.
 LEAST_COMPARED = 0.98
 
+# How far a normal may be off in each format. An OBJ has four digits.
+NORMAL_TOLERANCE = {"church.glb": 1e-6, "church.fbx": 1e-6, "church.obj": 1e-4}
+UV_TOLERANCE = 1e-7
+# Of all corners. On small folds a normal points behind its triangle: 0.4 % when this was planned.
+LEAST_IN_FRONT = 0.99
+JPEG_TOLERANCE = 8  # of 255, on average
+
+# The stage alone, on the folder that the command kept.
+EXPORT_ALONE = """
+import sys
+from pathlib import Path
+
+from lidar_to_3d import export
+from lidar_to_3d.ingest import WorkingCloud
+from lidar_to_3d.texturing import TexturedMesh
+
+work = Path(sys.argv[1])
+shift = WorkingCloud.at(work).shift
+export.run(TexturedMesh.at(work), shift, False, work, sys.argv[2])
+"""
+
 
 def main() -> int:
     if len(sys.argv) != 2:
@@ -75,6 +100,7 @@ def main() -> int:
         problems = check_command(scan, Path(folder))
         problems += check_mesh(Path(folder))
         problems += check_texture(Path(folder))
+        problems += check_models(Path(folder))
         problems += compare_with_open3d(scan, Path(folder))
     for problem in problems:
         print(f"FAILED: {problem}")
@@ -107,15 +133,10 @@ def check_command(scan: Path, folder: Path) -> list[str]:
     print(message, end="")
 
     problems = []
-    if command.returncode != 1 or "export stage is not built" not in message:
-        problems.append(f"the command did not stop at export, but with {command.returncode}")
+    if command.returncode != 0 or message:
+        problems.append(f"the command ended with {command.returncode} and said: {message}")
     for stage in MOST_SECONDS:
-        seconds, most_memory = stages.seconds.get(stage, 0), stages.memory.get(stage, 0)
-        print(f"{stage}: {seconds:.1f} s, {most_memory / 1e9:.2f} GB in all processes together")
-        if seconds > MOST_SECONDS[stage]:
-            problems.append(f"{stage} took more than {MOST_SECONDS[stage]} s")
-        if most_memory > MOST_MEMORY[stage]:
-            problems.append(f"{stage} used more than {MOST_MEMORY[stage] / 1e9:.0f} GB")
+        problems += check_limits(stages, stage, stage)
     problems += check_output("".join(lines))
     if "Colouring the pixels" in printed_at:
         seconds = printed_at["Colouring the pixels"] - printed_at["Unwrapping the surface"]
@@ -169,6 +190,17 @@ class Stages:
             stage = self._stage
             used = sum(map(memory, processes.running(group)))
             self.memory[stage] = max(self.memory.get(stage, 0), used)
+
+
+def check_limits(stages: Stages, stage: Stage, name: str) -> list[str]:
+    seconds, most_memory = stages.seconds.get(stage, 0), stages.memory.get(stage, 0)
+    print(f"{name}: {seconds:.1f} s, {most_memory / 1e9:.2f} GB in all processes together")
+    problems = []
+    if seconds > MOST_SECONDS[stage]:
+        problems.append(f"{name} took more than {MOST_SECONDS[stage]} s")
+    if most_memory > MOST_MEMORY[stage]:
+        problems.append(f"{name} used more than {MOST_MEMORY[stage] / 1e9:.0f} GB")
+    return problems
 
 
 def check_output(printed: str) -> list[str]:
@@ -287,6 +319,96 @@ def check_texture(folder: Path) -> list[str]:
     if is_covered.mean() < LEAST_COMPARED:
         problems.append(f"only {is_covered.mean():.2%} of the places are on a covered pixel")
     return problems
+
+
+def check_models(folder: Path) -> list[str]:
+    """Read the command's GLB, and an OBJ and an FBX of the same surface, with other programs."""
+    import open3d as o3d
+
+    works = list(folder.glob("church-work-*"))
+    if len(works) != 1 or not TexturedMesh.at(works[0]).path.exists():
+        return ["there is no textured mesh to compare the models with"]
+    textured = TexturedMesh.at(works[0])
+    vertices, triangles, uvs = read_obj(textured.path)
+    smooth = normals.smooth(vertices, triangles)
+    corners = vertices[triangles].astype(np.float64)
+    facing = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    in_front = ((smooth[triangles] * facing[:, None]).sum(axis=2) >= 0).mean()
+    print(f"normals: {in_front:.2%} of the corners have one that points to the front")
+    problems = []
+    if in_front < LEAST_IN_FRONT:
+        problems.append(f"only {in_front:.2%} of the normals point to the front")
+
+    pictures = []
+    for name, tolerance in NORMAL_TOLERANCE.items():
+        path = folder / name
+        if name != "church.glb":
+            problems += export_alone(works[0], folder, name)
+        if not path.exists():
+            problems.append(f"there is no {name}")
+            continue
+        seen = models.read(path)
+        offset = path.with_suffix(".offset.json")
+        moved_by = models.to_scan(np.array(seen.moved_by))
+        if name == "church.obj":
+            moved_by = moved_by + json.loads(offset.read_text())["offset"]
+        elif offset.exists():
+            problems.append(f"{name} has an offset file")
+        if tuple(moved_by) != SHIFT:
+            problems.append(f"{name} belongs at {moved_by}, not at {SHIFT}")
+        if not np.array_equal(models.to_scan(seen.positions).astype(np.float32), corners):
+            problems.append(f"{name} does not have the triangles of the textured mesh")
+            continue
+        assert seen.uvs is not None and seen.normals is not None and seen.image is not None
+        uvs_off = np.abs(seen.uvs - uvs).max()
+        normals_off = np.abs(models.to_scan(seen.normals) - smooth[triangles]).max()
+        length_off = np.abs(np.linalg.norm(seen.normals, axis=2) - 1).max()
+        print(
+            f"{name}: {path.stat().st_size / 1e6:.1f} MB, {len(seen.positions):,} triangles in "
+            f"place, UVs {uvs_off:.1e} off at most, normals {normals_off:.1e}, their length "
+            f"{length_off:.1e}"
+        )
+        if uvs_off > UV_TOLERANCE or max(normals_off, length_off) > tolerance:
+            problems.append(f"{name} has wrong UVs or normals")
+        pictures.append(seen.image)
+    if len(set(pictures)) != 1:
+        return [*problems, "the models do not have the same image"]
+
+    (folder / "seen.jpg").write_bytes(pictures[0])
+    found = np.asarray(o3d.io.read_image(folder / "seen.jpg"))
+    colours = np.asarray(o3d.io.read_image(textured.path.with_name("colour.png")))
+    if found.shape != colours.shape:
+        return [*problems, f"the JPEG has the shape {found.shape}"]
+    off = np.mean(
+        [np.abs(a.astype(np.int16) - b).mean() for a, b in zip(found, colours, strict=True)]
+    )
+    print(f"JPEG: {len(pictures[0]) / 1e6:.1f} MB, {off:.1f} of 255 off on average")
+    if off > JPEG_TOLERANCE:
+        problems.append("the JPEG does not look like the image of the textured mesh")
+    try:
+        gltf.assert_valid(folder / "church.glb")
+        print("gltf_validator: no error and no warning")
+    except AssertionError as error:
+        problems.append(str(error))
+    return problems
+
+
+def export_alone(work: Path, folder: Path, name: str) -> list[str]:
+    """Run only the export stage, measure it, and move the model next to the other ones."""
+    command = subprocess.Popen(
+        [sys.executable, "-c", EXPORT_ALONE, work, name],
+        process_group=0,
+    )
+    stages = Stages(command.pid)
+    stages.begin(Stage.EXPORT)
+    code = command.wait()
+    stages.end()
+    if code != 0:
+        return [f"export to {name} ended with {code}"]
+    for file in (work / "model").iterdir():
+        file.rename(folder / file.name)
+    (work / "model").rmdir()
+    return check_limits(stages, Stage.EXPORT, f"export to {name}")
 
 
 def memory(process: int) -> int:

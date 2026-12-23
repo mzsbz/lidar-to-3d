@@ -4,7 +4,7 @@ import os
 import shutil
 import sys
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import replace
 from enum import StrEnum
 from pathlib import Path
@@ -13,7 +13,6 @@ from tempfile import mkdtemp
 from lidar_to_3d import (
     InputError,
     LidarTo3dError,
-    StageNotBuiltError,
     export,
     ingest,
     interrupts,
@@ -50,11 +49,14 @@ def run(
     meshing.check_triangles(triangles)
     texturing.check_size(texture_size)
     _check_output(output, move_to_origin)
+    export.check_blender(output)
     placed: list[Path] = []
     try:
         with _working_folder(output, keep_work) as work:
             with _stage(Stage.INGEST):
                 working_cloud, colour_cloud = ingest.run(scan, crop, detail, work)
+            shift = working_cloud.shift
+            export.point_out_distance(output, shift, move_to_origin, working_cloud.detail)
             with _stage(Stage.MESHING):
                 mesh = meshing.run(working_cloud, triangles, work)
             if colour_cloud is None:
@@ -68,9 +70,11 @@ def run(
                     surface = texturing.run(mesh, colour_cloud, texture_size, work)
                     surface.check()
             with _stage(Stage.EXPORT):
-                model = export.run(surface, working_cloud.shift, move_to_origin, work, output.name)
+                model = export.run(surface, shift, move_to_origin, work, output.name)
                 model.check()
                 _place(model, output, placed)
+                with suppress(OSError):  # the model is in place, and its empty folder harmless
+                    model.path.parent.rmdir()
         interrupts.disarm()  # the model is complete, so Ctrl-C comes too late from here on
     except KeyboardInterrupt:
         # Ctrl-C can also come after placing, while the working folder is deleted. Any
@@ -147,10 +151,6 @@ def _stage(stage: Stage) -> Iterator[None]:
     print(f"Running {stage}", flush=True)
     try:
         yield
-    except StageNotBuiltError as error:
-        raise LidarTo3dError(
-            f"The {stage} stage is not built yet, so no model was written."
-        ) from error
     except LidarTo3dError as error:
         raise LidarTo3dError(f"The {stage} stage failed: {error}") from error
 

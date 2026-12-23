@@ -10,7 +10,15 @@ from typing import ClassVar, Self
 
 import numpy as np
 
-from lidar_to_3d import InputError, LidarTo3dError, colouring, explained, unwrapping, workers
+from lidar_to_3d import (
+    InputError,
+    LidarTo3dError,
+    colouring,
+    explained,
+    obj,
+    unwrapping,
+    workers,
+)
 from lidar_to_3d.ingest import ColourCloud
 from lidar_to_3d.meshing import Mesh
 from lidar_to_3d.messages import three_digits
@@ -44,6 +52,13 @@ class TexturedMesh:
                 raise LidarTo3dError(f"{file.name} of the textured mesh is missing")
             if file.stat().st_size == 0:
                 raise LidarTo3dError(f"{file.name} of the textured mesh is empty")
+
+    def read(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The vertices, the triangles, and two UVs for each corner of each triangle."""
+        vertices, triangles, uvs = obj.read(self.path)
+        if uvs is None:
+            raise LidarTo3dError(f"{self.path} is damaged: it has no UVs")
+        return vertices, triangles, uvs
 
 
 def check_size(size: int) -> None:

@@ -1,7 +1,7 @@
 status: filling
 opened: 2026-12-22
 map: map.md
-amendments: 4
+amendments: 5
 
 # Scan to model
 
@@ -14,9 +14,9 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 - [x] Ingest: any PLY scan to the working cloud and the colour cloud
 - [x] Meshing: the working cloud to a mesh of about 1 million triangles
 - [x] Texturing: the mesh gets a colour image of 8192 px from the colour cloud
-- [ ] Export
+- [x] Export: the finished model as GLB, FBX or OBJ
 
-Next step: the design sitting for export. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: every stage is built. Whether the arc closes, or stays open for the known problems below, is for the user to decide.
 
 ## What the user decided
 
@@ -36,6 +36,7 @@ Next step: the design sitting for export. Every stage gets its design document (
 - The colour image is 8192 px by default, with an option for another size. The finished model holds it as JPEG. Closed gaps take the colour of the nearest scanned points.
 - xatlas unwraps the mesh, and Open3D finds the place of every pixel, which Blender was meant to bake. The methods that were compared, and why the others lost, are in [design-texturing.md](design-texturing.md).
 - A point that is exactly black, 0, 0, 0, has no colour. It counts for the shape, and its place takes the colour of the nearest point that has one. A scan with only such points counts as one without colours.
+- The viewer lights the model as it does by default; the file asks for nothing about light. A model far from zero keeps its transform, and the run warns about it. Surfaces are visible from both sides where the format can say so. OBJ has Y up. The reasons are in [design-export.md](design-export.md).
 
 ## Sample scan
 
@@ -68,13 +69,17 @@ Throwaway scripts on 2026-12-22, 16 threads, 15 GB of memory, RTX 4080. They sho
 
 FBX, tried the same day with the 1 million triangle church at 500 km east, 4100 km north and 800 m up: Blender writes one file of 59 MB with the 8192 px image inside in 2 s (`path_mode='COPY'`, `embed_textures=True`, `apply_scale_options='FBX_SCALE_ALL'`). Both of Blender's importers read it back with the vertices near zero, the transform exact, positions within 0.01 mm, scale 1 and the image present. No program other than Blender was tried.
 
-Known problems for the design sittings:
+Known problems:
 
 - **Texturing:** built. The sample scan takes 92 s and 3.6 GB, 67 % of the image is filled, and a pixel covers 1.06 cm. A real street and a raccoon figurine work too. The rules are in [design-texturing.md](design-texturing.md). Still open:
   - A flat strip without any roughness can stay one patch and leave much of the image empty.
   - When xatlas fails on a long scan, Blender's unwrapping leaves much of the image empty.
   - Points further apart than a pixel show as spots of one colour.
   - On the church, colours of neighbouring patches run together at 1024 px and below. The run says so.
+- **Export:** built. The church takes 4 to 8 s and at most 1.5 GB in any format. The rules are in [design-export.md](design-export.md). Still open:
+  - Some programs, Blender and Babylon.js among them, show a model far from zero broken. `--move-to-origin` is the answer, and the run says so.
+  - Unity, Unreal, Maya, 3ds Max, SketchUp and the viewers of Windows, macOS and telephones were not tried.
+  - FBX and OBJ cannot ask for both sides to be visible, so three.js hides the back of their surfaces.
 - **Meshing:** built. The sample scan takes 225 s and 8.1 GB, and gives 995,015 triangles. The roof and the spires are closed, and 99.4 % of what is seen from above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
   - Thin crosses and wires break into pieces, and the smallest of them are removed.
   - Walls thinner than about 8 measures, 15 cm on the church, can show their back on one side.

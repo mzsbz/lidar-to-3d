@@ -109,7 +109,8 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="leave the model near zero instead of at the scan's coordinates. A GLB or FBX then "
         "gets a file next to it that holds the offset, such as church.offset.json. An OBJ always "
-        "stays near zero and always gets that file",
+        "stays near zero and always gets that file. Some programs cannot show a model far from "
+        "zero properly",
     )
     parser.add_argument(
         "--keep-work",

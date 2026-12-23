@@ -14,7 +14,16 @@ from pathlib import Path
 
 import numpy as np
 
-from lidar_to_3d import LidarTo3dError, colouring, interrupts, meshing, unwrapping, workers
+from lidar_to_3d import (
+    LidarTo3dError,
+    colouring,
+    export,
+    images,
+    interrupts,
+    meshing,
+    unwrapping,
+    workers,
+)
 from lidar_to_3d.ingest import WorkingCloud
 
 
@@ -145,6 +154,17 @@ def build_on_a_full_disk(*arguments) -> float:
     textured = arguments[-1]
     textured.path.symlink_to("/dev/full")
     return colouring.build(*arguments)
+
+
+# This takes the place of export.build.
+
+
+def compress_without_end(_surface, _moved_by, model: export.Model) -> None:
+    """Python stands still during each of the calls."""
+    noise = np.random.default_rng(0).integers(0, 256, (8192, 8192, 3), dtype=np.uint8)
+    print("compressing", flush=True)
+    while True:
+        images.write(model.path.with_suffix(".jpg"), noise)
 
 
 def nap_in_the_pool() -> None:

@@ -647,8 +647,12 @@ def test_a_box_without_points_shows_the_extent(tmp_path: Path) -> None:
     [
         ((-40.3, -43.0, -54.3), (32.6, 29.6, -24.7), (-4, -7, -54)),
         ((500000, 4100000, 812.4), (500080, 4100060, 840), (500040, 4100030, 812)),
+        # Above 16,777,216, single precision holds only every second whole number, and so on.
+        ((32500001, -32500081, 5), (32500081, -32500001, 9), (32500040, -32500040, 5)),
+        ((16777205, 16777206, 0), (16777225, 16777226, 9), (16777215, 16777216, 0)),
+        ((99999990, 5800031, 0), (100000000, 5800031, 9), (99999992, 5800031, 0)),
     ],
-    ids=["near zero", "survey"],
+    ids=["near zero", "survey", "zone number", "the last whole numbers", "steps of eight"],
 )
 def test_the_shift(tmp_path: Path, low, high, shift) -> None:
     working, colour = ingested(tmp_path, [low, high])
@@ -659,6 +663,12 @@ def test_the_shift(tmp_path: Path, low, high, shift) -> None:
     np.testing.assert_allclose(
         np.asarray(working.read().points)[0], np.subtract(low, shift), atol=1e-5
     )
+
+
+@pytest.mark.parametrize("place", [1e300, -1e300, 1e39])
+def test_a_scan_too_far_away_is_explained(tmp_path: Path, place: float) -> None:
+    with pytest.raises(LidarTo3dError, match="too far from zero"):
+        ingested(tmp_path, [(place, 0, 0), (place, 1, 0), (place, 0, 1)])
 
 
 def test_a_scan_with_intensity_only_has_no_colour_cloud(tmp_path: Path, capsys) -> None:
