@@ -99,6 +99,7 @@ The same prepared mesh, Smart UV Project at 66 degrees, islands scaled to the sa
 
 - **It can hang.** With one triangle that names a corner twice, or whose corners lie in one place, Smart UV Project did not return within 9 minutes on a generated ball of 1,520 triangles. Without such triangles it took 2 s. Decision 3 leaves them out, and the call has a time limit all the same.
 - **The margin can eat the image.** With 115,000 islands and a margin of 2 px at 1024 px, all islands shrank to nothing and UVs reached 1.9. So the script tries margins of 2, 1 and 0.5 px and takes the first that leaves all UVs within 0 and 1 and the islands with an area. At 0.5 px no blending across patches was found at 1024 px. If none works, the script fails. 20,000 separate triangles at 512 px need 1 px.
+- **Few large patches make exact shapes slow.** Found while building: the 6 patches of a plain box took more than two minutes, 18 patches the same, 180 took 7 s. Below 200 patches the script packs them as boxes, which takes no time and filled as much or more (a ball 56 % against 54 %, 30 boxes 81 % against 72 %). On the church, with 115,000 patches, exact shapes take 10 s and fill 44 % against 38 %.
 
 ### 5. Time limits
 

@@ -1,13 +1,19 @@
 """Laying the surface flat: which place of the image each corner of each triangle gets.
 
+xatlas does it. When it hangs or fails, Blender does, with a script in `for_blender`.
 The rules are in docs/arcs/open/scan-to-model/design-texturing.md.
 """
 
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Self
 
 import numpy as np
 
-from lidar_to_3d import LidarTo3dError
+from lidar_to_3d import LidarTo3dError, blender, explained, workers
+from lidar_to_3d.meshing import Mesh
+
+_FOR_BLENDER = Path(__file__).with_name("for_blender") / "unwrap.py"
 
 # Of the average area. xatlas ignores triangles below about 1e-7, and the average becomes 1.
 _SMALLEST_AREA = 1 / 5_000_000
@@ -39,6 +45,15 @@ class Prepared:
         result[self.kept] = uvs
         return result
 
+    def save(self, path: Path) -> None:
+        with explained(f"{path} could not be written"), path.open("wb") as file:
+            np.savez(file, vertices=self.vertices, triangles=self.triangles, kept=self.kept)
+
+    @classmethod
+    def load(cls, path: Path) -> Self:
+        with explained(f"{path} could not be read"), np.load(path) as arrays:
+            return cls(arrays["vertices"], arrays["triangles"], arrays["kept"])
+
 
 @dataclass(frozen=True)
 class Unwrapped:
@@ -47,9 +62,41 @@ class Unwrapped:
     is_tight: bool  # whether patches can lie less than a pixel apart
 
 
+@dataclass(frozen=True)
+class _Layout:
+    """What xatlas returned, before anyone looked at it."""
+
+    uvs: np.ndarray  # for the prepared triangles, NaN for one without a patch
+    images: int
+    scale: float  # from pixels of xatlas to pixels of the image asked for
+
+
+def run(mesh: Mesh, size: int, folder: Path) -> Unwrapped:
+    """Lay the mesh flat for an image of this size. Files between the steps go to `folder`."""
+    path = folder / "surface.npz"
+    seconds = time_limit(workers.alone(_prepare_alone, mesh, path))
+    try:
+        return workers.alone_within(seconds, xatlas_alone, path, size)
+    except workers.TookTooLongError:
+        reason = f"xatlas did not finish within {seconds} s"
+    except LidarTo3dError as error:
+        reason = f"xatlas failed: {str(error).rstrip('.')}"
+    print(
+        f"{reason}. Blender unwraps the surface instead, so the texture is less sharp.", flush=True
+    )
+    return with_blender(path, size, seconds)
+
+
 def time_limit(triangles: int) -> int:
     """In seconds. A machine three times slower with one processor needs less."""
     return round(_SECONDS + _SECONDS_PER_MILLION * triangles / 1_000_000)
+
+
+def _prepare_alone(mesh: Mesh, path: Path) -> int:
+    """Returns the number of triangles that are left."""
+    prepared = prepare(*mesh.read())
+    prepared.save(path)
+    return len(prepared.triangles)
 
 
 def prepare(vertices: np.ndarray, triangles: np.ndarray) -> Prepared:
@@ -69,7 +116,25 @@ def prepare(vertices: np.ndarray, triangles: np.ndarray) -> Prepared:
     return Prepared(places.astype(np.float32), numbers.reshape(-1, 3).astype(np.int32), kept)
 
 
+def xatlas_alone(path: Path, size: int) -> Unwrapped:
+    """What runs in a process of its own."""
+    return with_xatlas(Prepared.load(path), size)
+
+
 def with_xatlas(prepared: Prepared, size: int) -> Unwrapped:
+    layout = _lay_out(prepared, size)
+    with_place = np.isfinite(layout.uvs).all(axis=(1, 2)).mean()
+    if layout.images != 1 or with_place < _LEAST_WITH_PLACE:
+        images = "1 image" if layout.images == 1 else f"{layout.images} images"
+        raise LidarTo3dError(
+            f"its result cannot be used: {images}, and {100 * with_place:.1f} % of the triangles "
+            "have a place"
+        )
+    # The clipping takes off what rounding added.
+    return Unwrapped(prepared.of_all(layout.uvs.clip(0, 1)), layout.scale < _LEAST_SCALE)
+
+
+def _lay_out(prepared: Prepared, size: int) -> _Layout:
     """Cut the surface into patches and pack them, block by block, into one image."""
     import xatlas
 
@@ -89,7 +154,7 @@ def with_xatlas(prepared: Prepared, size: int) -> Unwrapped:
     except (RuntimeError, ValueError) as error:
         raise LidarTo3dError(f"it reported '{error}'") from error
 
-    # It comes out a little larger or smaller than asked for, and not quite square.
+    # The image comes out a little larger or smaller than asked for, and not quite square.
     width, height = atlas.width, atlas.height
     longest = max(width, height, 1)
     uvs = np.full((len(prepared.triangles), 3, 2), np.nan)
@@ -99,13 +164,7 @@ def with_xatlas(prepared: Prepared, size: int) -> Unwrapped:
         places = places.astype(np.float64) * (width, height) / longest
         places[image != 0] = np.nan  # without a patch
         uvs[block] = places[corners]
-    with_place = np.isfinite(uvs).all(axis=(1, 2)).mean()
-    if atlas.atlas_count != 1 or with_place < _LEAST_WITH_PLACE:
-        raise LidarTo3dError(
-            f"its result cannot be used: {atlas.atlas_count} images, "
-            f"and {with_place:.1%} of the triangles have a place"
-        )
-    return Unwrapped(prepared.of_all(uvs.clip(0, 1)), size / longest < _LEAST_SCALE)
+    return _Layout(uvs, atlas.atlas_count, size / longest)
 
 
 def _blocks(prepared: Prepared) -> list[np.ndarray]:
@@ -122,3 +181,12 @@ def _blocks(prepared: Prepared) -> list[np.ndarray]:
         half = len(block) // 2
         waiting += [block[half:], block[:half]]
     return done
+
+
+def with_blender(path: Path, size: int, seconds: int) -> Unwrapped:
+    """The same for the prepared surface in this file. It fills less of the image."""
+    result = path.with_name("unwrapped.npz")
+    blender.run_script(_FOR_BLENDER, str(path), str(result), str(size), seconds=seconds)
+    with explained(f"{result} could not be read"), np.load(result) as arrays:
+        uvs, margin = arrays["uvs"], float(arrays["margin"])
+    return Unwrapped(Prepared.load(path).of_all(uvs.clip(0, 1)), margin < 1)

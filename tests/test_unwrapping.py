@@ -1,11 +1,17 @@
 """Laying the surface flat: every triangle has a place, and the image is used evenly and well."""
 
+from collections.abc import Callable
+from pathlib import Path
+
 import flat
 import numpy as np
 import open3d as o3d
 import pytest
+import worker_tasks
 
 from lidar_to_3d import LidarTo3dError, unwrapping
+from lidar_to_3d.blender import BlenderError
+from lidar_to_3d.meshing import Mesh
 
 type Surface = tuple[np.ndarray, np.ndarray]
 
@@ -151,3 +157,146 @@ def test_a_surface_without_area_is_an_error() -> None:
 @pytest.mark.parametrize(("triangles", "seconds"), [(2, 60), (1_000_000, 300), (4_000_000, 1020)])
 def test_the_time_limit(triangles: int, seconds: int) -> None:
     assert unwrapping.time_limit(triangles) == seconds
+
+
+@pytest.fixture
+def fallback(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
+    """Replace Blender's part, and record what it gets."""
+    received = []
+
+    def with_blender(prepared: Path, size: int, seconds: int) -> unwrapping.Unwrapped:
+        received.append((len(unwrapping.Prepared.load(prepared).triangles), size, seconds))
+        return FROM_BLENDER
+
+    monkeypatch.setattr(unwrapping, "with_blender", with_blender)
+    return received
+
+
+FROM_BLENDER = unwrapping.Unwrapped(np.zeros((1, 3, 2), dtype=np.float32), False)
+
+
+def write_ball(folder: Path) -> Mesh:
+    return Mesh.write(folder, *ball_with_bad_triangles())
+
+
+def test_xatlas_unwraps_as_long_as_it_works(tmp_path: Path, fallback, capfd) -> None:
+    unwrapped = unwrapping.run(write_ball(tmp_path), 512, tmp_path)
+
+    check_bad_triangles_left_out(unwrapped.uvs)
+    assert fallback == []
+    assert capfd.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize(
+    ("instead", "reason"),
+    [
+        (worker_tasks.hang, "xatlas did not finish within 2 s."),
+        (worker_tasks.crash, "xatlas failed: the process that did the work broke down with the "),
+        (worker_tasks.let_xatlas_raise, "xatlas failed: it reported 'no such chart'."),
+        (
+            worker_tasks.let_xatlas_return_nothing_usable,
+            "xatlas failed: its result cannot be used: 1 image, and 90.0 % of the triangles have "
+            "a place.",
+        ),
+    ],
+)
+def test_blender_unwraps_when_xatlas_does_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fallback, capfd, instead: Callable, reason: str
+) -> None:
+    limit = 2 if instead is worker_tasks.hang else 30
+    monkeypatch.setattr(unwrapping, "time_limit", lambda _: limit)
+    monkeypatch.setattr(unwrapping, "xatlas_alone", instead)
+
+    assert unwrapping.run(write_ball(tmp_path), 512, tmp_path) is FROM_BLENDER
+
+    assert fallback == [(len(ball()[1]), 512, limit)]
+    printed, errors = capfd.readouterr()
+    assert printed.startswith(reason)
+    assert printed.endswith(" Blender unwraps the surface instead, so the texture is less sharp.\n")
+    assert errors == ""
+
+
+def test_a_bug_does_not_lead_to_the_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fallback
+) -> None:
+    monkeypatch.setattr(unwrapping, "xatlas_alone", worker_tasks.have_a_bug)
+
+    with pytest.raises(ZeroDivisionError, match="a bug"):
+        unwrapping.run(write_ball(tmp_path), 512, tmp_path)
+
+    assert fallback == []
+
+
+def test_a_mesh_that_nothing_can_unwrap_does_not_lead_to_the_fallback(
+    tmp_path: Path, fallback
+) -> None:
+    vertices, triangles = ball_with_bad_triangles()
+    mesh = Mesh.write(tmp_path, vertices, triangles[-3:])
+
+    with pytest.raises(LidarTo3dError, match=r"no triangle .* has an area"):
+        unwrapping.run(mesh, 512, tmp_path)
+    mesh.path.write_bytes(b"solid roof")
+    with pytest.raises(LidarTo3dError, match=r"mesh\.ply is damaged"):
+        unwrapping.run(mesh, 512, tmp_path)
+
+    assert fallback == []
+
+
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [("echo no such island; exit 1", "no such island"), ("while :; do :; done", "within 2 s")],
+)
+def test_when_both_fail_the_reason_is_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str, reason: str
+) -> None:
+    blender = tmp_path / "blender"
+    blender.write_text(f"#!/bin/sh\n{body}\n")
+    blender.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setattr(unwrapping, "time_limit", lambda _: 2)
+    monkeypatch.setattr(unwrapping, "xatlas_alone", worker_tasks.hang)
+
+    with pytest.raises(BlenderError, match=reason):
+        unwrapping.run(write_ball(tmp_path), 512, tmp_path)
+
+
+def with_blender(
+    surface: Surface, size: int, folder: Path, seconds: int = 120
+) -> unwrapping.Unwrapped:
+    path = folder / "surface.npz"
+    unwrapping.prepare(*surface).save(path)
+    return unwrapping.with_blender(path, size, seconds)
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize("size", [512, 2048])
+@pytest.mark.parametrize("shape", SHAPES)
+def test_blender_gives_every_triangle_its_place_as_well(tmp_path: Path, shape, size: int) -> None:
+    surface = shape()
+
+    check(surface, with_blender(surface, size, tmp_path).uvs, size)
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize("radius", [0.001, 100])
+def test_the_size_of_a_shape_does_not_matter_to_blender(tmp_path: Path, radius: float) -> None:
+    uvs = with_blender(ball(radius), 2048, tmp_path).uvs
+
+    assert np.isfinite(uvs).all()
+    assert filled(uvs) >= 0.4
+
+
+@pytest.mark.blender
+def test_blender_does_not_hang_on_triangles_without_area(tmp_path: Path) -> None:
+    uvs = with_blender(ball_with_bad_triangles(), 512, tmp_path, seconds=30).uvs
+
+    check_bad_triangles_left_out(uvs)
+
+
+@pytest.mark.blender
+def test_a_margin_that_does_not_fit_becomes_smaller(tmp_path: Path) -> None:
+    uvs = with_blender(separate(20_000), 512, tmp_path).uvs
+
+    assert uvs.min() >= 0
+    assert uvs.max() <= 1
+    assert (flat.areas(uvs.astype(np.float64)) > 0).all()
