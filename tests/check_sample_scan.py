@@ -22,7 +22,7 @@ import numpy as np
 import processes
 from test_colouring import read_obj
 
-from lidar_to_3d import ingest, ply
+from lidar_to_3d import ingest, ply, unwrapping
 from lidar_to_3d.ingest import ColourCloud, WorkingCloud
 from lidar_to_3d.meshing import Mesh
 from lidar_to_3d.pipeline import Stage
@@ -57,6 +57,7 @@ LEAST_FACING_UP = 0.97  # of what is seen from straight above
 PLACES = 1_000_000
 
 IMAGE_SIZE = 8192
+LONGEST_UNWRAPPING = 0.2  # of the time limit
 LEAST_FILLED = 0.64
 WIDEST_PIXEL = 0.011  # metres, at the median of the surface
 LEAST_WITH_COLOUR = 0.999
@@ -93,9 +94,11 @@ def check_command(scan: Path, folder: Path) -> list[str]:
     assert command.stdout is not None and command.stderr is not None
     stages = Stages(command.pid)
     lines = []
+    printed_at = {}
     for line in command.stdout:
         print(line, end="", flush=True)
         lines.append(line)
+        printed_at[line.strip()] = time.monotonic()
         if line.startswith("Running "):
             stages.begin(line.split()[1])
     message = command.stderr.read()
@@ -114,6 +117,12 @@ def check_command(scan: Path, folder: Path) -> list[str]:
         if most_memory > MOST_MEMORY[stage]:
             problems.append(f"{stage} used more than {MOST_MEMORY[stage] / 1e9:.0f} GB")
     problems += check_output("".join(lines))
+    if "Colouring the pixels" in printed_at:
+        seconds = printed_at["Colouring the pixels"] - printed_at["Unwrapping the surface"]
+        share = seconds / unwrapping.time_limit(TRIANGLES[0])
+        print(f"unwrapping: {seconds:.1f} s, {share:.0%} of its limit")
+        if share > LONGEST_UNWRAPPING:
+            problems.append(f"unwrapping took {share:.0%} of its time limit")
     if processes.running(command.pid):
         problems.append("a process is left")
     works = list(folder.glob("church-work-*"))

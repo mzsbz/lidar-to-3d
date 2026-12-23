@@ -107,7 +107,7 @@ def uvs_at(places: list, vertices: np.ndarray, triangles: np.ndarray, uvs: np.nd
 
 
 @pytest.mark.usefixtures("no_blender")
-@pytest.mark.parametrize("size", [512, 700])
+@pytest.mark.parametrize("size", [512, 5000])
 def test_each_quarter_has_its_colour_in_its_place(tmp_path: Path, size: int) -> None:
     mesh, colours, work = work_of(tmp_path)
 

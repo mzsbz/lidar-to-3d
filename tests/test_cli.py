@@ -465,6 +465,29 @@ def test_a_black_scan_is_a_scan_without_colours(scan: Path, out: Path, capsys) -
     assert "The export stage is not built yet" in printed.err
 
 
+def test_places_without_a_colour_take_their_neighbours(scan: Path, out: Path) -> None:
+    """A fifth of the points is black."""
+    points = scene.points()
+    x, _, z = points.T
+    colours = np.column_stack([np.where(x > 11, 200, 90), np.where(z > 2.5, 180, 60), x * 0 + 130])
+    colours[::5] = 0
+    scans.write(scan, scans.columns(points, colours.astype(int)))
+
+    result = subprocess.run(
+        ["lidar-to-3d", scan, "-o", out / "church.glb", "--keep-work", "--texture-size", "512"],
+        capture_output=True,
+        text=True,
+    )
+
+    assert "which counts as no colour: 131 points" in result.stdout
+    (work,) = out.iterdir()
+    image = np.asarray(o3d.io.read_image(work / "textured-mesh" / "colour.png"))
+    shown = np.unique(image[:, :, :3].reshape(-1, 3), axis=0)
+    # The four colours of the scan, and the average in the pixels that show nothing.
+    assert len(shown) == 5
+    assert (shown.min(axis=0) >= (90, 60, 130)).all()
+
+
 def assert_covers_the_rectangle(mesh: Path) -> None:
     """The scene is 2 by 3 m, and the working cloud is shifted by whole metres."""
     surface = o3d.io.read_triangle_mesh(mesh)

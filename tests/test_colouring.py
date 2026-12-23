@@ -103,19 +103,18 @@ def rectangle() -> tuple[Surface, np.ndarray]:
 
 
 def test_points_far_apart_give_areas_of_one_colour() -> None:
-    surface, uvs = rectangle()
-    middles = np.arange(50, 500, 100)
-    columns, rows = (axis.ravel() for axis in np.meshgrid(middles, middles))
-    x = scene.LEFT + (scene.RIGHT - scene.LEFT) * columns / 500
-    z = scene.BOTTOM + (scene.TOP - scene.BOTTOM) * rows / 500
-    points = np.column_stack([x, np.full(len(x), scene.DEPTH), z])
+    """A square metre with a point every 10 cm, and pixels of 1 mm."""
+    places = np.array([(0, 0), (1, 0), (1, 1), (0, 1)], dtype=np.float32)
+    triangles = np.array(scene.TRIANGLES)
+    corners = np.column_stack([places, np.zeros(4, dtype=np.float32)])
+    columns, rows = (axis.ravel() for axis in np.meshgrid(*[np.arange(50, 1000, 100)] * 2))
+    points = np.column_stack([columns / 1000, rows / 1000, np.zeros(len(rows))])
     colours = random_colours(len(points))
 
-    image = painted(surface, uvs, points, colours, 1000)
+    image = painted((corners, triangles), places[triangles], points, colours, 1000)
 
-    # 200 pixels lie between two points, in an image of twice the size.
-    for column, row, colour in zip(2 * columns, 2 * rows, colours, strict=True):
-        around = image[row - 60 : row + 60, column - 60 : column + 60]
+    for column, row, colour in zip(columns, rows, colours, strict=True):
+        around = image[row - 49 : row + 49, column - 49 : column + 49]
         assert (around == colour).all()
 
 

@@ -13,10 +13,10 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 - [x] Skeleton: the command, the shared shapes and the stage boundaries, with stages that do nothing yet
 - [x] Ingest: any PLY scan to the working cloud and the colour cloud
 - [x] Meshing: the working cloud to a mesh of about 1 million triangles
-- [ ] Texturing
+- [x] Texturing: the mesh gets a colour image of 8192 px from the colour cloud
 - [ ] Export
 
-Next step: build texturing by [design-texturing.md](design-texturing.md). Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: the design sitting for export. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
 
 ## What the user decided
 
@@ -35,6 +35,7 @@ Next step: build texturing by [design-texturing.md](design-texturing.md). Every 
 - When the memory is too small for meshing, the run stops and names a `--detail` that should fit, if there is one.
 - The colour image is 8192 px by default, with an option for another size. The finished model holds it as JPEG. Closed gaps take the colour of the nearest scanned points.
 - xatlas unwraps the mesh, and Open3D finds the place of every pixel, which Blender was meant to bake. The methods that were compared, and why the others lost, are in [design-texturing.md](design-texturing.md).
+- A point that is exactly black, 0, 0, 0, has no colour. It counts for the shape, and its place takes the colour of the nearest point that has one. A scan with only such points counts as one without colours.
 
 ## Sample scan
 
