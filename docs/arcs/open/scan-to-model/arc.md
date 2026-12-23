@@ -1,7 +1,7 @@
 status: filling
 opened: 2026-12-22
 map: map.md
-amendments: 2
+amendments: 3
 
 # Scan to model
 
@@ -16,7 +16,7 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 - [ ] Texturing
 - [ ] Export
 
-Next step: the design sitting for texturing. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: build texturing by [design-texturing.md](design-texturing.md). Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
 
 ## What the user decided
 
@@ -33,6 +33,8 @@ Next step: the design sitting for texturing. Every stage gets its design documen
 
 - The limit for gaps and loose pieces is ten times the larger of the detail and the distance between the points.
 - When the memory is too small for meshing, the run stops and names a `--detail` that should fit, if there is one.
+- The colour image is 8192 px by default, with an option for another size. The finished model holds it as JPEG. Closed gaps take the colour of the nearest scanned points.
+- xatlas unwraps the mesh and Blender bakes. The methods that were compared, and why the others lost, are in [design-texturing.md](design-texturing.md).
 
 ## Sample scan
 
@@ -67,7 +69,7 @@ FBX, tried the same day with the 1 million triangle church at 500 km east, 4100 
 
 Known problems for the design sittings:
 
-- **Texturing:** Smart UV Project leaves 94 % of the image empty, so a pixel covers about 4 cm. A well-filled image of the same size would reach about 1 cm.
+- **Texturing:** settled, not built. The trial above used other settings for Smart UV Project, and a mesh from before meshing was built. xatlas in blocks fills 68 %, so a pixel covers about 1.06 cm.
 - **Meshing:** built. The sample scan takes 225 s and 8.1 GB, and gives 995,015 triangles. The roof and the spires are closed, and 99.4 % of what is seen from above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
   - Thin crosses and wires break into pieces, and the smallest of them are removed.
   - Walls thinner than about 8 measures, 15 cm on the church, can show their back on one side.
