@@ -23,8 +23,12 @@ _LARGEST_PATCH = 1 / 64
 # xatlas takes more than twice as long for twice as many triangles.
 _TRIANGLES_PER_BLOCK = 62_500
 _PADDING = 2  # pixels around each patch, before scaling to the size asked for
+# In pixels between patches. A viewer blends the four pixels around a place, so it reaches
+# over a pixel beyond the edge of a patch, and a pixel has the colour of a patch that covers
+# only its middle. Closer than this, it can blend in the colour of another patch.
+_LEAST_APART = 2
 # xatlas leaves at least four empty pixels between patches at that padding.
-_LEAST_SCALE = 1 / 4
+_LEAST_SCALE = _LEAST_APART / 4
 _LEAST_WITH_PLACE = 0.999  # of the triangles that xatlas gets
 
 _SECONDS = 60
@@ -59,7 +63,7 @@ class Prepared:
 class Unwrapped:
     # Triangles x 3 x 2, single precision, from 0 to 1. NaN for a triangle without a place.
     uvs: np.ndarray
-    is_tight: bool  # whether patches can lie less than a pixel apart
+    is_tight: bool  # whether patches can lie so close that their colours mix
 
 
 @dataclass(frozen=True)
@@ -189,4 +193,5 @@ def with_blender(path: Path, size: int, seconds: int) -> Unwrapped:
     blender.run_script(_FOR_BLENDER, str(path), str(result), str(size), seconds=seconds)
     with explained(f"{result} could not be read"), np.load(result) as arrays:
         uvs, margin = arrays["uvs"], float(arrays["margin"])
-    return Unwrapped(Prepared.load(path).of_all(uvs.clip(0, 1)), margin < 1)
+    # Each of two neighbours has the margin around it.
+    return Unwrapped(Prepared.load(path).of_all(uvs.clip(0, 1)), 2 * margin < _LEAST_APART)

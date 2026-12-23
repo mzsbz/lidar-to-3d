@@ -37,7 +37,7 @@ The colour SHALL reach past the edge of every patch, so that a viewer that blend
 - **THEN** the pixel it lies on has the colour of that patch's place, unless another patch covers that pixel
 
 #### Scenario: Too small an image
-- **WHEN** the image is so small for the surface that patches lie less than a pixel apart
+- **WHEN** the image is so small for the surface that patches can lie less than two pixels apart
 - **THEN** the run goes on, and says that colours of neighbouring patches can run together and what helps
 
 ### Requirement: The image is used evenly and well

@@ -122,7 +122,9 @@ def separate(count: int) -> Surface:
 
 
 def test_an_image_too_small_for_the_patches_is_noticed() -> None:
+    """They lie 1.0, 1.5 and 2.8 pixels apart. Two are enough."""
     assert with_xatlas(separate(1500), 64).is_tight
+    assert with_xatlas(separate(1500), 128).is_tight
     assert not with_xatlas(separate(1500), 512).is_tight
 
 
@@ -274,7 +276,10 @@ def with_blender(
 def test_blender_gives_every_triangle_its_place_as_well(tmp_path: Path, shape, size: int) -> None:
     surface = shape()
 
-    check(surface, with_blender(surface, size, tmp_path).uvs, size)
+    unwrapped = with_blender(surface, size, tmp_path)
+
+    check(surface, unwrapped.uvs, size)
+    assert not unwrapped.is_tight
 
 
 @pytest.mark.blender
@@ -294,9 +299,15 @@ def test_blender_does_not_hang_on_triangles_without_area(tmp_path: Path) -> None
 
 
 @pytest.mark.blender
-def test_a_margin_that_does_not_fit_becomes_smaller(tmp_path: Path) -> None:
-    uvs = with_blender(separate(20_000), 512, tmp_path).uvs
+@pytest.mark.parametrize(("size", "is_tight"), [(512, False), (256, True)])
+def test_a_margin_that_does_not_fit_becomes_smaller(
+    tmp_path: Path, size: int, is_tight: bool
+) -> None:
+    """A margin of 1 pixel fits at 512, which is 2 pixels between patches, and at 256 only 0.5."""
+    unwrapped = with_blender(separate(20_000), size, tmp_path)
 
+    assert unwrapped.is_tight == is_tight
+    uvs = unwrapped.uvs
     assert uvs.min() >= 0
     assert uvs.max() <= 1
     assert (flat.areas(uvs.astype(np.float64)) > 0).all()

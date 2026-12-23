@@ -74,7 +74,7 @@ Known problems for the design sittings:
   - A flat strip without any roughness can stay one patch and leave much of the image empty.
   - When xatlas fails on a long scan, Blender's unwrapping leaves much of the image empty.
   - Points further apart than a pixel show as spots of one colour.
-  - Below about 2048 px, colours of neighbouring patches run together a little without a remark.
+  - On the church, colours of neighbouring patches run together at 1024 px and below. The run says so.
 - **Meshing:** built. The sample scan takes 225 s and 8.1 GB, and gives 995,015 triangles. The roof and the spires are closed, and 99.4 % of what is seen from above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
   - Thin crosses and wires break into pieces, and the smallest of them are removed.
   - Walls thinner than about 8 measures, 15 cm on the church, can show their back on one side.
