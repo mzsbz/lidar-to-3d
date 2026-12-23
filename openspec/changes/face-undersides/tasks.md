@@ -27,7 +27,7 @@
   Verify: `git diff main -- docs/arcs/open/scan-to-model/design-meshing.md` shows only added lines, and every number says what it was measured on.
 - [x] 3.2 Update `docs/arcs/open/scan-to-model/arc.md`. In "Where work stopped", take out #21. Next is #27, the strip along the thin edge of a stone tool that faces inward, looked at together with #26, small flat boxes, which may have the same cause; that is a guess. Then #12. The user confirmed this order. After that comes closing the arc, which the user has not confirmed. In the known problems of meshing, correct the time, and add covered ground, thin edges and small flat boxes along the axes. Leave `docs/HANDOFF.md` to the parent session.
   Verify: `node scripts/check-arc-status.mjs` passes, `grep -n "#21" docs/arcs/open/scan-to-model/arc.md` finds nothing, and `git diff --stat main -- docs` lists only `arc.md` and `design-meshing.md`.
-- [ ] 3.3 Run the full gates and the CI variant after everything is committed.
+- [x] 3.3 Run the full gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exit 0, with no new failure against main.
 
 ## Workflow follow-up
