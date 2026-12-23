@@ -6,6 +6,7 @@ The rules of the last stage: from the textured mesh, or the mesh of a scan witho
 
 1. **The viewer lights the model as it does by default.** The file holds only the model, no lamps, and asks for nothing about light. The colours already contain the sunlight and shadows of the day of the scan, so a viewer's shading comes on top of them.
 2. **A scan without colours gives a plain, neutral light grey model.**
+   Both kinds have smooth normals in every format, as the user asked, so that a viewer does not shade each triangle flat.
 3. **Surfaces are visible from both sides.** A scan often sees only one side of a wall, and many viewers hide the back, so the wall would disappear when seen from behind. GLB can ask for it. With FBX and OBJ it depends on the program.
 4. **OBJ has Y up.** The format cannot say which way is up, so every program guesses. Y up is what Blender expects by default. Z up would match the scan and suit surveying programs, but the model would lie on its side wherever Y up is expected. The user wants a model that opens easily in viewers.
 5. **The colour image is a JPEG of quality 90** in every format. Trial on the church at 8192 px: 26 MB, where the PNG has 77 MB. GLB and FBX hold it inside, OBJ has it as a file next to it.
