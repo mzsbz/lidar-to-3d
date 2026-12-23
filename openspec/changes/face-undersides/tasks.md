@@ -13,9 +13,9 @@
 
 ## 2. Real scans, with the finished command
 
-- [ ] 2.1 Run the raccoon with `--keep-work`, as OBJ and as FBX. In the kept `mesh.ply`, measure the area of nearly horizontal triangles in the lowest 6 mm that face up, and the share of fronts seen from below as in 1.2. Look at the OBJ and the FBX from below in three.js, which hides backs. Task 6.3 of `openspec/changes/archive/2026-12-23-export-model/tasks.md` says how to set it up, in a scratch folder outside the repository.
+- [x] 2.1 Run the raccoon with `--keep-work`, as OBJ and as FBX. In the kept `mesh.ply`, measure the area of nearly horizontal triangles in the lowest 6 mm that face up, and the share of fronts seen from below as in 1.2. Look at the OBJ and the FBX from below in three.js, which hides backs. Task 6.3 of `openspec/changes/archive/2026-12-23-export-model/tasks.md` says how to set it up, in a scratch folder outside the repository.
   Verify: `nix develop --command uv run lidar-to-3d <data>/raccoon/raccoon.ply -o <scratch>/raccoon.obj --keep-work` and the same with `.fbx` exit 0. At most 0.2 cm2 face up (10.0 before and 0.0 in the trial), and at least 99.9 % shows its front from below (93.9 before and 99.999 in the trial). The pictures show the base without a hole. Name them in the report.
-- [ ] 2.2 Run the check on the church. Never load its raw scan whole.
+- [x] 2.2 Run the check on the church. Never load its raw scan whole.
   Verify: `nix develop --command uv run python tests/check_sample_scan.py <data>/boa_morte/raw/boa_morte.ply` exits 0. Quote the time and memory of meshing (225 s and 8.1 GB before) and the share that faces up seen from above. It was 99.4 %; stop and report if it is below 99.0 %.
 - [ ] 2.3 Run the street and one stone tool with `--keep-work`, once with this branch and once with the main checkout. Compare the kept meshes: the street seen from straight above, the stone from the 48 directions above and the 48 below. Render both from above, and the stone from below, with headless Blender with backs in another colour, and look at the pictures.
   Verify: `nix develop --command uv run lidar-to-3d <data>/talamone/scan021.ply -o <scratch>/street.glb --keep-work` and the same with `<data>/stone_tools/1.ply` exit 0. The street loses at most 0.5 points (0.15 on the copy in the trial), the stone nothing beyond 0.1 points. Quote all shares.
