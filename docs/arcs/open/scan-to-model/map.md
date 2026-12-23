@@ -16,7 +16,7 @@ One command runs the four stages in this order: `lidar-to-3d <scan.ply> -o <mode
 
 ## Kinds of thing
 
-Terms already defined in `openspec/config.yaml` (scan, point cloud, mesh, bake, model) keep that meaning. New ones:
+Terms already defined in `openspec/config.yaml` (scan, point cloud, mesh, position map, model) keep that meaning. New ones:
 
 | Kind | What it is | Owned by |
 | --- | --- | --- |
@@ -31,10 +31,10 @@ Terms already defined in `openspec/config.yaml` (scan, point cloud, mesh, bake, 
 
 | Region | Module | Reads | Writes |
 | --- | --- | --- | --- |
-| Spine | `cli.py`, `pipeline.py`, `blender.py`, `interrupts.py`, `workers.py`, `messages.py` | the user's options | the run's working folder |
+| Spine | `cli.py`, `pipeline.py`, `blender.py`, `interrupts.py`, `workers.py`, `messages.py`, `nearest.py` | the user's options | the run's working folder |
 | Ingest | `ingest.py`, `ply.py` | the scan | working cloud, colour cloud if there are colours |
-| Meshing | `meshing.py`, `facing.py`, `nearest.py` | working cloud | mesh |
-| Texturing | `texturing.py` and its Blender script | mesh, colour cloud | textured mesh |
+| Meshing | `meshing.py`, `facing.py` | working cloud | mesh |
+| Texturing | `texturing.py`, `unwrapping.py`, `places.py`, `colouring.py`, and a Blender script for the fallback | mesh, colour cloud | textured mesh |
 | Export | `export.py` and its Blender script | textured mesh, or mesh; the shift | model |
 
 Modules live in `src/lidar_to_3d/`. A stage imports the shapes it reads and never another stage's functions; only `pipeline.py` calls the stages.
