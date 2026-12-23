@@ -18,6 +18,7 @@
           pkgs.uv
           pkgs.ruff
           pkgs.pyright
+          (pkgs.callPackage ./nix/gltf-validator.nix { })
         ] ++ extraPackages;
 
         # uv installs the packages, Nix supplies the interpreter.

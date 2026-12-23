@@ -2,15 +2,15 @@
 
 ## 1. Before anything else
 
-- [ ] 1.1 Check that `map.md` has the amendment from planning export: the project's own code writes GLB and OBJ, and Blender writes FBX. The user agreed to it on 2026-12-23, and the parent session writes it. If it is missing or says something else, stop and report.
+- [x] 1.1 Check that `map.md` has the amendment from planning export: the project's own code writes GLB and OBJ, and Blender writes FBX. The user agreed to it on 2026-12-23, and the parent session writes it. If it is missing or says something else, stop and report.
   Verify: `grep -n "planning export" docs/arcs/open/scan-to-model/map.md` prints the amendment, and it gives GLB and OBJ to the project's own code.
-- [ ] 1.2 Measure the baseline: the number of tests and the time of the CI variant on this machine.
+- [x] 1.2 Measure the baseline: the number of tests and the time of the CI variant on this machine.
   Verify: `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0. Note its number of tests (871 when this was planned, 904 with Blender and GPU) and the time of pytest for task 7.3.
-- [ ] 1.3 Test the validator in `tests/test_gltf.py` (design 11), through a helper `tests/gltf.py` that runs `gltf_validator`, reads its report, checks the version in it, and fails on any error or warning with the messages of the report. A tiny correct GLB, built by hand in the test, passes. The same GLB with one defect at a time fails: an index out of range, a NaN position, a cut file, a normal of length 0, and a broken image, which is only a warning. It also fails when the command is missing, prints nothing, or prints something that is no report. Nothing is skipped.
+- [x] 1.3 Test the validator in `tests/test_gltf.py` (design 11), through a helper `tests/gltf.py` that runs `gltf_validator`, reads its report, checks the version in it, and fails on any error or warning with the messages of the report. A tiny correct GLB, built by hand in the test, passes. The same GLB with one defect at a time fails: an index out of range, a NaN position, a cut file, a normal of length 0, and a broken image, which is only a warning. It also fails when the command is missing, prints nothing, or prints something that is no report. Nothing is skipped.
   Verify: `nix develop --command uv run pytest tests/test_gltf.py` fails because `gltf_validator` is not found.
-- [ ] 1.4 Add `nix/gltf-validator.nix` and put it into both dev shells in `flake.nix`: `fetchurl` of `https://registry.npmjs.org/gltf-validator/-/gltf-validator-2.0.0-dev.3.10.tgz` with the hash `sha512-odJ4k0tRkGXiDGn78yDBg+fBbAIvBnXxh3RwAta0emSxGtyagFE8B4xELB1oYe3S5RD8Ci3uZAsZaascH2LAEQ==`, and a command `gltf_validator <file>` on `nodejs-slim` of the flake's nixpkgs that prints the whole report as JSON, without a limit on the number of messages. The comment in the file says why it is not Khronos' native program.
+- [x] 1.4 Add `nix/gltf-validator.nix` and put it into both dev shells in `flake.nix`: `fetchurl` of `https://registry.npmjs.org/gltf-validator/-/gltf-validator-2.0.0-dev.3.10.tgz` with the hash `sha512-odJ4k0tRkGXiDGn78yDBg+fBbAIvBnXxh3RwAta0emSxGtyagFE8B4xELB1oYe3S5RD8Ci3uZAsZaascH2LAEQ==`, and a command `gltf_validator <file>` on `nodejs-slim` of the flake's nixpkgs that prints the whole report as JSON, without a limit on the number of messages. The comment in the file says why it is not Khronos' native program.
   Verify: `git add flake.nix nix`, then `nix develop --command uv run pytest tests/test_gltf.py` and `nix develop .#ci --command uv run pytest tests/test_gltf.py` pass. `nix path-info --derivation -r .#devShells.x86_64-linux.ci | grep -ci blender` prints 0. `grep node "$(nix develop .#ci --command sh -c 'command -v gltf_validator')"` shows a path in `/nix/store`.
-- [ ] 1.5 Add `trimesh` to the development packages (design 11). Test in `tests/test_models.py` that it reads an OBJ and a GLB written by hand in the test, each with two triangles back to back, one that names a corner twice and one without area, with exact positions, UVs and normals and in order. The helper that loads them in `tests/models.py` never uses `maintain_order`, which gives wrong UVs, and says so.
+- [x] 1.5 Add `trimesh` to the development packages (design 11). Test in `tests/test_models.py` that it reads an OBJ and a GLB written by hand in the test, each with two triangles back to back, one that names a corner twice and one without area, with exact positions, UVs and normals and in order. The helper that loads them in `tests/models.py` never uses `maintain_order`, which gives wrong UVs, and says so.
   Verify: `nix develop --command uv lock`, then `sh scripts/project.sh setup` and `nix develop --command uv run pytest tests/test_models.py` pass. `git diff pyproject.toml` shows `trimesh` only in the group `dev`.
 
 ## 2. What the stages share
@@ -43,7 +43,7 @@
 
 ## 4. The writers
 
-- [ ] 4.1 Add to `tests/models.py` (design 11) what `trimesh` does not read: the JSON and the image's bytes of a GLB, and a whole FBX with positions, UVs, normals, transform, material and image, with NumPy and the standard library alone. Test it on a GLB and an FBX put together by hand in `tests/test_models.py`.
+- [x] 4.1 Add to `tests/models.py` (design 11) what `trimesh` does not read: the JSON and the image's bytes of a GLB, and a whole FBX with positions, UVs, normals, transform, material and image, with NumPy and the standard library alone. Test it on a GLB and an FBX put together by hand in `tests/test_models.py`.
   Verify: `nix develop --command uv run pytest tests/test_models.py` passes, and `grep -n "open3d\|lidar_to_3d\|bpy" tests/models.py` finds nothing.
 - [ ] 4.2 Test the normals in `tests/test_normals.py` (design 4):
   - On a generated ball every normal points outward and is within 2 degrees of the direction from the middle, and on a plane all are the same.
