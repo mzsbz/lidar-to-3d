@@ -52,7 +52,7 @@ Meshing SHALL remove surface that no point supports and that does not close a sm
 - **THEN** the mesh is the front alone, without a back or sides
 
 ### Requirement: Tiny loose pieces are removed
-Meshing SHALL remove every piece whose bounding box has a diagonal below ten times the measure, and SHALL keep all others, however far from the rest. A piece is a set of triangles connected through shared corners.
+Meshing SHALL remove every piece whose bounding box has a diagonal below ten times the measure, and SHALL keep all others, however far from the rest. A piece is a set of triangles connected through shared corners. Simplifying to far fewer triangles than the default can shrink larger pieces below the limit, and these SHALL be removed as well.
 
 #### Scenario: Around the limit
 - **WHEN** pieces with a diagonal of 6 and of 14 measures float above a floor
@@ -122,7 +122,7 @@ Meshing SHALL announce each long step as it starts, and SHALL print how much sur
 - **THEN** it is written so that `--detail` accepts it
 
 ### Requirement: Too much for the memory is refused early
-Meshing SHALL compare the memory it will need with the memory that is free before its expensive steps. When it is not enough, it SHALL stop and name both amounts, a coarser `--detail` that would fit, and `--crop`.
+Meshing SHALL compare the memory it will need with the memory that is free before its expensive steps. When it is not enough, it SHALL stop and name both amounts, a coarser `--detail` that would fit if there is one, and `--crop`.
 
 #### Scenario: A very fine detail
 - **WHEN** a detail leaves 100 million points and 13 GB are free
@@ -131,6 +131,10 @@ Meshing SHALL compare the memory it will need with the memory that is free befor
 #### Scenario: The distance between the points decides
 - **WHEN** the memory is not enough and the points are several times further apart than the detail
 - **THEN** the `--detail` named is coarser than that distance, and a run with it fits
+
+#### Scenario: No detail fits
+- **WHEN** so little memory is free that no `--detail` would leave a surface that fits
+- **THEN** the message suggests closing other programs and `--crop`, and names no `--detail`
 
 #### Scenario: The sample scan
 - **WHEN** meshing runs on the sample scan with the default detail
@@ -144,7 +148,7 @@ Meshing SHALL stop when the used part is longer than 16,000 times the measure, a
 - **THEN** the run stops and says that `--crop` can leave out points far away
 
 ### Requirement: A scan that gives no surface is explained
-When no piece reaches the limit, meshing SHALL stop with a message that names the limit and what to change, and SHALL NOT write a mesh.
+When no piece reaches the limit, meshing SHALL stop with a message that says what to change, and SHALL NOT write a mesh. The message SHALL name the limit, unless the wanted number of triangles is the cause.
 
 #### Scenario: A handful of points
 - **WHEN** the working cloud has 1, 3 or 10 points

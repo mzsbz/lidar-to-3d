@@ -47,6 +47,17 @@ The working cloud SHALL have at most one point per cube with an edge of 1/4000 o
 - **WHEN** a box limits a scan of 73 m to a tower of 8 m
 - **THEN** the detail follows the 8 m
 
+### Requirement: The working cloud records the detail
+Ingest SHALL record in the working cloud the width of the cubes it was thinned to, exactly and not as printed. It SHALL do so also when the scan is coarser than the cubes.
+
+#### Scenario: Default detail
+- **WHEN** the longest side of the used points is 125 m
+- **THEN** the working cloud records 0.03125
+
+#### Scenario: Detail given
+- **WHEN** the user passes `--detail 0.05`
+- **THEN** the working cloud records 0.05
+
 ### Requirement: Points in a cube become their average
 Each point of a cloud SHALL be the average position of all used points in its cube, and in the colour cloud also their average colour, rounded to whole numbers. The result SHALL NOT depend on the order of the points beyond rounding, nor on how the file was divided for reading.
 

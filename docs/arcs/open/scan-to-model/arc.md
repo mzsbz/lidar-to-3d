@@ -29,6 +29,11 @@ Next step: the design sitting for texturing. Every stage gets its design documen
 - A scan without colours skips texturing and gives a grey model.
 - The model's vertices are always near zero, and a transform moves it back to the scan's coordinates. An option leaves it at the origin and writes the offset to a file next to it. An OBJ has no transforms, so it always works like that.
 
+2026-12-23:
+
+- The limit for gaps and loose pieces is ten times the larger of the detail and the distance between the points.
+- When the memory is too small for meshing, the run stops and names a `--detail` that should fit, if there is one.
+
 ## Sample scan
 
 Good Death's Church (`boa_morte`) from CHAS, https://doi.org/10.5281/zenodo.2609498, file `raw_boa_morte.7z`, md5 `f9e8446cdebd71555cf8b185b1a18764`. Licence CC BY 4.0: anything published from it credits Paiva, Cogima, Dezen-Kempter and Carvalho. It is kept in `data/boa_morte/raw/boa_morte.ply` in the main checkout, which git ignores, so a worktree reads it from there.

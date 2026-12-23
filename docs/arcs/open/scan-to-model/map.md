@@ -31,9 +31,9 @@ Terms already defined in `openspec/config.yaml` (scan, point cloud, mesh, bake, 
 
 | Region | Module | Reads | Writes |
 | --- | --- | --- | --- |
-| Spine | `cli.py`, `pipeline.py`, `blender.py` | the user's options | the run's working folder |
-| Ingest | `ingest.py` | the scan | working cloud, colour cloud if there are colours |
-| Meshing | `meshing.py` | working cloud | mesh |
+| Spine | `cli.py`, `pipeline.py`, `blender.py`, `interrupts.py`, `workers.py`, `messages.py` | the user's options | the run's working folder |
+| Ingest | `ingest.py`, `ply.py` | the scan | working cloud, colour cloud if there are colours |
+| Meshing | `meshing.py`, `facing.py`, `nearest.py` | working cloud | mesh |
 | Texturing | `texturing.py` and its Blender script | mesh, colour cloud | textured mesh |
 | Export | `export.py` and its Blender script | textured mesh, or mesh; the shift | model |
 
@@ -46,7 +46,7 @@ Modules live in `src/lidar_to_3d/`. A stage imports the shapes it reads and neve
 3. **Stages hand over files in a working folder.** Blender is a separate process and needs files anyway. It also lets each stage be tested alone and its result be looked at. The folder is temporary unless the user asks to keep it.
 4. **One way to run Blender.** `blender.py` in the spine builds the command with the flags `openspec/config.yaml` requires and turns a failed script into an error. Texturing and export both use it.
 5. **Coordinates stay the scan's own until export.** Metres, Z up. Export alone converts to what a format expects, such as Y up in glTF. Single precision cannot hold large coordinates, so ingest shifts every scan near zero and the shift is part of both clouds. The model's vertices stay near zero as well. A transform in the model file moves it back to the scan's coordinates. When the user asks for a model at the origin, or the format has no transforms, as OBJ, export writes the offset to a file next to the model instead.
-6. **Unseen stays unseen, except for small gaps.** Meshing removes surface that no scan point supports, but closes gaps up to a limit that follows the detail. No later stage adds geometry.
+6. **Unseen stays unseen, except for small gaps.** Meshing removes surface that no scan point supports, but closes gaps up to a limit that follows the detail or, on a coarser scan, the distance between the points. No later stage adds geometry.
 7. **The GPU is an accelerator, not a requirement of the command.** Baking uses CUDA when it is there and the CPU otherwise.
 8. **Colours are optional.** Only the pipeline knows about it: it skips texturing and hands the mesh to export. Texturing itself always has a colour cloud.
 
@@ -61,4 +61,4 @@ Aligning several scans, scans that are not PLY, removing vegetation, filling lar
 ## Amendments
 
 1. **2026-12-22, from the ingest sitting.** The map took for granted that every scan has colours, and that the shift ends with the clouds. The user decided that a scan without colours gives a grey model without texturing, that a transform puts the model at the scan's own coordinates, and that an option leaves it at the origin and writes the offset to a file next to it. So the colour cloud became optional, export reads a mesh as well as a textured mesh, and it receives the shift (decisions 5 and 8). The user also added FBX as a format; it changes no boundary. No stage was filled yet. The skeleton's signatures, the definition of the model's files, and the specs `pipeline-command` and `pipeline-stage-files` have to follow; the change that builds ingest does that.
-2. **2026-12-22, from the meshing sitting.** Decision 6 removed all surface without points, which leaves a roof full of small holes. The user decided to close small gaps, up to ten times the detail. Meshing needs the detail for that, so the working cloud records it, as it records the shift. The user's number of triangles goes from the command to meshing. The change that builds meshing brings the code and the specs `pipeline-command`, `pipeline-stage-files` and `pipeline-ingest` in line.
+2. **2026-12-22, from the meshing sitting.** Decision 6 removed all surface without points, which leaves a roof full of small holes. The user decided to close small gaps, up to ten times the detail or, where it is larger, the distance between the points. Meshing needs the detail for that, so the working cloud records it, as it records the shift. The user's number of triangles goes from the command to meshing. The change that builds meshing brings the code and the specs `pipeline-command`, `pipeline-stage-files` and `pipeline-ingest` in line.
