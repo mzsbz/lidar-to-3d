@@ -1,12 +1,19 @@
-"""Texturing: from the mesh and the colour cloud to the textured mesh."""
+"""Texturing: from the mesh and the colour cloud to the textured mesh.
+
+The rules are in docs/arcs/open/scan-to-model/design-texturing.md.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import ClassVar, Self
 
-from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError
+import numpy as np
+
+from lidar_to_3d import InputError, LidarTo3dError, colouring, explained, unwrapping, workers
 from lidar_to_3d.ingest import ColourCloud
 from lidar_to_3d.meshing import Mesh
+from lidar_to_3d.messages import three_digits
 
 DEFAULT_SIZE = 8192  # pixels
 # Below, the patches of a large mesh lie less than a pixel apart. Above, many graphics cards
@@ -49,4 +56,37 @@ def check_size(size: int) -> None:
 
 
 def run(mesh: Mesh, colours: ColourCloud, size: int, work: Path) -> TexturedMesh:
-    raise StageNotBuiltError
+    """The slow steps run in processes of their own, because Ctrl-C cannot stop them."""
+    with _temporary_folder(work) as name:
+        folder = Path(name)
+        print("Unwrapping the surface", flush=True)
+        unwrapped = unwrapping.run(mesh, size, folder)
+
+        print("Colouring the pixels", flush=True)
+        uvs = folder / "uvs.npy"
+        with explained(f"{uvs} could not be written"), uvs.open("wb") as file:
+            np.save(file, unwrapped.uvs)
+        # It becomes visible in the working folder only when it is complete.
+        unfinished, textured = TexturedMesh.at(folder), TexturedMesh.at(work)
+        with explained(f"{unfinished.path.parent} could not be made"):
+            unfinished.path.parent.mkdir()
+        width = workers.alone(colouring.build, mesh, colours, uvs, size, unfinished)
+        with explained(f"{textured.path.parent} could not be made"):
+            unfinished.path.parent.rename(textured.path.parent)
+    print(
+        f"The colour image has {size:,} x {size:,} pixels. "
+        f"One pixel covers about {three_digits(width)} m.",
+        flush=True,
+    )
+    if unwrapped.is_tight:
+        print(
+            "The image is small for this surface, so colours of neighbouring patches can run "
+            "together. A larger --texture-size or a smaller --triangles helps.",
+            flush=True,
+        )
+    return textured
+
+
+def _temporary_folder(work: Path) -> TemporaryDirectory[str]:
+    with explained(f"{work} cannot be written to"):
+        return TemporaryDirectory(dir=work, prefix="texturing-", ignore_cleanup_errors=True)

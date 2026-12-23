@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from lidar_to_3d import LidarTo3dError, interrupts, meshing, unwrapping, workers
+from lidar_to_3d import LidarTo3dError, colouring, interrupts, meshing, unwrapping, workers
 from lidar_to_3d.ingest import WorkingCloud
 
 
@@ -136,6 +136,15 @@ def let_xatlas_return_nothing_usable(path: Path, size: int) -> unwrapping.Unwrap
 
     unwrapping._lay_out = without_every_tenth
     return unwrapping.xatlas_alone(path, size)
+
+
+# This takes the place of colouring.build.
+
+
+def build_on_a_full_disk(*arguments) -> float:
+    textured = arguments[-1]
+    textured.path.symlink_to("/dev/full")
+    return colouring.build(*arguments)
 
 
 def nap_in_the_pool() -> None:

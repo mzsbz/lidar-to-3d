@@ -19,9 +19,9 @@ MARGINS = (2, 1, 0.5)
 # Rounding, and the triangles that are too thin for a place of their own.
 OUTSIDE = 1e-5
 LEAST_KEPT = 0.999
-# Below this many patches they are packed as boxes. With their exact shapes, six patches of a
-# plain box took two minutes and 18 as long, and filled no more of the image. From some
-# hundred on it takes seconds, and on a scan it fills more.
+# Below this many patches they are packed as boxes. With their exact shapes, the six patches of
+# a plain box took two minutes and filled no more of the image. From some hundred on exact
+# shapes take seconds, and on a scan they fill more.
 FEW = 200
 
 
