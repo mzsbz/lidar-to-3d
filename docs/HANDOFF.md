@@ -2,13 +2,13 @@
 
 **This file owns the live cross-cutting index.** Current posture, cross-arc "next up" sequencing, one line per open arc, and the directory-conventions table. Per-arc working state (checklists, fill status, amendment logs) lives in each effort's own `arc.md` under `docs/arcs/` — never here. Closed arcs and dropped topics go in the sibling ledger `docs/CLOSED.md`, finished changes in `openspec/changes/archive/` — never here. Writes to this file are limited to cross-arc sequencing changes and effort open/close events; a change landing or closing within an already-open effort updates only that arc's `arc.md`. See `docs/arcs/README.md` for the directory-per-effort convention.
 
-## Posture (as of 2026-12-23, `main` with `texture-surface`)
+## Posture (as of 2026-12-23, `main` with `export-model`)
 
-lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX, glTF). Open3D does the meshing and finds the place of every pixel, xatlas unwraps the mesh, and Blender, run headless, writes the models and unwraps when xatlas fails. The main line is the `scan-to-model` arc. The `lidar-to-3d` command checks its input, runs the four stages in order and hands files between them. Ingest, meshing and texturing are built: a scan of any size becomes two thinned clouds, from them a surface of about 1 million triangles, and on it an image with the colours of the scan. Export is not built yet, so the command writes no model.
+lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX, glTF). Open3D does the meshing and finds the place of every pixel, xatlas unwraps the mesh, the program writes GLB and OBJ itself, and Blender, run headless, writes FBX and unwraps when xatlas fails. The main line is the `scan-to-model` arc. The `lidar-to-3d` command checks its input, runs the four stages in order and hands files between them. All four are built: a scan of any size becomes two thinned clouds, from them a surface of about 1 million triangles, on it an image with the colours of the scan, and at the end a GLB, FBX or OBJ.
 
 ## Next up
 
-1. **`scan-to-model` export**: write GLB, FBX and OBJ, the last stage. Its design is settled; change `export-model`, issue #20.
+1. **`scan-to-model`: close the arc or go on.** Every stage is built. The user decides whether the known problems in its `arc.md` keep it open.
 
 ## Open arcs
 
