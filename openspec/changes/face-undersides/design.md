@@ -10,13 +10,13 @@ What goes wrong on the raccoon, confirmed by experiment:
 - In the middle of the base there is one direct look, from above, and it is wrong. The right answers come from the rim, but they fade before they get there.
 - The code can look a second time, without the points already decided. On the raccoon that never happens, because the first pass decides everything.
 
-**About the numbers.** All come from trial scripts on 2026-12-23, none from the finished command. "Copy" means the thinned copy of the points on which the side is decided. "Seeds" are runs with other random points, noise and signs. Lengths are in measures.
+**About the numbers.** All come from trial scripts on 2026-12-23, none from the finished command, unless the text says so. "Copy" means the thinned copy of the points on which the side is decided. "Seeds" are runs with other random points, noise and signs. Lengths are in measures.
 
 ## Goals / Non-Goals
 
 **Goals:** undersides of objects face down, and what is seen from above stays as good as it is.
 
-**Non-Goals:** scans made indoors, walls thinner than about 8 measures, and small flat boxes along the axes (see Risks).
+**Non-Goals:** scans made indoors, walls and edges thinner than about 8 measures, and small flat boxes along the axes (see Risks).
 
 ## Decisions
 
@@ -64,6 +64,8 @@ The limits lie between what the fix reaches and what today's code reaches, with 
 | Mesh of the figurine, seen from the 48 directions below | 83.6 to 94.7 % shows its front | 100.00 % | 8 | 99.5 % |
 | Mesh of the box 300 x 300 x 30 along the axes, seen the same way | 60.8 to 69.7 % | 99.07 to 99.82 % | 4 | 98 % |
 
+In the tests of the figurines and the boxes, at least 98 % of the points outside the underside face the right way too. The trial set no number for them. The lowest share in the finished tests, with seeds 0 to 9, was 98.93 %, on the small box along the axes.
+
 The existing tests of `test_facing.py` and `test_meshing.py` passed with the fix as they are.
 
 ### 5. `check_sample_scan.py` does not measure undersides
@@ -72,7 +74,8 @@ The church has no underside that was scanned. From below one sees the back of it
 
 ## Risks / Trade-offs
 
-- **[Small flat boxes along the axes keep a wrong part.]** With the fix, 87.1 to 97.3 % of the underside of a level box of 120 x 120 x 15 is right (24 seeds), and 58.8 to 92.4 % for 60 x 60 x 10. In finished meshes, 88.6 to 99.1 % and 67.9 to 97.3 % of what is seen from below shows its front (12 seeds each). Today it is 59.1 to 76.0 % and 48.6 to 89.2 %. The same boxes turned by a random angle are right in every mesh. Turning the grid through which the points are looked at does not help, so the cause lies elsewhere and is not known. → The fix is better in every size tried. The rest is staged as a finding of its own, and the spec names the limit that holds.
+- **[Small flat boxes along the axes keep a wrong part.]** With the fix, 87.1 to 97.3 % of the underside of a level box of 120 x 120 x 15 is right (24 seeds), and 58.8 to 92.4 % for 60 x 60 x 10. In finished meshes, 88.6 to 99.1 % and 67.9 to 97.3 % of what is seen from below shows its front (12 seeds each). Today it is 59.1 to 76.0 % and 48.6 to 89.2 %. The same boxes turned by a random angle are right in every mesh. Turning the grid through which the points are looked at does not help, so the cause lies elsewhere and is not known. → The fix is better in every size tried. The rest is issue #26, and the spec names the limit that holds.
 - **[Covered ground turns over.]** Accepted by the user. Of the lowest surface that faces up on the copies, 1.15 % turned on the church, 0.54 % on the street and 4.3 % on the cropped tower. Whether each of these was right before was not checked. Under a roof of 300 at a height of 12, 76.4 to 77.3 % of the covered ground is right, under one of 200 at 12 it is 96.2 to 97.4 %. → Tests hold the sizes that work.
+- **[A strip along thin edges gets wider.]** Accepted by the user on 2026-12-23. Along the thin edge of a stone tool, about 6 measures thick there, a strip showed its back before, and now a slightly wider one does. The 100 rounds cause it: on stones 1 to 3 they lose the same without the looks from below, to within 0.02 points. With the finished command, stone 1 goes from 98.27 to 98.09 % seen from the 48 directions above and from 97.42 to 97.20 % from below. All 11 stones were also meshed in one process with the old and the new settings, not with the finished command: 7 of them lose more than 0.1 points from above or below, none gets better, and 3 stay at 100 %. The worst are stone 2, with 0.32 points from above and 0.41 from below, and stone 8, with 0.36 and 0.37. → Fewer rounds are no way out: with 30, ground under roofs of 200 and 300 fails its tests. The strip is issue #27.
 - **[Less is right from above.]** On the copies, what is seen from straight above and faces up goes from 98.92 to 98.92 % on the church, from 97.77 to 97.62 % on the street and from 96.15 to 95.95 % on the tower. → The church's check fails below 97 %, and the tasks compare the street before and after.
 - **[It takes longer.]** 16 to about 26 s on the church's copy of 2.07 million points. → The church's check has a limit of 400 s for meshing, which took 225 s.

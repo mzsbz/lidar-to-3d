@@ -20,17 +20,19 @@ Next step: every stage is built. Whether the arc closes, or stays open for the k
 
 ## Where work stopped
 
-2026-12-23, after `export-model` (#23) was merged. No change is open.
+2026-12-23, after `face-undersides` was built: undersides of objects now face down.
 
-**Proposed next, not yet confirmed by the user:** #21, then #12, then closing the arc.
+**Next, in the order the user confirmed:**
 
-- **#21, surface that faces inward.** The mesh from meshing already has it, so export is not the cause. The side is chosen in `src/lidar_to_3d/facing.py`. The underside is slightly hollow there; whether that is the reason was not looked into. To see it: run the raccoon with `--keep-work`, which takes under a minute, and look at the lowest 6 mm of `mesh.ply`. The issue has the numbers. `tests/check_sample_scan.py` measures only surface seen from above, so it does not notice undersides.
+- **#27, a strip along the thin edge of a stone tool faces inward, together with #26, small flat boxes.** Both are in `src/lidar_to_3d/facing.py`. That they have the same cause is a guess. To see the strip: run `stone_tools/1.ply` with `--keep-work` and look at `mesh.ply` from above, near the tip.
 - **#12, the crash.** The cause is unknown, probably a race between threads in Open3D. The issue names two ways out: one thread for small clouds, or one automatic retry.
+
+After these comes closing the arc, which the user has not confirmed.
 
 **Waits for the user:**
 
 - How a GLB looks in the program they normally use. The viewers of Windows, macOS and telephones could not be tried here.
-- Whether the order above is right.
+- Whether the arc closes after these.
 
 **To try the command:** the scans are in `data/` of the main checkout, described in `data/README.md`. A GLB of the church and of the raccoon, and pictures, are in `out/` there. Git ignores both folders.
 
@@ -96,9 +98,11 @@ Known problems:
   - Some programs, Blender and Babylon.js among them, show a model far from zero broken. `--move-to-origin` is the answer, and the run says so.
   - Unity, Unreal, Maya, 3ds Max, SketchUp and the viewers of Windows, macOS and telephones were not tried.
   - FBX and OBJ cannot ask for both sides to be visible, so three.js hides the back of their surfaces.
-- **Meshing:** built. The sample scan takes 225 s and 8.1 GB, and gives 995,015 triangles. The roof and the spires are closed, and 99.4 % of what is seen from above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
+- **Meshing:** built. The sample scan takes 222 s and 7.8 GB, and gives 994,780 triangles. The roof and the spires are closed, and 99.4 % of what is seen from above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
   - Thin crosses and wires break into pieces, and the smallest of them are removed.
-  - Walls thinner than about 8 measures, 15 cm on the church, can show their back on one side.
+  - Walls thinner than about 8 measures, 15 cm on the church, can show their back on one side. Along the thin edges of stone tools a strip does (#27).
+  - Small flat boxes whose sides run along the axes of the scan can show their back on part of the underside (#26).
+  - Ground hidden from above, under trees or a wide low roof, can face down in part. The user accepted this.
   - Parts of a scan more than about twice as sparse as the rest get holes or vanish. Ledges and cornices keep openings where the scanner saw little.
   - A scan made indoors may face the wrong way round.
 - **Ingest:** solved. It reads the sample scan in pieces, in 28 s with the file in the system's cache and 40 s without, with 2.3 GB of memory for all its processes. 14.2 million points are left at 1.8 cm for the shape and 34.6 million at 0.9 cm for the colours. `tests/check_sample_scan.py` measures it again. The rules are in [design-ingest.md](design-ingest.md).

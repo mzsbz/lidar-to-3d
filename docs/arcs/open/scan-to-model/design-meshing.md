@@ -55,3 +55,22 @@ Must fit in 15 GB on the sample scan at the default detail. In the trial, the su
   - **Too little memory. Decided by the user:** the run stops before the long steps and names a `--detail` that should fit. It does not build a coarser surface by itself. It counts on 1 GB and another 0.5 GB for every million points.
   - **Two more refusals:** a scan longer than 16,000 times the measure, and a scan without a piece of ten times the measure. Against a stray point far away a finer `--detail` does not help, only `--crop` does.
   - **Measured on the church,** 14.2 million points, 16 threads: 225 s and 8.1 GB for all processes together. 345 m2 were added to 4,770 m2 scanned, about 31,000 pieces removed, and 995,015 triangles are left. 95 % of the surface is within 2.8 cm of a point and all of it within 9.2 cm. 99.4 % of what is seen from straight above faces up. `tests/check_sample_scan.py` measures it again.
+- **2026-12-23, undersides.** Part of the underside of the raccoon figurine's base faced inward, because meshing never looked at a surface from below.
+  - **Rule 7, which side is outside.** The surface is now also looked at from below. Such a look counts 0.003 of one from above, so it decides only where nothing better is known. The votes are passed on between neighbours for 100 rounds instead of 30, so that they reach the middle of a wide underside.
+  - **Covered ground. Accepted by the user:** ground hidden from above, under trees or a wide low roof, may turn over in part. Under a generated roof 300 measures wide and 20 high, 84 % of the covered ground still faces up; under one of 200, all of it. In a trial on the thinned points, 1.15 % of the lowest surface facing up turned on the church and 0.54 % on the street.
+  - **Thin edges. Accepted by the user:** a strip along the thin edge of a stone tool, about 6 measures thick there, faced inward before and is now slightly wider. The 100 rounds cause it. The 11 stone tools were meshed in one process with the old and the new settings, not with the finished command: 7 lose more than 0.1 points of what shows its front, none gets better, and 3 stay at 100 %. The worst are stone 2, with 0.32 points from above and 0.41 from below, and stone 8, with 0.36 and 0.37.
+  - **Small flat boxes** whose sides run along the axes of the scan get better, but keep a wrong part: in 24 trial runs with other random points, 87.1 to 97.3 % of the underside of a generated box of 120 x 120 x 15 measures was right.
+  - **What lost,** all in trials on thinned points: a weight of 0.05 from below turned 3.6 % of the church and 4.9 % of the street. Spreading from well-seen parts into weakly seen ones depended on a threshold, and no single one worked. Ignoring grazing looks did nothing for boxes. 300 rounds took 66 s on the church instead of about 26 s.
+  - **Measured on finished meshes,** before and after. "Above" and "below" are 48 directions each, with 4,000 rays per direction for the raccoon and 20,000 for the stone.
+
+    | Mesh | Measured | Before | After |
+    | --- | --- | --- | --- |
+    | Raccoon | nearly level surface in the lowest 6 mm that faces up | 10.0 cm2 | 0.0 cm2 |
+    | Raccoon | shows its front from below | 93.96 % | 100.00 % |
+    | Stone tool 1 | shows its front from above | 98.27 % | 98.09 % |
+    | Stone tool 1 | shows its front from below | 97.42 % | 97.20 % |
+    | Street | faces up, seen from straight above | 96.36 % | 96.20 % |
+    | Church | faces up, seen from straight above | 99.4 % | 99.35 % |
+    | Church | time and memory of meshing | 225 s, 8.1 GB | 222 s, 7.8 GB |
+
+    The church's numbers from before are those of the entry above; the others were measured again on the same day.

@@ -17,19 +17,20 @@
   Verify: `nix develop --command uv run lidar-to-3d <data>/raccoon/raccoon.ply -o <scratch>/raccoon.obj --keep-work` and the same with `.fbx` exit 0. At most 0.2 cm2 face up (10.0 before and 0.0 in the trial), and at least 99.9 % shows its front from below (93.9 before and 99.999 in the trial). The pictures show the base without a hole. Name them in the report.
 - [x] 2.2 Run the check on the church. Never load its raw scan whole.
   Verify: `nix develop --command uv run python tests/check_sample_scan.py <data>/boa_morte/raw/boa_morte.ply` exits 0. Quote the time and memory of meshing (225 s and 8.1 GB before) and the share that faces up seen from above. It was 99.4 %; stop and report if it is below 99.0 %.
-- [ ] 2.3 Run the street and one stone tool with `--keep-work`, once with this branch and once with the main checkout. Compare the kept meshes: the street seen from straight above, the stone from the 48 directions above and the 48 below. Render both from above, and the stone from below, with headless Blender with backs in another colour, and look at the pictures.
-  Verify: `nix develop --command uv run lidar-to-3d <data>/talamone/scan021.ply -o <scratch>/street.glb --keep-work` and the same with `<data>/stone_tools/1.ply` exit 0. The street loses at most 0.5 points (0.15 on the copy in the trial), the stone nothing beyond 0.1 points. Quote all shares.
+- [x] 2.3 Run the street and one stone tool with `--keep-work`, once with this branch and once with the main checkout. Compare the kept meshes: the street seen from straight above, the stone from the 48 directions above and the 48 below. Render both from above, and the stone from below, with headless Blender with backs in another colour, and look at the pictures.
+  Verify: `nix develop --command uv run lidar-to-3d <data>/talamone/scan021.ply -o <scratch>/street.glb --keep-work` and the same with `<data>/stone_tools/1.ply` exit 0. The street loses at most 0.5 points (0.15 on the copy in the trial). The stone loses at most 0.3 points from above and from below, with 20,000 rays per direction. Quote all shares.
+  The first limit for the stone was 0.1 points. It was missed, and the user accepted the loss on 2026-12-23. Measured on the finished meshes, main against this branch: stone 98.27 and 98.09 % from above (-0.19), 97.42 and 97.20 % from below (-0.23); street 96.36 and 96.20 % (-0.17).
 
 ## 3. Records and the whole
 
-- [ ] 3.1 Add a dated entry to `docs/arcs/open/scan-to-model/design-meshing.md`, in the style of the one there: undersides are looked at from below, what covered ground may do and that the user accepted it, what lost and why in one line each, and the numbers of group 2.
+- [x] 3.1 Add a dated entry to `docs/arcs/open/scan-to-model/design-meshing.md`, in the style of the one there: undersides are looked at from below, what covered ground and thin edges may do and that the user accepted both, what lost and why in one line each, and the numbers of group 2.
   Verify: `git diff main -- docs/arcs/open/scan-to-model/design-meshing.md` shows only added lines, and every number says what it was measured on.
-- [ ] 3.2 Update `docs/arcs/open/scan-to-model/arc.md`. In "Where work stopped", take out #21 and name #12, then closing the arc, as next, still not confirmed by the user. In the known problems of meshing, correct the time, and add covered ground and small flat boxes along the axes. Leave `docs/HANDOFF.md` to the parent session.
+- [x] 3.2 Update `docs/arcs/open/scan-to-model/arc.md`. In "Where work stopped", take out #21. Next is #27, the strip along the thin edge of a stone tool that faces inward, looked at together with #26, small flat boxes, which may have the same cause; that is a guess. Then #12. The user confirmed this order. After that comes closing the arc, which the user has not confirmed. In the known problems of meshing, correct the time, and add covered ground, thin edges and small flat boxes along the axes. Leave `docs/HANDOFF.md` to the parent session.
   Verify: `node scripts/check-arc-status.mjs` passes, `grep -n "#21" docs/arcs/open/scan-to-model/arc.md` finds nothing, and `git diff --stat main -- docs` lists only `arc.md` and `design-meshing.md`.
 - [ ] 3.3 Run the full gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exit 0, with no new failure against main.
 
 ## Workflow follow-up
 
-- The parent session writes `docs/HANDOFF.md`: #21 leaves "Next up", and #12 becomes the first point.
-- The parent session decides whether to file the staged finding on small flat boxes.
+- The parent session writes `docs/HANDOFF.md`: #21 leaves "Next up", and #27 with #26 comes before #12.
+- The findings on small flat boxes and on thin edges are filed as #26 and #27.

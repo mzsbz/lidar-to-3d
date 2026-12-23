@@ -12,10 +12,11 @@ Region: meshing in `docs/arcs/open/scan-to-model/map.md`, only `src/lidar_to_3d/
 
 - **Undersides face down.** Every part of the surface is also looked at from below. Such a look counts very little, 0.003 of one from above, so it decides only where nothing better is known.
 - **What is decided spreads further**, over 100 rounds instead of 30, so that it reaches the middle of a wide underside.
-- **Accepted by the user: ground hidden from above can turn over a little**, under trees or under a wide low roof. What can be seen from above stays as it is.
+- **Accepted by the user: ground hidden from above can turn over a little**, under trees or under a wide low roof. What can be seen from above hardly changes.
+- **Accepted by the user: a strip along thin edges**, which faced inward before, gets slightly wider.
 - **Tests for undersides**, which did not exist: a figurine on a hollow base, boxes, ground under roofs, and finished meshes seen from below.
 
-**Not solved:** small flat boxes whose sides run along the axes of the scan. They get better, but part of their underside can still face inward. `design.md` has the numbers.
+**Not solved:** small flat boxes whose sides run along the axes of the scan. They get better, but part of their underside can still face inward (#26). The strip along thin edges is #27. `design.md` has the numbers.
 
 ## Capabilities
 
@@ -25,7 +26,7 @@ None.
 
 ### Modified Capabilities
 
-- `pipeline-meshing`: the requirement "The surface faces outward" covers undersides, and says what may happen to covered ground.
+- `pipeline-meshing`: the requirement "The surface faces outward" covers undersides, and says what may happen to covered ground and near thin edges.
 
 ## Impact
 
