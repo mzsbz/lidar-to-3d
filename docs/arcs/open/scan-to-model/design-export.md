@@ -45,7 +45,7 @@ The rules of the last stage: from the textured mesh, or the mesh of a scan witho
     | --- | --- | --- | --- | --- |
     | three.js 0.188 in Chromium 159 | right | right | right | GLB shows it, FBX and OBJ hide it |
     | Babylon.js 9.40 in Chromium 159 | right | **broken** | not tried | GLB shows it |
-    | F3D 4.0.1 | right | right | right | shows it |
+    | F3D 4.0.1 | right | right | right, but an OBJ of the church seen whole has stripes on its roof; the cause is not known | shows it |
     | Blender 5.2.3, rendered with Cycles | right | **broken** | right; FBX broken when far (trial) | shows it |
 
     "Far" is 500 km east and 4100 km north. Babylon.js and Blender compute in single precision, which knows only steps of 0.25 to 0.5 m there: the raccoon disappears or becomes flat strips. Not looked at, because they cannot run here: the viewers of Windows, macOS and telephones, Unity, Unreal, Maya, 3ds Max, SketchUp and surveying programs.

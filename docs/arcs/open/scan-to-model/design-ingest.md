@@ -33,7 +33,7 @@ The scan is never held whole. Memory follows the number of points kept, not the 
 
 Belongs to the model and is written by export whenever the model file itself does not carry the shift: for a GLB or FBX with `--move-to-origin`, and for every OBJ. It is placed, refused when it already exists, and removed on failure like the model's other files. When none will be written, its name is not checked.
 
-It holds the shift as three numbers in metres, in the scan's axes with Z up, and a sentence that says how to use them: scan position = model position, read with Z up, plus the offset.
+It holds the shift as three numbers in metres, in the scan's axes with Z up, and a sentence that says how to use them. The model has Y up, so the sentence gives the sum for each axis; see the entry of 2026-12-23, from export.
 
 ## Played through
 

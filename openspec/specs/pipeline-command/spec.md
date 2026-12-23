@@ -93,7 +93,7 @@ The option `--move-to-origin` SHALL ask for a model that stays near zero, with t
 
 #### Scenario: Help
 - **WHEN** the user runs `lidar-to-3d --help`
-- **THEN** the option's text says what it does to a GLB or FBX, and that an OBJ always stays near zero and always gets the offset file
+- **THEN** the option's text says what it does to a GLB or FBX, that an OBJ always stays near zero and always gets the offset file, and that some programs cannot show a model far from zero properly
 
 ### Requirement: Bad input is refused before any work starts
 The command SHALL check the scan, the output and the options before it creates a file or starts a stage. A refusal SHALL say in one sentence what is wrong, naming the path or value, and SHALL exit 2.
@@ -119,6 +119,10 @@ The command SHALL check the scan, the output and the options before it creates a
 - **WHEN** the folder of the output does not exist or cannot be written to
 - **THEN** the command refuses it, names the folder, and does not create it
 
+#### Scenario: An FBX without Blender
+- **WHEN** the output is `church.fbx` and the `blender` command cannot be found
+- **THEN** the command refuses it, says where Blender comes from, and that a GLB or OBJ does not need it
+
 ### Requirement: Existing files are never overwritten
 The command SHALL refuse to start when any file the model could consist of already exists. For OBJ that includes the material, image and offset files next to it, the image also when the scan has no colours. For GLB and FBX it includes the offset file only with `--move-to-origin`. A file that appears during the run at the path of one of the model's files SHALL make the run fail and SHALL stay unchanged.
 
@@ -127,8 +131,8 @@ The command SHALL refuse to start when any file the model could consist of alrea
 - **THEN** the command refuses, names the file, and leaves it unchanged
 
 #### Scenario: Only a companion file exists
-- **WHEN** the output is `church.obj` and an unrelated `church.png` is in the same folder
-- **THEN** the command refuses, names `church.png`, and leaves it unchanged
+- **WHEN** the output is `church.obj` and an unrelated `church.jpg` is in the same folder
+- **THEN** the command refuses, names `church.jpg`, and leaves it unchanged
 
 #### Scenario: An offset file exists that the run would write
 - **WHEN** `church.offset.json` exists and the output is `church.obj`, or `church.glb` with `--move-to-origin`
@@ -139,8 +143,8 @@ The command SHALL refuse to start when any file the model could consist of alrea
 - **THEN** the run starts, and the file stays unchanged
 
 #### Scenario: A file appears during the run
-- **WHEN** another program creates `church.png` while a run for a textured `church.obj` is under way
-- **THEN** the run fails, names `church.png`, leaves it unchanged, and places no file of the model
+- **WHEN** another program creates `church.jpg` while a run for a textured `church.obj` is under way
+- **THEN** the run fails, names `church.jpg`, leaves it unchanged, and places no file of the model
 
 ### Requirement: The output appears only when it is complete
 The model SHALL appear at the output path only after every stage has succeeded. A run that fails or is interrupted with Ctrl-C SHALL leave no file of the model there.
@@ -157,27 +161,11 @@ The model SHALL appear at the output path only after every stage has succeeded. 
 - **WHEN** an OBJ model's files are being put in place and one of them cannot be
 - **THEN** the files already placed are removed
 
-### Requirement: A run stops at the first stage that is not built
-While a stage is not built, a run SHALL do the stages before it, then stop, say which stage is not built and that no model was written, and exit 1. It SHALL NOT write a placeholder that could be taken for a model.
-
-#### Scenario: The next stage is not built
-- **WHEN** the command runs on a valid scan with colours while texturing is built and export is not
-- **THEN** ingest, meshing and texturing run, and the command then says that the export stage is not built yet and that no model was written
-- **AND** it exits 1 and the output path does not exist
-
-#### Scenario: A scan without colours
-- **WHEN** the command runs on a valid scan without colours while export is not built
-- **THEN** ingest and meshing run, texturing is skipped, and the command says that the export stage is not built yet
-
-#### Scenario: The mesh can be looked at
-- **WHEN** such a run has `--keep-work`
-- **THEN** the kept folder holds the mesh next to the clouds, and the textured mesh if the scan has colours
-
 ### Requirement: A failed run is explained
 When a run fails for a reason the program foresees, the command SHALL name the stage, say what went wrong without a Python traceback, and exit 1.
 
 #### Scenario: A Blender script fails
-- **WHEN** a script fails with an error in Blender during a stage
+- **WHEN** a script fails with an error in Blender during a stage, and the cause is not a full disk
 - **THEN** the message names the stage and includes what Blender printed
 
 #### Scenario: The disk is full
@@ -187,6 +175,10 @@ When a run fails for a reason the program foresees, the command SHALL name the s
 #### Scenario: The scan cannot be read any more
 - **WHEN** the system reports an error while ingest reads the scan
 - **THEN** the message names the stage and the scan, and gives the system's reason
+
+#### Scenario: The disk is full at the end
+- **WHEN** export cannot write a file of the model because the disk is full
+- **THEN** the message names the export stage and says that no space is left
 
 ### Requirement: The working folder is temporary unless kept
 A run SHALL keep its intermediate files in a new folder next to the output and remove it at the end, also after a failure or Ctrl-C. With `--keep-work` the folder SHALL stay in all of these cases, and the command SHALL print its path. When the folder cannot be removed, the command SHALL say so with its path and the reason, and SHALL otherwise end as it would have.
@@ -210,3 +202,7 @@ A run SHALL keep its intermediate files in a new folder next to the output and r
 #### Scenario: The folder cannot be removed after a failure
 - **WHEN** a stage has failed and the system refuses to delete the folder
 - **THEN** the command shows both the stage's failure and where the folder is, and exits 1
+
+#### Scenario: Kept after a success
+- **WHEN** a run with `--keep-work` succeeds
+- **THEN** the folder holds the clouds, the mesh and, if the scan has colours, the textured mesh, and nothing else

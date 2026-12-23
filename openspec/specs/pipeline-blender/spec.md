@@ -14,7 +14,7 @@ Every script the project runs in Blender SHALL run without a display, without th
 - **THEN** the script receives exactly those two arguments
 
 ### Requirement: A failing script is an error that shows Blender's output
-When a script fails or Blender stops abnormally, the caller SHALL get an error that names the script and contains everything Blender printed, including the script's traceback. When a time limit or a lack of memory ended Blender, the error SHALL give that reason instead of the output. A failure SHALL never pass as success.
+When a script fails or Blender stops abnormally, the caller SHALL get an error that names the script and contains everything Blender printed, including the script's traceback. When a time limit, a lack of memory or a full disk ended the script, the error SHALL give that reason instead of the output. A failure SHALL never pass as success.
 
 #### Scenario: The script raises
 - **WHEN** a script raises an exception
@@ -23,6 +23,10 @@ When a script fails or Blender stops abnormally, the caller SHALL get an error t
 #### Scenario: The script does not exist
 - **WHEN** the script file does not exist
 - **THEN** the caller gets an error and not an empty success
+
+#### Scenario: The disk is full
+- **WHEN** a script fails because no space is left on the disk
+- **THEN** the error names the script and says in one sentence that the disk is full, without what Blender printed
 
 ### Requirement: Missing Blender is explained
 When the `blender` command cannot be found, the error SHALL say so and say that the project's development shell provides it.
