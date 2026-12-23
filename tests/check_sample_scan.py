@@ -379,7 +379,9 @@ def check_models(folder: Path) -> list[str]:
     colours = np.asarray(o3d.io.read_image(textured.path.with_name("colour.png")))
     if found.shape != colours.shape:
         return [*problems, f"the JPEG has the shape {found.shape}"]
-    off = np.mean([np.abs(a.astype(np.int16) - b).mean() for a, b in zip(found, colours)])
+    off = np.mean(
+        [np.abs(a.astype(np.int16) - b).mean() for a, b in zip(found, colours, strict=True)]
+    )
     print(f"JPEG: {len(pictures[0]) / 1e6:.1f} MB, {off:.1f} of 255 off on average")
     if off > JPEG_TOLERANCE:
         problems.append("the JPEG does not look like the image of the textured mesh")
