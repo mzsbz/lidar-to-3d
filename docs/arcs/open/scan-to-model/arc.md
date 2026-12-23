@@ -18,6 +18,22 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 
 Next step: every stage is built. Whether the arc closes, or stays open for the known problems below, is for the user to decide.
 
+## Where work stopped
+
+2026-12-23, after `export-model` (#23) was merged. No change is open.
+
+**Proposed next, not yet confirmed by the user:** #21, then #12, then closing the arc.
+
+- **#21, surface that faces inward.** The mesh from meshing already has it, so export is not the cause. The side is chosen in `src/lidar_to_3d/facing.py`. The underside is slightly hollow there; whether that is the reason was not looked into. To see it: run the raccoon with `--keep-work`, which takes under a minute, and look at the lowest 6 mm of `mesh.ply`. The issue has the numbers. `tests/check_sample_scan.py` measures only surface seen from above, so it does not notice undersides.
+- **#12, the crash.** The cause is unknown, probably a race between threads in Open3D. The issue names two ways out: one thread for small clouds, or one automatic retry.
+
+**Waits for the user:**
+
+- How a GLB looks in the program they normally use. The viewers of Windows, macOS and telephones could not be tried here.
+- Whether the order above is right.
+
+**To try the command:** the scans are in `data/` of the main checkout, described in `data/README.md`. A GLB of the church and of the raccoon, and pictures, are in `out/` there. Git ignores both folders.
+
 ## What the user decided
 
 2026-12-22:

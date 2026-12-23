@@ -8,7 +8,13 @@ lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX,
 
 ## Next up
 
-1. **`scan-to-model`: close the arc or go on.** Every stage is built. The user decides whether the known problems in its `arc.md` keep it open.
+Work stopped on 2026-12-23 with every stage built and nothing in flight. Proposed order, not yet confirmed by the user:
+
+1. **#21: part of the raccoon's base faces inward.** Some viewers show a hole there. It comes from meshing.
+2. **#12: building the surface crashes now and then on small scans.** About once in several hundred runs. A second try works.
+3. **Close `scan-to-model`.** The user decides whether the known problems in its `arc.md` keep it open.
+
+These can wait: #18 (memory for a street scan), #22 (stripes on an OBJ in F3D), #15 (printed size of tiny scans), #10 (Ctrl-C at the very start). What is known about the first two, and what waits for the user, is in the arc's `arc.md` under "Where work stopped".
 
 ## Open arcs
 
