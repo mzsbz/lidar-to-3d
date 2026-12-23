@@ -14,7 +14,7 @@ The rules of the third stage: from the mesh and the colour cloud to the textured
 
 - **xatlas unwraps the mesh, in blocks.** The mesh is split into blocks of neighbouring triangles, xatlas cuts each into patches, and all patches go into one image.
 - **It runs in a process of its own, with a time limit.** When it hangs or fails, Blender's Smart UV Project and Pack Islands do the unwrapping, and the run says that the texture is less sharp.
-- **Blender bakes the position map,** and Python colours the pixels, as the map says.
+- **Open3D finds the position map,** by casting one ray per pixel at the triangles laid flat, and Python colours the pixels. Blender was meant to bake it; see "Why rays instead of Blender's bake".
 
 ## Why xatlas in blocks
 
@@ -59,6 +59,19 @@ Two research methods came up in the search and were set aside from their summari
 - **Hangs.** Two people report that the Python package never finished on a small model, one of them under WSL ([16](https://github.com/mworchel/xatlas-python/issues/16)). It did not happen in the trial, which ran under WSL. Hence the time limit and the fallback.
 
 Its licence is MIT, and the Python package has a wheel for Python 3.13 on Linux.
+
+## Why rays instead of Blender's bake
+
+Decided by the user on 2026-12-23, after planning measured both on the church at 8192 px:
+
+| Method | Time | Peak memory |
+| --- | --- | --- |
+| Blender on the GPU, in four tiles | 20 s | 5.9 GB |
+| Blender on the processor, in four tiles | 17 s | 5.8 GB |
+| Blender in one go | 22 s | 14.5 GB |
+| **Rays with Open3D, on the processor** | **3 s** | **2.3 GB** |
+
+The positions differ by 0.02 mm at the median and 0.13 mm at 99.99 %. Which pixels are covered differs on 5,746 of 45 million, at edges. Rays need no GPU, no tiles and no temporary file of 0.8 GB, and CI can test them, which it cannot do with Blender. Blender remains for the fallback of unwrapping.
 
 ## Trial of the colours
 

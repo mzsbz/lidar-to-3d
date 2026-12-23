@@ -1,7 +1,7 @@
 status: filling
 opened: 2026-12-22
 map: map.md
-amendments: 3
+amendments: 4
 
 # Scan to model
 
@@ -34,7 +34,7 @@ Next step: build texturing by [design-texturing.md](design-texturing.md). Every 
 - The limit for gaps and loose pieces is ten times the larger of the detail and the distance between the points.
 - When the memory is too small for meshing, the run stops and names a `--detail` that should fit, if there is one.
 - The colour image is 8192 px by default, with an option for another size. The finished model holds it as JPEG. Closed gaps take the colour of the nearest scanned points.
-- xatlas unwraps the mesh and Blender bakes. The methods that were compared, and why the others lost, are in [design-texturing.md](design-texturing.md).
+- xatlas unwraps the mesh, and Open3D finds the place of every pixel, which Blender was meant to bake. The methods that were compared, and why the others lost, are in [design-texturing.md](design-texturing.md).
 
 ## Sample scan
 
