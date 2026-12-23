@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the finished model a user gets in each format: what it holds, where it stands, what it asks of the program that opens it, and what the user learns when something about it can go wrong.
+Defines the finished model a user gets in each format: what it holds, where it stands, how its surface is shaded, and what the user learns when something about it can go wrong.
 
 ## ADDED Requirements
 
@@ -39,30 +39,56 @@ A model with colours SHALL hold the colour image as a JPEG of quality 90 with th
 - **WHEN** each corner of a rectangle has its own colour
 - **THEN** each corner has that colour in the model as well
 
-### Requirement: A GLB asks for the scan's colours as they are
-A GLB with colours SHALL ask the program that opens it to add no light, and SHALL name the image as the plain colour of the surface for a program that does not know that request. Every GLB SHALL ask for both sides to be visible.
+### Requirement: The viewer lights the model as it does by default
+No file of a model SHALL hold a lamp or ask for anything about light. A model with colours SHALL have the image as the plain colour of its surface, not metallic and without gloss of its own. FBX and OBJ SHALL have white under the image.
 
-#### Scenario: A viewer that follows the request
-- **WHEN** a GLB with colours is opened in such a viewer with lights
-- **THEN** the surface has the colours of the image, whatever the lights are
-
-#### Scenario: Seen from behind
-- **WHEN** a wall that was scanned from one side is looked at from the other in such a viewer
-- **THEN** the wall is visible
-
-### Requirement: A scan without colours gives a grey model
-A model without colours SHALL be a plain, light, neutral grey in every format, without gloss, and SHALL NOT ask for the light to be left out.
-
-#### Scenario: A stone tool
-- **WHEN** a scan without colours becomes a model
-- **THEN** a viewer with lights shows its shape by light and shade
-
-### Requirement: The material adds nothing of its own
-In FBX and OBJ, which cannot ask for no light, the material SHALL be white under the image and have no gloss.
+#### Scenario: A viewer with lights
+- **WHEN** a GLB with colours is opened in a viewer that lights models
+- **THEN** the viewer lights it like any other model, and the GLB uses no extension
 
 #### Scenario: A program that shows gloss
 - **WHEN** an FBX with colours is opened in a program that uses the material's gloss
 - **THEN** no part of the surface shines or gets paler because of the material
+
+### Requirement: Both sides are visible where the format can say so
+Every GLB SHALL ask for both sides of its surface to be visible.
+
+#### Scenario: Seen from behind
+- **WHEN** a wall that was scanned from one side is looked at from the other in a viewer that follows the request
+- **THEN** the wall is visible
+
+### Requirement: The surface looks smooth
+Every model SHALL carry one normal for each vertex of the surface, with length 1, made from all the triangles around the vertex, larger ones counting more. It SHALL be the same in every triangle at that vertex, also on both sides of an edge between two patches of the image, and the same in every format. It SHALL point to the side where the triangles around the vertex have their front.
+
+#### Scenario: A round object
+- **WHEN** a figurine with colours is looked at from close by in a viewer with lights
+- **THEN** no single triangles and no lines between patches show in its shading
+
+#### Scenario: A sphere
+- **WHEN** a sphere with its front outside becomes a model
+- **THEN** every normal points outward
+
+#### Scenario: Triangles that cancel each other
+- **WHEN** all triangles at a vertex lie back to back, or have no area
+- **THEN** its normal still has length 1
+
+#### Scenario: Three formats
+- **WHEN** the same surface is written as GLB, FBX and OBJ
+- **THEN** the normals are equal, in the OBJ to four digits
+
+### Requirement: A GLB follows the format's rules
+Every GLB SHALL pass the glTF validator of the Khronos Group without an error or a warning.
+
+#### Scenario: The official validator
+- **WHEN** a GLB with colours or without, near zero or at survey coordinates, is checked with the validator
+- **THEN** it reports no error and no warning
+
+### Requirement: A scan without colours gives a grey model
+A model without colours SHALL be a plain, light, neutral grey in every format, without gloss.
+
+#### Scenario: A stone tool
+- **WHEN** a scan without colours becomes a model
+- **THEN** a viewer with lights shows its shape by light and shade
 
 ### Requirement: The model stands at the scan's coordinates
 A GLB or FBX SHALL have vertices near zero and a transform that moves them by exactly the shift. With `--move-to-origin` it SHALL have no such transform. An OBJ SHALL stay near zero.
