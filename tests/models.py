@@ -154,6 +154,16 @@ class Fbx:
         assert not {name for name in said if "Pivot" in name or "PreRotation" in name}
         return {name: said.get(name, [value] * 3) for name, value in nothing.items()}
 
+    @property
+    def look(self) -> dict[str, list[Any]]:
+        """The properties of its only material. What it leaves out is in the file's template."""
+        (template,) = [
+            kind.one("PropertyTemplate").properties()
+            for kind in self.root.one("Definitions").all("ObjectType")
+            if kind.values[0] == b"Material"
+        ]
+        return template | self.object("Material").properties()
+
     def seen(self) -> Seen:
         surface = self.object("Geometry")
         corners = surface.one("PolygonVertexIndex").values[0].reshape(-1, 3).copy()

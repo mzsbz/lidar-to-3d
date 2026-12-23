@@ -71,6 +71,8 @@ def test_the_normals(tmp_path: Path, with_uvs: bool) -> None:
     facing = models.to_scan(seen.normals)
     np.testing.assert_allclose(np.linalg.norm(facing, axis=2), 1, atol=1e-6)
     assert ((facing * surface.corners).sum(axis=2) > 0.99).all()
+    smooth = normals.smooth(surface.vertices, surface.triangles)
+    np.testing.assert_allclose(facing, smooth[surface.triangles], atol=1e-6)
     # The same one in every triangle at a vertex, also where the UVs differ.
     for vertex in range(len(surface.vertices)):
         assert len(np.unique(facing[surface.triangles == vertex], axis=0)) == 1

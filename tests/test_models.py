@@ -191,7 +191,9 @@ def test_an_fbx(tmp_path: Path, by_vertex: bool) -> None:
             ],
         ),
     ]
+    template = entry("PropertyTemplate", inside=[said(DiffuseColor=[0.0] * 3, Shininess=[20.0])])
     entries = [
+        entry("Definitions", inside=[entry("ObjectType", "Material", inside=[template])]),
         entry("GlobalSettings", inside=[said(UpAxis=[1])]),
         entry(
             "Objects",
@@ -216,4 +218,4 @@ def test_an_fbx(tmp_path: Path, by_vertex: bool) -> None:
     assert seen.image == PICTURE
     assert fbx.settings == {"UpAxis": [1]}
     assert fbx.transform["Lcl Scaling"] == [1.0] * 3
-    assert fbx.object("Material").properties() == {"DiffuseColor": [1.0, 0.5, 0.25]}
+    assert fbx.look == {"DiffuseColor": [1.0, 0.5, 0.25], "Shininess": [20.0]}
