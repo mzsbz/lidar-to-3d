@@ -19,10 +19,11 @@ from multiprocessing import get_context, parent_process
 from multiprocessing.connection import Connection
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import NoReturn
 
 from lidar_to_3d import LidarTo3dError, explained, interrupts
 
-_OUT_OF_MEMORY = (
+OUT_OF_MEMORY = (
     "the system ended one of the processes, most likely because the memory ran out. "
     "Close other programs and try again."
 )
@@ -72,12 +73,12 @@ class Pool:
             )
         try:
             # The executor starts its processes while tasks are submitted.
-            with _ctrl_c_only_here():
+            with ctrl_c_only_here():
                 futures = deque(self._executor.submit(function, task) for task in tasks)
             while futures:
                 yield futures.popleft().result()
         except BrokenProcessPool as error:
-            raise LidarTo3dError(_OUT_OF_MEMORY) from error
+            raise LidarTo3dError(OUT_OF_MEMORY) from error
 
     def close(self) -> None:
         """Wait for the tasks in progress, drop the others and end the processes."""
@@ -134,7 +135,7 @@ def alone_within[**Arguments, Result](
         )
         try:
             # No Ctrl-C between the start and knowing that there is something to end.
-            with interrupts.held(), _ctrl_c_only_here():
+            with interrupts.held(), ctrl_c_only_here():
                 process.start()
             sender.close()
             if not receiver.poll(seconds):  # the end of the process counts as an answer
@@ -151,7 +152,7 @@ def alone_within[**Arguments, Result](
                     process.join()
                 receiver.close()
     if isinstance(error, MemoryError):
-        raise LidarTo3dError(_OUT_OF_MEMORY) from error
+        raise LidarTo3dError(OUT_OF_MEMORY) from error
     if error is not None:
         if not isinstance(error, LidarTo3dError):  # a bug, so say where it is
             error.add_note(f"\nIn the process that ran {function.__name__}:\n\n{trace}")
@@ -162,9 +163,7 @@ def alone_within[**Arguments, Result](
 def _run_alone(sender: Connection, log: str, function: Callable, args: tuple, kwargs: dict) -> None:
     """What the process of :func:`alone_within` does."""
     _end_with_the_command()
-    with suppress(OSError):
-        # When the memory runs out, the system should end this process and no other.
-        Path("/proc/self/oom_score_adj").write_text("1000")
+    _be_ended_first()
     _hide_what_libraries_print(log)
     result = error = trace = None
     try:
@@ -189,7 +188,7 @@ def _hide_what_libraries_print(log: str) -> None:
 def _breakdown(exit_code: int | None, log: str) -> str:
     """Why a process ended without a result."""
     if exit_code == -signal.SIGKILL:
-        return _OUT_OF_MEMORY
+        return OUT_OF_MEMORY
     if exit_code is not None and exit_code < 0:
         cause = f"the signal {signal.Signals(-exit_code).name}"
     else:
@@ -205,7 +204,7 @@ def _breakdown(exit_code: int | None, log: str) -> str:
 
 
 @contextmanager
-def _ctrl_c_only_here() -> Iterator[None]:
+def ctrl_c_only_here() -> Iterator[None]:
     """For starting processes: the Ctrl-C a terminal sends to all of them reaches only this one.
 
     They inherit the block.
@@ -218,14 +217,32 @@ def _ctrl_c_only_here() -> Iterator[None]:
 
 
 def _end_with_the_command() -> None:
-    """Runs first in every process: let the system end it when the command is killed.
+    """Runs first in every process: let the system end it when the command is killed."""
+    command = parent_process()
+    assert command is not None and command.pid is not None
+    _end_with(command.pid)
 
-    A thread that waits for the command's end would not run while a library computes.
+
+def _end_with(parent: int) -> None:
+    """Let the system end this process when its parent ends, for whatever reason.
+
+    A thread that waits for the parent's end would not run while a library computes.
     """
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(_PR_SET_PDEATHSIG, signal.SIGKILL) != 0:
         raise OSError(ctypes.get_errno(), "prctl failed")
-    command = parent_process()
-    assert command is not None
-    if os.getppid() != command.pid:  # it was killed before the call above
+    if os.getppid() != parent:  # it was killed before the call above
         os._exit(1)
+
+
+def _be_ended_first() -> None:
+    """When the memory runs out, the system should end this process and no other."""
+    with suppress(OSError):
+        Path("/proc/self/oom_score_adj").write_text("1000")
+
+
+def become(program: list[str], parent: int) -> NoReturn:
+    """Turn this process into another program, which keeps both of the settings above."""
+    _end_with(parent)
+    _be_ended_first()
+    os.execv(program[0], program)

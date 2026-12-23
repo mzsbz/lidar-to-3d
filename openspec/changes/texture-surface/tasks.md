@@ -19,9 +19,9 @@
   Verify: `nix develop --command uv run pytest tests/test_workers.py` fails because `alone_within` does not exist.
 - [x] 2.2 Write it, with `alone` as the case without a limit.
   Verify: this passes five times in a row: `nix develop --command sh -c 'for i in 1 2 3 4 5; do uv run pytest -q tests/test_workers.py tests/test_interrupts.py || exit 1; done'`.
-- [ ] 2.3 Test `run_script` in `tests/test_blender.py` (design 9), with a command in a process group of its own that runs a script inside a native call without end: Ctrl-C to the group ends both within 2 s without a traceback; SIGKILL to the command alone leaves the group empty within 2 s; a limit of 5 s gives a `BlenderError` that names the script and the limit, and leaves no process; Blender killed by SIGKILL gives the message about memory; `/proc/self/oom_score_adj` is 1000 in the script. The tests that exist, arguments included, stay as they are.
+- [x] 2.3 Test `run_script` in `tests/test_blender.py` (design 9), with a command in a process group of its own that runs a script inside a native call without end: Ctrl-C to the group ends both within 2 s without a traceback; SIGKILL to the command alone leaves the group empty within 2 s; a limit of 5 s gives a `BlenderError` that names the script and the limit, and leaves no process; Blender killed by SIGKILL gives the message about memory; `/proc/self/oom_score_adj` is 1000 in the script. The tests that exist, arguments included, stay as they are.
   Verify: `nix develop --command uv run pytest tests/test_blender.py` fails on the killed command, the limit, the message and the score.
-- [ ] 2.4 Change `blender.py`.
+- [x] 2.4 Change `blender.py`.
   Verify: `nix develop --command uv run pytest tests/test_blender.py` passes.
 
 ## 3. Unwrapping
