@@ -536,7 +536,7 @@ def test_two_kept_runs_have_their_own_folders(scan: Path, out: Path, capsys) -> 
 
 
 def test_a_stage_that_is_not_built_is_named(scan: Path, out: Path) -> None:
-    with pytest.raises(LidarTo3dError, match=r"meshing stage is not built yet.*no model"):
+    with pytest.raises(LidarTo3dError, match=r"texturing stage is not built yet.*no model"):
         pipeline.run(scan, out / "church.glb")
 
     assert names(out) == []

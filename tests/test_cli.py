@@ -10,10 +10,12 @@ from pathlib import Path
 from typing import IO
 
 import numpy as np
+import open3d as o3d
 import processes
 import pytest
 import scans
 import scene
+import shapes
 
 from lidar_to_3d import (
     LidarTo3dError,
@@ -347,9 +349,12 @@ def test_a_scan_that_cannot_be_read_any_more_is_explained(
 
 
 @pytest.mark.parametrize("keep_work", [False, True])
+@pytest.mark.parametrize("has_colours", [True, False])
 def test_the_installed_command_stops_at_the_first_stage_that_is_not_built(
-    scan: Path, out: Path, keep_work: bool
+    scan: Path, out: Path, keep_work: bool, has_colours: bool
 ) -> None:
+    if not has_colours:
+        scans.write(scan, scans.columns(scene.points()))
     options = ["--keep-work"] if keep_work else []
     result = subprocess.run(
         ["lidar-to-3d", scan, "-o", out / "church.glb", *options], capture_output=True, text=True
@@ -357,15 +362,32 @@ def test_the_installed_command_stops_at_the_first_stage_that_is_not_built(
 
     assert result.returncode == 1
     assert "Running ingest\n" in result.stdout
-    assert "Kept 651 points for the shape and 651 for the colours." in result.stdout
-    assert "The meshing stage is not built yet, so no model was written." in result.stderr
-    assert "Traceback" not in result.stderr
+    assert "Kept 651 points for the shape" in result.stdout
+    assert "Running meshing\nThe points are 0.102 m apart" in result.stdout
+    assert "The mesh has" in result.stdout
+    assert ("Skipping texturing" in result.stdout) is not has_colours
+    stage = "texturing" if has_colours else "export"
+    assert result.stderr == (
+        f"lidar-to-3d: error: The {stage} stage is not built yet, so no model was written.\n"
+    )
     if keep_work:
         (work,) = out.iterdir()
-        assert {file.name for file in work.iterdir()} == {"working-cloud.ply", "colour-cloud.ply"}
+        colours = {"colour-cloud.ply"} if has_colours else set()
+        assert {file.name for file in work.iterdir()} == {"working-cloud.ply", "mesh.ply"} | colours
         assert str(work) in result.stdout
+        assert_covers_the_rectangle(work / "mesh.ply")
     else:
         assert list(out.iterdir()) == []
+
+
+def assert_covers_the_rectangle(mesh: Path) -> None:
+    """The scene is 2 by 3 m, and the working cloud is shifted by whole metres."""
+    surface = o3d.io.read_triangle_mesh(mesh)
+    low, high = np.asarray(surface.vertices).min(axis=0), np.asarray(surface.vertices).max(axis=0)
+    # The surface ends within 1.65 measures, 0.17 m, of the outermost points.
+    np.testing.assert_allclose(low, [-1, 0, 0], atol=0.2)
+    np.testing.assert_allclose(high, [1, 0, 3], atol=0.2)
+    assert 2 * 3 <= surface.get_surface_area() <= 2.33 * 3.33
 
 
 def start_thinning(folder: Path) -> subprocess.Popen[str]:
@@ -511,3 +533,56 @@ def test_a_process_is_killed_during_ingest(out: Path) -> None:
     assert "Traceback" not in errors
     assert list(out.iterdir()) == []
     assert processes.wait_until_empty(command.pid, 1)
+
+
+@pytest.fixture
+def building(out: Path) -> subprocess.Popen[str]:
+    """The command while Open3D builds the surface of a large ball, which takes many seconds."""
+    ball, _ = shapes.ball((0, 0, 0), 200, density=1)
+    path = scans.write(out.parent / "ball.ply", scans.columns(ball), "binary_little_endian")
+    command = processes.start("lidar-to-3d", path, "-o", out / "church.glb", "--detail", "0.5")
+    processes.wait_for_line(command, "Building the surface, which can take minutes")
+    return command
+
+
+@pytest.mark.parametrize("times", [1, 3])
+def test_ctrl_c_during_meshing(building: subprocess.Popen[str], out: Path, times: int) -> None:
+    end = time.monotonic() + 2
+
+    for _ in range(times):
+        os.killpg(building.pid, signal.SIGINT)
+        time.sleep(0.03)
+    _, errors = building.communicate(timeout=20)
+
+    assert time.monotonic() < end
+    assert building.returncode == 130
+    assert errors == "Interrupted, so no model was written.\n"
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(building.pid, end - time.monotonic())
+
+
+def test_the_command_is_killed_during_meshing(building: subprocess.Popen[str]) -> None:
+    assert len(processes.running(building.pid)) > 1
+
+    building.kill()
+    building.wait()
+
+    assert processes.wait_until_empty(building.pid, 2)
+
+
+def test_the_system_ends_meshing(building: subprocess.Popen[str], out: Path) -> None:
+    (helper,) = (
+        process
+        for process in processes.running(building.pid)
+        if "spawn_main" in Path(f"/proc/{process}/cmdline").read_text()
+    )
+
+    os.kill(helper, signal.SIGKILL)
+    _, errors = building.communicate(timeout=20)
+
+    assert building.returncode == 1
+    assert "The meshing stage failed: the system ended one of the processes" in errors
+    assert "memory ran out" in errors
+    assert "Traceback" not in errors
+    assert list(out.iterdir()) == []
+    assert processes.wait_until_empty(building.pid, 1)
