@@ -30,9 +30,13 @@ _REACH = 1.65  # of the scanned surface around a point, a little more than sqrt(
 _CELL = 2.2  # of Poisson's grid
 _THREADS = -1  # as many as there are processors
 
-# The points of a scan must span this. The surface reaches a little past them, but only pieces
-# whose points span more than 6 can get to the limit.
-_SMALLEST = 6
+# From the points to the end of that grid. Any nearer than half the limit, and all of the
+# surface that runs on past the edge of a scan would look like a closed gap.
+_MARGIN = 6
+
+# The points of a scan must span this. The surface reaches 1.65 past them on each side, so
+# nothing smaller can give a piece that gets to the limit.
+_SMALLEST = 4
 # Poisson computes in single precision, and with cells finer than this it shows.
 _LONGEST = 16_000
 
@@ -295,7 +299,8 @@ def _poisson(points: np.ndarray, normals: np.ndarray, measure: Measure) -> _Surf
     # that side. The depth alone would make the size of a cell jump by a factor of two.
     longest = np.ptp(points, axis=0).max()
     cell = _CELL * measure.length
-    depth = max(2, math.ceil(math.log2(1.1 * longest / cell)))  # Open3D refuses less than 2
+    side = max(1.1 * longest, longest + 2 * _MARGIN * measure.length)
+    depth = math.ceil(math.log2(side / cell))
     mesh, _ = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(
         cloud, depth=depth, scale=2**depth * cell / longest, linear_fit=True, n_threads=_THREADS
     )

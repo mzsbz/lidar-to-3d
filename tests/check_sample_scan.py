@@ -1,15 +1,17 @@
-"""Checks ingest on the sample scan: time, memory, point counts and averages.
+"""Checks ingest and meshing on the sample scan: time, memory, counts, averages and the surface.
 
     uv run python tests/check_sample_scan.py <boa_morte.ply>
 
 Not a test that pytest collects: the scan is 6.76 GB and not in git. It is only read.
 Where to get it is in docs/arcs/open/scan-to-model/arc.md. The clouds go to a temporary
-folder, about 1 GB, plus 2.2 GB while the command runs.
+folder, about 1 GB, plus 2.2 GB while the command runs. Meshing needs 9 GB of free memory.
 """
 
+import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from itertools import islice
 from pathlib import Path
@@ -19,10 +21,12 @@ import processes
 
 from lidar_to_3d import ingest, ply
 from lidar_to_3d.ingest import ColourCloud, WorkingCloud
+from lidar_to_3d.meshing import Mesh
+from lidar_to_3d.pipeline import Stage
 
 # A regression is more than this. It is no promise to the user.
-MOST_SECONDS = 120
-MOST_MEMORY = 6e9
+MOST_SECONDS = {Stage.INGEST: 120, Stage.MESHING: 400}
+MOST_MEMORY = {Stage.INGEST: 6e9, Stage.MESHING: 10e9}
 
 # From a C program written only for this comparison: it reads the scan with strtod, takes
 # 1/4000 and 1/8000 of the longest side, numbers the cubes in another way, sorts the numbers
@@ -37,6 +41,17 @@ COMPARED_POINTS = 2_000_000
 POSITION_TOLERANCE = 1e-5  # metres
 COLOUR_TOLERANCE = 1  # of 255
 
+# The distance between the points of the working cloud, measured while meshing was planned.
+MEASURE = 0.018268  # metres
+LIMIT = "0.183 m"
+TRIANGLES = (950_000, 1_000_000)
+AREA_ADDED = (300, 400)  # m2
+# The share of places that must lie within this many measures.
+SURFACE_TO_POINTS = {0.95: 2, 1: 6}
+POINTS_TO_SURFACE = {0.5: 0.5, 0.9: 3}
+LEAST_FACING_UP = 0.97  # of what is seen from straight above
+PLACES = 1_000_000
+
 
 def main() -> int:
     if len(sys.argv) != 2:
@@ -44,7 +59,9 @@ def main() -> int:
         return 2
     scan = Path(sys.argv[1])
     with tempfile.TemporaryDirectory(prefix="sample-scan-") as folder:
-        problems = check_command(scan, Path(folder)) + compare_with_open3d(scan, Path(folder))
+        problems = check_command(scan, Path(folder))
+        problems += check_mesh(Path(folder))
+        problems += compare_with_open3d(scan, Path(folder))
     for problem in problems:
         print(f"FAILED: {problem}")
     print("FAILED" if problems else "Everything is as expected.")
@@ -53,30 +70,37 @@ def main() -> int:
 
 def check_command(scan: Path, folder: Path) -> list[str]:
     """Run the installed command on the whole scan and look at what it leaves."""
-    start = time.monotonic()
     command = subprocess.Popen(
         ["lidar-to-3d", scan, "-o", folder / "church.glb", "--keep-work"],
+        stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
         process_group=0,
     )
-    most_memory = 0
-    while command.poll() is None:
-        most_memory = max(most_memory, sum(map(memory, processes.running(command.pid))))
-        time.sleep(0.1)
-    seconds = time.monotonic() - start
-    assert command.stderr is not None
+    assert command.stdout is not None and command.stderr is not None
+    stages = Stages(command.pid)
+    lines = []
+    for line in command.stdout:
+        print(line, end="", flush=True)
+        lines.append(line)
+        if line.startswith("Running "):
+            stages.begin(line.split()[1])
     message = command.stderr.read()
+    command.wait()
+    stages.end()
     print(message, end="")
-    print(f"Time: {seconds:.1f} s. Memory of all processes: {most_memory / 1e9:.2f} GB.")
 
     problems = []
-    if command.returncode != 1 or "meshing stage is not built" not in message:
-        problems.append(f"the command did not stop at meshing, but with {command.returncode}")
-    if seconds > MOST_SECONDS:
-        problems.append(f"it took more than {MOST_SECONDS} s")
-    if most_memory > MOST_MEMORY:
-        problems.append(f"it used more than {MOST_MEMORY / 1e9:.0f} GB")
+    if command.returncode != 1 or "texturing stage is not built" not in message:
+        problems.append(f"the command did not stop at texturing, but with {command.returncode}")
+    for stage in (Stage.INGEST, Stage.MESHING):
+        seconds, most_memory = stages.seconds.get(stage, 0), stages.memory.get(stage, 0)
+        print(f"{stage}: {seconds:.1f} s, {most_memory / 1e9:.2f} GB in all processes together")
+        if seconds > MOST_SECONDS[stage]:
+            problems.append(f"{stage} took more than {MOST_SECONDS[stage]} s")
+        if most_memory > MOST_MEMORY[stage]:
+            problems.append(f"{stage} used more than {MOST_MEMORY[stage] / 1e9:.0f} GB")
+    problems += check_output("".join(lines))
     if processes.running(command.pid):
         problems.append("a process is left")
     works = list(folder.glob("church-work-*"))
@@ -93,6 +117,98 @@ def check_command(scan: Path, folder: Path) -> list[str]:
             problems.append(f"{kind.NAME} has {points:,} points, not about {expected:,}")
         if cloud.shift != SHIFT:
             problems.append(f"{kind.NAME} has the shift {cloud.shift}, not {SHIFT}")
+    return problems
+
+
+class Stages:
+    """Measures time and memory of a process group, for each stage of its own."""
+
+    def __init__(self, group: int) -> None:
+        self.seconds: dict[str, float] = {}
+        self.memory: dict[str, int] = {}
+        self._stage = ""
+        self._start = time.monotonic()
+        self._ended = threading.Event()
+        self._watcher = threading.Thread(target=self._watch, args=(group,))
+        self._watcher.start()
+
+    def begin(self, stage: str) -> None:
+        now = time.monotonic()
+        self.seconds[self._stage] = now - self._start
+        self._stage, self._start = stage, now
+
+    def end(self) -> None:
+        self.begin("")
+        self._ended.set()
+        self._watcher.join()
+
+    def _watch(self, group: int) -> None:
+        while not self._ended.wait(0.1):
+            stage = self._stage
+            used = sum(map(memory, processes.running(group)))
+            self.memory[stage] = max(self.memory.get(stage, 0), used)
+
+
+def check_output(printed: str) -> list[str]:
+    """The limits and the area that meshing names."""
+    problems = []
+    if printed.count(LIMIT) != 2:
+        problems.append(f"the output does not name the limit {LIMIT} for gaps and for pieces")
+    area = re.search(r"([\d.]+) m2 added", printed)
+    if area is None or not AREA_ADDED[0] <= float(area[1]) <= AREA_ADDED[1]:
+        problems.append(f"the area added is not {AREA_ADDED[0]} to {AREA_ADDED[1]} m2")
+    if "apart" in printed or "not clear" in printed:
+        problems.append("the output has a remark that does not apply to this scan")
+    return problems
+
+
+def check_mesh(folder: Path) -> list[str]:
+    """Compare the finished file with the points, and look at it from above."""
+    import open3d as o3d
+
+    works = list(folder.glob("church-work-*"))
+    if len(works) != 1 or not Mesh.at(works[0]).path.exists():
+        return ["there is no mesh"]
+    mesh = o3d.io.read_triangle_mesh(Mesh.at(works[0]).path)
+    points = np.asarray(WorkingCloud.at(works[0]).read().points).astype(np.float32)
+    problems = []
+    count = len(mesh.triangles)
+    if not TRIANGLES[0] <= count <= TRIANGLES[1]:
+        problems.append(f"the mesh has {count:,} triangles")
+
+    def tensor(values: np.ndarray) -> o3d.core.Tensor:
+        return o3d.core.Tensor.from_numpy(np.ascontiguousarray(values, dtype=np.float32))
+
+    rays = o3d.t.geometry.RaycastingScene()
+    rays.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(mesh))
+    o3d.utility.random.seed(0)
+    places = np.asarray(mesh.sample_points_uniformly(PLACES).points)
+    search = o3d.core.nns.NearestNeighborSearch(tensor(points))
+    search.knn_index()
+    to_points = np.sqrt(search.knn_search(tensor(places), 1)[1].numpy()[:, 0])
+    generator = np.random.default_rng(0)
+    chosen = points[generator.choice(len(points), PLACES, replace=False)]
+    to_surface = rays.compute_distance(tensor(chosen)).numpy()
+    for name, distances, limits in (
+        ("surface to points", to_points, SURFACE_TO_POINTS),
+        ("points to surface", to_surface, POINTS_TO_SURFACE),
+    ):
+        for share, most in limits.items():
+            found = np.quantile(distances, share) / MEASURE
+            print(f"{name}: {share:.0%} within {found:.2f} measures")
+            if found > most:
+                problems.append(f"{name}: {share:.0%} are within {found:.2f}, not {most}")
+
+    low, high = points.min(axis=0), points.max(axis=0)
+    down = np.zeros((PLACES, 6))
+    down[:, :3] = generator.uniform(low, high, (PLACES, 3))
+    down[:, 2], down[:, 5] = high[2] + 1, -1
+    seen = rays.cast_rays(tensor(down))
+    is_hit = np.isfinite(seen["t_hit"].numpy())
+    up = (seen["primitive_normals"].numpy()[is_hit][:, 2] > 0).mean()
+    print(f"seen from above: {up:.2%} faces up")
+    if up < LEAST_FACING_UP:
+        problems.append(f"only {up:.1%} of what is seen from above faces up")
     return problems
 
 

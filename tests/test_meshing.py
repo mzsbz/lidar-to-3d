@@ -239,6 +239,17 @@ def check_the_rim(surface: Surface, points: np.ndarray, tilt: float, measure: fl
 
 
 @pytest.mark.usefixtures("here")
+@pytest.mark.parametrize("side", [8, 12, 25, 31, 63, 64])
+def test_the_edge_of_a_small_scan_does_not_overhang(tmp_path: Path, side: int) -> None:
+    """Poisson's grid ends somewhere around the points, and near them at some of these sizes."""
+    points = shapes.sheet("grid", 1, (side, side))
+
+    surface = meshed(tmp_path, points)
+
+    assert distances(samples(surface, 4000), points).max() < 2 * 1.0233
+
+
+@pytest.mark.usefixtures("here")
 @pytest.mark.parametrize("size", [0.001, 1000])
 def test_size_does_not_matter(tmp_path: Path, size: float) -> None:
     points = shapes.thinned(shapes.tilted(shapes.pierced_floor("random", 0.75), 33), 0.83)
