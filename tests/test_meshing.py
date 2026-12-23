@@ -303,12 +303,13 @@ def test_a_sparser_part_beside_a_dense_one(
 
 @pytest.mark.usefixtures("here")
 def test_a_ball_is_simplified_to_about_the_wanted_number(tmp_path: Path) -> None:
-    points, _ = shapes.ball((0, 0, 0), 65, density=1)
+    points, _ = shapes.ball((0, 0, 0), 57, density=1)
 
+    assert len(meshed(tmp_path, points).triangles) == pytest.approx(25_000, rel=0.1)
     surface = meshed(tmp_path, points, triangles=1000)
 
     assert 950 <= len(surface.triangles) <= 1000
-    assert (np.abs(np.linalg.norm(surface.vertices, axis=1) - 65) < 2).all()
+    assert (np.abs(np.linalg.norm(surface.vertices, axis=1) - 57) < 2).all()
 
 
 @pytest.mark.usefixtures("here")
@@ -676,6 +677,18 @@ def test_too_little_memory_is_refused_with_a_detail_that_fits(
     named = named_detail(failure.value)
     assert named > meshing.Measure.of(points, detail).length
     meshed(tmp_path, shapes.thinned(scan, named), named)
+
+
+def test_100_million_points_do_not_fit_in_13_gb(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(meshing, "_free_memory", lambda: 13e9)
+    points = np.zeros((100_000_000, 3), dtype=np.int8)  # small, only their number matters
+    points[-1] = 100
+
+    with pytest.raises(LidarTo3dError, match=r"100,000,000 points.*51\.0 GB.*13\.0 GB") as failure:
+        meshing._check(points, meshing.Measure(0.01, 0.01))
+
+    # 24 million fit, and 0.01 * 100 / 24 leaves at most as many.
+    assert named_detail(failure.value) == 0.0417
 
 
 @pytest.mark.usefixtures("here")
