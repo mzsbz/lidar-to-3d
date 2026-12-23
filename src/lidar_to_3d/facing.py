@@ -7,6 +7,8 @@ surface is looked at from many directions instead, and neighbours are heard as w
 
 import numpy as np
 
+from lidar_to_3d.nearest import Nearest
+
 # Lengths are in measures, the multiples of :mod:`lidar_to_3d.meshing`.
 _COPY_CUBES = 4
 _VIEW_SQUARES = 6
@@ -31,7 +33,7 @@ def outward(points: np.ndarray, normals: np.ndarray, measure: float) -> tuple[np
     chosen = _nearest_to_centres(points, _COPY_CUBES * measure)
     copy, copy_normals = points[chosen], normals[chosen]
     signs, sureness = _decide(copy, copy_normals, _VIEW_SQUARES * measure)
-    nearest = _neighbours(copy, points, 1)[:, 0]
+    nearest = Nearest(copy).find(points, 1)[0][:, 0]
     faced = copy_normals * signs[:, None]
     agrees = np.einsum("ij,ij->i", normals, faced[nearest]) >= 0
     is_clear = bool((sureness < _WEAK).mean() < 0.5)
@@ -52,7 +54,7 @@ def _nearest_to_centres(points: np.ndarray, width: float) -> np.ndarray:
 def _decide(points: np.ndarray, normals: np.ndarray, width: float) -> tuple[np.ndarray, np.ndarray]:
     """For each point the sign that turns its normal outward, and how sure that is, from 0 to 1."""
     count = len(points)
-    around = _neighbours(points, points, min(_NEIGHBOURS + 1, count))[:, 1:]
+    around = Nearest(points).find(points, _NEIGHBOURS + 1)[0][:, 1:]
     # Neighbours whose normals point the other way vote with the opposite sign, and those
     # across a sharp edge count little.
     alike = np.einsum("ijk,ik->ij", normals[around], normals)
@@ -132,16 +134,3 @@ def _main_horizontal_direction(normals: np.ndarray, weights: np.ndarray) -> np.n
     _, axes = np.linalg.eigh((flat * weights[:, None]).T @ flat)
     main = axes[:, -1]
     return np.append(main * np.sign(main[np.argmax(np.abs(main))]), 0)
-
-
-def _neighbours(points: np.ndarray, queries: np.ndarray, count: int) -> np.ndarray:
-    """The numbers of the points nearest to each query, the nearest first."""
-    import open3d as o3d
-
-    def tensor(positions: np.ndarray) -> o3d.core.Tensor:
-        return o3d.core.Tensor.from_numpy(np.ascontiguousarray(positions, dtype=np.float32))
-
-    search = o3d.core.nns.NearestNeighborSearch(tensor(points))
-    search.knn_index()
-    numbers, _ = search.knn_search(tensor(queries), count)
-    return numbers.numpy()

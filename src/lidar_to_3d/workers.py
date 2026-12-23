@@ -178,7 +178,10 @@ def _breakdown(exit_code: int | None, log: str) -> str:
         file.seek(max(0, os.path.getsize(log) - _BYTES_READ))
         lines = file.read().decode("utf-8", "replace").splitlines()[-_LINES_SHOWN:]
     printed = "\n".join(["It printed:", *lines]) if lines else "It printed nothing."
-    return f"the process that did the work broke down with {cause}. {printed}"
+    return (
+        f"the process that did the work broke down with {cause}. "
+        f"This can be a rare accident, so try again. {printed}"
+    )
 
 
 @contextmanager

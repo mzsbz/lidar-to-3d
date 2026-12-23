@@ -10,10 +10,12 @@ import signal
 import sys
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 
-from lidar_to_3d import LidarTo3dError, interrupts, workers
+from lidar_to_3d import LidarTo3dError, interrupts, meshing, workers
+from lidar_to_3d.ingest import WorkingCloud
 
 
 def slow_when_early(number: int) -> int:
@@ -80,6 +82,21 @@ def compute_without_end(_: int = 0) -> None:
     print("computing", flush=True)
     while True:
         o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(cloud, depth=9)
+
+
+def build_with_warnings(cloud: WorkingCloud, work: Path) -> None:
+    """Meshing, with both kinds of warnings that Open3D prints on the way."""
+    import open3d as o3d
+
+    poisson = meshing._poisson
+
+    def warn_and_go_on(*args):
+        os.write(1, b"[WARNING] bad average roots: 3\n")  # as from its copy of PoissonRecon
+        assert o3d.io.read_point_cloud(work / "absent.ply").is_empty()  # from Open3D itself
+        return poisson(*args)
+
+    meshing._poisson = warn_and_go_on
+    meshing.build(cloud, 1_000_000, work)
 
 
 def nap_in_the_pool() -> None:

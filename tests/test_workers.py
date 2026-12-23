@@ -141,6 +141,7 @@ def test_alone_shows_the_last_lines_of_a_library_that_aborts(capfd) -> None:
 
     message, *lines = str(failure.value).splitlines()
     assert "SIGABRT" in message
+    assert "try again" in message
     assert lines == [f"line {number} of the library" for number in range(10, 30)]
     assert capfd.readouterr() == ("", "")
 
