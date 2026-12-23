@@ -36,6 +36,14 @@ def test_a_jpeg_looks_like_the_image(tmp_path: Path) -> None:
     assert np.abs(found.astype(int) - photo()).mean() < 4
 
 
+def test_a_jpeg_has_the_quality_90(tmp_path: Path) -> None:
+    images.write(tmp_path / "church.jpg", photo(64))
+
+    _, brightness, _ = (tmp_path / "church.jpg").read_bytes().split(b"\xff\xdb", 2)
+    # The start of the standard's table for brightness, 16 11 12 14 12 10 16 14, times 0.2.
+    assert list(brightness[3:11]) == [3, 2, 2, 3, 2, 2, 3, 3]
+
+
 @pytest.mark.parametrize("name", ["colour.png", "church.jpg"])
 @pytest.mark.parametrize("width", [8, 64, 500, 2048])
 def test_a_full_disk_is_noticed(tmp_path: Path, capfd, name: str, width: int) -> None:
