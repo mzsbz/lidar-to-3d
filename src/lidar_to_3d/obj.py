@@ -47,7 +47,7 @@ def write(
     named = [triangles]
     places = np.empty((0, 2), dtype=np.float32)
     if uvs is not None:
-        places, numbers = _once_each(uvs)
+        places, numbers = once_each(uvs)
         named.append(numbers)
     corner = "%d" if uvs is None else "%d/%d"
     if normals is not None:
@@ -106,7 +106,7 @@ def read(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     return vertices, named[:, :, 0], places[named[:, :, 1]] if has_uvs else None
 
 
-def _once_each(uvs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def once_each(uvs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Every different pair once, and the number of its pair for each corner."""
     # As one number each, places are sorted much faster than as pairs.
     names, numbers = np.unique(

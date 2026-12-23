@@ -161,8 +161,8 @@ MODELS = [
     ("church.glb", True, ["church.glb", "church.offset.json"]),
     ("church.fbx", False, ["church.fbx"]),
     ("church.fbx", True, ["church.fbx", "church.offset.json"]),
-    ("church.obj", False, ["church.mtl", "church.obj", "church.offset.json", "church.jpg"]),
-    ("church.obj", True, ["church.mtl", "church.obj", "church.offset.json", "church.jpg"]),
+    ("church.obj", False, ["church.jpg", "church.mtl", "church.obj", "church.offset.json"]),
+    ("church.obj", True, ["church.jpg", "church.mtl", "church.obj", "church.offset.json"]),
 ]
 
 
@@ -457,7 +457,7 @@ def test_ctrl_c_while_the_working_folder_is_deleted_leaves_nothing(
     ("name", "files"),
     [
         ("church.glb", ["church.glb"]),
-        ("church.obj", ["church.mtl", "church.obj", "church.offset.json", "church.jpg"]),
+        ("church.obj", ["church.jpg", "church.mtl", "church.obj", "church.offset.json"]),
     ],
 )
 @pytest.mark.usefixtures("calls")

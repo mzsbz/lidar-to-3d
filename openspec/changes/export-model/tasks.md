@@ -45,15 +45,15 @@
 
 - [x] 4.1 Add to `tests/models.py` (design 11) what `trimesh` does not read: the JSON and the image's bytes of a GLB, and a whole FBX with positions, UVs, normals, transform, material and image, with NumPy and the standard library alone. Test it on a GLB and an FBX put together by hand in `tests/test_models.py`.
   Verify: `nix develop --command uv run pytest tests/test_models.py` passes, and `grep -n "open3d\|lidar_to_3d\|bpy" tests/models.py` finds nothing.
-- [ ] 4.2 Test the normals in `tests/test_normals.py` (design 4):
+- [x] 4.2 Test the normals in `tests/test_normals.py` (design 4):
   - On a generated ball every normal points outward and is within 2 degrees of the direction from the middle, and on a plane all are the same.
   - A tiny triangle folded over in a plane does not turn the normals of its corners by more than 1 degree.
   - Every normal has length 1 to 0.000001: also where two triangles lie back to back, for triangles without area, for a vertex without triangles, for positions of 1e-30 and 1e15, and for random triangles.
   - Where the triangles cancel, the normal is that of the largest one.
   Verify: `nix develop --command uv run pytest tests/test_normals.py` fails because `lidar_to_3d.normals` does not exist.
-- [ ] 4.3 Write `normals.py`.
+- [x] 4.3 Write `normals.py`.
   Verify: `nix develop --command uv run pytest tests/test_normals.py` passes. Then leave out the rule for cancelled sums once and undo it: a test fails.
-- [ ] 4.4 Test the GLB in `tests/test_glb.py` (design 3 to 5). The rectangle of `tests/scene.py` and a generated ball with random UVs, a triangle twice, two back to back and one without area.
+- [x] 4.4 Test the GLB in `tests/test_glb.py` (design 3 to 5). The rectangle of `tests/scene.py` and a generated ball with random UVs, a triangle twice, two back to back and one without area.
   - Every GLB the tests write passes the validator without an error or a warning.
   - Every triangle is there in order, positions exact after (x, z, -y), UVs within 1e-7, fronts to the same side, the image's bytes unchanged.
   - Normals have length 1, point outward on the ball, and are the same for all vertices at one position, on both sides of an edge in the UVs.
@@ -61,7 +61,7 @@
   - The file has no extension, no lamp and no path. With colours the material is the image as base colour, without gloss, and without colours it is 0.6 grey. Both sides always.
   - A model of more than 4 GB, faked by its numbers, is refused. A full disk names the file.
   Verify: `nix develop --command uv run pytest tests/test_glb.py` fails because `lidar_to_3d.glb` does not exist.
-- [ ] 4.5 Write `glb.py`.
+- [x] 4.5 Write `glb.py`.
   Verify: `nix develop --command uv run pytest tests/test_glb.py` passes. Then, one at a time and undone again: do not turn V over, leave out the minus in (x, z, -y) for the positions, then for the normals, swap two corners, leave out `doubleSided`, work out the normals after the split for the UVs. Each makes a test fail.
 - [ ] 4.6 Test the stage for GLB and OBJ in `tests/test_export.py`, without Blender on the path. From `scene.textured_mesh` and `scene.mesh`, with and without `--move-to-origin`: exactly the files of the model, the content through `tests/models.py`, the GLB through the validator, the same normals in GLB and OBJ, each corner with its colour in the image, the same image bytes in GLB and OBJ. For every model with an offset file, the sums of its note, read from the text, lead from each vertex to the position in the scan. Files of `my chürch v2.obj` name each other rightly. The OBJ's material is the one of design 5. Nothing but the model is left in the working folder, also after a damaged OBJ, a damaged image, a full disk for each file, and Ctrl-C. The line about the offset file appears only for models that have one. Remove the test that the stage is not built.
   Verify: `nix develop --command uv run pytest tests/test_export.py` fails with `StageNotBuiltError`.
