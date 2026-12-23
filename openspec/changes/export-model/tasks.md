@@ -15,21 +15,21 @@
 
 ## 2. What the stages share
 
-- [ ] 2.1 Test the OBJ layout in `tests/test_obj.py` (design 2 and 3). What `obj.write` gets, `obj.read` gives back to the last digit and in order, with UVs and without, also for random single-precision numbers from 1e-30 to 1e30, two triangles over the same corners, and a triangle that names a corner twice. With normals, each corner names the normal of its vertex, and `trimesh` reads positions and UVs exactly and normals to 0.0001. It raises a `LidarTo3dError` with the file's name for a file cut at every 50th byte that is not the end of a line, for one with a line of another kind, without triangles, with a corner that does not exist, with `nan`, and with bytes that are not text. A full disk names the file.
+- [x] 2.1 Test the OBJ layout in `tests/test_obj.py` (design 2 and 3). What `obj.write` gets, `obj.read` gives back to the last digit and in order, with UVs and without, also for random single-precision numbers from 1e-30 to 1e30, two triangles over the same corners, and a triangle that names a corner twice. With normals, each corner names the normal of its vertex, and `trimesh` reads positions and UVs exactly and normals to 0.0001. It raises a `LidarTo3dError` with the file's name for a file cut at every 50th byte that is not the end of a line, for one with a line of another kind, without triangles, with a corner that does not exist, with `nan`, and with bytes that are not text. A full disk names the file.
   Verify: `nix develop --command uv run pytest tests/test_obj.py` fails because `lidar_to_3d.obj` does not exist.
-- [ ] 2.2 Write `obj.py` from `_write_obj` and its helpers in `colouring.py`, and let `colouring.py` use it. Add `TexturedMesh.read`.
+- [x] 2.2 Write `obj.py` from `_write_obj` and its helpers in `colouring.py`, and let `colouring.py` use it. Add `TexturedMesh.read`.
   Verify: `nix develop --command uv run pytest tests/test_obj.py tests/test_colouring.py tests/test_texturing.py` passes. A textured mesh written before and after the change from the same input has the same bytes: compare one with `cmp`.
-- [ ] 2.3 Test images in `tests/test_images.py`. A PNG written and read is the same. A JPEG of a photo-like image has the same size, the right way up, three channels, and differs by less than 4 of 255 on average. `/dev/full` gives the message that the file is incomplete for PNG and JPEG at 64 and 2048 px. Reading a PNG cut short, an empty one and a missing one raises an error with the file's name. Nothing of Open3D's own warnings is printed.
+- [x] 2.3 Test images in `tests/test_images.py`. A PNG written and read is the same. A JPEG of a photo-like image has the same size, the right way up, three channels, and differs by less than 4 of 255 on average. `/dev/full` gives the message that the file is incomplete for PNG and JPEG at 64 and 2048 px. Reading a PNG cut short, an empty one and a missing one raises an error with the file's name. Nothing of Open3D's own warnings is printed.
   Verify: `nix develop --command uv run pytest tests/test_images.py` fails because `lidar_to_3d.images` does not exist.
-- [ ] 2.4 Write `images.py`, with `write_image` from `colouring.py` moved there, and move its tests.
+- [x] 2.4 Write `images.py`, with `write_image` from `colouring.py` moved there, and move its tests.
   Verify: `nix develop --command uv run pytest tests/test_images.py tests/test_colouring.py` passes. Then leave out the check of the end mark once and undo it: a test fails.
-- [ ] 2.5 Test in `tests/test_blender.py`, with the stand-in, that a script that fails after printing `No space left on device` gives an error of one sentence with the script's name and without the rest of the output, and that a script that succeeds after printing it is no error.
+- [x] 2.5 Test in `tests/test_blender.py`, with the stand-in, that a script that fails after printing `No space left on device` gives an error of one sentence with the script's name and without the rest of the output, and that a script that succeeds after printing it is no error.
   Verify: `nix develop --command uv run pytest tests/test_blender.py` fails on the first case.
-- [ ] 2.6 Change `run_script`, and give `blender.py` a function that says whether Blender can be found, with the text of design 9.
+- [x] 2.6 Change `run_script`, and give `blender.py` a function that says whether Blender can be found, with the text of design 9.
   Verify: `nix develop --command uv run pytest tests/test_blender.py` passes.
-- [ ] 2.7 Test the shift in `tests/test_ingest.py` (design 3): the middle 32500041 gives 32500040 and -32500041 gives -32500040; 16777215 and the numbers of the existing scenarios stay as they are; a stored position plus the shift is the position in the scan; a scan around 1e300 ends with a message and not with a traceback.
+- [x] 2.7 Test the shift in `tests/test_ingest.py` (design 3): the middle 32500041 gives 32500040 and -32500041 gives -32500040; 16777215 and the numbers of the existing scenarios stay as they are; a stored position plus the shift is the position in the scan; a scan around 1e300 ends with a message and not with a traceback.
   Verify: `nix develop --command uv run pytest tests/test_ingest.py` fails on the first case.
-- [ ] 2.8 Change `_shift` in `ingest.py`.
+- [x] 2.8 Change `_shift` in `ingest.py`.
   Verify: `nix develop --command uv run pytest tests/test_ingest.py tests/test_thinning.py` passes.
 
 ## 3. The model's files

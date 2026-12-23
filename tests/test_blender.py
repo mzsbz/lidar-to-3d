@@ -13,7 +13,7 @@ from pathlib import Path
 import processes
 import pytest
 
-from lidar_to_3d.blender import BlenderError, run_script
+from lidar_to_3d.blender import BlenderError, is_found, run_script
 
 PROBE = """
 import bpy
@@ -100,6 +100,38 @@ def test_a_missing_blender_is_explained(tmp_path: Path, monkeypatch: pytest.Monk
 
     with pytest.raises(BlenderError, match=r"Blender was not found.*nix develop"):
         run_script(Path("/scripts/unwrap.py"))
+
+
+def test_whether_blender_can_be_found(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert not is_found()
+
+    stand_in(tmp_path / "bin", monkeypatch, "exit 0")
+    assert is_found()
+
+
+FULL_DISK = "echo 'Traceback of many lines'; echo 'OSError: [Errno 28] No space left on device'"
+
+
+def test_a_full_disk_is_explained_in_one_sentence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stand_in(tmp_path / "bin", monkeypatch, f"{FULL_DISK}; echo more; exit 1")
+
+    with pytest.raises(BlenderError) as failure:
+        run_script(Path("/scripts/export_fbx.py"))
+
+    assert str(failure.value) == (
+        "Blender failed on export_fbx.py: no space left on the disk. Make room and try again."
+    )
+
+
+def test_a_script_that_succeeds_may_print_anything(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stand_in(tmp_path / "bin", monkeypatch, FULL_DISK)
+
+    assert "No space left on device" in run_script(Path("/scripts/export_fbx.py"))
 
 
 def test_a_script_past_its_limit_is_ended(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

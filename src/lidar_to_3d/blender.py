@@ -17,8 +17,20 @@ _BECOME = (
 )
 
 
+# To follow a sentence that says that Blender was not found.
+WHERE_IT_COMES_FROM = (
+    "The project's development shell provides it: run the command inside `nix develop`."
+)
+
+_FULL_DISK = "No space left on device"  # as the system words it
+
+
 class BlenderError(LidarTo3dError):
     """Blender is missing, or a script failed in it."""
+
+
+def is_found() -> bool:
+    return shutil.which("blender") is not None
 
 
 def run_script(script: Path, *args: str, seconds: float | None = None) -> str:
@@ -29,10 +41,7 @@ def run_script(script: Path, *args: str, seconds: float | None = None) -> str:
     """
     blender = shutil.which("blender")
     if blender is None:
-        raise BlenderError(
-            "Blender was not found. The project's development shell provides it: "
-            "run the command inside `nix develop`."
-        )
+        raise BlenderError(f"Blender was not found. {WHERE_IT_COMES_FROM}")
     # Without --python-exit-code, Blender exits 0 even when the script raises.
     flags = ["--background", "--factory-startup", "--python-exit-code", "1"]
     # -P: nothing in the current folder can take the place of a module.
@@ -61,6 +70,10 @@ def run_script(script: Path, *args: str, seconds: float | None = None) -> str:
                 process.stdout.close()
     if exit_code == -signal.SIGKILL:
         raise BlenderError(f"Blender failed on {script.name}: {workers.OUT_OF_MEMORY}")
+    if exit_code != 0 and _FULL_DISK in printed:
+        raise BlenderError(
+            f"Blender failed on {script.name}: no space left on the disk. Make room and try again."
+        )
     if exit_code != 0:
         raise BlenderError(
             f"Blender failed on {script.name} (exit code {exit_code}). It printed:\n{printed}"

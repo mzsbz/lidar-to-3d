@@ -304,13 +304,3 @@ def built_in_place(work: Path) -> None:
     _, uvs = rectangle()
     np.save(work / "uvs.npy", uvs)
     colouring.build(mesh, scene.colour_cloud(work), work / "uvs.npy", 512, TexturedMesh.at(work))
-
-
-@pytest.mark.parametrize("width", [8, 500])
-def test_an_image_that_open3d_could_not_write_is_noticed(tmp_path: Path, width: int) -> None:
-    """For the small one, Open3D's writer reports success."""
-    (tmp_path / "colour.png").symlink_to("/dev/full")
-    noise = np.random.default_rng(0).integers(0, 256, (width, width, 3), dtype=np.uint8)
-
-    with pytest.raises(LidarTo3dError, match=r"colour\.png.* is incomplete"):
-        colouring.write_image(tmp_path / "colour.png", noise)

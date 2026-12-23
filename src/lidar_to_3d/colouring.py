@@ -1,12 +1,11 @@
 """From the surface laid flat and the colour cloud to the image and the finished files."""
 
-from collections.abc import Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING, TextIO
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from lidar_to_3d import LidarTo3dError, explained
+from lidar_to_3d import explained, images, obj
 from lidar_to_3d.ingest import ColourCloud
 from lidar_to_3d.meshing import Mesh
 from lidar_to_3d.messages import silence_open3d
@@ -21,9 +20,6 @@ _REACH = 8  # pixels that the colour reaches past the edge of a patch
 # In pixels. The pixel under the middle of a higher triangle always belongs to it.
 _NARROW = 2.2
 _STEPS_AT_ONCE = 2_000_000
-_LINES_AT_ONCE = 100_000
-
-_END_OF_PNG = b"\0\0\0\0IEND\xaeB`\x82"
 
 
 def build(
@@ -42,12 +38,11 @@ def build(
     points, paints = _read(colours)
     image = paint(vertices, triangles[with_place], flat[with_place], points, paints, size)
     del points, paints
-    obj, material, picture = textured.files
-    write_image(picture, image)
+    path, material, picture = textured.files
+    images.write(picture, image)
     del image
-    with explained(f"{material} could not be written"):
-        material.write_text(f"newmtl scan\nmap_Kd {picture.name}\n")
-    _write_obj(obj, material, vertices, triangles, _every_place(vertices, triangles, flat))
+    obj.write_material(material, f"map_Kd {picture.name}")
+    obj.write(path, material, vertices, triangles, _every_place(vertices, triangles, flat))
     return _width_of_a_pixel(vertices[triangles[with_place]], flat[with_place]) / size
 
 
@@ -163,24 +158,6 @@ def _spread(image: np.ndarray, is_painted: np.ndarray) -> None:
         row, column = (np.concatenate(part) for part in zip(*new, strict=True))
 
 
-def write_image(path: Path, image: np.ndarray) -> None:
-    import open3d as o3d
-
-    is_written = o3d.io.write_image(path, o3d.geometry.Image(image))
-    # On a full disk it reports success if the image is small.
-    if not is_written or not _ends_like_a_png(path):
-        raise LidarTo3dError(
-            f"{path} is incomplete. Most likely the disk is full, so make room and try again."
-        )
-
-
-def _ends_like_a_png(path: Path) -> bool:
-    with explained(f"{path} could not be read"), path.open("rb") as file:
-        file.seek(0, 2)
-        file.seek(max(0, file.tell() - len(_END_OF_PNG)))
-        return file.read(len(_END_OF_PNG)) == _END_OF_PNG
-
-
 def _every_place(vertices: np.ndarray, triangles: np.ndarray, uvs: np.ndarray) -> np.ndarray:
     """A triangle without a place gets the middle of the nearest triangle that has one."""
     with_place = np.isfinite(uvs).all(axis=(1, 2))
@@ -191,35 +168,6 @@ def _every_place(vertices: np.ndarray, triangles: np.ndarray, uvs: np.ndarray) -
     result = uvs.copy()
     result[~with_place] = uvs[with_place][neighbour].mean(axis=1, keepdims=True)
     return result
-
-
-def _write_obj(
-    path: Path, material: Path, vertices: np.ndarray, triangles: np.ndarray, uvs: np.ndarray
-) -> None:
-    """Nine digits give back single precision exactly."""
-    # As one number each, places are sorted much faster than as pairs.
-    names, numbers = np.unique(
-        np.ascontiguousarray(uvs, dtype=np.float32).reshape(-1, 2).view(np.uint64).ravel(),
-        return_inverse=True,
-    )
-    places = names.view(np.float32).reshape(-1, 2)
-    corners = np.stack([triangles, numbers.reshape(-1, 3)], axis=2).reshape(-1, 6) + 1
-    with explained(f"{path} could not be written"), path.open("w") as file:
-        file.write(f"mtllib {material.name}\n")
-        _write_lines(file, "v %.9g %.9g %.9g\n", vertices)
-        _write_lines(file, "vt %.9g %.9g\n", places)
-        file.write("usemtl scan\n")
-        _write_lines(file, "f %d/%d %d/%d %d/%d\n", corners)
-
-
-def _write_lines(file: TextIO, line: str, values: np.ndarray) -> None:
-    for part in _parts(values):
-        file.write(line * len(part) % tuple(part.ravel().tolist()))
-
-
-def _parts(values: np.ndarray) -> Iterator[np.ndarray]:
-    for first in range(0, len(values), _LINES_AT_ONCE):
-        yield values[first : first + _LINES_AT_ONCE]
 
 
 def _width_of_a_pixel(corners: np.ndarray, uvs: np.ndarray) -> float:
