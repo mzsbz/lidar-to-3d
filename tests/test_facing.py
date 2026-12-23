@@ -11,6 +11,10 @@ import shapes
 
 from lidar_to_3d import facing
 
+# Each seed picks two thirds of the points of a surface with this many in a square of one measure.
+SEEDS = [0, 1, 2]
+DENSITY = 2.25
+
 
 def blended(surface: shapes.Surface) -> shapes.Surface:
     """The surface with normals that are averages over the 30 nearest points, and not exact."""
@@ -82,6 +86,80 @@ def test_a_facade_alone_faces_one_way_and_is_not_clear(degrees: float) -> None:
 
     assert right in (0, 1)
     assert not is_clear
+
+
+def scanned(
+    surface: shapes.Surface, seed: int, tilt: float = 0, is_turned: bool = False
+) -> tuple[np.ndarray, shapes.Surface]:
+    """Which points face the right way, and the points as they were before tilting and turning.
+
+    The seed picks the points, the noise, the signs and the angle about the vertical axis.
+    """
+    generator = np.random.default_rng([7, seed])
+    level = shapes.two_thirds(surface, generator)
+    angle = generator.uniform(0, 360) if is_turned else 0
+    points, normals = (shapes.turned(shapes.tilted(part, tilt), angle) for part in blended(level))
+    noise = generator.normal(size=points.shape) * 0.05
+    signs = generator.choice([-1, 1], (len(points), 1))
+    faced, _ = facing.outward(points + noise, normals * signs, 1)
+    return (faced * normals).sum(axis=1) > 0, level
+
+
+def check_the_underside(right: np.ndarray, level: shapes.Surface, least: float) -> None:
+    underside = level[1][:, 2] < -0.7
+    assert right[underside].mean() >= least
+    assert right[~underside].mean() >= 0.98
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize(
+    ("ring", "step", "dome", "least"),
+    [(25, 4, 8, 0.99), (0, 0, 14, 0.95)],
+    ids=["flat ring", "one dome"],
+)
+def test_the_hollow_underside_of_a_figurine_faces_down(
+    ring: float, step: float, dome: float, least: float, seed: int
+) -> None:
+    right, level = scanned(shapes.figurine(ring, step, dome, DENSITY), seed)
+
+    check_the_underside(right, level, least)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("tilt", [0, 1, 5, 20])
+@pytest.mark.parametrize(
+    ("size", "is_turned"),
+    [((300, 300, 30), False), ((150, 150, 150), False), ((120, 120, 15), True)],
+    ids=["large box", "cube", "small box, turned"],
+)
+def test_the_underside_of_a_box_faces_down(
+    size: tuple[float, float, float], is_turned: bool, tilt: float, seed: int
+) -> None:
+    right, level = scanned(shapes.box((0, 0, 0), size, DENSITY), seed, tilt, is_turned)
+
+    check_the_underside(right, level, 0.95)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_most_of_the_underside_of_a_small_box_along_the_axes_faces_down(seed: int) -> None:
+    right, level = scanned(shapes.box((0, 0, 0), (120, 120, 15), DENSITY), seed)
+
+    check_the_underside(right, level, 0.8)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize(
+    ("width", "height", "least"),
+    [(100, 12, 0.99), (200, 20, 0.99), (300, 20, 0.8)],
+    ids=["roof of 100", "roof of 200", "roof of 300"],
+)
+def test_ground_under_a_roof_faces_up(width: float, height: float, least: float, seed: int) -> None:
+    right, (points, _) = scanned(shapes.roofed_ground(width, height, DENSITY), seed)
+
+    is_under = (points[:, :2] > 50) & (points[:, :2] < 50 + width)
+    covered = is_under.all(axis=1) & (points[:, 2] < height)
+    assert right[covered].mean() >= least
+    assert right[~covered].mean() >= 0.99
 
 
 def test_a_hidden_box_faces_one_way() -> None:

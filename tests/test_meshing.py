@@ -11,7 +11,7 @@ import shapes
 import worker_tasks
 from in_blender import look_at
 
-from lidar_to_3d import LidarTo3dError, cli, ingest, meshing, messages, workers
+from lidar_to_3d import LidarTo3dError, cli, facing, ingest, meshing, messages, workers
 from lidar_to_3d.ingest import WorkingCloud
 from lidar_to_3d.meshing import Mesh
 
@@ -545,6 +545,45 @@ def test_a_town_faces_outward(tmp_path: Path, capsys) -> None:
     level = facing[:, 2] == 1
     assert share_of_fronts(surface, points[level], facing[level]) > 0.98
     assert "not clear" not in capsys.readouterr().out
+
+
+def fronts_from(surface: Surface, ways: np.ndarray, count: int = 4000) -> float:
+    """Look from far away, from each of these directions. How often is the front seen?"""
+    rays = surface.rays()
+    generator = np.random.default_rng(9)
+    low, high = surface.vertices.min(axis=0), surface.vertices.max(axis=0)
+    reach = np.linalg.norm(high - low)
+    fronts = []
+    for way in ways:
+        across = np.cross(way, [0, 1, 0] if abs(way[0]) > 0.9 else [1, 0, 0])
+        across /= np.linalg.norm(across)
+        aside, along = (generator.random((2, count, 1)) - 0.5) * reach
+        starts = (low + high) / 2 + reach * way + aside * across + along * np.cross(way, across)
+        lines = np.column_stack([starts, np.tile(-way, (count, 1))]).astype(np.float32)
+        seen = rays.cast_rays(o3d.core.Tensor.from_numpy(lines))
+        hit = np.isfinite(seen["t_hit"].numpy())
+        fronts.append(seen["primitive_normals"].numpy()[hit] @ way > 0)
+    return float(np.concatenate(fronts).mean())
+
+
+@pytest.mark.usefixtures("here")
+@pytest.mark.parametrize("seed", [0, 1, 2])
+@pytest.mark.parametrize(
+    ("shape", "least"),
+    [(shapes.figurine(25, 4, 8), 0.995), (shapes.box((0, 0, 0), (300, 300, 30)), 0.98)],
+    ids=["figurine", "large box"],
+)
+def test_a_closed_shape_shows_no_back_from_below(
+    tmp_path: Path, shape: shapes.Surface, least: float, seed: int
+) -> None:
+    generator = np.random.default_rng([7, seed])
+    points, _ = shapes.two_thirds(shape, generator)  # one in a square of one measure
+
+    surface = meshed(tmp_path, points + generator.normal(size=points.shape) * 0.05)
+
+    ways = facing._directions()
+    assert fronts_from(surface, ways) >= 0.99
+    assert fronts_from(surface, -ways) >= least
 
 
 @pytest.mark.usefixtures("here")
