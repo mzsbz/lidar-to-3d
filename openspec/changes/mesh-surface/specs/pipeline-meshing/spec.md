@@ -6,41 +6,60 @@ Defines how the working cloud becomes the mesh: which gaps are closed, what is l
 
 ## ADDED Requirements
 
+### Requirement: One measure for every length
+Every length meshing uses SHALL be a multiple of one measure for the whole scan: the larger of the detail and the typical distance between neighbouring points of the working cloud. When that distance is clearly larger than the detail, the run SHALL say that it decided, and no message SHALL suggest a finer `--detail`.
+
+#### Scenario: Dense scan
+- **WHEN** the points before thinning are much closer together than the detail
+- **THEN** the measure is the detail, or at most 3 % more, and the run does not mention the distance between the points
+
+#### Scenario: Coarse scan
+- **WHEN** a wall is scanned with a point every 10 cm and the detail is 0.75 mm
+- **THEN** the mesh covers the wall without holes, and the run says that gaps and pieces are measured by the distance between the points
+
+#### Scenario: No jump
+- **WHEN** scans of the same shape differ only in how far apart their points are, from closer than the detail to three times as far
+- **THEN** each closes holes of 9 measures and leaves holes of 12 open
+
+#### Scenario: Partly sparse scan
+- **WHEN** most of a scan is as dense as the detail and a smaller part is sparser
+- **THEN** the sparse part is measured like the rest and can have holes
+
 ### Requirement: Small gaps are closed
-Meshing SHALL close a gap in the scanned surface when no part of the surface that fills it is further from a point than five times the detail, which is half the limit of ten times the detail.
+Meshing SHALL close a gap in the scanned surface when no part of the surface that fills it is further from a point than five times the measure, which is half the limit of ten times the measure.
 
 #### Scenario: A hole below the limit
-- **WHEN** a flat, evenly scanned surface has a round hole 9 details wide
+- **WHEN** a flat, evenly scanned surface has a round hole 9 measures wide
 - **THEN** the mesh covers the hole completely
 
 #### Scenario: A hole above the limit
-- **WHEN** the hole is 12 details wide
+- **WHEN** the hole is 12 measures wide
 - **THEN** the mesh leaves it open
 
 #### Scenario: The limit follows the detail
-- **WHEN** the user passes a `--detail` twice as coarse as the default
+- **WHEN** a scan is as dense as its default detail and the user passes a `--detail` twice as coarse
 - **THEN** gaps twice as wide are closed
 
 ### Requirement: Larger openings stay open
-Meshing SHALL remove surface that no point supports and that does not close a small gap. At the rim of an opening, and at the edge of the scan, the surface SHALL end within two details of a point.
+Meshing SHALL remove surface that no point supports and that does not close a small gap. At the rim of an opening, and at the edge of the scan, the surface SHALL end within two measures of a point.
 
 #### Scenario: No overhanging rim
-- **WHEN** a surface has an opening 20 details wide
-- **THEN** no part of the mesh inside the opening is further than two details from a point
+- **WHEN** a surface has an opening 20 measures wide
+- **THEN** no part of the mesh inside the opening is further than two measures from a point
 
 #### Scenario: The unseen back of a facade
 - **WHEN** only the front of a wall was scanned
 - **THEN** the mesh is the front alone, without a back or sides
 
 ### Requirement: Tiny loose pieces are removed
-Meshing SHALL remove every piece whose bounding box has a diagonal below ten times the detail, and SHALL keep all others, however far from the rest. A piece is a set of triangles connected through shared corners.
+Meshing SHALL remove every piece whose bounding box has a diagonal below ten times the measure, and SHALL keep all others, however far from the rest. A piece is a set of triangles connected through shared corners.
 
 #### Scenario: Around the limit
-- **WHEN** pieces with a diagonal of 6 and of 14 details float above a floor
+- **WHEN** pieces with a diagonal of 6 and of 14 measures float above a floor
 - **THEN** the mesh has the larger one and not the smaller one
 
 #### Scenario: A distant piece
-- **WHEN** two balls of 80 details stand 3,000 details apart
+- **WHEN** two balls of 80 measures stand 3,000 measures apart
 - **THEN** the mesh has both
 
 #### Scenario: Pieces broken off by simplifying
@@ -59,8 +78,8 @@ A surface with more triangles than wanted SHALL be simplified to about that numb
 - **THEN** the mesh has these 5,000
 
 #### Scenario: Openings keep their shape
-- **WHEN** a floor with holes of 9 and 20 details is simplified to a tenth of its triangles
-- **THEN** the first is still closed and the second still open, and its rim has moved by less than two details
+- **WHEN** a floor with holes of 9 and 20 measures is simplified to a tenth of its triangles
+- **THEN** the first is still closed and the second still open, and its rim has moved by less than two measures
 
 ### Requirement: The surface faces outward
 The front of the surface SHALL be the side that can be seen from outside, from above and from the sides, and neighbouring parts of one smooth surface SHALL agree. Where both sides can be seen equally well, the whole surface SHALL still face one way, and the run SHALL say that the outside is not clear.
@@ -77,19 +96,8 @@ The front of the surface SHALL be the side that can be seen from outside, from a
 - **WHEN** the scan is one upright plane
 - **THEN** the whole surface faces the same side, and the run says that the outside is not clear
 
-### Requirement: A coarse scan is measured by its own spacing
-When the typical distance between neighbouring points is more than 1.5 times the detail, that distance SHALL take the detail's place in every rule of this specification, and the run SHALL say so.
-
-#### Scenario: Coarse scan
-- **WHEN** a wall is scanned with a point every 10 cm and the detail is 0.75 mm
-- **THEN** the mesh covers the wall without holes, and the run names the 0.1 m that gaps and pieces are measured by
-
-#### Scenario: Partly sparse scan
-- **WHEN** most of a scan is as dense as the detail and some parts are sparse
-- **THEN** the detail stays the measure
-
 ### Requirement: Size does not matter
-Meshing SHALL treat scans that differ only in scale alike: every length it uses SHALL be a multiple of the detail.
+Meshing SHALL treat scans that differ only in scale alike.
 
 #### Scenario: A chair and a city block
 - **WHEN** the same shape is meshed at a thousandth and at a thousand times its size, with the detail scaled along
@@ -100,7 +108,7 @@ Two runs on the same working cloud with the same options SHALL close the same ga
 
 #### Scenario: Two runs
 - **WHEN** a shape with gaps and pieces clearly on either side of the limits is meshed twice
-- **THEN** both meshes have the same openings and pieces, their numbers of triangles differ by less than 1 %, and 99 % of each surface lies within a tenth of the detail of the other
+- **THEN** both meshes have the same openings and pieces, their numbers of triangles differ by less than 1 %, and 99 % of each surface lies within a tenth of the measure of the other
 
 ### Requirement: The run says what meshing did
 Meshing SHALL announce each long step as it starts, and SHALL print how much surface was added to close gaps and how much was scanned, how many pieces were removed, the limit for both in metres, and the number of triangles. Output of the libraries it uses SHALL NOT appear.
@@ -120,12 +128,16 @@ Meshing SHALL compare the memory it will need with the memory that is free befor
 - **WHEN** a detail leaves 100 million points and 13 GB are free
 - **THEN** the run stops before the surface is built, with a `--detail` to use instead
 
+#### Scenario: The distance between the points decides
+- **WHEN** the memory is not enough and the points are several times further apart than the detail
+- **THEN** the `--detail` named is coarser than that distance, and a run with it fits
+
 #### Scenario: The sample scan
 - **WHEN** meshing runs on the sample scan with the default detail
 - **THEN** all its processes together stay under 10 GB
 
-### Requirement: Points too far apart for the detail are refused
-Meshing SHALL stop when the used part is longer than 16,000 times the detail, and SHALL name the finest `--detail` possible and `--crop`.
+### Requirement: Scans too long for the measure are refused
+Meshing SHALL stop when the used part is longer than 16,000 times the measure, and SHALL name the finest `--detail` possible and `--crop`.
 
 #### Scenario: A stray point
 - **WHEN** one point lies 5 km from a church and the user passes `--detail 0.018`
@@ -137,6 +149,10 @@ When no piece reaches the limit, meshing SHALL stop with a message that names th
 #### Scenario: A handful of points
 - **WHEN** the working cloud has 1, 3 or 10 points
 - **THEN** the run stops and says that no part of the scan is large enough for a surface
+
+#### Scenario: Points too far apart
+- **WHEN** a scan 50 cm long has a point every 10 cm and the detail is 0.125 mm
+- **THEN** the run stops, says how far apart the points are, and does not suggest a finer `--detail`
 
 #### Scenario: Too few triangles wanted
 - **WHEN** simplifying to the wanted number leaves no piece of the mesh

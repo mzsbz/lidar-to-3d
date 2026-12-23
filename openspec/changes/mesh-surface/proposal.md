@@ -10,7 +10,8 @@ The command thins a scan and then stops, because nothing builds a surface yet. T
 
 Region: meshing in `docs/arcs/open/scan-to-model/map.md`, plus what its amendment 2 requires in the spine and ingest.
 
-- **Meshing is built.** It turns the working cloud into a mesh of about 1 million triangles by the rules in `design-meshing.md`: gaps up to ten times the detail are closed, larger openings stay open, loose pieces smaller than that are removed, and the surface faces outward.
+- **Meshing is built.** It turns the working cloud into a mesh of about 1 million triangles by the rules in `design-meshing.md`: gaps up to a limit, 18 cm on the church, are closed, larger openings stay open, loose pieces smaller than that are removed, and the surface faces outward.
+- **One measure decides every length.** It is the larger of the detail and the distance between the points, and the limit is ten times that. So a coarse scan is judged by what its points can show, without a threshold where the rules change.
 - **New option `--triangles COUNT`**, checked before any work starts.
 - **The working cloud records its detail** next to the shift, exactly. Meshing reads it from there.
 - **Ctrl-C works during the long steps.** Open3D does not let Python react while it computes, up to 80 s on the church. So meshing runs in a process of its own, which can be ended at any moment, and whose end is explained when memory runs out.
@@ -22,7 +23,8 @@ After this change the command does ingest and meshing for real and stops at text
 Measuring showed that some rules in `design-meshing.md` need a dated entry. The design lists them under "Entries for the rules", and a task adds them. The main ones:
 
 - Taking "outward" from the highest points alone turned the church inside out. The side is now decided by what can be seen from outside, in many directions.
-- When the points of a scan lie further apart than the detail, their spacing takes the detail's place in every rule.
+- The rules measured everything by the detail alone, and a scan coarser than its detail fell apart. On 2026-12-23 the user chose a function of point density and size instead.
+- When the memory is too small, the run stops and names a `--detail`. The user confirmed this on 2026-12-23.
 
 ## Capabilities
 
