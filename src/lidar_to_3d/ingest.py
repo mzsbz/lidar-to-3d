@@ -4,7 +4,7 @@ import math
 import sys
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from decimal import ROUND_CEILING, ROUND_HALF_EVEN, Decimal
+from decimal import ROUND_CEILING
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, ClassVar, Self
 
 import numpy as np
 
-from lidar_to_3d import InputError, LidarTo3dError, explained, ply, workers
+from lidar_to_3d import InputError, LidarTo3dError, explained, messages, ply, workers
 
 if TYPE_CHECKING:
     import open3d as o3d
@@ -38,7 +38,8 @@ _PLY_TYPES = {"<f4": "float", "u1": "uchar"}
 class WorkingCloud:
     """The scan thinned to the detail the mesh needs, cropped. It has no colours.
 
-    A stored position plus the shift is the position in the scan.
+    A stored position plus the shift is the position in the scan. The detail is the width in
+    metres of the cubes whose points became one.
     """
 
     path: Path
@@ -49,15 +50,21 @@ class WorkingCloud:
         return cls(work / cls.NAME)
 
     @classmethod
-    def write(cls, work: Path, points: np.ndarray, shift: Position) -> Self:
+    def write(cls, work: Path, points: np.ndarray, shift: Position, detail: float) -> Self:
         """Write `points`, which already have the shift taken off."""
+        if not _is_usable_detail(detail):
+            raise ValueError(f"the detail must be a finite number above zero, not {detail}")
         cloud = cls.at(work)
-        _write_cloud(cloud.path, points, None, shift)
+        _write_cloud(cloud.path, points, None, shift, detail)
         return cloud
 
     @property
     def shift(self) -> Position:
         return _read_shift(self.path)
+
+    @property
+    def detail(self) -> float:
+        return _read_detail(self.path)
 
     def read(self) -> "o3d.geometry.PointCloud":
         return _read_cloud(self.path, _POSITION_FIELDS)
@@ -159,8 +166,12 @@ def _unusable_colours(header: ply.Header) -> str | None:
 
 def check_detail(detail: float) -> None:
     """Refuse a detail that no scan could be thinned to."""
-    if not math.isfinite(detail) or detail <= 0:
+    if not _is_usable_detail(detail):
         raise InputError(f"The detail must be a finite number above zero, not {detail}.")
+
+
+def _is_usable_detail(detail: float) -> bool:
+    return math.isfinite(detail) and detail > 0
 
 
 def run(
@@ -174,7 +185,7 @@ def run(
         used = _measure(pool, scan, header, crop, pieces)
         grid = _Grid.over(used, _edge(used, detail))
         shift = _shift(used)
-        print(f"Detail: {_three_digits(grid.edge)} m", flush=True)
+        print(f"Detail: {messages.three_digits(grid.edge)} m", flush=True)
         if not has_colours:
             print("The scan has no colours.", flush=True)
 
@@ -187,8 +198,8 @@ def run(
 
     points, colour_points, colours = (np.concatenate(part) for part in zip(*merged, strict=True))
     del merged
-    working_cloud = WorkingCloud.write(work, points, shift)
-    kept = f"Kept {_points(len(points))} for the shape"
+    working_cloud = WorkingCloud.write(work, points, shift, grid.edge)
+    kept = f"Kept {messages.points(len(points))} for the shape"
     if not has_colours:
         print(f"{kept}.", flush=True)
         return working_cloud, None
@@ -253,7 +264,8 @@ def _measure(
 
     if valid.points == 0:
         raise LidarTo3dError(
-            f"none of the {_points(header.points)} in {scan} has a position of finite numbers"
+            f"none of the {messages.points(header.points)} in {scan} has a position of "
+            "finite numbers"
         )
     if used.points == 0:
         ranges = (
@@ -265,12 +277,12 @@ def _measure(
             "Choose a box that overlaps it."
         )
     size = " x ".join(f"{side:,.2f}" for side in used.size)
-    print(f"The scan has {_points(header.points)}. The part used is {size} m.", flush=True)
+    print(f"The scan has {messages.points(header.points)}. The part used is {size} m.", flush=True)
     if valid.points < header.points:
-        skipped = _points(header.points - valid.points)
+        skipped = messages.points(header.points - valid.points)
         print(f"Skipped {skipped} whose position is not a finite number.", flush=True)
     if used.points < valid.points:
-        outside = _points(valid.points - used.points)
+        outside = messages.points(valid.points - used.points)
         print(f"Outside the box: {outside}. Used: {used.points:,}.", flush=True)
     return used
 
@@ -295,7 +307,7 @@ def _edge(used: _Extent, detail: float | None) -> float:
         # Finer cubes would be filled with the rounding errors of single precision. The
         # limit also keeps their numbers within 64 bits.
         if detail < longest / _MOST_CUBES:
-            finest = _three_digits(longest / _MOST_CUBES, ROUND_CEILING)
+            finest = messages.three_digits(longest / _MOST_CUBES, ROUND_CEILING)
             raise LidarTo3dError(
                 "the detail is too fine for a scan of this size. "
                 f"The finest possible is {finest} m."
@@ -494,17 +506,6 @@ class _Progress:
             print(text, flush=True)
 
 
-def _points(count: int) -> str:
-    return "1 point" if count == 1 else f"{count:,} points"
-
-
-def _three_digits(value: float, rounding: str = ROUND_HALF_EVEN) -> str:
-    """A length with three significant digits, written so that `--detail` accepts it."""
-    exact = Decimal(value)
-    last = Decimal(1).scaleb(exact.adjusted() - 2)
-    return f"{exact.quantize(last, rounding=rounding).normalize():f}"
-
-
 def _read_cloud_header(path: Path) -> ply.Header:
     try:
         return ply.read_header(path)
@@ -521,6 +522,19 @@ def _read_shift(path: Path) -> Position:
                 except ValueError:
                     break
     raise LidarTo3dError(f"{path} does not say by how much it is shifted")
+
+
+def _read_detail(path: Path) -> float:
+    for comment in _read_cloud_header(path).comments:
+        match comment.split():
+            case ["detail", value]:
+                try:
+                    detail = float(value)
+                except ValueError:
+                    break
+                if _is_usable_detail(detail):
+                    return detail
+    raise LidarTo3dError(f"{path} does not say to which detail it was thinned")
 
 
 def _read_cloud(path: Path, fields: list[tuple[str, str]]) -> "o3d.geometry.PointCloud":
@@ -545,9 +559,13 @@ def _read_cloud(path: Path, fields: list[tuple[str, str]]) -> "o3d.geometry.Poin
 
 
 def _write_cloud(
-    path: Path, points: np.ndarray, colours: np.ndarray | None, shift: Position
+    path: Path,
+    points: np.ndarray,
+    colours: np.ndarray | None,
+    shift: Position,
+    detail: float | None = None,
 ) -> None:
-    """Write a binary PLY with the shift in a comment.
+    """Write a binary PLY with the shift, and the detail if there is one, in comments.
 
     Open3D's own writer stores doubles, twice the size, and cannot add a comment.
     """
@@ -578,6 +596,7 @@ def _write_cloud(
         "ply",
         "format binary_little_endian 1.0",
         f"comment shift {x!r} {y!r} {z!r}",
+        *([] if detail is None else [f"comment detail {float(detail)!r}"]),
         f"element vertex {len(vertices)}",
         *(f"property {_PLY_TYPES[kind]} {name}" for name, kind in fields),
         "end_header",

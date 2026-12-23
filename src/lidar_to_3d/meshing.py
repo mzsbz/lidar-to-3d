@@ -6,8 +6,11 @@ from typing import ClassVar, Self
 
 import numpy as np
 
-from lidar_to_3d import LidarTo3dError, StageNotBuiltError, explained
+from lidar_to_3d import InputError, LidarTo3dError, StageNotBuiltError, explained
 from lidar_to_3d.ingest import WorkingCloud
+
+DEFAULT_TRIANGLES = 1_000_000
+LEAST_TRIANGLES = 100  # a ball is still a ball
 
 
 @dataclass(frozen=True)
@@ -57,5 +60,13 @@ class Mesh:
         return mesh
 
 
-def run(cloud: WorkingCloud, work: Path) -> Mesh:
+def check_triangles(triangles: int) -> None:
+    """Refuse a number of triangles that leaves nothing of most shapes."""
+    if triangles < LEAST_TRIANGLES:
+        raise InputError(
+            f"The number of triangles must be at least {LEAST_TRIANGLES}, not {triangles}."
+        )
+
+
+def run(cloud: WorkingCloud, triangles: int, work: Path) -> Mesh:
     raise StageNotBuiltError

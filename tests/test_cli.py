@@ -46,8 +46,16 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     """Record what reaches the pipeline instead of running it."""
     received = []
 
-    def run(scan, output, crop=None, detail=None, move_to_origin=False, keep_work=False):
-        received.append((scan, output, crop, detail, move_to_origin, keep_work))
+    def run(
+        scan,
+        output,
+        crop=None,
+        detail=None,
+        triangles=None,
+        move_to_origin=False,
+        keep_work=False,
+    ):
+        received.append((scan, output, crop, detail, triangles, move_to_origin, keep_work))
 
     monkeypatch.setattr(pipeline, "run", run)
     return received
@@ -63,18 +71,39 @@ def fail_ingest(monkeypatch: pytest.MonkeyPatch, error: BaseException) -> None:
 def test_the_defaults(runs, capsys) -> None:
     assert cli.main(["scan.ply", "-o", "out/church.glb"]) == 0
 
-    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, None, False, False)]
+    assert runs == [(Path("scan.ply"), Path("out/church.glb"), None, None, 1_000_000, False, False)]
     assert "out/church.glb" in capsys.readouterr().out
 
 
 def test_every_option_reaches_the_pipeline(runs) -> None:
     box = ["--crop", "-10", "-10", "0", "10", "10", "5.5"]
 
-    options = [*box, "--detail", "0.05", "--move-to-origin", "--keep-work"]
+    options = [*box, "--detail", "0.05", "--triangles", "200000", "--move-to-origin", "--keep-work"]
     assert cli.main(["scan.ply", "-o", "church.obj", *options]) == 0
 
     crop = CropBox((-10, -10, 0), (10, 10, 5.5))
-    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, True, True)]
+    assert runs == [(Path("scan.ply"), Path("church.obj"), crop, 0.05, 200_000, True, True)]
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [([], 1_000_000), (["--triangles", "200000"], 200_000), (["--triangles", "100"], 100)],
+)
+def test_the_number_of_triangles_reaches_meshing(
+    scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch, options: list[str], expected: int
+) -> None:
+    build_every_stage(monkeypatch)
+    received = []
+
+    def run(cloud, triangles, work):
+        received.append(triangles)
+        return scene.mesh(work)
+
+    monkeypatch.setattr(meshing, "run", run)
+
+    assert cli.main([str(scan), "-o", str(out / "church.glb"), *options]) == 0
+
+    assert received == [expected]
 
 
 def build_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -83,7 +112,7 @@ def build_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
         "run",
         lambda scan, crop, detail, work: (scene.working_cloud(work), scene.colour_cloud(work)),
     )
-    monkeypatch.setattr(meshing, "run", lambda cloud, work: scene.mesh(work))
+    monkeypatch.setattr(meshing, "run", lambda cloud, triangles, work: scene.mesh(work))
     monkeypatch.setattr(texturing, "run", lambda mesh, colours, work: scene.textured_mesh(work))
     monkeypatch.setattr(
         export,
@@ -166,6 +195,16 @@ def test_a_working_folder_that_cannot_be_deleted_after_a_failure(
             ]
         ),
         (["{scan}", "-o", "church.glb", "--detail", "x"], "invalid float value: 'x'"),
+        *(
+            (["{scan}", "-o", "church.glb", "--triangles", value], message)
+            for value, message in [
+                ("99", "The number of triangles must be at least 100, not 99"),
+                ("0", "The number of triangles must be at least 100, not 0"),
+                ("-1", "The number of triangles must be at least 100, not -1"),
+                ("1.5", "invalid int value: '1.5'"),
+                ("x", "invalid int value: 'x'"),
+            ]
+        ),
         (["{scan}"], "-o"),
     ],
 )
@@ -237,6 +276,8 @@ def test_help_explains_every_option(capsys) -> None:
         ".glb, .fbx or .obj",
         "--crop XMIN YMIN ZMIN XMAX YMAX ZMAX use only",
         "--detail METRES",
+        "--triangles COUNT about how many triangles the mesh has, at least 100; by default "
+        "1000000. A surface with fewer stays as it is",
         "--move-to-origin leave the model near zero",
         "A GLB or FBX then gets",
         "An OBJ always stays near zero and always gets that file",

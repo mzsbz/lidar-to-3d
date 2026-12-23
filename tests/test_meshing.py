@@ -80,7 +80,7 @@ def test_arrays_that_do_not_fit_are_not_written(tmp_path: Path, vertices, triang
 
 def test_the_stage_is_not_built(tmp_path: Path) -> None:
     with pytest.raises(StageNotBuiltError):
-        meshing.run(scene.working_cloud(tmp_path), tmp_path)
+        meshing.run(scene.working_cloud(tmp_path), 1_000, tmp_path)
 
 
 @pytest.mark.blender

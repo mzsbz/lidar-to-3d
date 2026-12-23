@@ -6,15 +6,15 @@ Baseline at `cb03c21`: `sh scripts/project.sh gates` is fully green, 543 passed 
 
 ## 1. The detail and the option
 
-- [ ] 1.1 Test in `tests/test_ingest.py` that the working cloud records its detail (design 1): 0.018232475, 1/3 and 1e-17 come back exactly; `detail` raises with the file's name when the comment is missing, is a word, or is 0, negative, `nan` or `inf`; `write` refuses such a number with `ValueError`; the exact header; `ingest.run` records 0.03125 for a side of 125 m, 0.05 for `--detail 0.05`, and the same for a coarse scan; the colour cloud's header is unchanged. Give `scene.working_cloud` a detail.
+- [x] 1.1 Test in `tests/test_ingest.py` that the working cloud records its detail (design 1): 0.018232475, 1/3 and 1e-17 come back exactly; `detail` raises with the file's name when the comment is missing, is a word, or is 0, negative, `nan` or `inf`; `write` refuses such a number with `ValueError`; the exact header; `ingest.run` records 0.03125 for a side of 125 m, 0.05 for `--detail 0.05`, and the same for a coarse scan; the colour cloud's header is unchanged. Give `scene.working_cloud` a detail.
   Verify: `nix develop --command uv run pytest tests/test_ingest.py` fails on the new cases.
-- [ ] 1.2 Write and read the detail in `ingest.py`.
+- [x] 1.2 Write and read the detail in `ingest.py`.
   Verify: `nix develop --command uv run pytest tests/test_ingest.py tests/test_thinning.py` passes.
-- [ ] 1.3 Test the option in `tests/test_cli.py` and `tests/test_pipeline.py`: 1,000,000 without it, 200000 and 100 reach `meshing.run` through the pipeline; 99, 0, -1, `1.5` and `x` exit 2, name the value and leave no trace; the help has the default and says that a surface with fewer triangles stays as it is. Change the fakes to the signature `meshing.run(cloud, triangles, work)`.
+- [x] 1.3 Test the option in `tests/test_cli.py` and `tests/test_pipeline.py`: 1,000,000 without it, 200000 and 100 reach `meshing.run` through the pipeline; 99, 0, -1, `1.5` and `x` exit 2, name the value and leave no trace; the help has the default and says that a surface with fewer triangles stays as it is. Change the fakes to the signature `meshing.run(cloud, triangles, work)`.
   Verify: `nix develop --command uv run pytest tests/test_cli.py tests/test_pipeline.py` fails on the new cases.
-- [ ] 1.4 Add `meshing.check_triangles`, the parameter in `pipeline.py`, the option in `cli.py`, and the signature of the stub.
+- [x] 1.4 Add `meshing.check_triangles`, the parameter in `pipeline.py`, the option in `cli.py`, and the signature of the stub.
   Verify: `nix develop --command uv run pytest tests/test_cli.py tests/test_pipeline.py` passes, and so does `nix develop --command pyright`.
-- [ ] 1.5 Move `_three_digits` and `_points` from `ingest.py` to `messages.py` as `three_digits` and `points`, with their tests.
+- [x] 1.5 Move `_three_digits` and `_points` from `ingest.py` to `messages.py` as `three_digits` and `points`, with their tests.
   Verify: `nix develop --command uv run pytest` passes, and `git grep -n "_three_digits\|def _points" -- src` finds nothing.
 
 ## 2. One process that can be ended

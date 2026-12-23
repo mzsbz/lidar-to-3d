@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from lidar_to_3d import InputError, LidarTo3dError, interrupts, pipeline
+from lidar_to_3d import InputError, LidarTo3dError, interrupts, meshing, pipeline
 from lidar_to_3d.export import ModelFormat
 from lidar_to_3d.ingest import CropBox
 
@@ -45,6 +45,7 @@ def _run_to_the_end(argv: list[str] | None) -> int:
             options.output,
             crop=crop,
             detail=options.detail,
+            triangles=options.triangles,
             move_to_origin=options.move_to_origin,
             keep_work=options.keep_work,
         )
@@ -84,6 +85,14 @@ def _parser() -> argparse.ArgumentParser:
         metavar="METRES",
         help="how fine the shape is: points in a cube of this width become one, and for the "
         "colours in one half as wide; by default 1/4000 of the longest side of the part used",
+    )
+    parser.add_argument(
+        "--triangles",
+        type=int,
+        default=meshing.DEFAULT_TRIANGLES,
+        metavar="COUNT",
+        help=f"about how many triangles the mesh has, at least {meshing.LEAST_TRIANGLES}; "
+        "by default %(default)s. A surface with fewer stays as it is",
     )
     parser.add_argument(
         "--move-to-origin",
