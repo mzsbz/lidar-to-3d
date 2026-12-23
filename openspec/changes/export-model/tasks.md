@@ -34,11 +34,11 @@
 
 ## 3. The model's files
 
-- [ ] 3.1 Change the image's name to `.jpg` in the tests: `tests/test_export.py`, `tests/test_pipeline.py` (names, refusals, breaking stages, files that appear) and `tests/scene.py`, whose model gets a real JPEG. `colour.png` of the textured mesh stays.
+- [x] 3.1 Change the image's name to `.jpg` in the tests: `tests/test_export.py`, `tests/test_pipeline.py` (names, refusals, breaking stages, files that appear) and `tests/scene.py`, whose model gets a real JPEG. `colour.png` of the textured mesh stays.
   Verify: `nix develop --command uv run pytest tests/test_export.py tests/test_pipeline.py` fails on the new names, and `grep -rn "church.*\.png" tests` finds nothing.
-- [ ] 3.2 Test the offset file (design 6): the exact text for the shifts 500040 4100030 812 and -4 -7 -54, and the numbers of `offset` as before.
+- [x] 3.2 Test the offset file (design 6): the exact text for the shifts 500040 4100030 812 and -4 -7 -54, and the numbers of `offset` as before.
   Verify: `nix develop --command uv run pytest tests/test_export.py` fails on the text.
-- [ ] 3.3 Change `Model.files` and `Model.write_offset`.
+- [x] 3.3 Change `Model.files` and `Model.write_offset`.
   Verify: `nix develop --command uv run pytest tests/test_export.py tests/test_pipeline.py` passes.
 
 ## 4. The writers

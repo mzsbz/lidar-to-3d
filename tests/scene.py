@@ -107,7 +107,7 @@ def model(
     result.path.parent.mkdir()
     match ModelFormat.of(result.path):
         case ModelFormat.OBJ:
-            image = result.path.with_suffix(".png") if textured else None
+            image = result.path.with_suffix(".jpg") if textured else None
             _write_obj(result.path, result.path.with_suffix(".mtl"), image)
         case ModelFormat.GLB:
             surface = o3d.geometry.TriangleMesh(

@@ -161,8 +161,8 @@ MODELS = [
     ("church.glb", True, ["church.glb", "church.offset.json"]),
     ("church.fbx", False, ["church.fbx"]),
     ("church.fbx", True, ["church.fbx", "church.offset.json"]),
-    ("church.obj", False, ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
-    ("church.obj", True, ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
+    ("church.obj", False, ["church.mtl", "church.obj", "church.offset.json", "church.jpg"]),
+    ("church.obj", True, ["church.mtl", "church.obj", "church.offset.json", "church.jpg"]),
 ]
 
 
@@ -186,7 +186,7 @@ def test_a_finished_model_without_colours_has_no_image(
 ):
     pipeline.run(scan, out / name, move_to_origin=move_to_origin)
 
-    assert names(out) == [file for file in files if file != "church.png"]
+    assert names(out) == [file for file in files if file != "church.jpg"]
 
 
 @pytest.mark.usefixtures("calls")
@@ -271,7 +271,7 @@ def test_an_output_folder_without_write_permission_is_refused(scan: Path, out: P
         ("church.fbx", True, "church.offset.json"),
         ("church.obj", False, "church.obj"),
         ("church.obj", False, "church.mtl"),
-        ("church.obj", False, "church.png"),
+        ("church.obj", False, "church.jpg"),
         ("church.obj", False, "church.offset.json"),
         ("church.obj", True, "church.offset.json"),
     ],
@@ -333,7 +333,7 @@ def leave_the_textured_mesh_without_its_image(monkeypatch: pytest.MonkeyPatch) -
 def leave_the_model_without_its_image(monkeypatch: pytest.MonkeyPatch) -> None:
     def run_export(surface, shift, move_to_origin, work, name):
         model = scene.model(work, name)
-        model.path.with_suffix(".png").unlink()
+        model.path.with_suffix(".jpg").unlink()
         return model
 
     monkeypatch.setattr(export, "run", run_export)
@@ -342,7 +342,7 @@ def leave_the_model_without_its_image(monkeypatch: pytest.MonkeyPatch) -> None:
 def leave_the_model_with_an_empty_image(monkeypatch: pytest.MonkeyPatch) -> None:
     def run_export(surface, shift, move_to_origin, work, name):
         model = scene.model(work, name)
-        model.path.with_suffix(".png").write_bytes(b"")
+        model.path.with_suffix(".jpg").write_bytes(b"")
         return model
 
     monkeypatch.setattr(export, "run", run_export)
@@ -352,7 +352,7 @@ def fail_the_second_rename(monkeypatch: pytest.MonkeyPatch) -> None:
     rename = Path.rename
 
     def failing(self: Path, target: Path) -> Path:
-        if self.suffix == ".png":
+        if self.suffix == ".jpg":
             raise OSError(5, "Input/output error")
         return rename(self, target)
 
@@ -364,7 +364,7 @@ def press_ctrl_c_during_the_second_rename(monkeypatch: pytest.MonkeyPatch) -> No
 
     def interrupted(self: Path, target: Path) -> Path:
         result = rename(self, target)
-        if self.suffix == ".png":
+        if self.suffix == ".jpg":
             raise KeyboardInterrupt
         return result
 
@@ -378,9 +378,9 @@ def press_ctrl_c_during_the_second_rename(monkeypatch: pytest.MonkeyPatch) -> No
         (press_ctrl_c, KeyboardInterrupt, None),
         (hit_a_bug, ZeroDivisionError, None),
         (leave_the_textured_mesh_without_its_image, LidarTo3dError, r"texturing.*colour\.png"),
-        (leave_the_model_without_its_image, LidarTo3dError, r"export.*church\.png.*missing"),
-        (leave_the_model_with_an_empty_image, LidarTo3dError, r"export.*church\.png.*empty"),
-        (fail_the_second_rename, LidarTo3dError, r"export.*church\.png.*Input/output error"),
+        (leave_the_model_without_its_image, LidarTo3dError, r"export.*church\.jpg.*missing"),
+        (leave_the_model_with_an_empty_image, LidarTo3dError, r"export.*church\.jpg.*empty"),
+        (fail_the_second_rename, LidarTo3dError, r"export.*church\.jpg.*Input/output error"),
         (press_ctrl_c_during_the_second_rename, KeyboardInterrupt, None),
     ],
 )
@@ -457,7 +457,7 @@ def test_ctrl_c_while_the_working_folder_is_deleted_leaves_nothing(
     ("name", "files"),
     [
         ("church.glb", ["church.glb"]),
-        ("church.obj", ["church.mtl", "church.obj", "church.offset.json", "church.png"]),
+        ("church.obj", ["church.mtl", "church.obj", "church.offset.json", "church.jpg"]),
     ],
 )
 @pytest.mark.usefixtures("calls")
@@ -528,16 +528,16 @@ def test_a_file_that_appears_during_the_run_is_not_overwritten(
     scan: Path, out: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def run_export(surface, shift, move_to_origin, work, name):
-        (out / "church.png").write_text("mine")
+        (out / "church.jpg").write_text("mine")
         return scene.model(work, name)
 
     monkeypatch.setattr(export, "run", run_export)
 
-    with pytest.raises(LidarTo3dError, match=r"export.*church\.png already exists"):
+    with pytest.raises(LidarTo3dError, match=r"export.*church\.jpg already exists"):
         pipeline.run(scan, out / "church.obj")
 
-    assert names(out) == ["church.png"]
-    assert (out / "church.png").read_text() == "mine"
+    assert names(out) == ["church.jpg"]
+    assert (out / "church.jpg").read_text() == "mine"
 
 
 @pytest.mark.usefixtures("calls")

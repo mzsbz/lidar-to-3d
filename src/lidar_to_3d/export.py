@@ -66,7 +66,7 @@ class Model:
         if ModelFormat.of(self.path) is ModelFormat.OBJ:
             companions.append(self.path.with_suffix(".mtl"))
             if self.textured:
-                companions.append(self.path.with_suffix(".png"))
+                companions.append(self.path.with_suffix(".jpg"))
         if self.offset_file is not None:
             companions.append(self.offset_file)
         return [*companions, self.path]
@@ -76,9 +76,12 @@ class Model:
         if self.offset_file is None:
             raise ValueError(f"{self.path.name} has no offset file")
         offset = json.dumps([float(value) for value in shift])
+        x, y, z = shift
         note = json.dumps(
-            "In metres, along the scan's axes with Z up. "
-            "Scan position = model position, read with Z up, plus the offset."
+            "In metres. The offset is along the scan's axes, with Z up. The model file has Y up: "
+            f"scan x = model x {_added(x)}, scan y = {y:.15g} - model z, "
+            f"scan z = model y {_added(z)}. In a program that turns the model so that Z is up, "
+            "such as Blender: scan position = shown position + offset."
         )
         with explained(f"{self.offset_file} could not be written"):
             self.offset_file.write_text(f'{{\n  "offset": {offset},\n  "note": {note}\n}}\n')
@@ -90,6 +93,11 @@ class Model:
                 raise LidarTo3dError(f"{file.name} of the model is missing")
             if file.stat().st_size == 0:
                 raise LidarTo3dError(f"{file.name} of the model is empty")
+
+
+def _added(value: float) -> str:
+    """The end of a sum: `+ 812` or `- 4`."""
+    return f"{'-' if value < 0 else '+'} {abs(value):.15g}"
 
 
 def run(

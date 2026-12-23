@@ -52,7 +52,7 @@ def test_another_extension_is_refused(name: str) -> None:
                     "church.v2.obj",
                     True,
                     move,
-                    ["church.v2.mtl", "church.v2.png", "church.v2.offset.json", "church.v2.obj"],
+                    ["church.v2.mtl", "church.v2.jpg", "church.v2.offset.json", "church.v2.obj"],
                 ),
                 ("church.obj", False, move, ["church.mtl", "church.offset.json", "church.obj"]),
             )
@@ -73,7 +73,7 @@ def test_the_files_of_a_model_with_the_main_file_last(
     model.check()
 
 
-@pytest.mark.parametrize("name", ["church.mtl", "church.png", "church.offset.json", "church.obj"])
+@pytest.mark.parametrize("name", ["church.mtl", "church.jpg", "church.offset.json", "church.obj"])
 def test_a_missing_or_empty_file_is_named(tmp_path: Path, name: str) -> None:
     model = scene.model(tmp_path, "church.obj")
     file = tmp_path / "model" / name
@@ -90,20 +90,36 @@ def test_a_missing_or_empty_file_is_named(tmp_path: Path, name: str) -> None:
 @pytest.mark.parametrize(
     ("name", "move_to_origin"), [("church.obj", False), ("church.glb", True), ("church.fbx", True)]
 )
-def test_the_offset_file(tmp_path: Path, name: str, move_to_origin: bool) -> None:
-    Model(tmp_path / name, textured=True, move_to_origin=move_to_origin).write_offset(
-        (500040, 4100030, 812)
-    )
+@pytest.mark.parametrize(
+    ("shift", "offset", "sums"),
+    [
+        (
+            (500040.0, 4100030.0, 812.0),
+            "[500040.0, 4100030.0, 812.0]",
+            "scan x = model x + 500040, scan y = 4100030 - model z, scan z = model y + 812",
+        ),
+        (
+            (-4.0, -7.0, -54.0),
+            "[-4.0, -7.0, -54.0]",
+            "scan x = model x - 4, scan y = -7 - model z, scan z = model y - 54",
+        ),
+    ],
+)
+def test_the_offset_file(
+    tmp_path: Path, name: str, move_to_origin: bool, shift: scene.Shift, offset: str, sums: str
+) -> None:
+    Model(tmp_path / name, textured=True, move_to_origin=move_to_origin).write_offset(shift)
 
     text = (tmp_path / "church.offset.json").read_text()
     assert text == (
         "{\n"
-        '  "offset": [500040.0, 4100030.0, 812.0],\n'
-        '  "note": "In metres, along the scan\'s axes with Z up. '
-        'Scan position = model position, read with Z up, plus the offset."\n'
+        f'  "offset": {offset},\n'
+        '  "note": "In metres. The offset is along the scan\'s axes, with Z up. '
+        f"The model file has Y up: {sums}. In a program that turns the model so that Z is up, "
+        'such as Blender: scan position = shown position + offset."\n'
         "}\n"
     )
-    assert json.loads(text)["offset"] == [500040.0, 4100030.0, 812.0]
+    assert json.loads(text)["offset"] == list(shift)
 
 
 def test_a_model_that_stands_at_the_scans_coordinates_gets_no_offset_file(tmp_path: Path) -> None:
