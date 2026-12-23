@@ -6,6 +6,7 @@ requires-python = "==3.13.*"
 dependencies = [
   "open3d>=0.20.0", # the CUDA build; falls back to the CPU without a GPU
   "numpy>=2.5",
+  "xatlas>=0.0.11", # lays the mesh flat for the texture
 ]
 
 [project.scripts]

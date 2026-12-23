@@ -2,7 +2,7 @@
 
 ## 1. The dependency, the option and the mesh
 
-- [ ] 1.1 Add `xatlas` to the dependencies in `pyproject.toml` with a comment on what it is for, and lock it.
+- [x] 1.1 Add `xatlas` to the dependencies in `pyproject.toml` with a comment on what it is for, and lock it.
   Verify: `nix develop --command uv lock`, then `sh scripts/project.sh setup` and `sh scripts/project.sh gates` pass. In both shells, `nix develop .#default --command uv run python -c "import xatlas; xatlas.Atlas()"` and the same with `.#ci` exit 0.
 - [ ] 1.2 Test the option in `tests/test_cli.py` and `tests/test_pipeline.py`: 8192 without it; 512, 4096 and 16384 reach `texturing.run` through the pipeline; 511, 16385, 0, -1, `1.5` and `x` exit 2, name the value and leave no trace; the help has the default, the smallest and the largest size; without colours the option changes nothing. Change the fakes to the signature `texturing.run(mesh, colours, size, work)`.
   Verify: `nix develop --command uv run pytest tests/test_cli.py tests/test_pipeline.py` fails on the new cases.
