@@ -233,7 +233,7 @@ def _check(points: np.ndarray, measure: Measure) -> None:
             f"the surface of {count_points(len(points))} needs about "
             f"{math.ceil(needed / 1e8) / 10:.1f} GB of memory, but only "
             f"{math.floor(free / 1e8) / 10:.1f} GB are free. "
-            f"{', '.join(ways[:-1])} or {ways[-1]}."
+            f"{', '.join(ways[:-1])}, or {ways[-1]}."
         )
 
 

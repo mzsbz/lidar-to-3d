@@ -44,3 +44,14 @@ Must fit in 15 GB on the sample scan at the default detail. In the trial, the su
 
 - **Export:** whether a viewer shows both sides of the surface, which matters at openings and for scans made indoors.
 - **Later:** scans made indoors, and thin objects such as crosses and wires.
+
+## Entries
+
+- **2026-12-23, built.** Building meshing showed cases that the rules above did not foresee. Where an entry differs from a rule, the entry holds.
+  - **Rule 7, which side is outside.** The highest points of the church are spires and crosses, which face nowhere in particular. The surface of the trial was inside out: of what is seen from above, 6 % faced up. The outside is now the side that can be seen from above and from the sides. A facade alone, seen equally well from both, faces one way throughout, and the run says that the outside is not clear.
+  - **Rules 2 to 5, the limits. Decided by the user:** point density and size of the scan decide together, without a threshold. The limits are ten times the larger of two numbers, the detail and the distance between the points. On a scan as dense as its detail the two are nearly the same, and the church keeps its 18 cm. A coarser scan is measured by its points, and `--detail` moves its limits only when it is coarser than they are. The run says so when the points clearly decide. There is one measure for the whole scan, so parts more than about twice as sparse as the rest get holes. `--crop` to such a part gives it a measure of its own.
+  - **Rule 1, the number of triangles** is about what was asked for, usually up to 1 % below. The least is 100. With far fewer than the default, small pieces may vanish although they are above the limit of rule 4.
+  - **Rule 4, pieces** hang together through shared corners. The trial counted them through edges, so the numbers in its table are higher.
+  - **Too little memory. Decided by the user:** the run stops before the long steps and names a `--detail` that should fit. It does not build a coarser surface by itself. It counts on 1 GB and another 0.5 GB for every million points.
+  - **Two more refusals:** a scan longer than 16,000 times the measure, and a scan without a piece of ten times the measure. Against a stray point far away a finer `--detail` does not help, only `--crop` does.
+  - **Measured on the church,** 14.2 million points, 16 threads: 225 s and 8.1 GB for all processes together. 345 m2 were added to 4,770 m2 scanned, about 31,000 pieces removed, and 995,015 triangles are left. 95 % of the surface is within 2.8 cm of a point and all of it within 9.2 cm. 99.4 % of what is seen from straight above faces up. `tests/check_sample_scan.py` measures it again.

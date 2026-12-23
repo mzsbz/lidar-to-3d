@@ -12,11 +12,11 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 - [x] Map
 - [x] Skeleton: the command, the shared shapes and the stage boundaries, with stages that do nothing yet
 - [x] Ingest: any PLY scan to the working cloud and the colour cloud
-- [ ] Meshing
+- [x] Meshing: the working cloud to a mesh of about 1 million triangles
 - [ ] Texturing
 - [ ] Export
 
-Next step: build meshing from [design-meshing.md](design-meshing.md). Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
+Next step: the design sitting for texturing. Every stage gets its design document (`design-<stage>.md`) in one sitting with the user before its first change.
 
 ## What the user decided
 
@@ -63,5 +63,9 @@ FBX, tried the same day with the 1 million triangle church at 500 km east, 4100 
 Known problems for the design sittings:
 
 - **Texturing:** Smart UV Project leaves 94 % of the image empty, so a pixel covers about 4 cm. A well-filled image of the same size would reach about 1 cm.
-- **Meshing:** tower ledges and cornices have ragged gaps where the scan is thin, and trees turn into many small pieces. The rules are settled in [design-meshing.md](design-meshing.md).
+- **Meshing:** built. The sample scan takes 225 s and 8.1 GB, and gives 995,015 triangles. The roof and the spires are closed, and 99.4 % of what is seen from above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
+  - Thin crosses and wires break into pieces, and the smallest of them are removed.
+  - Walls thinner than about 8 measures, 15 cm on the church, can show their back on one side.
+  - Parts of a scan more than about twice as sparse as the rest get holes or vanish. Ledges and cornices keep openings where the scanner saw little.
+  - A scan made indoors may face the wrong way round.
 - **Ingest:** solved. It reads the sample scan in pieces, in 28 s with the file in the system's cache and 40 s without, with 2.3 GB of memory for all its processes. 14.2 million points are left at 1.8 cm for the shape and 34.6 million at 0.9 cm for the colours. `tests/check_sample_scan.py` measures it again. The rules are in [design-ingest.md](design-ingest.md).
