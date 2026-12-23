@@ -113,6 +113,29 @@ class Model:
                 raise LidarTo3dError(f"{file.name} of the model is empty")
 
 
+def check_blender(output: Path) -> None:
+    """Refuse an FBX that could not be written at the end, after all the other work."""
+    if ModelFormat.of(output) is ModelFormat.FBX and not blender.is_found():
+        raise InputError(
+            f"An FBX is written with Blender, which was not found. {blender.WHERE_IT_COMES_FROM} "
+            "A GLB or OBJ does not need it."
+        )
+
+
+def point_out_distance(output: Path, shift: Position, move_to_origin: bool, detail: float) -> None:
+    """Say so when programs that compute in single precision will not show the model properly."""
+    if move_to_origin or not ModelFormat.of(output).has_transform:
+        return
+    farthest = max(map(abs, shift))
+    if np.spacing(np.float32(farthest)) > detail:
+        print(
+            f"The scan lies up to {farthest:,.0f} m from zero. Some programs, such as Blender, "
+            "show a model there jagged or not at all. With --move-to-origin the model stays near "
+            "zero, and a file next to it says where it belongs.",
+            flush=True,
+        )
+
+
 def _added(value: float) -> str:
     """The end of a sum: `+ 812` or `- 4`."""
     return f"{'-' if value < 0 else '+'} {abs(value):.15g}"

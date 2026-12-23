@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import flat
+import gltf
+import models
 import numpy as np
 import open3d as o3d
 import pytest
@@ -139,7 +141,8 @@ def test_an_unusual_scan(tmp_path: Path, shape: Shape) -> None:
         text=True,
     )
 
-    assert "The export stage is not built yet" in result.stderr
+    assert result.stderr == ""
+    assert result.returncode == 0
     assert "Blender" not in result.stdout
     (work,) = tmp_path.glob("model-work-*")
     textured = TexturedMesh.at(work)
@@ -164,3 +167,8 @@ def test_an_unusual_scan(tmp_path: Path, shape: Shape) -> None:
     right = (apart[inside] <= 2).mean()
     print(f"with the expected colour: {right:.3%}")
     assert right >= 0.999
+
+    gltf.assert_valid(tmp_path / "model.glb")
+    seen = models.read(tmp_path / "model.glb")
+    places = models.to_scan(seen.positions + seen.moved_by)
+    np.testing.assert_allclose(places, corners + WorkingCloud.at(work).shift, rtol=0, atol=1e-9)

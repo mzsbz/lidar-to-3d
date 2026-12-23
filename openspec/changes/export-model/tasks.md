@@ -74,7 +74,7 @@
 
 ## 5. The command
 
-- [ ] 5.1 Test in `tests/test_pipeline.py` and `tests/test_cli.py`:
+- [x] 5.1 Test in `tests/test_pipeline.py` and `tests/test_cli.py`:
   - An FBX without Blender exits 2 before a file is made and says that GLB and OBJ do not need it. GLB and OBJ start.
   - The remark on the distance (design 8) appears after ingest and before meshing, for GLB and FBX at 4,100,030 m with a detail of 0.018 m, and not at 100,000 m, for an OBJ, or with `--move-to-origin`.
   - The installed command, without Blender on the path, writes a GLB and an OBJ, with colours, without, and from a black scan: exit 0, empty stderr, only the model's files, a GLB that passes the validator, and positions that lead back to the scan. This replaces the tests that expect the stop at export, also in `tests/test_unusual_scans.py`.
@@ -84,7 +84,7 @@
   - The help for `--move-to-origin` says that some programs cannot show a model far from zero properly.
   - Remove the tests of `StageNotBuiltError`.
   Verify: `nix develop --command uv run pytest tests/test_pipeline.py tests/test_cli.py tests/test_unusual_scans.py` fails on the new cases.
-- [ ] 5.2 Change `pipeline.py` and `cli.py`, and remove `StageNotBuiltError` with its handling.
+- [x] 5.2 Change `pipeline.py` and `cli.py`, and remove `StageNotBuiltError` with its handling.
   Verify: the same command passes, and `grep -rn "StageNotBuilt\|not built" src tests README.md` finds nothing.
 
 ## 6. The command on real scans
