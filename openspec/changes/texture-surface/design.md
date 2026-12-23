@@ -230,8 +230,25 @@ The rays are the product now, so they cannot check themselves. `tests/flat.py` i
 - A patch without a pixel of its own gets one where possible.
 - For export: Open3D's image writer can report success on a full disk.
 - What the finished stage measured on the church, the street and the small object.
+- Points that are exactly black have no colour, with the numbers of the real street.
+
+### 14. Points without a colour
+
+Decided by the user on 2026-12-23, after a real street showed them: **a point that is exactly 0, 0, 0 in the scan has no colour.** In that scan 4.7 % of the points are like that, and none has a brightest channel from 1 to 9, so black there means that no camera saw the point. With the rule of the nearest point they would show as black dots and streaks.
+
+- **Ingest leaves them out of the colour cloud.** Texturing then needs no rule of its own: a pixel takes the nearest point that has a colour, and no colour cloud already means a scan without colours. The definition of the colour cloud's file does not change.
+- **They count for the shape.** The working cloud is made from all points, as before.
+- **In a cube of the colour cloud that holds both kinds, only the points with a colour are averaged,** position and colour alike. So black neither wins nor darkens the average.
+- **The rule looks at the scan's own numbers,** before 16 bits become 8. The 16-bit colour 1 0 0 is a colour. Colours in floating point are refused by ingest today, so the rule does not meet them.
+- **When every point used is black, the scan counts as one without colours.** This is known after the first pass over the scan, so nothing is written that has to be removed.
+- **The run says how many there are** from one point in a thousand on. On the church it is about one in a million, and a line about it would only raise questions.
+- **Accepted:** a place that really is pure black takes its neighbour's colour.
+
+In the files between ingest's two steps, the sums of a fine cube get a mark for whether its points have a colour. A cube with both kinds has two rows. That costs memory only where both kinds meet, instead of four more sums for every cube.
 
 ## Alternatives
+
+**Texturing ignores black points of the colour cloud.** Too late: by then black and coloured points of a cube are averaged.
 
 **Blender bakes the position map.** The first version of this plan. Dropped by the user on 2026-12-23. The numbers are in `design-texturing.md`.
 

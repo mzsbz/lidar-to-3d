@@ -116,8 +116,8 @@ def separate(count: int) -> Surface:
 
 
 def test_an_image_too_small_for_the_patches_is_noticed() -> None:
-    assert with_xatlas(separate(60_000), 512).is_tight
-    assert not with_xatlas(separate(20_000), 512).is_tight
+    assert with_xatlas(separate(1500), 64).is_tight
+    assert not with_xatlas(separate(1500), 512).is_tight
 
 
 def ball_with_bad_triangles() -> Surface:

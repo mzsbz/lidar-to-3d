@@ -17,6 +17,10 @@ Each pixel that lies on the surface SHALL have exactly the 8-bit colour of the p
 - **WHEN** a part of the surface closes a gap and has no points of its own
 - **THEN** it has the colours of the points around it, and is neither grey nor black
 
+#### Scenario: A point without a colour
+- **WHEN** the scan has a point that is exactly black among points with colours
+- **THEN** its place has the colour of the nearest point that has one, and no pixel is black
+
 #### Scenario: Points further apart than a pixel
 - **WHEN** a scan has a point every 10 cm and a pixel covers 1 mm
 - **THEN** the area around each point has that point's colour, without blending

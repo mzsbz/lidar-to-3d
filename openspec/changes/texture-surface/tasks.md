@@ -12,6 +12,8 @@
   Verify: `nix develop --command uv run pytest tests/test_meshing.py` fails because `Mesh.read` does not exist.
 - [x] 1.5 Write `Mesh.read`.
   Verify: `nix develop --command uv run pytest tests/test_meshing.py` passes.
+- [x] 1.6 Name the project's licence, which the user chose on 2026-12-23: `license = "AGPL-3.0-only"` under `[project]` in `pyproject.toml`. The file `LICENSE` comes to main in a pull request of its own.
+  Verify: `nix develop --command sh -c 'd=$(mktemp -d) && uv build --wheel -o "$d" && python -c "import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); print(z.read(next(n for n in z.namelist() if n.endswith(\"METADATA\"))).decode())" "$d"/*.whl'` prints `License-Expression: AGPL-3.0-only`, and `nix develop --command uv lock --check` passes.
 
 ## 2. Processes with a time limit
 
@@ -57,6 +59,17 @@
 - [ ] 5.5 Write `texturing.run`.
   Verify: `nix develop --command uv run pytest tests/test_texturing.py` and `nix develop --command pyright` pass.
 
+## 9. Points without a colour
+
+Added on 2026-12-23, after a real street showed them (design 14). Done before group 6.
+
+- [ ] 9.1 Test it in `tests/test_ingest.py` and `tests/test_thinning.py`. A fine cube with a black and a coloured point has the colour and the position of the coloured one; a fine cube with only black points has no point in the colour cloud; the working cloud is the same whatever the colours are, and the black points count in it. The exact reference in `test_thinning.py` gets a case with a third of the points black, in 8 and in 16 bits. The 16-bit colour 1 0 0 is a colour, although it is 0 0 0 in 8 bits, and so is the 8-bit colour 0 0 1. A scan whose used points are all black, also when only the part inside the crop box is, gives no colour cloud and says why. From one point in a thousand on, the run says how many points have no colour, below that nothing. In `tests/test_cli.py`, the installed command on an all-black scan skips texturing.
+  Verify: `nix develop --command uv run pytest tests/test_ingest.py tests/test_thinning.py tests/test_cli.py` fails on the new cases.
+- [ ] 9.2 Leave the points out of the colour cloud in `ingest.py`.
+  Verify: `nix develop --command uv run pytest tests/test_ingest.py tests/test_thinning.py tests/test_cli.py` passes, and `nix develop --command pyright` too.
+- [ ] 9.3 Record it: a dated entry in `docs/arcs/open/scan-to-model/design-ingest.md`, the point in the entry of `design-texturing.md` with the numbers of the street, and the decision in `arc.md` under 2026-12-23.
+  Verify: `git diff 7ae5d4f -- docs/arcs/open/scan-to-model` shows the three, and `node scripts/check-arc-status.mjs` passes.
+
 ## 6. The command on real input
 
 - [ ] 6.1 Change `tests/test_cli.py` and `tests/test_pipeline.py`: the installed command stops at export with and without colours, exit 1, the message, an empty folder; with `--keep-work` the folder holds the textured mesh next to the mesh and the clouds, and nothing else. All of this runs in CI, so without Blender. With xatlas made to fail there, it exits 1 and says where Blender comes from. Ctrl-C once and three times during xatlas and while the pixels are coloured at 8192 px: exit 130 within 2 s, only "Interrupted", an empty folder, an empty process group. The command killed at each of these points leaves no process. The colouring's process killed: exit 1 and the message about memory. The same for Ctrl-C and the killed command during the fallback, marked `blender`. Importing `lidar_to_3d.cli` loads neither Open3D nor xatlas.
@@ -64,7 +77,7 @@
 - [ ] 6.2 Write `tests/test_unusual_scans.py` for CI (design 7). It makes two point clouds with colours and runs the installed command on them with `--keep-work` and `--texture-size 2048`. The street: 1000 by 10 m, about 1 million points, rough, with kerbs and boxes 1.5 m high, its red, green and blue telling the place along and across. The small object: a dented ball 6 mm wide with a point every 0.05 mm, its three channels telling on which side of the middle a place lies along X, Y and Z. In the kept textured mesh, for both: the triangles are those of the kept mesh, every corner has UVs from 0 to 1, at least 40 % of the image is covered, and at the middle of 99.9 % of the triangles, away from the borders between colours, the image shows the colour the scan has there. The expected colour comes from the formula that made the scan, not from the colour cloud. The surface has the area of the shape within 10 %. The run mentions no fallback.
   Verify: `nix develop --command uv run pytest tests/test_unusual_scans.py` passes three times in a row. Then leave out the scaling and the limit on patches in `unwrapping.py`, one at a time and undone again: the first makes the small object fail, the second the street. Quote the shares of the image in the report.
 - [ ] 6.3 Extend `tests/check_sample_scan.py` by texturing with the limits and the way to check them of design 12, from the finished files and without `places.py`. The command now stops at export. Correct the opening text, the disk space and the memory it names. Run it.
-  Verify: `nix develop --command uv run python tests/check_sample_scan.py /home/nixos/lidar-to-3d/data/boa_morte/raw/boa_morte.ply` exits 0, and exits 1 when the image is turned upside down before the check. Quote its numbers in the report.
+  Verify: `nix develop --command uv run python tests/check_sample_scan.py <data of the main checkout>/boa_morte/raw/boa_morte.ply` exits 0, and exits 1 when the image is turned upside down before the check. Quote its numbers in the report.
 - [ ] 6.4 Render the textured mesh kept by `lidar-to-3d` on the church with headless Blender, importing the OBJ and showing the image as it is, without light: the whole from two sides, the clock, the roof from close by, a tree, and a place where a gap was closed. Render the street and the small object of 6.2 too. Render the same roof with the fallback, by making xatlas fail. Look at every picture for black or grey spots, lines along the edges of patches, turned or shifted colours, and specks.
   Verify: `blender --background --factory-startup --python-exit-code 1 --python <script>` exits 0 and writes the pictures. Name each in the report with what it shows. No seam and no black or misplaced area is seen, and the fallback's picture shows the same roof, less sharp.
 - [ ] 6.5 Use the command by hand as a user would, in a terminal, with `--keep-work`: on the whole scan with `--texture-size 16384` and with `512`; cropped to a tower (`14 -3 -36 22 5 -20`); with `--triangles 100` and `--triangles 3000000`; and Ctrl-C during each line that texturing prints. Read every message and fix any that does not say what to do. One heavy run at a time.
@@ -75,7 +88,7 @@
 - [ ] 7.1 Add a dated entry to `docs/arcs/open/scan-to-model/design-texturing.md` with every point of design 13, in the style of the entries in `design-meshing.md`, with the numbers measured in 6.2 to 6.5 where they differ from the plan's. The document already holds the choice of xatlas, when to look at it again, and the comparison of rays and bake: do not repeat them. Say of each number whether it comes from the plan's trial or from the finished code, and of each shape whether it is a generated mesh, a generated point cloud or a real scan.
   Verify: `git diff 7ae5d4f -- docs/arcs/open/scan-to-model/design-texturing.md` only adds lines, and names every point of design 13.
 - [ ] 7.2 In `arc.md`, tick texturing, name the sitting for export as the next step, and replace the known problem under Texturing by what was measured and what stays open: smooth flat strips, the fallback on long scans, and that points further apart than a pixel show as spots. Leave `map.md` and `docs/HANDOFF.md` alone.
-  Verify: `node scripts/check-arc-status.mjs` passes, and `git diff --stat 7ae5d4f -- docs` lists only `arc.md` and `design-texturing.md`.
+  Verify: `node scripts/check-arc-status.mjs` passes, and `git diff --stat 7ae5d4f -- docs` lists only `arc.md`, `design-ingest.md` and `design-texturing.md`.
 - [ ] 7.3 With the `openspec` skill, correct `openspec/config.yaml`: Open3D does the meshing and the texturing, xatlas unwraps the mesh, and Blender exports and unwraps when xatlas fails. The term "bake" goes, because nothing bakes any more. In its place comes "position map: which place of the surface each pixel of the image covers, found through the mesh's UVs. The scan's colours are put on the pixels from it". The rule on Open3D's native calls names xatlas as well. The file says nothing about CUDA, and CUDA support, `tests/test_gpu.py` and the marker `gpu` stay as they are.
   Verify: `openspec instructions design --change texture-surface --json` shows the new text, `git diff 7ae5d4f -- openspec/config.yaml` shows only these changes, and `git diff --stat 7ae5d4f -- nix flake.nix tests/test_gpu.py` is empty.
 

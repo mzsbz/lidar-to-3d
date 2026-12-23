@@ -17,6 +17,9 @@ Region: texturing in `docs/arcs/open/scan-to-model/map.md`, plus what its amendm
 - **Blender cannot outlive the command any more.** Today it runs on when the command is killed. A call can also have a time limit, because Blender's own unwrapping can hang too. Blender is used here only when xatlas fails.
 - **New dependency `xatlas`** (MIT). It has a wheel for Python 3.13 on Linux and needs no library beyond those the development shells have, the one for CI included.
 
+- **A point that is exactly black has no colour.** Decided by the user on 2026-12-23. In a real street scan 4.7 % of the points are 0, 0, 0 because no camera saw them. Ingest leaves them out of the colours, so their places take the colour of the nearest point that has one. They still count for the shape.
+- **The project's licence, AGPL-3.0,** is named in `pyproject.toml`.
+
 After this change a scan with colours runs through texturing and stops at export, as a scan without colours does today. With `--keep-work` the textured mesh stays and can be opened in a viewer.
 
 Planning it on the church and on generated shapes showed cases that `design-texturing.md` does not foresee. The design lists them under "Entries for the rules", and a task adds them there. The main ones:
@@ -37,6 +40,7 @@ Not part of this change: the JPEG in the finished model, which is export's work.
 
 - `pipeline-command`: the option `--texture-size`, and the first stage that is not built is now export.
 - `pipeline-stage-files`: what the textured mesh holds is stated more exactly, and a damaged mesh is refused like a damaged cloud.
+- `pipeline-ingest`: points that are exactly black have no colour.
 - `pipeline-blender`: Blender ends with the command, can have a time limit, and running out of memory is explained.
 
 ## Impact

@@ -23,6 +23,25 @@ The option `--texture-size PIXELS` SHALL set the width and height of the colour 
 
 ## MODIFIED Requirements
 
+### Requirement: One command turns a scan into a model
+The project SHALL install a command `lidar-to-3d <scan.ply> -o <model>` that runs ingest, meshing, texturing and export in that order, names each stage as it starts, and exits 0 only when the model is written. When the scan has no colours, or every point used is exactly black, it SHALL skip texturing and say so.
+
+#### Scenario: All stages succeed
+- **WHEN** the command runs on a scan and every stage succeeds
+- **THEN** the model is at the path given with `-o`, its path is printed, and the exit code is 0
+
+#### Scenario: A scan without colours
+- **WHEN** ingest writes no colour cloud
+- **THEN** texturing does not run, the command says that the model will be plain grey, and export gets the mesh
+
+#### Scenario: Every point is black
+- **WHEN** the command runs on a scan whose colours are all 0
+- **THEN** it says that the scan counts as one without colours, and texturing does not run
+
+#### Scenario: Help
+- **WHEN** the user runs `lidar-to-3d --help`
+- **THEN** it shows the scan, the output and every option, each with a short text on what it does
+
 ### Requirement: A run stops at the first stage that is not built
 While a stage is not built, a run SHALL do the stages before it, then stop, say which stage is not built and that no model was written, and exit 1. It SHALL NOT write a placeholder that could be taken for a model.
 
