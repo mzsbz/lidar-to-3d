@@ -15,20 +15,20 @@
 
 ## 2. Real scans, with the finished command
 
-- [ ] 2.1 Run stone tools 1, 2, 8 and 10 and the raccoon with `--keep-work`, once with this branch and once with the main checkout. In the kept `mesh.ply`, measure the share that shows its front from straight above with 400,000 rays, and from the 48 directions above and the 48 below with 20,000 rays each.
+- [x] 2.1 Run stone tools 1, 2, 8 and 10 and the raccoon with `--keep-work`, once with this branch and once with the main checkout. In the kept `mesh.ply`, measure the share that shows its front from straight above with 400,000 rays, and from the 48 directions above and the 48 below with 20,000 rays each.
   Verify: `nix develop --command uv run lidar-to-3d <data>/stone_tools/1.ply -o <scratch>/stone1.glb --keep-work` and the same for the others exit 0. The least from the 48 above and the 48 below: stone 1 99.5 and 99.5 %, stone 2 98.8 and 98.7 %, stone 8 98.9 and 98.8 %, stone 10 99.0 and 96.5 %, raccoon 99.9 and 99.9 %. They are 0.1 to 0.5 points below the trial in `design.md`. Quote all shares, before and after; stop and report if one is missed.
-- [ ] 2.2 Do the same with the street.
+- [x] 2.2 Do the same with the street.
   Verify: `nix develop --command uv run lidar-to-3d <data>/talamone/scan021.ply -o <scratch>/street.glb --keep-work` exits 0. It loses at most 0.6 points from straight above against the main checkout (0.33 in the trial). Quote all shares.
-- [ ] 2.3 Run the check on the church. Never load its raw scan whole.
+- [x] 2.3 Run the check on the church. Never load its raw scan whole.
   Verify: `nix develop --command uv run python tests/check_sample_scan.py <data>/boa_morte/raw/boa_morte.ply` exits 0. Quote the time and memory of meshing (222 s and 7.8 GB before) and the share that faces up seen from above. It was 99.35 %, and 99.27 % in the trial; stop and report if it is below 99.0 %.
-- [ ] 2.4 Render stone 1 from above with headless Blender, before and after, with the backs in another colour, and look at both pictures.
+- [x] 2.4 Render stone 1 from above with headless Blender, before and after, with the backs in another colour, and look at both pictures.
   Verify: `nix develop --command blender --background --factory-startup --python-exit-code 1 --python <scratch>/render.py` exits 0 for both meshes. The strip near the tip shows in the picture from before, and no back shows in the one from after. Name both pictures in the report.
 
 ## 3. Records and the whole
 
-- [ ] 3.1 Add a dated entry to `docs/arcs/open/scan-to-model/design-meshing.md`, in the style of those there: the comparison with the mirrored normal and why, both causes, the hidden ground and the street that the user accepted, what is not solved, what lost and why in one line each (design 3), and the numbers of group 2 before and after. Name no folder outside the repository.
+- [x] 3.1 Add a dated entry to `docs/arcs/open/scan-to-model/design-meshing.md`, in the style of those there: the comparison with the mirrored normal and why, both causes, the hidden ground and the street that the user accepted, what is not solved, what lost and why in one line each (design 3), and the numbers of group 2 before and after. Name no folder outside the repository.
   Verify: `git diff main -- docs/arcs/open/scan-to-model/design-meshing.md` shows only added lines, and every number says what it was measured on.
-- [ ] 3.2 Update `docs/arcs/open/scan-to-model/arc.md`. "Where work stopped": `face-thin-edges` is built, #27 and #26 are solved. Next is preparing the release script, which the user agreed to, then #12 if it is easy, then release 0.1.0 and closing the arc. Known problems of meshing: correct time, memory, number of triangles and share. Take out the thin walls, the strip on stone tools and the small flat boxes, and put in their place what is left: knife-sharp edges, and level plates thinner than 8 measures along the axes. Hidden ground now includes ground under plants close above it. Leave `docs/HANDOFF.md` to the parent session.
+- [x] 3.2 Update `docs/arcs/open/scan-to-model/arc.md`. "Where work stopped": `face-thin-edges` is built, #27 and #26 are solved. Next is preparing the release script, which the user agreed to, then #12 if it is easy, then release 0.1.0 and closing the arc. Known problems of meshing: correct time, memory, number of triangles and share. Take out the thin walls, the strip on stone tools and the small flat boxes, and put in their place what is left: knife-sharp edges, and level plates thinner than 8 measures along the axes. Hidden ground now includes ground under plants close above it. Leave `docs/HANDOFF.md` to the parent session.
   Verify: `node scripts/check-arc-status.mjs` passes, and `git diff --stat main -- docs` lists only `arc.md` and `design-meshing.md`.
 - [ ] 3.3 Run the full gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exit 0, with no new failure against main.
