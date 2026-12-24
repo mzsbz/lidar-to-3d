@@ -4,6 +4,8 @@ Turns a LiDAR scan (a PLY point cloud) into a textured 3D model that opens in an
 
 The command reads a scan of any size, builds a surface of about 1 million triangles from it, puts the scan's colours on it as an image, and writes the model as GLB, FBX or OBJ. A scan without colours gives a plain grey model.
 
+Each release is published on the [releases page](https://github.com/mzsbz/lidar-to-3d/releases), with what is new and what the known problems are.
+
 ## Running it
 
 It needs Linux on x86-64 and [Nix](https://nixos.org/download/) with flakes. Nix brings everything else, Blender included.

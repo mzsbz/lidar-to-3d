@@ -233,12 +233,14 @@ def test_blender_ends_when_the_command_is_killed(
 def test_blender_past_its_limit_is_ended(tmp_path: Path) -> None:
     script = tmp_path / "endless.py"
     script.write_text(COMPUTE_WITHOUT_END)
+    # Blender starts and prepares the calculation in about 6 s on a slow day.
+    limit = 15
     start = time.monotonic()
 
-    with pytest.raises(BlenderError, match=r"endless\.py.* within 5 s"):
-        run_script(script, str(tmp_path / "computing"), seconds=5)
+    with pytest.raises(BlenderError, match=rf"endless\.py.* within {limit} s"):
+        run_script(script, str(tmp_path / "computing"), seconds=limit)
 
-    assert 5 <= time.monotonic() - start < 6
+    assert limit <= time.monotonic() - start < limit + 1
     assert (tmp_path / "computing").exists()
     assert str(script) not in subprocess.check_output(["ps", "-eo", "args"], text=True)
 

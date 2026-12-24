@@ -20,19 +20,14 @@ Next step: every stage is built. Whether the arc closes, or stays open for the k
 
 ## Where work stopped
 
-2026-12-24, after `face-thin-edges` was built: both sides of thin objects and the undersides of small flat boxes now face outward. This solves #27 and #26.
+2026-12-24, after `prepare-release` was built: the release script and `/release` are ready, and nothing is released yet. The user opened the GLB files of the church and the raccoon that day in the viewer they normally use and found them fine. Which program it was, they did not say.
 
 **Next, in this order:**
 
-- **Prepare the release script.** The user agreed to this.
 - **#12, the crash,** if it is easy. The cause is unknown, probably a race between threads in Open3D. The issue names two ways out: one thread for small clouds, or one automatic retry.
-- **Release 0.1.0.** Before it, the user opens a GLB in the viewer they normally use.
-- **Closing the arc,** which the user has not confirmed.
+- **Release 0.1.0,** with `/release`.
 
-**Waits for the user:**
-
-- How a GLB looks in the program they normally use. The viewers of Windows, macOS and telephones could not be tried here.
-- Whether the arc closes after these.
+**Waits for the user:** whether the arc closes after these.
 
 **To try the command:** the scans are in `data/` of the main checkout, described in `data/README.md`. A GLB of the church and of the raccoon, and pictures, are in `out/` there. Git ignores both folders.
 
