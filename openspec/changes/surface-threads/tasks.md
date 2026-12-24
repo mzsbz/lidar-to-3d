@@ -4,13 +4,13 @@
 
 ## 1. One thread for small clouds
 
-- [ ] 1.1 Before any change to the code, run the finished command on stone tool 1 and the raccoon with `--keep-work`. Note the time of the whole command and of meshing alone, from the line `Running meshing` to the line of the next stage. In the kept `mesh.ply`, measure the share that shows its front from straight above with 400,000 rays, and from 48 directions above and 48 below with 20,000 rays each, as in the last entry of `design-meshing.md`.
+- [x] 1.1 Before any change to the code, run the finished command on stone tool 1 and the raccoon with `--keep-work`. Note the time of the whole command and of meshing alone, from the line `Running meshing` to the line of the next stage. In the kept `mesh.ply`, measure the share that shows its front from straight above with 400,000 rays, and from 48 directions above and 48 below with 20,000 rays each, as in the last entry of `design-meshing.md`.
   Verify: `nix develop --command uv run lidar-to-3d <data>/stone_tools/1.ply -o <scratch>/before/stone.glb --keep-work` and the same with `<data>/raccoon/raccoon.ply` exit 0. Quote both times and the shares; that entry has 100.00 % for all of them.
-- [ ] 1.2 In `src/lidar_to_3d/meshing.py`, add the constant `_ONE_THREAD_UP_TO` without using it yet. In `tests/test_meshing.py`, write the test of design 2: one thread at the limit, all of them (`-1`) with one point more.
+- [x] 1.2 In `src/lidar_to_3d/meshing.py`, add the constant `_ONE_THREAD_UP_TO` without using it yet. In `tests/test_meshing.py`, write the test of design 2: one thread at the limit, all of them (`-1`) with one point more.
   Verify: `nix develop --command uv run pytest tests/test_meshing.py -k thread` fails because Open3D is given `-1` where 1 is expected, and for no other reason.
-- [ ] 1.3 Use the constant in `_poisson` and remove `_THREADS` (design 1). In `tests/test_meshing.py`, take the threads out of the fixture `here` and its docstring, and correct the two comments of design 4.
+- [x] 1.3 Use the constant in `_poisson` and remove `_THREADS` (design 1). In `tests/test_meshing.py`, take the threads out of the fixture `here` and its docstring, and correct the two comments of design 4.
   Verify: `nix develop --command uv run pytest tests/test_meshing.py` passes, and `grep -rn "_THREADS\|timing of its threads" src tests` finds nothing.
-- [ ] 1.4 Change `test_two_runs_agree` to design 3: with `here`, the second run gets the same points shuffled with a fixed seed. It also checks that the two meshes are not identical. The other checks and limits stay. Its comment says that threads add numbers up in a changing order on large scans, that another order of points does the same here, and why it does not use threads.
+- [x] 1.4 Change `test_two_runs_agree` to design 3: with `here`, the second run gets the same points shuffled with a fixed seed. It also checks that the two meshes are not identical. The other checks and limits stay. Its comment says that threads add numbers up in a changing order on large scans, that another order of points does the same here, and why it does not use threads.
   Verify: `nix develop --command uv run pytest tests/test_meshing.py -k two_runs_agree` passes, and fails on the new check when the second run gets the points in the same order. Undo that afterwards.
 
 ## 2. The finished code on real scans and under stress

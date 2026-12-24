@@ -148,13 +148,8 @@ def test_arrays_that_do_not_fit_are_not_written(tmp_path: Path, vertices, triang
 
 @pytest.fixture
 def here(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Mesh in this process: starting another one each time would take a second.
-
-    With one thread, because on small scenes it is several times faster than with many. With
-    many, Open3D also crashes about once in some hundred runs, which would end all tests.
-    """
+    """Mesh in this process: starting another one each time would take a second."""
     monkeypatch.setattr(workers, "alone", lambda function, *args: function(*args))
-    monkeypatch.setattr(meshing, "_THREADS", 1)
 
 
 def meshed(
@@ -511,6 +506,26 @@ def test_a_number_that_cannot_be_reached_is_said(
     assert f"The mesh has {len(surface.triangles):,} triangles.\n" in printed
 
 
+def test_a_large_scan_gets_all_threads_and_a_small_one_a_single_thread(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    given = []
+
+    def poisson(*_, n_threads: int, **__) -> tuple[o3d.geometry.TriangleMesh, None]:
+        given.append(n_threads)
+        corners = o3d.utility.Vector3dVector(np.eye(3))
+        return o3d.geometry.TriangleMesh(corners, o3d.utility.Vector3iVector([(0, 1, 2)])), None
+
+    monkeypatch.setattr(o3d.geometry.TriangleMesh, "create_from_point_cloud_poisson", poisson)
+    monkeypatch.setattr(meshing, "_ONE_THREAD_UP_TO", 5)
+    points, normals = shapes.floor(10)
+
+    for count in (5, 6):
+        meshing._poisson(points[:count], normals[:count], meshing.Measure(1, 1))
+
+    assert given == [1, -1]
+
+
 def samples(surface: Surface, count: int) -> np.ndarray:
     """Places spread evenly over the surface."""
     a, b, c = np.moveaxis(surface.vertices[surface.triangles], 1, 0)
@@ -521,12 +536,17 @@ def samples(surface: Surface, count: int) -> np.ndarray:
     return np.einsum("ic,icx->ix", weights, surface.vertices[surface.triangles[chosen]])
 
 
+@pytest.mark.usefixtures("here")
 def test_two_runs_agree(tmp_path: Path) -> None:
-    # With all threads, as for the user: they add numbers up in a changing order.
+    # On a large scan, threads add numbers up in a changing order. Another order of the points
+    # does the same here. More than one thread could crash and end all tests (#12).
     points = shapes.thinned(shapes.pierced_floor("random", 0.2), 1)
+    shuffled = np.random.default_rng(0).permutation(points)
 
-    runs = [meshed(tmp_path, points, triangles=2000) for _ in range(2)]
+    runs = [meshed(tmp_path, order, triangles=2000) for order in (points, shuffled)]
 
+    one_way, other_way = (np.unique(run.vertices, axis=0) for run in runs)
+    assert not np.array_equal(one_way, other_way)
     for run in runs:
         check_the_pierced_floor(run, 0)
     first, second = (len(run.triangles) for run in runs)
@@ -663,7 +683,7 @@ The mesh has (\d+) triangles\.
 
 
 def test_warnings_of_open3d_do_not_appear(tmp_path: Path, capfd) -> None:
-    # Its own come and go with the timing of its threads, so this run is given some.
+    # Open3D has none of its own about this sheet, so the run is given some.
     cloud = WorkingCloud.write(tmp_path, shapes.sheet("grid", 1, (60, 60)), scene.NO_SHIFT, 1)
 
     workers.alone(worker_tasks.build_with_warnings, cloud, tmp_path)
@@ -828,7 +848,7 @@ def test_the_free_memory_is_read_from_the_system() -> None:
 
 @pytest.mark.usefixtures("here")
 def test_too_few_triangles_for_any_piece(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Whether Open3D leaves nothing but crumbs depends on the timing of its threads.
+    # Open3D would leave this sheet in one piece, so crumbs are put in its place.
     monkeypatch.setattr(
         meshing, "_simplify", lambda surface, _: surface.only(np.arange(len(surface.triangles)) < 3)
     )
