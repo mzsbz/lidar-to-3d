@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: The surface faces outward
-The front of the surface SHALL be the side that can be seen from outside: from above and the sides, and where that does not decide it, from below. Undersides of objects SHALL face down, the two sides of a thin object SHALL face away from each other, and neighbouring parts of one smooth surface SHALL agree. Ground hidden by something above it, such as trees, plants or a wide low roof, MAY face down in part. An edge that runs out to a knife's edge, and a level plate thinner than 8 measures, MAY face inward in part. Where both sides can be seen equally well, the whole surface SHALL still face one way, and the run SHALL say that the outside is not clear.
+The front SHALL be the side that can be seen from outside: from above and the sides or, where that does not decide, from below. Undersides SHALL face down, the two sides of a thin object away from each other, and parts of one smooth surface alike. Ground hidden by plants, a wide low roof or the like MAY face down in part; a knife-sharp edge or a level plate thinner than 8 measures MAY face inward in part. If both sides are seen equally well, all SHALL face one way, and the run SHALL say that the outside is not clear.
 
 #### Scenario: Houses on a ground
 - **WHEN** the scan has a ground, houses with sloping roofs and a free-standing ball

@@ -489,8 +489,20 @@ def test_pieces_broken_off_by_simplifying_are_removed(tmp_path: Path, capsys) ->
 
 
 @pytest.mark.usefixtures("here")
-def test_a_number_that_cannot_be_reached_is_said(tmp_path: Path, capsys) -> None:
-    surface = meshed(tmp_path, shapes.small_balls(4, 17), triangles=100)
+def test_a_number_that_cannot_be_reached_is_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    # Simplifying only stops early on a ragged surface. Balls that face outward give a smooth
+    # one, so the lower half of each is turned inward here. Their middles are at height 0.
+    outward = facing.outward
+
+    def half_inward(points: np.ndarray, *args) -> tuple[np.ndarray, bool]:
+        normals, is_clear = outward(points, *args)
+        return np.where(points[:, 2:] < 0, -normals, normals), is_clear
+
+    monkeypatch.setattr(facing, "outward", half_inward)
+
+    surface = meshed(tmp_path, shapes.small_balls(5, 17), triangles=100)
 
     assert len(surface.triangles) > 110
     printed = capsys.readouterr().out
@@ -569,12 +581,18 @@ def fronts_from(surface: Surface, ways: np.ndarray, count: int = 4000) -> float:
 @pytest.mark.usefixtures("here")
 @pytest.mark.parametrize("seed", [0, 1, 2])
 @pytest.mark.parametrize(
-    ("shape", "least"),
-    [(shapes.figurine(25, 4, 8), 0.995), (shapes.box((0, 0, 0), (300, 300, 30)), 0.98)],
-    ids=["figurine", "large box"],
+    ("shape", "least_above", "least_below"),
+    [
+        (shapes.figurine(25, 4, 8), 0.99, 0.995),
+        (shapes.box((0, 0, 0), (300, 300, 30)), 0.99, 0.98),
+        (shapes.box((0, 0, 0), (60, 60, 10)), 0.995, 0.995),
+        (shapes.box((0, 0, 0), (120, 120, 15)), 0.995, 0.995),
+        (shapes.lens(3), 0.995, 0.995),
+    ],
+    ids=["figurine", "large box", "box 60 wide", "box 120 wide", "lens"],
 )
-def test_a_closed_shape_shows_no_back_from_below(
-    tmp_path: Path, shape: shapes.Surface, least: float, seed: int
+def test_a_closed_shape_shows_its_front_from_above_and_below(
+    tmp_path: Path, shape: shapes.Surface, least_above: float, least_below: float, seed: int
 ) -> None:
     generator = np.random.default_rng([7, seed])
     points, _ = shapes.two_thirds(shape, generator)  # one in a square of one measure
@@ -582,8 +600,8 @@ def test_a_closed_shape_shows_no_back_from_below(
     surface = meshed(tmp_path, points + generator.normal(size=points.shape) * 0.05)
 
     ways = facing._directions()
-    assert fronts_from(surface, ways) >= 0.99
-    assert fronts_from(surface, -ways) >= least
+    assert fronts_from(surface, ways) >= least_above
+    assert fronts_from(surface, -ways) >= least_below
 
 
 @pytest.mark.usefixtures("here")
