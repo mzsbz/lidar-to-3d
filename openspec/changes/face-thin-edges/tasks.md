@@ -30,7 +30,7 @@
   Verify: `git diff main -- docs/arcs/open/scan-to-model/design-meshing.md` shows only added lines, and every number says what it was measured on.
 - [x] 3.2 Update `docs/arcs/open/scan-to-model/arc.md`. "Where work stopped": `face-thin-edges` is built, #27 and #26 are solved. Next is preparing the release script, which the user agreed to, then #12 if it is easy, then release 0.1.0 and closing the arc. Known problems of meshing: correct time, memory, number of triangles and share. Take out the thin walls, the strip on stone tools and the small flat boxes, and put in their place what is left: knife-sharp edges, and level plates thinner than 8 measures along the axes. Hidden ground now includes ground under plants close above it. Leave `docs/HANDOFF.md` to the parent session.
   Verify: `node scripts/check-arc-status.mjs` passes, and `git diff --stat main -- docs` lists only `arc.md` and `design-meshing.md`.
-- [ ] 3.3 Run the full gates and the CI variant after everything is committed.
+- [x] 3.3 Run the full gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exit 0, with no new failure against main.
 
 ## Workflow follow-up
