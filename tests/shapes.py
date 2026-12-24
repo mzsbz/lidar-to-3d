@@ -105,6 +105,36 @@ def figurine(ring: float, step: float, dome: float, density: float = 1.5) -> Sur
     )
 
 
+def lens(edge: float, density: float = 1.5) -> Surface:
+    """A closed round shape 120 wide that gets thinner towards its rim, as a stone tool does.
+
+    Top and bottom are shallow domes 12 high. Between their rims is an upright edge this high.
+    """
+    radius, dome = 60, 12
+    halves = []
+    for facing, seed in ((1, 42), (-1, 40)):
+        points, normals = disc(radius, 0, facing, density, seed)
+        outwards = points[:, :2] / radius
+        points[:, 2] = facing * (edge / 2 + dome * (1 - (outwards**2).sum(axis=1)))
+        normals[:, :2] = 2 * dome / radius * outwards
+        halves.append((points, normals / np.linalg.norm(normals, axis=1, keepdims=True)))
+    return join(*halves, tube(radius, -edge / 2, edge / 2, density, seed=43))
+
+
+def thin_wall(thickness: float, density: float = 1.5) -> Surface:
+    """An upright wall 100 long and 50 high, with a top, on a ground with no points under it."""
+    points, normals = floor(150, density=density)
+    x, y, length, height = 20, 60, 100, 50
+    inside = (points[:, :2] > (x, y)) & (points[:, :2] < (x + length, y + thickness))
+    under = inside.all(axis=1)
+    top = patch((x, y, height), (length, 0, 0), (0, thickness, 0), (0, 0, 1), density, seed=6)
+    return join(
+        (points[~under], normals[~under]),
+        walls((x, y, 0), (length, thickness, height), density),
+        top,
+    )
+
+
 def roofed_ground(width: float, height: float, density: float = 1.5) -> Surface:
     """A square roof this wide at this height, above a ground that reaches 50 further."""
     roof = patch((50, 50, height), (width, 0, 0), (0, width, 0), (0, 0, 1), density, seed=31)

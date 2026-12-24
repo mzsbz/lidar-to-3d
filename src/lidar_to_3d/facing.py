@@ -60,10 +60,7 @@ def _decide(points: np.ndarray, normals: np.ndarray, width: float) -> tuple[np.n
     """For each point the sign that turns its normal outward, and how sure that is, from 0 to 1."""
     count = len(points)
     around = Nearest(points).find(points, _NEIGHBOURS + 1)[0][:, 1:]
-    # Neighbours whose normals point the other way vote with the opposite sign, and those
-    # across a sharp edge count little.
-    alike = np.einsum("ijk,ik->ij", normals[around], normals)
-    influence = alike * np.abs(alike) / max(around.shape[1], 1)
+    influence = _influence(points, normals, around)
 
     signs, sureness = np.ones(count), np.zeros(count)
     hidden = np.arange(count)
@@ -86,6 +83,31 @@ def _decide(points: np.ndarray, normals: np.ndarray, width: float) -> tuple[np.n
         # What no vote reached lies behind the rest, so look again without the rest.
         hidden = hidden[weights[hidden] <= 0]
     return signs, sureness
+
+
+def _influence(points: np.ndarray, normals: np.ndarray, around: np.ndarray) -> np.ndarray:
+    """How much each point listens to each of its neighbours, and with which sign.
+
+    Normals alone do not tell the top of a thin edge from its bottom: they are parallel there,
+    but the two sides face opposite ways. The line between the points does. On an evenly bent
+    surface, and across the edge of a box, the normal of a point is that of its neighbour,
+    mirrored along this line. So the mirrored normal is what the neighbour expects here, and
+    when it points the other way, the neighbour votes with the opposite sign.
+
+    Where the mirrored and the plain normal disagree about the side, the two lie back to back
+    or stacked. One says nothing about the other then.
+    """
+    result = np.empty(around.shape)
+    # One neighbour of every point at a time: all of them at once would take much memory.
+    for column, others in enumerate(around.T):
+        theirs, between = normals[others], points[others] - points
+        alike = np.einsum("ij,ij->i", normals, theirs)
+        slopes = np.einsum("ij,ij->i", normals, between) * np.einsum("ij,ij->i", theirs, between)
+        squared = np.einsum("ij,ij->i", between, between)
+        # Two points at the same place have no line between them, and nothing is mirrored.
+        mirrored = alike - 2 * slopes / np.where(squared > 0, squared, 1)
+        result[:, column] = np.where(alike * mirrored >= 0, mirrored * np.abs(mirrored), 0)
+    return result / max(around.shape[1], 1)
 
 
 def _with_neighbours(values: np.ndarray, around: np.ndarray, influence: np.ndarray) -> np.ndarray:

@@ -82,7 +82,7 @@ A surface with more triangles than wanted SHALL be simplified to about that numb
 - **THEN** the first is still closed and the second still open, and its rim has moved by less than two measures
 
 ### Requirement: The surface faces outward
-The front of the surface SHALL be the side that can be seen from outside: from above and the sides, and where that does not decide it, from below. Undersides of objects SHALL face down, and neighbouring parts of one smooth surface SHALL agree. Ground hidden by trees or a wide low roof MAY face down in part. Near thin edges, a strip MAY face inward. Where both sides can be seen equally well, the whole surface SHALL still face one way, and the run SHALL say that the outside is not clear.
+The front SHALL be the side seen from outside: from above and the sides or, if that does not decide, from below. Undersides SHALL face down, a thin object's two sides away from each other, and parts of one smooth surface alike. Ground hidden by plants, a wide low roof or the like MAY face down in part; a knife-sharp edge or level plate thinner than 8 measures MAY face inward in part. If both sides are seen equally well, all SHALL face one way, and the run SHALL say the outside is not clear.
 
 #### Scenario: Houses on a ground
 - **WHEN** the scan has a ground, houses with sloping roofs and a free-standing ball
@@ -105,8 +105,20 @@ The front of the surface SHALL be the side that can be seen from outside: from a
 - **THEN** at least 95 % of its underside faces down
 
 #### Scenario: A small flat box
-- **WHEN** a closed level box of 120 x 120 x 15 measures has its sides along the axes of the scan
-- **THEN** at least 80 % of its underside faces down
+- **WHEN** a closed level box of 60 x 60 x 10 or 120 x 120 x 15 measures has its sides along the axes of the scan
+- **THEN** at least 98 % of its underside faces down, and at least 99.5 % of what is seen of its mesh from above and from below shows its front
+
+#### Scenario: An object with a thin edge
+- **WHEN** a closed object 120 measures wide and 27 thick gets thinner towards its rim, where it is 3 measures thick
+- **THEN** at least 99.5 % of what is seen of its mesh from above and from below shows its front
+
+#### Scenario: A thin plate
+- **WHEN** a closed level plate of 100 x 100 measures is 8 measures thick, or 5 measures thick with its sides at an angle to the axes of the scan
+- **THEN** at least 98 % of its underside faces down
+
+#### Scenario: A thin upright wall
+- **WHEN** a wall 5 measures thick, scanned from both sides, stands on a ground
+- **THEN** at least 99 % of its two sides faces away from the inside of the wall
 
 #### Scenario: Ground under a roof
 - **WHEN** a roof 200 measures wide lies 20 measures above a larger ground

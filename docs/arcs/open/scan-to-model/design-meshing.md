@@ -74,3 +74,29 @@ Must fit in 15 GB on the sample scan at the default detail. In the trial, the su
     | Church | time and memory of meshing | 225 s, 8.1 GB | 222 s, 7.8 GB |
 
     The church's numbers from before are those of the entry above; the others were measured again on the same day.
+- **2026-12-24, thin edges and small flat boxes.** A strip along the thin edge of a stone tool faced inward, and so did part of the underside of small flat boxes.
+  - **Two causes.** On a thin edge, points of the top and the bottom are neighbours with parallel normals, so they pushed each other to the same side. On the thinned points of stone tool 1, cutting only the links between points of different sides brought the wrong points from 232 to 1. On small boxes a few points get a wrong vote, and the sides of the box, which are right, could not correct them: across a right angle the influence was zero.
+  - **Rule 7, which side is outside.** Neighbours are now compared by where they lie as well. The neighbour's normal is mirrored along the line between the two points. On an evenly bent surface, and across the edge of a box, this gives the normal that belongs there. Where the mirrored and the plain normal disagree about the side, the influence is 0: these faces lie back to back or stacked, and one says nothing about the other. The weight from below and the 100 rounds stay.
+  - **Hidden ground. Accepted by the user:** more of it turns over, mostly under plants close above it. In a trial on the thinned points, 4.86 % of the lowest surface facing up faces down on the church (1.15 % before), 10.3 % on its cropped tower (4.3 %) and 1.7 % on the street (0.5 %). That it is grass and plants on the church is likely from its place and was not checked.
+  - **The street. Accepted by the user:** it loses about 0.3 points of what is seen from straight above. The table has the measured number.
+  - **Not solved, knife-sharp edges (#29).** A generated lens 120 measures wide whose top and bottom meet at 44 degrees shows its front in 37.5 to 52.0 % of what is seen of the finished mesh from below, 1.6 to 1.7 % before. With an upright edge 2 high it is 100 %. Whether what is left on stone tools 2, 8 and 10 has this cause was not checked.
+  - **Not solved, level plates thinner than 8 measures along the axes of the scan (#29).** Generated plates of 100 x 100 and 4, 5 and 6 thick show their front in 80.1 to 100 % of what is seen of the finished mesh from below, 5.9 to 18.3 % before. Turned about the vertical axis, all are at 100 %. The numbers of these two points come from trials with 12 different random clouds for each shape.
+  - **What lost,** all in trials:
+    - Mirrored everywhere, without the 0: slightly better on stones, but it turned 14 % of the thinned points of the church and 11 % of those of the street.
+    - Weakening neighbours that lie across the surface: good on stones, but 4 to 7 % of the underside of small level boxes was wrong.
+    - Fading the influence instead of the 0: the same on stones, 1 to 1.5 points better on plates, but more hidden ground turned on the church, 5.1 and 5.5 % in two strengths.
+    - 30 rounds instead of 100: ground under generated roofs 200 and 300 measures wide failed its tests.
+  - **Measured on finished meshes** from the command, before and after, except where the table says otherwise. The share that shows its front, seen from straight above with 400,000 rays, and from 48 directions above and 48 below with 20,000 rays each.
+
+    | Mesh | Straight above | 48 above | 48 below |
+    | --- | --- | --- | --- |
+    | Stone tool 1 | 100.00, now 100.00 % | 98.09, now 100.00 % | 97.19, now 100.00 % |
+    | Stone tool 2 | 99.97, now 99.96 % | 95.54, now 99.18 % | 94.09, now 99.05 % |
+    | Stone tool 8 | 99.69, now 99.80 % | 97.21, now 99.17 % | 97.16, now 99.21 % |
+    | Stone tool 10 | 100.00, now 100.00 % | 98.20, now 99.41 % | 93.34, now 96.97 % |
+    | Raccoon | 100.00, now 100.00 % | 100.00, now 100.00 % | 100.00, now 100.00 % |
+    | Street | 96.15, now 95.90 % | 74.71, now 74.36 % | 29.72, now 29.86 % |
+    | Church, only the meshing stage | 99.28, now 99.31 % | 96.80, now 96.77 % | 19.23, now 19.54 % |
+
+    The street and the church were not scanned from below, so what is seen there from below is mostly the back of the ground, which is right.
+  - **Time and memory on the church.** `tests/check_sample_scan.py` measured 267 s and 8.0 GB for meshing, 222 s and 7.8 GB the day before, and 99.30 % seen from straight above facing up, 99.35 % the day before. The meshing stage alone, run one after the other on the same day, took 250 s with the change and 223 s without. Deciding the side on its 2.07 million thinned points took 44 s with the change and 26 s without.

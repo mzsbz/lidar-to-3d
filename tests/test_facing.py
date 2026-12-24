@@ -106,9 +106,12 @@ def scanned(
 
 
 def check_the_underside(right: np.ndarray, level: shapes.Surface, least: float) -> None:
-    underside = level[1][:, 2] < -0.7
-    assert right[underside].mean() >= least
-    assert right[~underside].mean() >= 0.98
+    check_the_part(right, level[1][:, 2] < -0.7, least)
+
+
+def check_the_part(right: np.ndarray, part: np.ndarray, least: float) -> None:
+    assert right[part].mean() >= least
+    assert right[~part].mean() >= 0.98
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -141,10 +144,43 @@ def test_the_underside_of_a_box_faces_down(
 
 
 @pytest.mark.parametrize("seed", SEEDS)
-def test_most_of_the_underside_of_a_small_box_along_the_axes_faces_down(seed: int) -> None:
-    right, level = scanned(shapes.box((0, 0, 0), (120, 120, 15), DENSITY), seed)
+@pytest.mark.parametrize("size", [(60, 60, 10), (120, 120, 15)], ids=["60 wide", "120 wide"])
+def test_the_underside_of_a_small_box_along_the_axes_faces_down(
+    size: tuple[float, float, float], seed: int
+) -> None:
+    right, level = scanned(shapes.box((0, 0, 0), size, DENSITY), seed)
 
-    check_the_underside(right, level, 0.8)
+    check_the_underside(right, level, 0.98)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize(
+    ("thickness", "is_turned"), [(8, False), (5, True)], ids=["8 thick", "5 thick, turned"]
+)
+def test_the_underside_of_a_thin_plate_faces_down(
+    thickness: float, is_turned: bool, seed: int
+) -> None:
+    plate = shapes.box((0, 0, 0), (100, 100, thickness), DENSITY)
+
+    right, level = scanned(plate, seed, is_turned=is_turned)
+
+    check_the_underside(right, level, 0.98)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("tilt", [0, 20])
+def test_the_lower_half_of_a_lens_with_a_thin_edge_faces_down(tilt: float, seed: int) -> None:
+    right, (_, normals) = scanned(shapes.lens(3, DENSITY), seed, tilt)
+
+    check_the_part(right, normals[:, 2] < 0, 0.98)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("is_turned", [False, True], ids=["along the axes", "turned"])
+def test_the_sides_of_a_thin_wall_face_away_from_each_other(is_turned: bool, seed: int) -> None:
+    right, (_, normals) = scanned(shapes.thin_wall(5, DENSITY), seed, is_turned=is_turned)
+
+    check_the_part(right, np.abs(normals[:, 1]) > 0.7, 0.99)
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -186,6 +222,16 @@ def test_too_little_for_a_surface_does_not_fail(points) -> None:
     turned, _ = facing.outward(np.array(points, dtype=float), normals, 1)
 
     np.testing.assert_array_equal(turned, -normals)
+
+
+def test_two_points_at_the_same_place_are_compared_by_their_normals_alone() -> None:
+    points = np.array([(1.0, 2.0, 3.0), (1.0, 2.0, 3.0)])
+    normals = np.array([(0.0, 0.0, 1.0), (0.0, 0.6, -0.8)])
+
+    with np.errstate(all="raise"):
+        influence = facing._influence(points, normals, np.array([[1], [0]]))
+
+    np.testing.assert_allclose(influence, [[-0.64], [-0.64]])
 
 
 def test_the_signs_that_go_in_do_not_matter() -> None:
