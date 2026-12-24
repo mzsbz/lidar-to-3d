@@ -26,7 +26,8 @@ Next step: every stage is built. Whether the arc closes, or stays open for the k
 
 - **Prepare the release script.** The user agreed to this.
 - **#12, the crash,** if it is easy. The cause is unknown, probably a race between threads in Open3D. The issue names two ways out: one thread for small clouds, or one automatic retry.
-- **Release 0.1.0,** and then closing the arc.
+- **Release 0.1.0.** Before it, the user opens a GLB in the viewer they normally use.
+- **Closing the arc,** which the user has not confirmed.
 
 **Waits for the user:**
 
@@ -99,8 +100,8 @@ Known problems:
   - FBX and OBJ cannot ask for both sides to be visible, so three.js hides the back of their surfaces.
 - **Meshing:** built. The sample scan takes 267 s and 8.0 GB, and gives 994,260 triangles. The roof and the spires are closed, and 99.3 % of what is seen from straight above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
   - Thin crosses and wires break into pieces, and the smallest of them are removed.
-  - An edge that runs out to a knife's edge can face inward in part. An upright edge 2 measures high, 4 cm on the church, is enough to avoid it.
-  - A level plate thinner than 8 measures, 15 cm on the church, whose sides run along the axes of the scan can show its back on part of the underside.
+  - An edge that runs out to a knife's edge can face inward in part. An upright edge 2 measures high, 4 cm on the church, is enough to avoid it (#29).
+  - A level plate thinner than 8 measures, 15 cm on the church, whose sides run along the axes of the scan can show its back on part of the underside (#29).
   - Ground hidden from above, under trees, a wide low roof or plants close above it, can face down in part. The user accepted this.
   - Parts of a scan more than about twice as sparse as the rest get holes or vanish. Ledges and cornices keep openings where the scanner saw little.
   - A scan made indoors may face the wrong way round.
