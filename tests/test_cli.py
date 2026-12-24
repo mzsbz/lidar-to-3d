@@ -701,8 +701,12 @@ def test_a_process_is_killed_during_ingest(out: Path) -> None:
 
 @pytest.fixture
 def building(out: Path) -> subprocess.Popen[str]:
-    """The command while Open3D builds the surface of a large ball, which takes many seconds."""
-    ball, _ = shapes.ball((0, 0, 0), 200, density=1)
+    """The command while Open3D builds the surface of a large ball.
+
+    That takes clearly longer than the two seconds that Ctrl-C may take, so a command that only
+    waited for Open3D would be too late.
+    """
+    ball, _ = shapes.ball((0, 0, 0), 300, density=1)
     path = scans.write(out.parent / "ball.ply", scans.columns(ball), "binary_little_endian")
     command = processes.start("lidar-to-3d", path, "-o", out / "church.glb", "--detail", "0.5")
     processes.wait_for_line(command, "Building the surface, which can take minutes")

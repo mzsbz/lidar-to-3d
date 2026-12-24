@@ -100,3 +100,36 @@ Must fit in 15 GB on the sample scan at the default detail. In the trial, the su
 
     The street and the church were not scanned from below, so what is seen there from below is mostly the back of the ground, which is right.
   - **Time and memory on the church.** `tests/check_sample_scan.py` measured 267 s and 8.0 GB for meshing, 222 s and 7.8 GB the day before, and 99.30 % seen from straight above facing up, 99.35 % the day before. The meshing stage alone, run one after the other on the same day, took 250 s with the change and 223 s without. Deciding the side on its 2.07 million thinned points took 44 s with the change and 26 s without.
+- **2026-12-24, one thread for small scans.** Building the surface crashed now and then on small scans, for no reason that lies in the scan (#12). The user had to start the command again.
+  - **The crash.** Open3D's Poisson reconstruction ends its process with a segmentation fault. It was first seen in a script that meshed about 40 small generated scenes per run, in one of its first four runs, on a scene of small balls. Afterwards five such scenes, 450 to 58,089 points, were built again and again, only the reconstruction: one crash in about 580 builds with all threads, none in about 1,900 with 1 or 4 threads. All with Open3D 0.20 and 16 processor threads. A race between its threads fits this and is not proven. Nobody has seen a crash above 3 million points.
+  - **One thread up to 3 million points, all threads above. Decided by the user.** What counts are the points after thinning. The limit is where the two take about the same time, not where crashes stop.
+  - **Time of the reconstruction alone,** 16 threads, in trials on the working clouds. One time means a single run.
+
+    | Working cloud | Points | One thread | All threads |
+    | --- | --- | --- | --- |
+    | Stone tool 1 | 150,000 | 0.88 s | 8.55 s |
+    | Raccoon | 526,000 | 2.23 s | 11.62 s |
+    | Church, cropped tower | 1.07 million | 9.95 s | 28.52 s |
+    | Church, square cut | 1.5 million | 15.7 and 14.9 s | 24.1 and 23.4 s |
+    | Street | 2.77 million | 16.3 and 17.6 s | 13.3 and 12.7 s |
+    | Church, square cut | 3 million | 25.5 and 25.4 s | 28.1 and 28.2 s |
+    | Church, square cut | 5 million | 42.2 and 45.0 s | 36.2 and 36.2 s |
+    | Church, square cut | 8 million | 75.4 and 69.9 s | 52.1 and 51.1 s |
+    | Church, whole | 14.2 million | 155.2 s, 7.7 GB | 84.7 s, 8.0 GB |
+
+    The memory is the peak of the process.
+  - **What lost:**
+    - One thread always: 70 s more on the whole church.
+    - One automatic retry: it hides the crash and doubles the wait, for a case never seen on large scans.
+    - 4 or 8 threads on large scans: 81.6 and 78.6 s on the whole church against 84.7 s, no gain worth a rule.
+  - **Accepted by the user:** a scan just below the limit can take longer, the street by about 4 s.
+  - **Checked for crashes:** the finished code built the same five scenes 3,300 times, in three processes at a time, without a crash.
+  - **Measured with the finished command,** before and after, one run each on the same day. Meshing is the time from its first line to that of the next stage.
+
+    | Scan | Whole command | Meshing | Triangles |
+    | --- | --- | --- | --- |
+    | Stone tool 1 | 9.8, now 2.0 s | 9.5, now 1.7 s | 79,888, now 79,888 |
+    | Raccoon | 38.2, now 28.4 s | 13.6, now 4.0 s | 306,436, now 306,436 |
+
+    Both show their front in 100.00 % of what is seen, before and after, from straight above with 400,000 rays and from 48 directions above and 48 below with 20,000 rays each.
+  - **The church,** 14.2 million points, is above the limit and still uses all threads. `tests/check_sample_scan.py` measured 265 s and 7.5 GB for meshing, 994,269 triangles, and 99.30 % seen from straight above facing up. The run before this change had 267 s, 8.0 GB, 994,260 and 99.30 %.

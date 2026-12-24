@@ -29,7 +29,11 @@ LEAST_TRIANGLES = 100  # a ball is still a ball
 _LIMIT = 10  # of gaps and of loose pieces
 _REACH = 1.65  # of the scanned surface around a point, a little more than sqrt(2)
 _CELL = 2.2  # of Poisson's grid
-_THREADS = -1  # as many as there are processors
+
+# With more than one thread, Open3D's Poisson crashes now and then, seen only on small scans
+# (#12). Near this many points one thread takes about as long as all of them. Below it is
+# mostly faster, above it slower.
+_ONE_THREAD_UP_TO = 3_000_000
 
 # From the points to the end of that grid. Any nearer than half the limit, and all of the
 # surface that runs on past the edge of a scan would look like a closed gap.
@@ -332,8 +336,9 @@ def _poisson(points: np.ndarray, normals: np.ndarray, measure: Measure) -> _Surf
     cell = _CELL * measure.length
     side = max(1.1 * longest, longest + 2 * _MARGIN * measure.length)
     depth = math.ceil(math.log2(side / cell))
+    threads = 1 if len(points) <= _ONE_THREAD_UP_TO else -1  # -1: one for each processor
     mesh, _ = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(
-        cloud, depth=depth, scale=2**depth * cell / longest, linear_fit=True, n_threads=_THREADS
+        cloud, depth=depth, scale=2**depth * cell / longest, linear_fit=True, n_threads=threads
     )
     return _Surface.of(mesh)
 
