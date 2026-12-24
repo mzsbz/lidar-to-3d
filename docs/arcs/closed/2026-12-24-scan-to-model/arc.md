@@ -23,7 +23,7 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 
 The user opened the GLB files of the church and the raccoon on 2026-12-24 in the viewer they normally use and found them fine. Which program it was, they did not say.
 
-**Problems with an issue:** #29 (knife-sharp edges and very thin plates), #22 (stripes on an OBJ in F3D), #18 (memory for a street scan), #15 (printed size of tiny scans) and #10 (Ctrl-C at the very start). All others under "Known problems" have none.
+**Problems with an issue:** #29 (knife-sharp edges and very thin plates), #22 (stripes on an OBJ in F3D), #18 (memory for a street scan), #15 (printed size of tiny scans) and #10 (Ctrl-C at the very start). Added after the close: #37 (flat strips), #38 (Blender on a long scan), #39 (spots of one colour) and #40 (colours that run together). All others under "Known problems" have none.
 
 **To try the command:** the scans are in `data/` of the main checkout, described in `data/README.md`. A GLB of the church and of the raccoon, and pictures, are in `out/` there. Git ignores both folders.
 
