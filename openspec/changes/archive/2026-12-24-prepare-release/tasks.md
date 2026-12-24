@@ -30,6 +30,8 @@ No task runs `scripts/release.mjs` without `--dry-run` in this repository, creat
 
 - [x] 3.1 After everything is committed, run the full gates and look at what the real repository would release.
   Verify: `sh scripts/project.sh gates` exits 0 with no new failure against the baseline, and `git tag` and `git ls-remote --tags origin` print nothing. `nix develop --command node scripts/release.mjs --dry-run` in this worktree stops at the first git-state check and names `prepare-release`, which is right while the change is open.
+- [x] 3.2 Added on 2026-12-24, after the push was refused: `test_blender_past_its_limit_is_ended` gave Blender 5 s, and on that day Blender needed about 6 s to get into its calculation (#32). It failed on `main` too, so it stopped every push, a release included. It gets 15 s; what it checks stays the same.
+  Verify: `nix develop --command uv run pytest tests/test_blender.py -k past_its_limit` failed in 11 of 11 runs before (5 of them in the archive step) and passes in 4 of 4 after.
 
 ## Workflow follow-up
 
