@@ -8,11 +8,12 @@ lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX,
 
 ## Next up
 
-Release 0.1.0 is published, and nothing is in flight. Proposed order, not confirmed by the user:
+Work stopped on 2026-12-24. Release 0.1.0 is published, nothing is in flight, and none of the issues below has been started. Proposed order, not confirmed by the user:
 
-1. **#18: reading a street scan needs 6 GB of memory.** Too much for a computer with 8 GB.
-2. **#15 and #10:** the printed size of tiny scans, and Ctrl-C at the very start. Both look small.
-3. **#22 and #29:** stripes on an OBJ in F3D, and knife-sharp edges and very thin plates. They can wait until someone meets them.
+1. **#18: reading a street scan needs 6 GB of memory.** Too much for a computer with 8 GB. The cause is not known. First step: find it, then show the user the options before changing anything. The issue has the measurements and a guess, that a piece of a binary file holds several times as many points as one of an ASCII file.
+2. **#38: Blender leaves almost the whole colour image empty on a long scan.** Measured on generated strips: 1 % filled where xatlas fills 56 %. It only matters when xatlas fails, which was not seen on a real scan.
+3. **#15 and #10:** the printed size of tiny scans, and Ctrl-C at the very start. Both look small.
+4. **The rest can wait until someone meets it:** #22 (stripes on an OBJ in F3D), #29 (knife-sharp edges and very thin plates), #37 (small, perfectly flat strips), #39 (spots of one colour on sparse scans) and #40 (colours that mix in a small image).
 
 A new release is due when something changes that users notice, with `/release`. Known limits without an issue are in the [record of the closed arc](arcs/closed/2026-12-24-scan-to-model/arc.md) under "Known problems".
 
