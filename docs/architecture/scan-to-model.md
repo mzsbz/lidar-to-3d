@@ -1,6 +1,6 @@
-# Map: scan to model
+# Architecture: scan to model
 
-The structural model only: the kinds of thing, the stages, and who owns what. Rules and settings belong in each stage's design document.
+How the program is built: the kinds of thing, the stages, and who owns what. It was the map of the arc `scan-to-model`, closed on 2026-12-24. The rules and settings of each stage are in the design documents next to [the arc's record](../arcs/closed/2026-12-24-scan-to-model/arc.md).
 
 ## Shape
 
@@ -50,10 +50,6 @@ Modules live in `src/lidar_to_3d/`. A stage imports the shapes it reads and neve
 7. **No stage requires a GPU.** One may use it when it is there and must work without it.
 8. **Colours are optional.** Only the pipeline knows about it: it skips texturing and hands the mesh to export. Texturing itself always has a colour cloud.
 
-## Order
-
-The skeleton first, as one change. Then ingest, meshing, texturing and export, each checked on the sample scan. Export can be built any time after the skeleton, since a small hand-made textured mesh is enough to test it.
-
 ## Out of scope
 
 Aligning several scans, scans that are not PLY, removing vegetation, filling larger holes, and splitting a model into tiles or levels of detail.
@@ -62,6 +58,6 @@ Aligning several scans, scans that are not PLY, removing vegetation, filling lar
 
 1. **2026-12-22, from the ingest sitting.** The map took for granted that every scan has colours, and that the shift ends with the clouds. The user decided that a scan without colours gives a grey model without texturing, that a transform puts the model at the scan's own coordinates, and that an option leaves it at the origin and writes the offset to a file next to it. So the colour cloud became optional, export reads a mesh as well as a textured mesh, and it receives the shift (decisions 5 and 8). The user also added FBX as a format; it changes no boundary. No stage was filled yet. The skeleton's signatures, the definition of the model's files, and the specs `pipeline-command` and `pipeline-stage-files` have to follow; the change that builds ingest does that.
 2. **2026-12-22, from the meshing sitting.** Decision 6 removed all surface without points, which leaves a roof full of small holes. The user decided to close small gaps, up to ten times the detail or, where it is larger, the distance between the points. Meshing needs the detail for that, so the working cloud records it, as it records the shift. The user's number of triangles goes from the command to meshing. The change that builds meshing brings the code and the specs `pipeline-command`, `pipeline-stage-files` and `pipeline-ingest` in line.
-3. **2026-12-23, from the texturing sitting.** Decision 1 had Blender unwrap the mesh. On the church, xatlas run in blocks fills 68 % of the image and Blender 44 %, so the user decided that xatlas unwraps and Blender keeps the baking. Blender's unwrapping remains as the fallback. The user's image size goes from the command to texturing. The comparison is in [design-texturing.md](design-texturing.md). The change that builds texturing brings the code and the specs in line.
+3. **2026-12-23, from the texturing sitting.** Decision 1 had Blender unwrap the mesh. On the church, xatlas run in blocks fills 68 % of the image and Blender 44 %, so the user decided that xatlas unwraps and Blender keeps the baking. Blender's unwrapping remains as the fallback. The user's image size goes from the command to texturing. The comparison is in [design-texturing.md](../arcs/closed/2026-12-24-scan-to-model/design-texturing.md). The change that builds texturing brings the code and the specs in line.
 4. **2026-12-23, from planning texturing.** Decision 1 gave the position map to Blender. On the church, rays cast with Open3D gave the same positions in 3 s and 2.3 GB, where Blender took 17 to 20 s and 5.9 GB in four tiles. The user decided to use Open3D. Blender remains for the fallback of unwrapping and for export. With that, no stage uses the GPU (decision 7). No shape and no boundary changes.
 5. **2026-12-23, from planning export.** Amendment 4 left the writing of every model to Blender. In a trial on the church, Blender left out 137 of 995,003 triangles in a GLB, and GLB and OBJ would have needed Blender on every machine and could not have been tested in CI. The user decided that the project's own code writes GLB and OBJ, and that Blender writes FBX, whose format has no public description. The libraries that were tried did not make this safer. Every kind of GLB is checked with the official Khronos validator in the tests. Smooth normals are worked out by export, because viewers now light the model as they do by default. The shift is rounded so that single precision holds it (decision 5). No kind of thing and no boundary changes.

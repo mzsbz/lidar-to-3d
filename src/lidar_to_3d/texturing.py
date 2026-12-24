@@ -1,6 +1,6 @@
 """Texturing: from the mesh and the colour cloud to the textured mesh.
 
-The rules are in docs/arcs/open/scan-to-model/design-texturing.md.
+The rules are in docs/arcs/closed/2026-12-24-scan-to-model/design-texturing.md.
 """
 
 from dataclasses import dataclass
