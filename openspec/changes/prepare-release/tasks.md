@@ -28,7 +28,7 @@ No task runs `scripts/release.mjs` without `--dry-run` in this repository, creat
 
 ## 3. Whole-change check
 
-- [ ] 3.1 After everything is committed, run the full gates and look at what the real repository would release.
+- [x] 3.1 After everything is committed, run the full gates and look at what the real repository would release.
   Verify: `sh scripts/project.sh gates` exits 0 with no new failure against the baseline, and `git tag` and `git ls-remote --tags origin` print nothing. `nix develop --command node scripts/release.mjs --dry-run` in this worktree stops at the first git-state check and names `prepare-release`, which is right while the change is open.
 
 ## Workflow follow-up

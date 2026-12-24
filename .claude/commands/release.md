@@ -8,7 +8,7 @@ uv is only in the project's dev shell, so every call of the script below goes th
 2. Run `git status --porcelain`. If the output is non-empty, surface it verbatim in chat and ask the user to commit or stash before continuing. Do NOT invoke the script until the working tree is clean.
 3. Run `git fetch --tags origin main`, so that the script compares against what is on GitHub now. If the fetch fails (e.g. offline), show the error, stop, and ask the user to say when to try again. Do NOT invoke the script: it asks GitHub for the tags and cannot work without a connection.
 4. Run `npx -y gh-axi pr list --state open` and check for any PR whose head branch matches `change/*`. Each one is an unmerged in-flight change. For each offender, surface its number, title, and branch in chat and stop — those changes must be merged (or closed) before releasing. Do NOT invoke the script until there are zero open `change/*` PRs.
-5. Run `sh scripts/project.sh gates`. It takes about 6 minutes. It MUST be fully green — this is deliberately stricter than the repository's "no NEW failures" baseline. On any failure, surface the failing output verbatim in chat and do NOT proceed; the user MAY explicitly override (e.g. "release anyway"), which you SHALL acknowledge in chat before continuing. Say then that the push runs the same gates and will be refused while they fail.
+5. Run `sh scripts/project.sh gates`. It takes 6 to 10 minutes. It MUST be fully green — this is deliberately stricter than the repository's "no NEW failures" baseline. On any failure, surface the failing output verbatim in chat and do NOT proceed; the user MAY explicitly override (e.g. "release anyway"), which you SHALL acknowledge in chat before continuing. Say then that the push runs the same gates and will be refused while they fail.
 
 ## Change-branch/worktree offenders (surface-and-recover)
 
@@ -76,7 +76,7 @@ Ask once, naming both steps: whether to push the release to GitHub, and to publi
 
 On `y` or `yes`:
 
-1. Push the commit and the tag as one operation. The pre-push hook runs the full gates, about 6 minutes, so give the call a limit of at least 15 minutes, and run it in the background where a call cannot last that long. Wait for its end.
+1. Push the commit and the tag as one operation. The pre-push hook runs the full gates, 6 to 10 minutes, so give the call a limit of at least 15 minutes, and run it in the background where a call cannot last that long. Wait for its end.
 
    ```sh
    git push --atomic origin HEAD v<new>
