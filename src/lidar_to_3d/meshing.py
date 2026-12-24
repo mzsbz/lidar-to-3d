@@ -1,7 +1,7 @@
 """Meshing: from the working cloud to the mesh.
 
-The rules are in docs/arcs/open/scan-to-model/design-meshing.md. Every length here is a
-multiple of one measure, see :class:`Measure`.
+The rules are in docs/arcs/closed/2026-12-24-scan-to-model/design-meshing.md. Every length
+here is a multiple of one measure, see :class:`Measure`.
 """
 
 import math

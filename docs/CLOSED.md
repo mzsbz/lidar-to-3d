@@ -4,4 +4,4 @@
 
 ## Ledger
 
-<!-- FILL IN: newest-first dated bullets — `- **YYYY-MM-DD — <arc-or-topic> closed**: what it settled or why it was dropped, linking the arc record or issue.` -->
+- **2026-12-24 — `scan-to-model` closed**: the command that turns a LiDAR scan into a textured GLB, FBX or OBJ is built and released as 0.1.0. Its map graduated to [architecture/scan-to-model.md](architecture/scan-to-model.md). Record: [arc.md](arcs/closed/2026-12-24-scan-to-model/arc.md).

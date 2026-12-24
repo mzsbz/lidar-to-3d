@@ -1,6 +1,6 @@
 """Export: from the mesh to the model the user gets.
 
-The rules are in docs/arcs/open/scan-to-model/design-export.md.
+The rules are in docs/arcs/closed/2026-12-24-scan-to-model/design-export.md.
 """
 
 import json

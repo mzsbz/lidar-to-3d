@@ -4,9 +4,10 @@ the finished model in every format.
     uv run python tests/check_sample_scan.py <boa_morte.ply>
 
 Not a test that pytest collects: the scan is 6.76 GB and not in git. It is only read.
-Where to get it is in docs/arcs/open/scan-to-model/arc.md. What the stages write goes to a
-temporary folder, about 1.7 GB with the models, plus 2.2 GB while the command runs. Meshing needs
-9 GB of free memory. The FBX needs Blender, and the GLB gltf_validator: use `nix develop`.
+Where to get it is in docs/arcs/closed/2026-12-24-scan-to-model/arc.md. What the stages
+write goes to a temporary folder, about 1.7 GB with the models, plus 2.2 GB while the command runs.
+Meshing needs 9 GB of free memory. The FBX needs Blender, and the GLB gltf_validator: use
+`nix develop`.
 """
 
 import json

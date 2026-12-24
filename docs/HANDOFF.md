@@ -2,26 +2,25 @@
 
 **This file owns the live cross-cutting index.** Current posture, cross-arc "next up" sequencing, one line per open arc, and the directory-conventions table. Per-arc working state (checklists, fill status, amendment logs) lives in each effort's own `arc.md` under `docs/arcs/` — never here. Closed arcs and dropped topics go in the sibling ledger `docs/CLOSED.md`, finished changes in `openspec/changes/archive/` — never here. Writes to this file are limited to cross-arc sequencing changes and effort open/close events; a change landing or closing within an already-open effort updates only that arc's `arc.md`. See `docs/arcs/README.md` for the directory-per-effort convention.
 
-## Posture (as of 2026-12-24, `main` with `surface-threads`)
+## Posture (as of 2026-12-24, release 0.1.0)
 
-lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX, glTF). Open3D does the meshing and finds the place of every pixel, xatlas unwraps the mesh, the program writes GLB and OBJ itself, and Blender, run headless, writes FBX and unwraps when xatlas fails. The main line is the `scan-to-model` arc. The `lidar-to-3d` command checks its input, runs the four stages in order and hands files between them. All four are built: a scan of any size becomes two thinned clouds, from them a surface of about 1 million triangles, on it an image with the colours of the scan, and at the end a GLB, FBX or OBJ.
+lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX, glTF). Open3D does the meshing and finds the place of every pixel, xatlas unwraps the mesh, the program writes GLB and OBJ itself, and Blender, run headless, writes FBX and unwraps when xatlas fails. How the parts fit together is in [scan-to-model.md](architecture/scan-to-model.md). The `lidar-to-3d` command checks its input, runs the four stages in order and hands files between them. All four are built: a scan of any size becomes two thinned clouds, from them a surface of about 1 million triangles, on it an image with the colours of the scan, and at the end a GLB, FBX or OBJ.
 
 ## Next up
 
-Every stage is built and nothing is in flight. Proposed order:
+Release 0.1.0 is published, and nothing is in flight. Proposed order, not confirmed by the user:
 
-1. **Release 0.1.0,** with `/release`. The script and the command are ready; nothing has been released with them yet.
-2. **Close `scan-to-model`.** Not confirmed yet. The user decides whether the known problems in its `arc.md` keep it open.
+1. **#18: reading a street scan needs 6 GB of memory.** Too much for a computer with 8 GB.
+2. **#15 and #10:** the printed size of tiny scans, and Ctrl-C at the very start. Both look small.
+3. **#22 and #29:** stripes on an OBJ in F3D, and knife-sharp edges and very thin plates. They can wait until someone meets them.
 
-These can wait: #29 (knife-sharp edges and very thin plates), #18 (memory for a street scan), #22 (stripes on an OBJ in F3D), #15 (printed size of tiny scans), #10 (Ctrl-C at the very start). What waits for the user is in the arc's `arc.md` under "Where work stopped".
+A new release is due when something changes that users notice, with `/release`. Known limits without an issue are in the [record of the closed arc](arcs/closed/2026-12-24-scan-to-model/arc.md) under "Known problems".
 
 ## Open arcs
 
 One table row per directory under `docs/arcs/open/`: Arc | Status (exploring, mapped, filling or parked) | link to its `arc.md`.
 
-| Arc | Status | Detail |
-| --- | --- | --- |
-| `scan-to-model` | filling | [arc.md](arcs/open/scan-to-model/arc.md) |
+None at the moment.
 
 ## Directory conventions
 

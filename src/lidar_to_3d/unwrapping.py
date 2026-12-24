@@ -1,7 +1,7 @@
 """Laying the surface flat: which place of the image each corner of each triangle gets.
 
 xatlas does it. When it hangs or fails, Blender does, with a script in `for_blender`.
-The rules are in docs/arcs/open/scan-to-model/design-texturing.md.
+The rules are in docs/arcs/closed/2026-12-24-scan-to-model/design-texturing.md.
 """
 
 from dataclasses import dataclass

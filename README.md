@@ -35,7 +35,7 @@ The extension of the output chooses the format:
 
 ## How it works
 
-[Open3D](https://www.open3d.org/) builds the surface, [xatlas](https://github.com/jpcy/xatlas) lays it flat for the image with its colours, and Open3D finds the place on the surface of each pixel. The program writes GLB and OBJ itself, and [Blender](https://www.blender.org/) writes FBX. The plan and the reasons behind it are in [docs/arcs/open/scan-to-model](docs/arcs/open/scan-to-model/arc.md).
+[Open3D](https://www.open3d.org/) builds the surface, [xatlas](https://github.com/jpcy/xatlas) lays it flat for the image with its colours, and Open3D finds the place on the surface of each pixel. The program writes GLB and OBJ itself, and [Blender](https://www.blender.org/) writes FBX. How the parts fit together is in [docs/architecture/scan-to-model.md](docs/architecture/scan-to-model.md), and the reasons behind the choices are in [docs/arcs/closed/2026-12-24-scan-to-model](docs/arcs/closed/2026-12-24-scan-to-model/arc.md).
 
 ## Licence
 

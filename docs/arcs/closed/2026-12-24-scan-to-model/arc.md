@@ -1,11 +1,14 @@
-status: filling
+status: closed
 opened: 2026-12-22
-map: map.md
+closed: 2026-12-24
 amendments: 5
+disposition: graduated
 
 # Scan to model
 
-One command that turns a LiDAR scan (PLY) into a textured model that opens in an ordinary viewer (GLB, FBX, OBJ). The structure is in [map.md](map.md); merging the pull request that adds it ratifies it.
+One command that turns a LiDAR scan (PLY) into a textured model that opens in an ordinary viewer (GLB, FBX, OBJ). The structure is in [docs/architecture/scan-to-model.md](../../../architecture/scan-to-model.md).
+
+**Closed on 2026-12-24.** All four stages are built and released as [0.1.0](https://github.com/mzsbz/lidar-to-3d/releases/tag/v0.1.0), and the user decided that the known problems below do not keep the arc open. The map graduated: it moved to `docs/architecture/` and describes the built system there. The design documents of the stages stay in this folder.
 
 ## Progress
 
@@ -16,15 +19,11 @@ One command that turns a LiDAR scan (PLY) into a textured model that opens in an
 - [x] Texturing: the mesh gets a colour image of 8192 px from the colour cloud
 - [x] Export: the finished model as GLB, FBX or OBJ
 
-Next step: every stage is built. Whether the arc closes, or stays open for the known problems below, is for the user to decide.
+## At the close
 
-## Where work stopped
+The user opened the GLB files of the church and the raccoon on 2026-12-24 in the viewer they normally use and found them fine. Which program it was, they did not say.
 
-2026-12-24, after `surface-threads` was built: scans of up to 3 million points get their surface from one thread, which solves #12, the crash on small scans. The release script and `/release` are ready, and nothing is released yet. The user opened the GLB files of the church and the raccoon that day in the viewer they normally use and found them fine. Which program it was, they did not say.
-
-**Next:** release 0.1.0, with `/release`.
-
-**Waits for the user:** whether the arc closes after that.
+**Problems with an issue:** #29 (knife-sharp edges and very thin plates), #22 (stripes on an OBJ in F3D), #18 (memory for a street scan), #15 (printed size of tiny scans) and #10 (Ctrl-C at the very start). All others under "Known problems" have none.
 
 **To try the command:** the scans are in `data/` of the main checkout, described in `data/README.md`. A GLB of the church and of the raccoon, and pictures, are in `out/` there. Git ignores both folders.
 
