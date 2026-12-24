@@ -1,39 +1,38 @@
 #!/usr/bin/env node
-// Release skeleton. The git-state gates below are the harness's contribution and
-// are deliberately unbypassable: they run before anything is mutated, so a
-// half-finished change loop can never ride out in a tag. Everything after the
-// gates — version bumping, changelog generation, commit, tag — is
-// project-specific and stubbed as TODOs.
+// Prepares a release: checks the git state, then sets the version, puts the
+// notes into CHANGELOG.md, commits and tags. The git-state gates cannot be
+// bypassed and run before anything is changed, so a half-finished change can
+// never ride out in a tag.
 //
-// Usage: release.mjs [--bump=patch|minor|major] [--no-push] [--dry-run]
-//                    [--summary=<text> | --summary-file=<path>]
+// It asks nothing and never pushes. It prints the command that does.
 //
-// The `/release` command always passes --bump and --no-push so neither readline
-// prompt fires; the prompts exist for a bare human invocation.
+// Usage: release.mjs --dry-run
+//        release.mjs --notes-file=<path> [--bump=patch|minor|major] [--dry-run]
+//
+// The first form reports what a release would hold. The first release takes the
+// version in pyproject.toml as it is; every later one needs --bump. uv is in
+// the dev shell only, so run this through `nix develop --command`. The
+// `/release` command does so.
 
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import readline from 'node:readline/promises';
-import { stdin as input, stdout as output } from 'node:process';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
 
 const BUMP_LEVELS = ['patch', 'minor', 'major'];
 const USAGE =
-  'Usage: release.mjs [--bump=patch|minor|major] [--no-push] [--dry-run] ' +
-  '[--summary=<text> | --summary-file=<path>]';
+  'Usage: release.mjs --dry-run | ' +
+  'release.mjs --notes-file=<path> [--bump=patch|minor|major] [--dry-run]';
 
 export class ReleaseArgError extends Error {}
 
 export function parseArgs(argv) {
-  const result = { bump: null, noPush: false, dryRun: false, summary: null, summaryFile: null };
+  const result = { bump: null, dryRun: false, notesFile: null };
   for (const arg of argv) {
-    if (arg === '--no-push') {
-      result.noPush = true;
-    } else if (arg === '--dry-run') {
+    if (arg === '--dry-run') {
       result.dryRun = true;
     } else if (arg.startsWith('--bump=')) {
       const value = arg.slice('--bump='.length);
@@ -43,34 +42,28 @@ export function parseArgs(argv) {
         );
       }
       result.bump = value;
-    } else if (arg.startsWith('--summary=')) {
-      // Raw text; empty/whitespace is treated as "no body" at message-build time,
-      // not an error. May contain spaces (the shell delivers it as one argv element).
-      result.summary = arg.slice('--summary='.length);
-    } else if (arg.startsWith('--summary-file=')) {
-      const value = arg.slice('--summary-file='.length);
-      if (!value) throw new ReleaseArgError(`[release] --summary-file requires a path. ${USAGE}`);
-      result.summaryFile = value;
+    } else if (arg.startsWith('--notes-file=')) {
+      result.notesFile = arg.slice('--notes-file='.length);
     } else {
       throw new ReleaseArgError(`[release] Unknown flag "${arg}". ${USAGE}`);
     }
   }
-  if (result.summary !== null && result.summaryFile !== null) {
-    throw new ReleaseArgError(
-      `[release] --summary and --summary-file are mutually exclusive. ${USAGE}`,
-    );
+  const reportOnly = result.dryRun && !result.bump && result.notesFile === null;
+  if (!reportOnly && !result.notesFile) {
+    throw new ReleaseArgError(`[release] A release needs --notes-file=<path>. ${USAGE}`);
   }
   return result;
 }
 
-export function readSummaryFile(filePath) {
+export function readNotes(filePath) {
+  let notes;
   try {
-    return readFileSync(filePath, 'utf8');
+    notes = readFileSync(filePath, 'utf8').trim();
   } catch (err) {
-    throw new ReleaseArgError(
-      `[release] Could not read --summary-file path "${filePath}": ${err.message}`,
-    );
+    throw new ReleaseArgError(`[release] Could not read the notes: ${err.message}`);
   }
+  if (!notes) throw new ReleaseArgError(`[release] The notes are empty: ${filePath}`);
+  return notes;
 }
 
 function die(msg, code = 1) {
@@ -177,52 +170,190 @@ function checkSyncWithOriginMain() {
 }
 
 // --------------------------------------------------------------------------
-// Project-specific steps — TODO
+// What has to fit together, also checked before any change
 // --------------------------------------------------------------------------
 
-// TODO: report what the release would contain and recommend a bump level.
-// A reference implementation reads the previous `v*` tag, lists the change
-// directories archived since it, and derives a PATCH/MINOR recommendation from
-// each archived proposal's New/Modified Capabilities sections.
-function reportAndRecommend() {
-  throw new Error('TODO: implement project release steps (recommendation analysis)');
+const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const CHANGELOG = path.join(repoRoot, 'CHANGELOG.md');
+const CHANGELOG_TITLE = '# Changelog';
+
+function uv(args) {
+  const done = shTry(`uv ${args}`);
+  // The shell's exit code for a command it cannot find.
+  if (!done.ok && done.err.status === 127) {
+    die(
+      '[release] uv was not found. Run this in the dev shell: ' +
+        'nix develop --command node scripts/release.mjs',
+    );
+  }
+  return done;
 }
 
-// TODO: bump the version. A reference implementation reads the root
-// package.json version, applies the semver bump, and writes it back to the root
-// plus every workspace package.json discovered from the `workspaces` globs.
-function bumpVersion(_level) {
-  throw new Error('TODO: implement project release steps (version bump)');
+/** What `uv version` answers, which has to be three numbers. */
+function versionFromUv(args) {
+  const asked = uv(`version ${args}`);
+  if (!asked.ok) die(`[release] Could not read the version. ${asked.err.message}`);
+  const version = asked.out.trim();
+  if (!VERSION.test(version)) {
+    die(`[release] The version "${version}" is not three numbers, such as 0.1.0.`);
+  }
+  return version;
 }
 
-// TODO: generate the changelog section. A reference implementation builds one
-// bullet per archived change (slug, archive-dir link, the proposal's first
-// `## Why` paragraph) and prepends it under CHANGELOG.md's `# Changelog` title.
-function writeChangelog(_newVersion) {
-  throw new Error('TODO: implement project release steps (changelog)');
+/** The `v*` tags and their hashes, from lines of a hash and a ref. */
+function versionTags(refs) {
+  const prefix = 'refs/tags/';
+  return new Map(
+    refs
+      .split('\n')
+      .map((line) => line.split('\t'))
+      .filter(([, ref]) => ref?.startsWith(`${prefix}v`))
+      .map(([hash, ref]) => [ref.slice(prefix.length), hash]),
+  );
 }
 
-// TODO: stage the mutated files, commit `chore(release): v<new>` with the
-// summary as the body (feed it on stdin via `git commit -F -` so em-dashes and
-// quotes survive; never `--no-verify`), then create the annotated tag `v<new>`.
-// On commit failure, print the exact `git add / git commit / git tag` recovery
-// sequence rather than retrying.
-function commitAndTag(_newVersion, _summary) {
-  throw new Error('TODO: implement project release steps (commit + tag)');
+/** The `v*` tags, which have to be the same here and on origin. This also finds
+ *  a release that was prepared and never pushed. */
+function checkedTags() {
+  const asked = shTry('git ls-remote --refs --tags origin');
+  if (!asked.ok) die(`[release] Could not read the tags on origin. ${asked.err.message}`);
+  const there = versionTags(asked.out);
+  const local = versionTags(sh("git for-each-ref --format='%(objectname)%09%(refname)' refs/tags"));
+  const problems = [];
+  for (const tag of new Set([...local.keys(), ...there.keys()])) {
+    if (!there.has(tag)) {
+      problems.push(`${tag} is missing on origin. Publish that release, or undo it.`);
+    } else if (!local.has(tag)) {
+      problems.push(`${tag} is missing here. Run \`git fetch --tags origin main\`.`);
+    } else if (local.get(tag) !== there.get(tag)) {
+      problems.push(`${tag} is not the same here and on origin.`);
+    }
+  }
+  if (problems.length > 0) {
+    die(`[release] The version tags differ:\n` + problems.map((p) => `  - ${p}`).join('\n'));
+  }
+  return [...local.keys()];
+}
+
+/** The tag with the highest version, or null. */
+function newestTag(tags) {
+  const numbers = (tag) => tag.slice(1).split('.').map(Number);
+  const released = tags.filter((tag) => VERSION.test(tag.slice(1)));
+  released.sort((a, b) => {
+    const [x, y] = [numbers(a), numbers(b)];
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  });
+  return released.at(-1) ?? null;
+}
+
+function checkVersionFits(version, tag) {
+  if (tag && tag !== `v${version}`) {
+    die(
+      `[release] pyproject.toml says ${version}, but the newest tag is ${tag}. ` +
+        `Set it back to ${tag.slice(1)}; the release raises it.`,
+    );
+  }
+  const locked = uv('lock --check');
+  if (!locked.ok) die(`[release] uv.lock is not up to date. ${locked.err.message}`);
+}
+
+/** The text of CHANGELOG.md, or only its title when there is none yet. */
+function checkedChangelog() {
+  if (!existsSync(CHANGELOG)) return `${CHANGELOG_TITLE}\n`;
+  const text = readFileSync(CHANGELOG, 'utf8');
+  if (!text.startsWith(`${CHANGELOG_TITLE}\n`)) {
+    die(`[release] CHANGELOG.md does not begin with "${CHANGELOG_TITLE}".`);
+  }
+  return text;
+}
+
+function checkBump(bump, version, tag) {
+  if (!tag && bump) {
+    die(
+      `[release] The first release is the version already there, ${version}. ` +
+        `Leave out --bump.`,
+    );
+  }
+  if (tag && !bump) {
+    die(`[release] A release after ${tag} needs --bump=${BUMP_LEVELS.join('|')}.`);
+  }
+}
+
+// --------------------------------------------------------------------------
+// The release
+// --------------------------------------------------------------------------
+
+/** Material for whoever writes the notes. It gets into no file. */
+function report(version, tag) {
+  const archived = (commit) =>
+    sh(`git ls-tree -d --name-only ${commit} openspec/changes/archive/`)
+      .split('\n')
+      .filter(Boolean)
+      .map((folder) => path.basename(folder));
+  const before = new Set(tag ? archived(tag) : []);
+  const changes = archived('HEAD').filter((change) => !before.has(change));
+  console.log(
+    `\nVersion: ${version}\nNewest tag: ${tag ?? 'none'}\n` +
+      `Archived ${tag ? 'since then' : 'so far'}:\n` +
+      (changes.map((change) => `  ${change}`).join('\n') || '  nothing'),
+  );
+}
+
+function today() {
+  const now = new Date();
+  const two = (number) => String(number).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/** The commands of a release, after CHANGELOG.md is written. They are shown, run
+ *  and, after a failure, printed again from this one list. */
+function releaseCommands(version, isFirst) {
+  return [
+    ...(isFirst ? [] : [`uv version ${version} --no-sync`]),
+    'git add CHANGELOG.md pyproject.toml uv.lock',
+    `git commit -m "chore(release): v${version}" -m "The notes are in CHANGELOG.md."`,
+    `git tag -a v${version} -m "lidar-to-3d ${version}"`,
+  ];
+}
+
+const indented = (commands) => commands.map((command) => `  ${command}`).join('\n');
+
+function carryOut(changelog, commands) {
+  const undo = `git reset --hard ${sh('git rev-parse HEAD').trim()}`;
+  const howToUndo =
+    `To undo the release instead:\n` + indented([undo, 'git clean -f CHANGELOG.md']);
+  try {
+    writeFileSync(CHANGELOG, changelog);
+  } catch (err) {
+    die(
+      `[release] Could not write CHANGELOG.md: ${err.message}\n\n${howToUndo}\n` +
+        `To finish it, undo it first, then run the script again.`,
+    );
+  }
+  for (const [done, command] of commands.entries()) {
+    try {
+      execSync(command, { cwd: repoRoot, stdio: ['ignore', 'inherit', 'inherit'] });
+    } catch {
+      die(
+        `\n[release] This command failed; what it printed is above:\n${indented([command])}\n\n` +
+          `Run the commands below in ${repoRoot}, in the dev shell.\n\n` +
+          `To finish the release, once the cause is fixed:\n` +
+          `${indented(commands.slice(done))}\n\n${howToUndo}`,
+      );
+    }
+  }
 }
 
 // --------------------------------------------------------------------------
 
-export async function main(argv = process.argv.slice(2)) {
+export function main(argv = process.argv.slice(2)) {
   let args;
+  let notes = null;
   try {
     args = parseArgs(argv);
-    if (args.summaryFile) args.summary = readSummaryFile(args.summaryFile);
+    if (args.notesFile) notes = readNotes(args.notesFile);
   } catch (err) {
-    if (err instanceof ReleaseArgError) {
-      console.error(err.message);
-      process.exit(2);
-    }
+    if (err instanceof ReleaseArgError) die(err.message, 2);
     throw err;
   }
 
@@ -234,58 +365,35 @@ export async function main(argv = process.argv.slice(2)) {
   checkSyncWithOriginMain();
   console.log('[release] Git-state gates passed.');
 
-  let bumpLevel = args.bump;
-  let rl = null;
-  try {
-    reportAndRecommend();
+  const tag = newestTag(checkedTags());
+  const version = versionFromUv('--short');
+  checkVersionFits(version, tag);
+  const changelog = checkedChangelog();
+  if (notes) checkBump(args.bump, version, tag);
 
-    if (!bumpLevel && !args.dryRun) {
-      rl = readline.createInterface({ input, output });
-      const answer = (await rl.question(`Bump level (patch/minor/major)? `)).trim().toLowerCase();
-      if (!BUMP_LEVELS.includes(answer)) {
-        die(`[release] Bump level must be one of: patch, minor, major. Got "${answer}".`);
-      }
-      bumpLevel = answer;
-    }
+  report(version, tag);
+  if (!notes) return;
 
-    const newVersion = bumpVersion(bumpLevel);
-    writeChangelog(newVersion);
+  const next = tag ? versionFromUv(`--bump ${args.bump} --dry-run --short`) : version;
+  const section = `## ${next} (${today()})\n\n${notes}\n`;
+  const older = changelog.slice(CHANGELOG_TITLE.length).trimStart();
+  const commands = releaseCommands(next, !tag);
 
-    if (args.dryRun) {
-      console.log('--- Dry run: nothing mutated ---');
-      return;
-    }
-
-    commitAndTag(newVersion, args.summary);
-
-    if (args.noPush) {
-      console.log(
-        `Skipped push. Tag v${newVersion} exists locally. Run later: git push origin HEAD v${newVersion}`,
-      );
-      return;
-    }
-
-    if (!rl) rl = readline.createInterface({ input, output });
-    const push = (await rl.question(`Push commit and tag to origin? (y/N) `)).trim().toLowerCase();
-    if (push === 'y' || push === 'yes') {
-      try {
-        execSync(`git push origin HEAD v${newVersion}`, { cwd: repoRoot, stdio: 'inherit' });
-      } catch (err) {
-        die(`[release] git push failed: ${err.message}`);
-      }
-      console.log(`Pushed v${newVersion}.`);
-    } else {
-      console.log(
-        `Skipped push. Tag v${newVersion} exists locally. Run later: git push origin HEAD v${newVersion}`,
-      );
-    }
-  } catch (err) {
-    die(`[release] ${err.message}`);
-  } finally {
-    if (rl) rl.close();
+  if (args.dryRun) {
+    console.log(
+      `\nNew in CHANGELOG.md:\n\n${section}\nCommands that follow:\n${indented(commands)}\n\n` +
+        `[release] Dry run: nothing was changed.`,
+    );
+    return;
   }
+
+  carryOut(`${CHANGELOG_TITLE}\n\n${section}${older && `\n${older}`}`, commands);
+  console.log(
+    `\n[release] v${next} is ready, and only here.\n\nTo publish it:\n` +
+      indented([`git push --atomic origin HEAD v${next}`]),
+  );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
+  main();
 }

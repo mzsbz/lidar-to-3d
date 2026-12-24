@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the harness-layer workflow ergonomics that sit on top of the release contract: the `/release` slash command (`.claude/commands/release.md`) that drives `scripts/release.mjs` end-to-end through chat without ever letting its readline prompts fire. These are workflow ergonomics only. What the mutating run does to the repository (which manifests get bumped, what the CHANGELOG section looks like, which artifacts are built) is project-specific and is filled in when the project's release contract is fixed; the gates the script refuses to run past — no in-flight change, no `change/*` branch, a clean tree, on `main`, and `main` not behind `origin/main` — are part of the contract this capability assumes.
+Defines how a release is made, from the checks through the version, the notes, the commit and the tag to the push and the release page. `scripts/release.mjs` prepares a release on this machine, and the `/release` command (`.claude/commands/release.md`) drives it through chat and publishes the result. A person approves each release before anything of it is pushed or published.
 
 ## Requirements
 

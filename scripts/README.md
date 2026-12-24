@@ -21,7 +21,7 @@ standing harness from a stale one-off.
 | `watch-pr.sh` | The merge watch: blocks until a pull request merges, closes, fails CI, gets a new changes-requested review, or the ~6 h deadline passes, then prints one line. Run by the parent session under `Monitor`. |
 | `raise-issue.mjs` | Issue-intake gate: the only sanctioned route to a new GitHub issue — reads the open backlog, refuses an unacknowledged near miss (2), a normalized-title duplicate (3), an off-taxonomy label set (4), or a code-shaped title / Summary-less body (5), then creates or comments. Taxonomy in `.raise.json` |
 | `guard-subagent-issue-writes.mjs` | `PreToolUse` Bash hook registered in `.claude/settings.json`: refuses a subagent's GitHub issue write (`gh` / `gh-axi` issue mutations, `gh api` issue writes, `raise-issue.mjs`, looking through chains, `bash -c`, `eval` and substitutions) and tells it to stage in `.raise/` instead. The parent session is never judged. Unparseable input is allowed |
-| `release.mjs` | Release flow: unbypassable git-state gates, then project release steps |
+| `release.mjs` | Prepares a release: unbypassable git-state checks, then the version, `CHANGELOG.md`, the commit and the tag. `--dry-run` shows it and changes nothing. It never pushes, runs in `nix develop`, and is driven by `/release` |
 
 ## `.raise.json` — the intake taxonomy
 

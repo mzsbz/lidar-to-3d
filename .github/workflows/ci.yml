@@ -27,7 +27,8 @@ jobs:
       # node24-runtime action majors (node20 actions deprecated Sep 2025).
       - uses: actions/checkout@v7
 
-      # The harness's own scripts need Node, whatever the project is built with.
+      # The harness's own scripts need Node, whatever the project is built with,
+      # and so do the tests of the release script.
       - uses: actions/setup-node@v6
         with:
           # Keep this pinned to the version local dev uses, so the pre-push gate
