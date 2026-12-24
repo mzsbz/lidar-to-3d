@@ -15,18 +15,18 @@
 
 ## 2. The finished code on real scans and under stress
 
-- [ ] 2.1 Repeat 1.1 with the change.
+- [x] 2.1 Repeat 1.1 with the change.
   Verify: the two commands of 1.1, with `<scratch>/after/`, exit 0. Every share is within 0.1 points of the one before, and meshing is faster on both. Quote times and shares, before and after.
-- [ ] 2.2 Repeat the stress run through the new `_poisson`, without setting threads, in a script in `<scratch>` with Python's fault handler on. Three processes at a time, each with these scenes of `tests/shapes.py` in turn, at a measure of 1: `small_balls(2, 3)`, `small_balls(4, 5)` and `small_balls(4, 17)` with estimated normals, `ball((0, 0, 0), 8)` and `floor(30)`.
+- [x] 2.2 Repeat the stress run through the new `_poisson`, without setting threads, in a script in `<scratch>` with Python's fault handler on. Three processes at a time, each with these scenes of `tests/shapes.py` in turn, at a measure of 1: `small_balls(2, 3)`, `small_balls(4, 5)` and `small_balls(4, 17)` with estimated normals, `ball((0, 0, 0), 8)` and `floor(30)`.
   Verify: `nix develop --command uv run python <scratch>/stress.py` exits 0 in all three processes, with at least 3,000 builds together (design, Risks). Quote the number. On a crash, stop and report.
 - [ ] 2.3 Run the check on the church. Never load its raw scan whole.
   Verify: `nix develop --command uv run python tests/check_sample_scan.py <data>/boa_morte/raw/boa_morte.ply` exits 0. Quote time and memory of meshing, the number of triangles and the share that faces up. The last run had 267 s, 8.0 GB, 994,260 and 99.30 %, the day before 222 s and 7.8 GB. This scan is above the limit, so if meshing takes more than 300 s, run the check on `main` as well and compare.
 
 ## 3. Records and the whole
 
-- [ ] 3.1 Add a dated entry to `docs/arcs/open/scan-to-model/design-meshing.md`, in the style of those there: the crash and how often it was seen, that a race fits and is not proven, one thread up to 3 million points and why the limit is there, the table of times from `design.md`, what lost and why in one line each, and the results of group 2. Name no folder outside the repository.
+- [x] 3.1 Add a dated entry to `docs/arcs/open/scan-to-model/design-meshing.md`, in the style of those there: the crash and how often it was seen, that a race fits and is not proven, one thread up to 3 million points and why the limit is there, the table of times from `design.md`, what lost and why in one line each, and the results of group 2. Name no folder outside the repository.
   Verify: `git diff main -- docs/arcs/open/scan-to-model/design-meshing.md` shows only added lines, and every number says what it was measured on.
-- [ ] 3.2 Update `docs/arcs/open/scan-to-model/arc.md`. "Where work stopped": `surface-threads` is built and #12 is solved. Next is release 0.1.0 with `/release`, then whether the arc closes, which waits for the user. Known problems of meshing: the crash was never seen above 3 million points, where all threads still work; if it comes, the message asks to try again. Correct time, memory and number of triangles from 2.3. Leave `docs/HANDOFF.md` to the parent session.
+- [x] 3.2 Update `docs/arcs/open/scan-to-model/arc.md`. "Where work stopped": `surface-threads` is built and #12 is solved. Next is release 0.1.0 with `/release`, then whether the arc closes, which waits for the user. Known problems of meshing: the crash was never seen above 3 million points, where all threads still work; if it comes, the message asks to try again. Correct time, memory and number of triangles from 2.3. Leave `docs/HANDOFF.md` to the parent session.
   Verify: `node scripts/check-arc-status.mjs` passes, and `git diff --stat main -- docs` lists only `arc.md` and `design-meshing.md`.
 - [ ] 3.3 Run the full gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exit 0, with no new failure against main.

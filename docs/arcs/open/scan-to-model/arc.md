@@ -20,14 +20,11 @@ Next step: every stage is built. Whether the arc closes, or stays open for the k
 
 ## Where work stopped
 
-2026-12-24, after `prepare-release` was built: the release script and `/release` are ready, and nothing is released yet. The user opened the GLB files of the church and the raccoon that day in the viewer they normally use and found them fine. Which program it was, they did not say.
+2026-12-24, after `surface-threads` was built: scans of up to 3 million points get their surface from one thread, which solves #12, the crash on small scans. The release script and `/release` are ready, and nothing is released yet. The user opened the GLB files of the church and the raccoon that day in the viewer they normally use and found them fine. Which program it was, they did not say.
 
-**Next, in this order:**
+**Next:** release 0.1.0, with `/release`.
 
-- **#12, the crash,** if it is easy. The cause is unknown, probably a race between threads in Open3D. The issue names two ways out: one thread for small clouds, or one automatic retry.
-- **Release 0.1.0,** with `/release`.
-
-**Waits for the user:** whether the arc closes after these.
+**Waits for the user:** whether the arc closes after that.
 
 **To try the command:** the scans are in `data/` of the main checkout, described in `data/README.md`. A GLB of the church and of the raccoon, and pictures, are in `out/` there. Git ignores both folders.
 
@@ -93,11 +90,12 @@ Known problems:
   - Some programs, Blender and Babylon.js among them, show a model far from zero broken. `--move-to-origin` is the answer, and the run says so.
   - Unity, Unreal, Maya, 3ds Max, SketchUp and the viewers of Windows, macOS and telephones were not tried.
   - FBX and OBJ cannot ask for both sides to be visible, so three.js hides the back of their surfaces.
-- **Meshing:** built. The sample scan takes 267 s and 8.0 GB, and gives 994,260 triangles. The roof and the spires are closed, and 99.3 % of what is seen from straight above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
+- **Meshing:** built. The sample scan takes 265 s and 7.5 GB, and gives 994,269 triangles. The roof and the spires are closed, and 99.3 % of what is seen from straight above shows its front. The rules are in [design-meshing.md](design-meshing.md). Still open:
   - Thin crosses and wires break into pieces, and the smallest of them are removed.
   - An edge that runs out to a knife's edge can face inward in part. An upright edge 2 measures high, 4 cm on the church, is enough to avoid it (#29).
   - A level plate thinner than 8 measures, 15 cm on the church, whose sides run along the axes of the scan can show its back on part of the underside (#29).
   - Ground hidden from above, under trees, a wide low roof or plants close above it, can face down in part. The user accepted this.
   - Parts of a scan more than about twice as sparse as the rest get holes or vanish. Ledges and cornices keep openings where the scanner saw little.
   - A scan made indoors may face the wrong way round.
+  - Open3D's reconstruction can crash when it uses several threads, which it still does above 3 million points after thinning. No crash was ever seen there. If one comes, the message asks to try again.
 - **Ingest:** solved. It reads the sample scan in pieces, in 28 s with the file in the system's cache and 40 s without, with 2.3 GB of memory for all its processes. 14.2 million points are left at 1.8 cm for the shape and 34.6 million at 0.9 cm for the colours. `tests/check_sample_scan.py` measures it again. The rules are in [design-ingest.md](design-ingest.md).
