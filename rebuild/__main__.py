@@ -8,8 +8,9 @@ from lidar_to_3d import InputError, LidarTo3dError, interrupts
 from rebuild import assembly
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building
-from rebuild.parts import Region
+from rebuild.parts import PartsList, Region, read_reasons
 from rebuild.views import Axis, Section, Side, View
+from rebuild.volumes import Volumes
 
 _LONGER_SIDE = 1600  # pixels
 
@@ -88,6 +89,25 @@ def _build(options: argparse.Namespace) -> int:
     count = len(church.surface.triangles)
     print(f"The church is ready: {out / assembly.FILE}, {count:,} triangles")
     return 0
+
+
+def _check(options: argparse.Namespace) -> int:
+    from rebuild import blueprint, checks
+
+    building, out = Building.read(options.building), _out(options)
+    made = blueprint.read(building, out)
+    parts, church = PartsList.read(building.parts), assembly.Church.read(out)
+    cubes = (places for places, _ in made.points.each_cube())
+    report = checks.examine(
+        parts, Volumes.read(building.volumes), read_reasons(building.reasons), church, cubes
+    )
+    report.write(out / checks.REPORT)
+    print("\n".join(checks.summary(report, parts)))
+    print(f"The report: {out / checks.REPORT}", flush=True)
+    if not options.without_pictures:
+        checks.Pictures(out).draw(building, made)
+        print(f"The pictures: {out / 'pictures'}")
+    return 1 if report.open else 0
 
 
 def _out(options: argparse.Namespace) -> Path:
@@ -181,6 +201,12 @@ def _parser() -> argparse.ArgumentParser:
     command = add("build", _build, "build the church file from the scripts")
     command.add_argument(
         "--twice", action="store_true", help="build it a second time and refuse any difference"
+    )
+
+    text = "compare the church with the parts list and the scan, and draw it from fixed cameras"
+    command = add("check", _check, text)
+    command.add_argument(
+        "--without-pictures", action="store_true", help="leave the pictures as they are"
     )
 
     return parser

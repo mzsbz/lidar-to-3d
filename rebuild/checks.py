@@ -1,0 +1,430 @@
+"""Compares a rebuild with the parts list and with the scan."""
+
+import json
+from collections.abc import Iterable, Sequence
+from dataclasses import asdict, dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from lidar_to_3d import LidarTo3dError, explained
+from rebuild import drawings
+from rebuild.assembly import FILE, Church
+from rebuild.blueprint import Blueprint
+from rebuild.box import Box
+from rebuild.building import Building
+from rebuild.drawings import Light, Shot
+from rebuild.parts import Check, Entry, Facing, PartsList, Reason, Region
+from rebuild.surface import Solid
+from rebuild.thin import THIN, Squares, ThinSurface
+from rebuild.volumes import Volumes
+
+REPORT = "checks.json"
+CHECK_IT = "python -m rebuild check"
+
+MEDIAN = 0.01  # metres: the largest median distance of a region
+NEAR, SHARE = 0.02, 0.85  # at least this share of its points has to be this near
+PLACE = 0.10  # metres by which a thing may be off along each axis
+LENGTH = 0.10  # the share of a side's length by which it may differ, if that is more
+
+# Distances are counted in steps of a tenth of a millimetre up to a metre.
+_STEP, _STEPS = 0.0001, 10_000
+
+_AXES = (("left", "right"), ("front", "back"), ("bottom", "top"))
+_SIDES = ("width", "depth", "height")
+
+
+class State(StrEnum):
+    """What became of something in the checks."""
+
+    OK = "ok"
+    FAILED = "failed"
+    SMALL = "small"  # a thin surface that is listed and not judged
+    ROUGH = "rough"  # in a region that shows its rough shapes
+    NOT_BUILT = "not built yet"
+    LEFT_OUT = "left out"
+
+
+@dataclass(frozen=True)
+class EntryResult:
+    number: int
+    state: State
+    problems: list[str]
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class StrayPart:
+    """A part whose number is not on the list."""
+
+    part: str
+    entry: int
+
+
+@dataclass(frozen=True)
+class RegionResult:
+    region: Region
+    state: State
+    points: int
+    median: float | None  # metres
+    near: float | None  # the share of the points within 2 cm
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class ThinResult:
+    surface: ThinSurface
+    state: State
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class Report:
+    entries: list[EntryResult]
+    strays: list[StrayPart]
+    regions: list[RegionResult]
+    thin: list[ThinResult]
+    not_needed: list[Reason]
+    outside: int  # points in no region's zone, and not in the place of a left-out thing
+
+    @property
+    def open(self) -> int:
+        """How many failures have no reason."""
+        results = [*self.entries, *self.regions, *self.thin]
+        failed = [r for r in results if r.state is State.FAILED and r.reason is None]
+        return len(failed) + len(self.strays)
+
+    def write(self, path: Path) -> None:
+        with explained(f"{path} could not be written"):
+            path.write_text(json.dumps(asdict(self), indent=1) + "\n")
+
+    @classmethod
+    def read(cls, path: Path) -> "Report":
+        if not path.is_file():
+            raise LidarTo3dError(f"{path} does not exist. Make it with: {CHECK_IT}")
+        with explained(f"{path} could not be read"):
+            saved: dict[str, Any] = json.loads(path.read_text())
+
+        def made(kind: type, values: dict[str, Any]) -> Any:
+            return kind(**values | {"state": State(values["state"])})
+
+        return cls(
+            entries=[made(EntryResult, row) for row in saved["entries"]],
+            strays=[StrayPart(**row) for row in saved["strays"]],
+            regions=[
+                made(RegionResult, row | {"region": Region(row["region"])})
+                for row in saved["regions"]
+            ],
+            thin=[
+                made(ThinResult, row | {"surface": _thin_surface(row["surface"])})
+                for row in saved["thin"]
+            ],
+            not_needed=[Reason(**row) for row in saved["not_needed"]],
+            outside=saved["outside"],
+        )
+
+
+def _thin_surface(saved: dict[str, Any]) -> ThinSurface:
+    words = {"region": Region(saved["region"]), "facing": Facing(saved["facing"])}
+    return ThinSurface(**saved | words)
+
+
+def examine(
+    parts: PartsList,
+    volumes: Volumes,
+    reasons: Sequence[Reason],
+    church: Church,
+    cubes: Iterable[np.ndarray],
+) -> Report:
+    """Run every check but the pictures. `cubes` are the scan's points, some at a time."""
+    solid = Solid(church.surface)
+    squares = Squares(church, solid)
+    distances = {region: np.zeros(_STEPS + 1, np.int64) for region in Region}
+    near = dict.fromkeys(Region, 0)
+    outside = 0
+    for points in cubes:
+        counts = np.ones(len(points), dtype=bool)
+        for place in parts.left_out:
+            counts &= ~place.holds(points)
+        in_region = {
+            region: counts & np.any([zone.holds(points) for zone in volumes.zones[region]], axis=0)
+            for region in Region
+        }
+        in_any = np.any(list(in_region.values()), axis=0)
+        outside += int(np.count_nonzero(counts & ~in_any))
+        if not in_any.any():
+            continue
+        points = points[in_any]
+        found = solid.nearest(points)
+        squares.add(points, found)
+        steps = np.minimum(found[2] / _STEP, _STEPS).astype(np.int64)
+        for region, inside in in_region.items():
+            inside = inside[in_any]
+            distances[region] += np.bincount(steps[inside], minlength=_STEPS + 1)
+            near[region] += int(np.count_nonzero(found[2][inside] <= NEAR))
+
+    why = {reason.subject: reason for reason in reasons}
+    used = set()
+
+    def explain(*subject: Any) -> str | None:
+        reason = why.get(subject)  # pyright: ignore[reportArgumentType]
+        if reason is None:
+            return None
+        used.add(subject)
+        return reason.why
+
+    entries, strays = _tick_off(parts, church, squares.most_points(), explain)
+    regions = []
+    for region in Region:
+        state, median, share = _judge(region in church.rough, distances[region], near[region])
+        reason = explain(Check.DISTANCE, None, region, None) if state is State.FAILED else None
+        points = int(distances[region].sum())
+        regions.append(RegionResult(region, state, points, median, share, reason))
+    thin = []
+    for surface in squares.surfaces():
+        reason = None
+        if surface.entry is None:
+            state = State.ROUGH
+        elif surface.is_small:
+            state = State.SMALL
+        elif surface.is_wrong:
+            state = State.FAILED
+            reason = explain(Check.THIN_SURFACE, surface.entry, None, surface.facing)
+        else:
+            state = State.OK
+        thin.append(ThinResult(surface, state, reason))
+    not_needed = [reason for subject, reason in why.items() if subject not in used]
+    return Report(entries, strays, regions, thin, not_needed, outside)
+
+
+def _judge(
+    is_rough: bool, distances: np.ndarray, near: int
+) -> tuple[State, float | None, float | None]:
+    """The state of a region, its median distance and the share of its points that are near."""
+    count = int(distances.sum())
+    if not count:
+        # Nothing to compare a region with is no success.
+        return State.ROUGH if is_rough else State.FAILED, None, None
+    step = int(np.searchsorted(np.cumsum(distances), (count + 1) // 2))
+    median, share = (step + 0.5) * _STEP, near / count
+    if is_rough:
+        return State.ROUGH, median, share
+    is_good = median <= MEDIAN and share >= SHARE
+    return State.OK if is_good else State.FAILED, median, share
+
+
+# --- the parts list
+
+
+def _tick_off(
+    parts: PartsList, church: Church, most_points: dict[int, int], explain: Any
+) -> tuple[list[EntryResult], list[StrayPart]]:
+    things = _things(church)
+    results = []
+    for entry in parts.entries:
+        found = things.pop(entry.number, {})
+        if not entry.is_built:
+            state = State.LEFT_OUT
+            problems = [f"'{name}' was built, and the list leaves it out" for name in found]
+        elif not found and entry.region in church.rough:
+            state, problems = State.NOT_BUILT, []
+        else:
+            state = State.OK
+            problems = _compare(entry, found)
+            most = most_points.get(entry.number, 0)
+            if found and entry.seen == "seen" and most < THIN:
+                problems.append(
+                    f"the list calls it 'seen', but the scan hardly shows it: no square of 20 cm "
+                    f"has {THIN} points, and the best has {most}"
+                )
+        reason = None
+        if problems:
+            state = State.FAILED
+            reason = explain(Check.PARTS_LIST, entry.number, None, None)
+        results.append(EntryResult(entry.number, state, problems, reason))
+    strays = [StrayPart(name, number) for number, found in things.items() for name in found]
+    return results, strays
+
+
+def _things(church: Church) -> dict[int, dict[str, Box | None]]:
+    """For each number the things that carry it, and the box around each. None: it has no faces."""
+    lower = np.full((len(church.parts), 3), np.inf)
+    upper = -lower
+    corners = church.surface.corners
+    np.minimum.at(lower, church.part_of, corners.min(axis=1))
+    np.maximum.at(upper, church.part_of, corners.max(axis=1))
+    members: dict[tuple[int, str], list[int]] = {}
+    for i, part in enumerate(church.parts):
+        if part.entry is not None and part.thing is not None:
+            members.setdefault((part.entry, part.thing), []).append(i)
+    result: dict[int, dict[str, Box | None]] = {}
+    for (entry, thing), numbers in members.items():
+        ends = lower[numbers].min(axis=0), upper[numbers].max(axis=0)
+        box = Box.of([*ends[0], *ends[1]]) if np.isfinite(ends).all() else None
+        result.setdefault(entry, {})[thing] = box
+    return result
+
+
+def _compare(entry: Entry, things: dict[str, Box | None]) -> list[str]:
+    """What is wrong with the things of an entry, given its places."""
+    boxes = {name: box for name, box in things.items() if box is not None}
+    names = list(boxes)
+    apart = [[_apart(entry, place, boxes[name]) for name in names] for place in entry.places]
+    match = _match(
+        [[not problems for problems in row] for row in apart],
+        [[float(np.linalg.norm(place.middle - boxes[n].middle)) for n in names]
+         for place in entry.places],
+    )  # fmt: skip
+    result = []
+    for i, place in enumerate(entry.places):
+        x, y, z = place.middle
+        where = f"at {x:.2f}, {y:.2f}, {z:.2f}"
+        if entry.count > 1:
+            where = f"for place {i + 1} of {entry.count}, {where}"
+        if i not in match:
+            result.append(f"missing: nothing was built {where}")
+        elif apart[i][match[i]]:
+            problems = ", ".join(apart[i][match[i]])
+            result.append(f"misplaced: '{names[match[i]]}' {where}: {problems}")
+    for j, name in enumerate(names):
+        if j not in match.values():
+            result.append(f"too many: '{name}' has no place on the list, which has {entry.count}")
+    result += [f"'{name}' has no faces" for name, box in things.items() if box is None]
+    return result
+
+
+def _apart(entry: Entry, place: Box, thing: Box) -> list[str]:
+    """How a thing differs from its place by more than is allowed."""
+    allowed = entry.within or PLACE
+    slack = 1e-6  # for a difference that is exactly as large as allowed
+    result = []
+    for off, (lower, upper) in zip(thing.middle - place.middle, _AXES, strict=True):
+        if abs(off) > allowed + slack:
+            result.append(f"{abs(off):.2f} m too far to the {upper if off > 0 else lower}")
+    for side, is_now, should_be in zip(_SIDES, thing.size, place.size, strict=True):
+        if abs(is_now - should_be) > max(allowed, LENGTH * should_be) + slack:
+            result.append(f"its {side} is {is_now:.2f} m instead of {should_be:.2f} m")
+    return result
+
+
+def _match(fits: list[list[bool]], distance: list[list[float]]) -> dict[int, int]:
+    """Which thing belongs to which place: as many as possible that fit, then the nearest."""
+    owner: dict[int, int] = {}  # the place of each thing
+
+    def give(place: int, tried: set[int]) -> bool:
+        for thing in sorted(range(len(fits[place])), key=lambda t: distance[place][t]):
+            if fits[place][thing] and thing not in tried:
+                tried.add(thing)
+                if thing not in owner or give(owner[thing], tried):
+                    owner[thing] = place
+                    return True
+        return False
+
+    for place in range(len(fits)):
+        give(place, set())
+    result = {place: thing for thing, place in owner.items()}
+    pairs = [(d, place, thing) for place, row in enumerate(distance) for thing, d in enumerate(row)]
+    for _, place, thing in sorted(pairs):
+        if place not in result and thing not in result.values():
+            result[place] = thing
+    return result
+
+
+# --- the pictures
+
+
+@dataclass(frozen=True)
+class Pictures:
+    """The pictures of the scan and of the rebuild from the same fixed cameras."""
+
+    out: Path
+
+    def path(self, of: str, camera: str, is_grey: bool) -> Path:
+        """`of` is `scan` or `rebuild`."""
+        return self.out / "pictures" / of / f"{camera}-{'grey' if is_grey else 'colour'}.png"
+
+    @property
+    def record(self) -> Path:
+        """What the scan's pictures were made from."""
+        return self.out / "pictures" / "scan" / "made-from.json"
+
+    def draw(self, building: Building, blueprint: Blueprint) -> int:
+        """Draw them all, but the scan's only when they changed. Returns how many of those."""
+        cameras = {camera.name: camera.record() for camera in building.cameras}
+        made_from = {"blueprint": blueprint.read_stamp(), "cameras": cameras}
+        before = json.loads(self.record.read_text()) if self.record.is_file() else {}
+        if before.get("blueprint") != made_from["blueprint"]:
+            before = {"cameras": {}}
+        scan = []
+        rebuild = []
+        for camera in building.cameras:
+            colour, grey = (self.path("scan", camera.name, is_grey) for is_grey in (False, True))
+            is_there = colour.is_file() and grey.is_file()
+            if before["cameras"].get(camera.name) != cameras[camera.name] or not is_there:
+                scan += [Shot(camera, Light.NONE, colour), Shot(camera, Light.GREY, grey)]
+            colour, grey = (self.path("rebuild", camera.name, is_grey) for is_grey in (False, True))
+            rebuild += [Shot(camera, Light.SOFT, colour), Shot(camera, Light.GREY, grey)]
+        if scan:
+            self.record.unlink(missing_ok=True)
+            drawings.render(blueprint.scan_file, scan)
+        if rebuild:
+            drawings.render(self.out / FILE, rebuild)
+            with explained(f"{self.record} could not be written"):
+                self.record.write_text(json.dumps(made_from, indent=1) + "\n")
+        return len(scan)
+
+
+def summary(report: Report, parts: PartsList) -> list[str]:
+    """The report in lines for a terminal: failures first said in full, the rest as counts."""
+    result = ["Regions, by the distance from the scan's points to the nearest surface:"]
+    for region in report.regions:
+        measured = "no points of the scan"
+        if region.median is not None and region.near is not None:
+            measured = (
+                f"median {region.median * 100:.1f} cm, {region.near:.0%} within 2 cm, "
+                f"{region.points:,} points"
+            )
+        result.append(f"  {region.region}: {_said(region.state, region.reason)}: {measured}")
+    result.append("Parts list:")
+    for state in (State.OK, State.NOT_BUILT, State.LEFT_OUT):
+        count = sum(entry.state is state for entry in report.entries)
+        result.append(f"  {state}: {count}")
+    for entry in report.entries:
+        if entry.state is State.FAILED:
+            result.append(f"  {_named(parts, entry.number)}: {_said(entry.state, entry.reason)}")
+            result += [f"    {problem}" for problem in entry.problems]
+    for stray in report.strays:
+        result.append(f"  '{stray.part}': failed: the list has no entry {stray.entry}")
+    result.append("Thinly scanned surfaces, the largest first:")
+    for state in (State.OK, State.SMALL, State.ROUGH):
+        count = sum(thin.state is state for thin in report.thin)
+        result.append(f"  {state}: {count}")
+    for thin in report.thin:
+        found = thin.surface
+        if thin.state is State.FAILED and found.entry is not None:
+            where = ", ".join(f"{a} {low:g} to {high:g}" for a, (low, high) in found.reach.items())
+            result.append(
+                f"  {_named(parts, found.entry)}, facing {found.facing}: "
+                f"{_said(thin.state, thin.reason)}: {found.off} of {found.squares} squares are "
+                f"more than 3 cm off, {where}"
+            )
+    for reason in report.not_needed:
+        subject = ", ".join(str(part) for part in reason.subject if part is not None)
+        result.append(f"The reason for '{subject}' can be removed: nothing fails there.")
+    if report.outside:
+        result.append(f"{report.outside:,} points are in no region's zone and were not used.")
+    result.append(
+        f"{report.open} failures have no reason." if report.open else "Nothing is left open."
+    )
+    return result
+
+
+def _named(parts: PartsList, number: int) -> str:
+    entry = parts.find(number)
+    return f"{number} {entry.name}" if entry else str(number)
+
+
+def _said(state: State, reason: str | None) -> str:
+    return f"{state}, with the reason: {reason}" if reason else str(state)

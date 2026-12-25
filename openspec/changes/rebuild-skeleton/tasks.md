@@ -58,17 +58,17 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 7. The checks
 
-- [ ] 7.1 Write `tests/test_rebuild_checks.py` for the parts list, the distance and the reasons in `rebuild-checks`, on generated `church.npz` files: a missing conductor, a bell 50 cm off, a thing 30 cm off whose entry allows 50 cm, four of five windows, a sixth window, the tree built, an entry wrongly called *seen*, a wall not built, the tree's points left out, a rough region, a reason given, a reason not needed, and the exit codes.
+- [x] 7.1 Write `tests/test_rebuild_checks.py` for the parts list, the distance and the reasons in `rebuild-checks`, on generated `church.npz` files: a missing conductor, a bell 50 cm off, a thing 30 cm off whose entry allows 50 cm, four of five windows, a sixth window, the tree built, an entry wrongly called *seen*, a wall not built, the tree's points left out, a rough region, a reason given, a reason not needed, and the exit codes.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py` fails because `rebuild.checks` does not exist.
-- [ ] 7.2 Write `checks.py` and the command `check` (design 8).
+- [x] 7.2 Write `checks.py` and the command `check` (design 8).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py` passes.
-- [ ] 7.3 Write `tests/test_rebuild_thin.py`: squares with 100, 99, 20 and 19 points; a ledge that curves up to 13 cm towards the wall fails while its region passes; the same ledge within 2 cm passes; a surface of four squares, all off, is listed as small and the command succeeds; one of five squares with three off fails, and the command with it; a surface at 45 degrees is measured along its normal; the result is the same however the points are divided into cubes.
+- [x] 7.3 Write `tests/test_rebuild_thin.py`: squares with 100, 99, 20 and 19 points; a ledge that curves up to 13 cm towards the wall fails while its region passes; the same ledge within 2 cm passes; a surface of four squares, all off, is listed as small and the command succeeds; one of five squares with three off fails, and the command with it; a surface at 45 degrees is measured along its normal; the result is the same however the points are divided into cubes.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_thin.py` fails because `rebuild.thin` does not exist.
-- [ ] 7.4 Write `thin.py` (design 8).
+- [x] 7.4 Write `thin.py` (design 8).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_thin.py` passes.
-- [ ] 7.5 Run `thin.py` on the two towers of the trial with a throwaway script in the worktree's `out/`: points from `out/tower-test/pack/scan_points.npz`, models from `run_2/tower.blend` and `run_3/tower.blend` in the main checkout, read only.
+- [x] 7.5 Run `thin.py` on the two towers of the trial with a throwaway script in the worktree's `out/`: points from `out/tower-test/pack/scan_points.npz`, models from `run_2/tower.blend` and `run_3/tower.blend` in the main checkout, read only.
   Verify: `nix develop --command uv run python out/<script>` shows the ledge of run 3 (`cornice/weathering`, facing up) failing and that of run 2 passing. Quote the numbers next to those in design 8 and explain a difference of more than a tenth.
-- [ ] 7.6 Add the pictures from fixed cameras to `check`, with a test marked `blender`: the grey pictures of the small house and of an exact copy of its scan cover the same pixels, but for 1 % at the edges. The scan's pictures are made again only when a camera changes.
+- [x] 7.6 Add the pictures from fixed cameras to `check`, with a test marked `blender`: the grey pictures of the small house and of an exact copy of its scan cover the same pixels, but for 1 % at the edges. The scan's pictures are made again only when a camera changes.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py` passes.
 
 ## 8. The review page
