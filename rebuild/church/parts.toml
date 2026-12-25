@@ -28,7 +28,7 @@ region = "front"
 action = "build"
 seen = "partly seen"
 places = [[2.34, -0.02, 1.8, 2.48, 0.04, 2.2]]
-note = "The upper edge of the band stands 2 cm out from the white wall and has collected dust. The dark run below it, 6 by 30 cm, lies flat on the paint"
+note = "The ridge is the upper edge of the band. It stands 2 cm out from the white wall and has dust on it. The dark parts below it are stains, 6 by 30 cm, flat on the paint, so colour only"
 
 [[part]]
 number = 4
@@ -733,12 +733,12 @@ note = "They lie in pockets of the front and the back wall. Middle parts are mis
 
 [[part]]
 number = 70
-name = "Small third bell of the left tower"
+name = "Bowl-shaped bell of the left tower"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-9.78, 2.26, 15.4, -9.24, 2.85, 15.75]]
-note = "The scan shows two curved irons of about 50 cm between the other two bells. They may be only the rest of a hanger. The user agreed to a small bell"
+places = [[-9.8, 2.29, 15.46, -9.16, 2.93, 15.7]]
+note = "A shallow bowl with its opening down, 62 cm wide and about 21 cm high, between the other two bells and above their rims. The scan shows the front quarter of its wall and part of its domed inside, and both have the same axis. The wall is upright at the rim and does not flare like the other bells. That it is a bell is judged from its form and place. What it hangs from is not seen"
 
 [[part]]
 number = 71
@@ -770,7 +770,7 @@ places = [
   [-11.13, 3.97, 12.2, -10.95, 4.24, 17.65],
   [-11.25, 4.44, 4, -10.9, 4.84, 11.67],
 ]
-note = "Down the back of the spire, the drum, the bell chamber and the shaft. It hangs over the edges of the cornices and stands clear of the walls. Beside the nave it comes closer to them and runs into the corner 4 m above the forecourt. On top of the cornices and at the foot of the spire it is not seen"
+note = "Down the back of the spire, the drum, the bell chamber and the shaft. It hangs over the edges of the cornices and stands clear of the walls. Beside the nave it comes closer to them and ends in the corner 4 m above the forecourt, where the scan last shows it. On top of the cornices and at the foot of the spire it is not seen"
 
 [[part]]
 number = 74
@@ -784,7 +784,7 @@ places = [
   [11.1, 3.95, 12, 11.3, 4.28, 17.45],
   [10.9, 4.36, 3.6, 11.36, 4.75, 11.45],
 ]
-note = "As on the left tower. It stands up to 14 cm clear of the wall of the nave and runs into the corner 3.6 m above the forecourt"
+note = "As on the left tower. It stands up to 14 cm clear of the wall of the nave and ends in the corner 3.6 m above the forecourt, where the scan last shows it"
 
 [[part]]
 number = 75
@@ -2362,10 +2362,10 @@ note = "A white kerb around plants. The edge of the scan cuts it through, and th
 number = 210
 name = "Lower ends of the lightning conductors"
 region = "towers"
-action = "build"
+action = "leave out"
 seen = "invented"
 places = [[-11.08, 4.49, 1.15, -10.91, 4.8, 4], [10.89, 4.43, 0.97, 11.02, 4.74, 3.6]]
-note = "From the last place where the scan shows them down to the raised paths, in the corner between tower and nave. The scan shows nothing here"
+note = "Left out, because the scan shows nothing here and the user defers to the scan. The conductors end in the corner between tower and nave where the scan last shows them, at 4.0 m on the left tower and 3.6 m on the right"
 
 [[part]]
 number = 211
@@ -2382,8 +2382,6 @@ places = [
   [-11.09, 4.41, 9.72, -11.03, 4.53, 9.78],
   [-10.99, 4.43, 8.22, -10.93, 4.51, 8.28],
   [-11.02, 4.45, 6.72, -10.96, 4.53, 6.78],
-  [-10.96, 4.49, 3.72, -10.9, 4.55, 3.78],
-  [-10.95, 4.51, 2.37, -10.89, 4.56, 2.43],
   [10.04, 2.3, 23.53, 10.13, 2.39, 23.58],
   [10.27, 2.53, 22.11, 10.37, 2.63, 22.17],
   [10.72, 2.94, 18.92, 10.83, 3.05, 18.96],
@@ -2392,10 +2390,8 @@ places = [
   [11.12, 4.36, 9.57, 11.18, 4.46, 9.63],
   [11.03, 4.37, 8.07, 11.09, 4.49, 8.13],
   [11.05, 4.39, 6.57, 11.11, 4.53, 6.63],
-  [10.92, 4.43, 3.52, 10.98, 4.48, 3.58],
-  [10.89, 4.45, 2.27, 10.95, 4.51, 2.33],
 ]
-note = "The user agreed to more clamps than the scan shows. One about every metre and a half, ten on each tower, where the conductor passes"
+note = "The user agreed to more clamps than the scan shows. One about every metre and a half, eight on each tower, only where the scan shows the conductor"
 
 [[part]]
 number = 212
