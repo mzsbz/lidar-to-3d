@@ -11,7 +11,7 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild frame --scan SCAN --model MODEL` | measures how the church stands in the scan and compares it with the record; `--write` records it |
 | `uv run python -m rebuild blueprint --scan SCAN --model MODEL` | sorts the scan's points by place, and draws the views and sections of `building.toml` |
 | `uv run python -m rebuild view --side front --box X Y Z X Y Z` | one more straight-on picture of the scan, for example a close one |
-| `uv run python -m rebuild section --axis z --at 1.5` | a cut through the scan, and through the church if it is built |
+| `uv run python -m rebuild section --axis z --at 1.5 --box X Y Z X Y Z` | a cut through the scan, and through the church if it is built |
 | `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason |
 | `uv run python -m rebuild page` | writes the page on which the user reviews the list and the checks |
