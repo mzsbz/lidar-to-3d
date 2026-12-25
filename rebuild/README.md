@@ -14,7 +14,7 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild section --axis z --at 1.5 --box X Y Z X Y Z` | a cut through the scan, and through the church if it is built |
 | `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason |
-| `uv run python -m rebuild page` | writes the page on which the user reviews the list and the checks |
+| `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time |
 
 `--help` after a command lists its options. `--building FOLDER` takes another building than the church, such as the small house of the tests, and `--out FOLDER` another output folder.
 
@@ -28,7 +28,7 @@ Everything is written to `out/church/`, which Git ignores.
 | `church.blend` | the church, to open in Blender |
 | `church.npz`, `church.json` | its triangles and parts, for the checks |
 | `checks.json`, `pictures/` | what `check` found, and scan and church from the same cameras |
-| `page/index.html` | the review page, which opens from disk |
+| `page/index.html` | the review page, which opens from disk. It keeps the answers in the browser, or in the artifact's database when it is shown as a private artifact on claude.ai, and uploads nothing by itself. `Copy my answers` gives them as text |
 
 ## The church
 

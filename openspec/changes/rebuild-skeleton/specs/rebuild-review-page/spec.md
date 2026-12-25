@@ -54,6 +54,10 @@ The step `Decide` SHALL show one question at a time, with how many there are, an
 - **WHEN** the user taps `As recommended` at the first of three questions
 - **THEN** the answer is kept and the second question appears
 
+#### Scenario: A second thought
+- **WHEN** the user taps `As recommended` and at once `Something else`, or takes the answer back
+- **THEN** the page stays on this question
+
 #### Scenario: Something else
 - **WHEN** the user taps `Something else` and writes "a hatch"
 - **THEN** the question stays, and the answer is kept with that text
@@ -67,7 +71,7 @@ The step `Decide` SHALL show one question at a time, with how many there are, an
 - **THEN** its picture, its text and all its buttons are within the screen
 
 ### Requirement: The numbers are on the pictures
-The page SHALL show straight-on pictures of the scan with the number of each entry at each of its places. Every entry SHALL be marked in at least one picture. One that is hidden in all of them SHALL be marked differently in the view that it faces. Numbers SHALL NOT cover each other, neither where a picture fits a phone nor where it is enlarged.
+The page SHALL show straight-on pictures of the scan with the number of each entry at each of its places. Every entry SHALL be marked in at least one picture. One that is hidden in all of them SHALL be marked differently in the view that it faces. Numbers SHALL NOT cover each other, neither where a picture fits a phone nor where it is enlarged. Where a picture fits a phone, a number without room near its place SHALL be a dot, and at least the enlarged picture SHALL show every number.
 
 #### Scenario: From the picture to the entry
 - **WHEN** the user taps the number 12 on a picture
@@ -76,6 +80,10 @@ The page SHALL show straight-on pictures of the scan with the number of each ent
 #### Scenario: Behind a tree
 - **WHEN** a window is hidden by a tree in every view
 - **THEN** its number is marked as hidden in the view from its side
+
+#### Scenario: Too many for a phone
+- **WHEN** thirty things stand close together on a picture that fits a phone
+- **THEN** those without room near their place are dots that open their entries too, and the enlarged picture shows all thirty numbers
 
 ### Requirement: Close pictures carry the numbers
 The step of a region SHALL show the close pictures of that region. A place that no close picture shows SHALL be numbered on a picture of a whole side, which stands in the step of the entry's region with the numbers of that region only. A whole side without such a number SHALL be left out.
@@ -182,11 +190,15 @@ The page SHALL show the scan and the rebuild next to each other for every fixed 
 - **THEN** the page lists it among the small ones with its number of squares, and not as an open failure
 
 ### Requirement: It works on a phone
-On a screen 390 pixels wide the text SHALL be readable without zooming, the page SHALL NOT scroll sideways as a whole, and the side-by-side pictures SHALL stand one above the other.
+On a screen 390 pixels wide the text SHALL be readable without zooming, the page SHALL NOT scroll sideways as a whole, and the side-by-side pictures SHALL stand one above the other. Everything to tap SHALL be at least 44 pixels high and wide, but for the numbers on a picture and links within a sentence. A tap beside a number SHALL count for the nearest one.
 
 #### Scenario: A narrow screen
 - **WHEN** the page is opened 390 pixels wide
 - **THEN** no step is wider than the screen, and only the bar, the row of pictures and an enlarged picture scroll sideways, each within itself
+
+#### Scenario: Large enough for a finger
+- **WHEN** any step or the panel of an entry is shown on a screen 390 pixels wide
+- **THEN** every button and link in it is at least 44 pixels high and wide, and a tap 10 pixels beside a number opens its entry
 
 #### Scenario: Light and dark
 - **WHEN** the browser prefers dark, or whoever shows the page sets `data-theme` on it to light or dark
