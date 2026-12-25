@@ -18,7 +18,7 @@ from lidar_to_3d import LidarTo3dError
 from rebuild import blueprint, checks, drawings, page
 from rebuild.__main__ import main
 from rebuild.box import Box
-from rebuild.building import Building
+from rebuild.building import CHURCH, Building
 from rebuild.checks import Pictures, RegionResult, Report, State, ThinResult
 from rebuild.drawings import Shot
 from rebuild.page import Mark
@@ -363,6 +363,22 @@ def test_the_credit(shown: Page) -> None:
     assert '<a href="https://example.org/scan">https://example.org/scan</a>' in footer
     assert "CC BY 4.0" in footer
     assert "The scan was changed: It was turned, moved and made into a surface." in footer
+
+
+def test_the_credit_of_the_church() -> None:
+    credit = page._credit(Building.read(CHURCH))
+    for text in ("Paiva, Cogima, Dezen-Kempter and Carvalho", "CC BY 4.0", "was changed"):
+        assert text in credit
+    assert 'href="https://doi.org/10.5281/zenodo.2609498"' in credit
+
+
+def test_the_church_has_its_standard_views_and_fixed_cameras() -> None:
+    church = Building.read(CHURCH)
+    assert [view.side for view in church.views] == list(Side)
+    from_the_sides = [camera for camera in church.cameras if isinstance(camera, View)]
+    assert [camera.side for camera in from_the_sides] == list(Side)
+    others = [camera.name for camera in church.cameras if camera not in from_the_sides]
+    assert others == ["air-front-left", "air-back-right", "street"]
 
 
 def sparse(path: Path, size: int) -> None:
