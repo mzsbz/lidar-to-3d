@@ -136,13 +136,13 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 12. The user's review (parent session)
 
-- [ ] 12.1 Show the user the page and the Blender file, with the doubtful entries first. The files can also be published as a private artifact.
+- [x] 12.1 Show the user the page and the Blender file, with the doubtful entries first. The files can also be published as a private artifact.
   Verify: the user has seen `out/church/page/index.html` or its published copy, and their answers are quoted in the session.
 - [x] 12.2 Send corrections to `modeller`, and show the user the result again until nothing is missing or wrong.
   Verify: `nix develop --command uv run python -m rebuild page` succeeds after the last correction, and every point of the user is answered.
-- [ ] 12.3 Record the day of the user's approval as `reviewed` in `rebuild/church/parts.toml`, and commit it.
+- [x] 12.3 Record the day of the user's approval as `reviewed` in `rebuild/church/parts.toml`, and commit it.
   Verify: `git log -1 -p -- rebuild/church/parts.toml` shows the date, and it is a day on which the user approved the list.
-- [ ] 12.4 Copy `out/church/` of the worktree to the main checkout, because the worktree is returned after the merge.
+- [x] 12.4 Copy `out/church/` of the worktree to the main checkout, because the worktree is returned after the merge.
   Verify: `diff -rq <worktree>/out/church /home/nixos/lidar-to-3d/out/church` prints nothing.
 
 ## 13. Whole-change check

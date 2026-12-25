@@ -62,3 +62,5 @@ With the map, the same day:
 ## Next step
 
 The skeleton, as the change `rebuild-skeleton` (#49), built from [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
+
+To settle when the towers are built: entry 72, "Bent wires on the bell beams", may be bent sheets or boards. The scan's points show surfaces 15 to 30 cm wide there. The rear yoke of the right tower (67) may be one of them.

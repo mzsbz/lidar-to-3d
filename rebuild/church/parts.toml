@@ -2,6 +2,7 @@
 # The places are in metres and come from the scan's points: x to the right when one faces the front,
 # y to the back, z up. The user's review is recorded here as 'reviewed'.
 retired = []
+reviewed = 2026-12-26
 
 [[part]]
 number = 1
