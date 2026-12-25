@@ -58,16 +58,16 @@ scan --> current pipeline --> faithful model (a result of its own, as today)
 
 A tower has arches, trim, a spire and a bell, so it asks for most of what the church asks for.
 
-| | Pictures only | Full reference pack |
-| --- | --- | --- |
-| Opus 5.6 | run 1 | run 2 |
-| GPT-6.3 Astra | run 3 | run 4 |
+| Run | What Opus 5.6 gets |
+| --- | --- |
+| 1 | Pictures only |
+| 2 | The full reference pack |
 
-- **It answers two questions:** which model does better, and whether the scan really beats working from pictures.
-- **The same for all four:** the brief, the Blender version, the limit on rounds or cost, and the lighting of the final pictures.
+- **It answers one question:** whether the scan really beats working from pictures. A comparison with GPT-6.3 Astra was considered and left out, because the user decided on Opus 5.6 in Claude Code, on the subscription and without API calls.
+- **The same for both:** the brief, the Blender version, the limit on rounds, and the lighting of the final pictures.
 - **"Pictures only" means renders of today's model**, because the scan came without photos. They show the scan's faults, which real photos would not.
-- **Judged by:** the user, on pictures that do not say which run they come from; the distance to the scan on the large shapes; and the time and cost of each run.
-- **One run per cell is a hint, not proof.** The same model can do better or worse the next time.
+- **Judged by:** the user, on pictures that do not say which run they come from; the distance to the scan on the large shapes; and the time and share of the subscription's limits each run takes.
+- **One run each is a hint, not proof.** The same model can do better or worse the next time.
 
 ## Where it will probably struggle
 
