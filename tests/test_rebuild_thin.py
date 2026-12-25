@@ -182,6 +182,16 @@ def test_five_squares_with_three_off_fail() -> None:
     assert report.open == 1
 
 
+def test_a_reason_for_a_thin_surface() -> None:
+    reason = Reason(Check.THIN_SURFACE, "Leaves lie on it", entry=2, facing=Facing.UP)
+
+    report = shelf(5, 3, (reason,))
+
+    found = top_of_the_shelf(report)
+    assert (found.state, found.reason) == (State.FAILED, "Leaves lie on it")
+    assert report.open == 0 and report.not_needed == []
+
+
 def test_five_squares_with_two_off_pass() -> None:
     report = shelf(5, 2)
 

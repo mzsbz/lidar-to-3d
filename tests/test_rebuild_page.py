@@ -288,6 +288,23 @@ def test_scan_and_rebuild_are_side_by_side_for_every_camera(shown: Page) -> None
             assert f'src="pictures/camera-{camera}-rebuild-{look}.jpg"' in pair
 
 
+def test_a_narrow_screen(shown: Page) -> None:
+    """What can be said without a browser. The widths themselves were measured in one."""
+    assert {"name": "viewport", "content": "width=device-width, initial-scale=1"} in shown.all(
+        "meta"
+    )
+    style = shown.part("<style>", "</style>")
+    everywhere, narrow = style.split("@media (max-width: 760px)")
+    assert ".frame { overflow-x: auto;" in everywhere
+    assert "grid-template-columns: 1fr 1fr;" in everywhere
+    assert ".pair { grid-template-columns: 1fr; }" in narrow
+    # Nothing but the pictures with numbers, which lie in a frame, has a fixed width.
+    for tag, attributes in shown.elements:
+        if "width" in attributes.get("style", ""):
+            assert (tag == "div" and attributes["class"] == "picture") or tag == "a"
+    assert shown.source.count('<div class="frame"') == shown.source.count('<div class="picture"')
+
+
 def saved(folder: Path) -> tuple[Path, Report]:
     file = folder / "out" / "checks.json"
     return file, Report.read(file)
