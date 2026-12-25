@@ -28,14 +28,14 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 3. The scan's points
 
-- [ ] 3.1 Write `tests/test_rebuild_points.py`: every finite point is kept with its colour, also with 3 that are not finite; boxes inside one cube, across several, on a border and empty, compared with a plain filter; a scan with another number of points than recorded is refused before anything is written; a stamp of another frame is refused with the command that helps; an interrupted run leaves no blueprint that looks complete.
+- [x] 3.1 Write `tests/test_rebuild_points.py`: every finite point is kept with its colour, also with 3 that are not finite; boxes inside one cube, across several, on a border and empty, compared with a plain filter; a scan with another number of points than recorded is refused before anything is written; a stamp of another frame is refused with the command that helps; an interrupted run leaves no blueprint that looks complete.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_points.py` fails because `rebuild.points` does not exist.
-- [ ] 3.2 Write `points.py` and the stamp in `blueprint.py` (design 3).
+- [x] 3.2 Write `points.py` and the stamp in `blueprint.py` (design 3).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_points.py` passes.
 
 ## 4. Views and sections
 
-- [ ] 4.1 Write `tests/test_rebuild_drawings.py`: the outline of a level and an upright section measures the house within 1 cm; the points near the cut are drawn; scan and rebuild 5 cm apart in one section are 5 cm apart in the picture; grid lines are at whole metres; the pixel of a place for all five sides. Marked `blender`: a corner of the house is drawn within 2 pixels of where the calculation puts it, for all five sides, and pictures in colour and grey are not blank, also with the GPU hidden from Blender.
+- [x] 4.1 Write `tests/test_rebuild_drawings.py`: the outline of a level and an upright section measures the house within 1 cm; the points near the cut are drawn; scan and rebuild 5 cm apart in one section are 5 cm apart in the picture; grid lines are at whole metres; the pixel of a place for all five sides. Marked `blender`: a corner of the house is drawn within 2 pixels of where the calculation puts it, for all five sides, and pictures in colour and grey are not blank, also with the GPU hidden from Blender.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_drawings.py` fails because `rebuild.drawings` does not exist.
 - [ ] 4.2 Write `surface.py`, `drawings.py`, `for_blender/scan_file.py`, `for_blender/pictures.py` and the commands `blueprint`, `view` and `section` (design 4).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_drawings.py` passes. Look at one view of each side and two sections of the house, and say in the report what they show.
