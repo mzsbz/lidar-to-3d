@@ -93,7 +93,7 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
   Verify: `nix develop --command uv run python -m rebuild frame --scan <scan> --model <church.glb>` reports a difference below 1 mm and 0.001 degrees from the record. Compare with the values in design, Context; explain more than 2 cm or 0.05 degrees.
 - [x] 10.2 Make the blueprint of the church and measure time and peak memory of all processes together.
   Verify: `nix develop --command uv run python -m rebuild blueprint --scan <scan> --model <church.glb>` ends with 177,481,850 points, below 6 GB of memory. Look at every standard view and at four sections, and say what they show.
-- [ ] 10.3 Run everything so far, commit, and report to the parent that group 11 is for `modeller`.
+- [x] 10.3 Run everything so far, commit, and report to the parent that group 11 is for `modeller`.
   Verify: `sh scripts/project.sh gates` and `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exit 0, and `git status --short` is empty.
 
 ## 11. The church's list and rough shapes (`modeller`)
