@@ -25,6 +25,10 @@ JUDGED = 5  # squares from which on a thin surface has to be right
 # keeps the border of a layer away from round numbers, where flat surfaces like to be.
 _LAYER, _SHIFT = 1.0, 0.317
 
+# Edges like to be at multiples of 20 cm, where squares begin. So a square begins 0.02 mm earlier,
+# and rounding does not decide on which side of its border an edge is.
+_NUDGE = 1e-4
+
 _WITHOUT_ORDER = 64  # how many small tables are kept before they are added up
 
 # How many bits each number has in the name of a square, and what makes it positive.
@@ -55,19 +59,24 @@ class ThinSurface:
 class Squares:
     """Counts, for each square, the points that belong to it and those that are off."""
 
-    def __init__(self, church: Church, solid: Solid) -> None:
+    def __init__(self, church: Church) -> None:
         self._church = church
-        self._solid = solid
         normals = church.surface.normals
         # At exactly 45 degrees rounding would decide, and two triangles of one plane could
         # differ. So the upright axis goes first there, then y.
         self._axis = np.argmax(np.abs(normals) + np.array([0, 1e-5, 2e-5]), axis=1)
         self._along = normals[np.arange(len(normals)), self._axis]
         self._facing = 2 * self._axis + (self._along > 0)
+        # Which of several equally near surfaces counts must not depend on the order of the parts.
+        parts = sorted(
+            range(len(church.parts)),
+            key=lambda i: (church.parts[i].entry or 0, church.parts[i].name),
+        )
+        self.solid = Solid(church.surface, 6 * np.argsort(parts)[church.part_of] + self._facing)
         self._tables: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
 
     def add(self, points: np.ndarray, found: tuple[np.ndarray, np.ndarray, np.ndarray]) -> None:
-        """Count points. `found` is what `Solid.nearest` gave for them."""
+        """Count points. `found` is what `solid.nearest` gave for them."""
         there, triangle, distance = found
         near = distance <= EXPLAINED
         names = [self._name(triangle[near], there[near])]
@@ -76,12 +85,9 @@ class Squares:
         if len(others):
             for axis in range(3):
                 for sign in (-1, 1):
-                    direction = np.zeros(3)
-                    direction[axis] = sign
-                    length, triangle = self._solid.first_hit(others, direction)
-                    hit = np.flatnonzero(length <= REACH)
-                    hit = hit[self._axis[triangle[hit]] == axis]
-                    triangle, length = triangle[hit], length[hit].astype(np.float64)
+                    hit, length, triangle = self.solid.hits(others, axis, sign, REACH)
+                    faces = self._axis[triangle] == axis
+                    hit, length, triangle = hit[faces], length[faces], triangle[faces]
                     there = others[hit].astype(np.float64)
                     there[:, axis] += sign * length
                     names.append(self._name(triangle, there))
@@ -105,8 +111,8 @@ class Squares:
             "part": self._church.part_of[triangle],
             "facing": self._facing[triangle],
             "layer": np.floor(there[rows, axis] / _LAYER + _SHIFT),
-            "first": np.floor(there[rows, np.where(axis == 0, 1, 0)] / SQUARE),
-            "second": np.floor(there[rows, np.where(axis == 2, 1, 2)] / SQUARE),
+            "first": np.floor(there[rows, np.where(axis == 0, 1, 0)] / SQUARE + _NUDGE),
+            "second": np.floor(there[rows, np.where(axis == 2, 1, 2)] / SQUARE + _NUDGE),
         }
         result = np.zeros(len(triangle), dtype=np.int64)
         for key, bits in _BITS.items():

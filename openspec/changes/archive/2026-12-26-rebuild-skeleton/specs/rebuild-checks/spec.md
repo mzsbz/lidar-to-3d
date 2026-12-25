@@ -75,6 +75,13 @@ The thin squares of one entry that face the same way SHALL form a thin surface. 
 - **WHEN** the same ledge follows the scan's points within 2 cm
 - **THEN** its thin surface passes
 
+### Requirement: The same files give the same result
+The check SHALL give the same result for the same files on every machine, and in whatever order the parts are stored. Where surfaces touch and are equally near to a point, a fixed rule SHALL say which of them the point counts for.
+
+#### Scenario: Parts that touch
+- **WHEN** a house whose ledge lies with its back against a wall is checked twice, the second time with its parts in another order
+- **THEN** both reports are equal
+
 ### Requirement: Small thin surfaces are listed and not judged
 A thin surface SHALL make the check fail only when it has five squares or more. A smaller one SHALL be measured in the same way and listed as small in the report.
 

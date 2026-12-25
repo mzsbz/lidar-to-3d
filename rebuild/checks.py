@@ -17,7 +17,6 @@ from rebuild.box import Box
 from rebuild.building import Building
 from rebuild.drawings import Light, Shot
 from rebuild.parts import Check, Entry, Facing, PartsList, Reason, Region
-from rebuild.surface import Solid
 from rebuild.thin import THIN, Squares, ThinSurface
 from rebuild.volumes import Volumes
 
@@ -139,8 +138,7 @@ def examine(
     cubes: Iterable[np.ndarray],
 ) -> Report:
     """Run every check but the pictures. `cubes` are the scan's points, some at a time."""
-    solid = Solid(church.surface)
-    squares = Squares(church, solid)
+    squares = Squares(church)
     distances = {region: np.zeros(_STEPS + 1, np.int64) for region in Region}
     near = dict.fromkeys(Region, 0)
     outside = 0
@@ -157,7 +155,7 @@ def examine(
         if not in_any.any():
             continue
         points = points[in_any]
-        found = solid.nearest(points)
+        found = squares.solid.nearest(points)
         squares.add(points, found)
         steps = np.minimum(found[2] / _STEP, _STEPS).astype(np.int64)
         for region, inside in in_region.items():

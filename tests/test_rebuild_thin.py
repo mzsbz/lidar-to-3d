@@ -1,5 +1,6 @@
 """Thinly scanned surfaces are measured in the direction in which they face."""
 
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 
@@ -10,7 +11,7 @@ import rebuild_scene as scene
 from rebuild_church import Made, built_house, changed, moved
 from rebuild_scene import Surface
 
-from rebuild import blueprint, checks
+from rebuild import blueprint, checks, surface
 from rebuild.__main__ import main
 from rebuild.assembly import Church
 from rebuild.box import Box
@@ -18,7 +19,7 @@ from rebuild.building import Building
 from rebuild.checks import Report, State, ThinResult
 from rebuild.parts import Action, Check, Entry, Facing, PartsList, Reason, Region, Seen
 from rebuild.points import CUBE
-from rebuild.surface import Solid
+from rebuild.surface import Solid, closest
 from rebuild.thin import Squares, ThinSurface
 from rebuild.volumes import Volumes
 
@@ -27,11 +28,10 @@ VOLUMES = Volumes.read(scene.FOLDER / "volumes.py")
 
 
 def measured(church: Church, *cubes: np.ndarray) -> Squares:
-    solid = Solid(church.surface)
-    squares = Squares(church, solid)
+    squares = Squares(church)
     for points in cubes:
         points = points.astype(np.float32)
-        squares.add(points, solid.nearest(points))
+        squares.add(points, squares.solid.nearest(points))
     return squares
 
 
@@ -242,6 +242,71 @@ def test_a_surface_at_45_degrees_is_measured_along_its_normal(off: float, is_wro
     assert thin.squares >= 60
     assert thin.is_wrong == is_wrong
     assert thin.off == (0 if not is_wrong else thin.squares)
+
+
+def counted(house: list[Made]) -> dict[tuple[str, ...], tuple[int, int]]:
+    """For each square the points that belong to it, and those that are off."""
+    church = churches.church(house)
+    table = measured(church, scene.points()).table()
+    names = [church.parts[number].name for number in table["part"]]
+    where = zip(names, *(table[k] for k in ("facing", "layer", "first", "second")), strict=True)
+    counts = zip(table["count"].tolist(), table["off"].tolist(), strict=True)
+    return dict(zip([tuple(map(str, each)) for each in where], counts, strict=True))
+
+
+@pytest.mark.parametrize("rise", [0.0, 0.05])
+def test_where_parts_touch_the_order_of_the_triangles_does_not_matter(rise: float) -> None:
+    """The ledge's back lies in the front of the wall, so both are equally near to a point there.
+
+    Open3D gives whichever it meets first. That depends on the order, and on the processor too:
+    of the higher ledge's back, one machine found 0 of 39 squares off and another 24 of 45.
+    """
+    ledge = scene.slab((*scene.LEDGE[:5], scene.LEDGE[5] + rise), cells=1)
+    house = changed(built_house(), "Ledge", shape=ledge)
+    turned = [
+        replace(made, shape=replace(made.shape, triangles=made.shape.triangles[::-1]))
+        for made in house
+        if made.shape
+    ]
+
+    report, squares = examine(house), counted(house)
+
+    for other in (house[::-1], turned):
+        assert examine(other) == report
+        assert counted(other) == squares
+
+
+def test_a_ray_meets_the_surface_that_is_turned_towards_it() -> None:
+    """From inside the ledge the front of the wall is seen, and not the back of the ledge."""
+    ledge, wall = scene.slab((0, -1, 0, 1, 0, 1), cells=1), scene.slab((0, 0, 0, 1, 1, 2), cells=1)
+    both = scene.join([ledge, wall])
+    count = len(ledge.triangles)
+    whole = surface.Surface(both.vertices, both.triangles)
+    solid = Solid(whole, (np.arange(len(both.triangles)) >= count).astype(int))
+    inside, far = [0.3, -0.1, 0.6], [0.3, -5, 0.6]
+
+    row, length, triangle = solid.hits(np.array([far, inside], np.float32), 1, 1, 0.2)
+
+    assert (row.tolist(), length.tolist()) == ([1], pytest.approx([0.1]))
+    assert triangle[0] >= count
+    assert not any(len(each) for each in solid.hits(np.array([far], np.float32), 1, 1, 0.2))
+
+
+def test_the_nearest_place_of_a_triangle() -> None:
+    generator = np.random.default_rng(0)
+    corners = generator.uniform(-1, 1, (50, 3, 3))
+    corners[0] = corners[0, 0]  # without a size
+    corners[1, 2] = corners[1, :2].mean(axis=0)  # without an area
+    places = generator.uniform(-2, 2, (50, 3))
+    shares = generator.dirichlet([0.3, 0.3, 0.3], 200_000)
+
+    there, distance = closest(corners, places)
+
+    np.testing.assert_allclose(np.linalg.norm(places - there, axis=1), distance)
+    for triangle, place, found, away in zip(corners, places, there, distance, strict=True):
+        tried = np.linalg.norm(shares @ triangle - place, axis=1).min()
+        assert tried - 0.02 < away < tried + 1e-9
+        assert np.linalg.norm(shares @ triangle - found, axis=1).min() < 0.02
 
 
 def test_the_way_the_points_are_divided_does_not_matter() -> None:
