@@ -1,0 +1,416 @@
+"""The church file: from nothing, from scripts alone, the same every time, and every part marked."""
+
+import json
+import shutil
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pytest
+import rebuild_church as churches
+import rebuild_scene as scene
+from in_blender import look_at
+from rebuild_church import Made
+
+from lidar_to_3d import LidarTo3dError
+from rebuild import assembly
+from rebuild.__main__ import main
+from rebuild.assembly import Church, differences
+from rebuild.building import CHURCH, Building
+from rebuild.parts import Region
+from rebuild.volumes import Volumes
+
+EMPTY = "def build(site):\n    pass\n"
+
+type House = Callable[..., Building]
+
+
+@pytest.fixture
+def house(tmp_path: Path) -> House:
+    """A copy of the small house with other scripts for some regions."""
+
+    def made(is_reviewed: bool = True, **scripts: str) -> Building:
+        folder = tmp_path / "house"
+        shutil.rmtree(folder, ignore_errors=True)
+        shutil.copytree(scene.FOLDER, folder)
+        for region, script in scripts.items():
+            (folder / "regions" / f"{region}.py").write_text(script)
+        if not is_reviewed:
+            text = (folder / "parts.toml").read_text()
+            (folder / "parts.toml").write_text(text.replace("reviewed = 2026-12-25\n", ""))
+        return Building.read(folder)
+
+    return made
+
+
+def script(*lines: str) -> str:
+    """A region's script that has a mesh at hand."""
+    return "\n".join(
+        [
+            "import bpy",
+            "from rebuild.for_blender.site import mesh_object",
+            "from rebuild.volumes import box",
+            "def build(site):",
+            "    thing = mesh_object(box('thing', (0, 0, 0, 1, 1, 1)))",
+            *(f"    {line}" for line in lines),
+        ]
+    )
+
+
+# --- without Blender
+
+
+def two_parts(**changes: object) -> Church:
+    wall = scene.slab((0, 0, 0, 1, 1, 1), cells=1)
+    parts = [
+        Made("Wall", "front", wall, entry=1, materials=["Plaster"]),
+        Made("Bar", "front", scene.slab((0, 0, 1, 1, 1, 2), cells=1), parent="Wall"),
+    ]
+    parts[1] = replace(parts[1], **changes)
+    return churches.church(parts, {"Plaster": {"nodes": {"Noise": {"values": [{"value": 3.0}]}}}})
+
+
+def test_two_equal_builds() -> None:
+    assert differences(two_parts(), two_parts()) == []
+
+
+def test_a_part_that_moved() -> None:
+    moved = two_parts(shape=scene.slab((0, 0, 1, 1, 1, 2.0000002), cells=1))
+
+    assert differences(two_parts(), moved) == ["the part 'Bar' has its corners in other places"]
+
+
+def test_a_part_with_another_number_of_triangles() -> None:
+    fewer = two_parts(shape=scene.slab((0, 0, 1, 1, 1, 2), "l", cells=1))
+
+    assert differences(two_parts(), fewer) == ["the part 'Bar' has 12 triangles, then 10"]
+
+
+def test_a_part_with_another_name() -> None:
+    assert differences(two_parts(), two_parts(name="Beam")) == [
+        "the part 'Bar' is only in the first build",
+        "the part 'Beam' is only in the second build",
+    ]
+
+
+def test_a_part_with_another_mark_or_place_in_the_hierarchy() -> None:
+    assert differences(two_parts(), two_parts(seen="invented")) == [
+        "the part 'Bar' has seen 'seen', then 'invented'"
+    ]
+    assert "the part 'Bar' has parent 'Wall', then 'Front'" in differences(
+        two_parts(), two_parts(parent=None, entry=1)
+    )
+
+
+def test_a_material_with_another_value() -> None:
+    other = two_parts()
+    other.materials["Plaster"]["nodes"]["Noise"]["values"][0]["value"] = 3.5
+
+    assert differences(two_parts(), other) == [
+        "the material 'Plaster' differs: nodes/Noise/values/0/value is 3.0, then 3.5"
+    ]
+
+
+@pytest.mark.parametrize("building", [CHURCH, scene.FOLDER], ids=["church", "small house"])
+def test_no_region_reads_another(building: Path) -> None:
+    folder = building / "regions"
+    assert sorted(path.stem for path in folder.glob("*.py")) == sorted(map(str, Region))
+
+    assert assembly.imports_between_regions(folder) == []
+
+
+@pytest.mark.parametrize(
+    ("line", "is_found"),
+    [
+        ("import towers", True),
+        ("from towers import HEIGHT", True),
+        ("from . import towers", True),
+        ("from .towers import HEIGHT", True),
+        ("from rebuild.church.regions import towers", True),
+        ("import rebuild.church.regions.towers as t", True),
+        ("def build(site):\n    from rebuild.church.regions.towers import HEIGHT", True),
+        ("from rebuild.church.kit import towers", False),
+        ("from rebuild.church import volumes", False),
+        ("import front", False),
+    ],
+)
+def test_an_import_of_another_region_is_found(tmp_path: Path, line: str, is_found: bool) -> None:
+    folder = Path(shutil.copytree(scene.FOLDER / "regions", tmp_path / "regions"))
+    (folder / "front.py").write_text(line)
+
+    expected = [("front", "towers")] if is_found else []
+    assert assembly.imports_between_regions(folder) == expected
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ('"towers": [(-3.5, 0.4', '"towers": [(-3.5, 0.3', "zone of 'front' and one of 'towers'"),
+        ('"rear_wing": [(', '"rear": [(', "unknown region 'rear'"),
+        ('"rear_wing": [box("Rough rear wing", (-HALF, NAVE_BACK, 0, HALF, BACK, WALLS))],', "",
+         r"rough\(\) has nothing for the region 'rear_wing'"),
+        ('"Rough rear wing"', '"Rough nave"', "'Rough nave'.*used twice"),
+        ("ZONES", "ZONE", "does not define 'ZONES'"),
+        ('return {', 'open_box = box("Open", (0, 0, 0, 1, 1, 1))\n    open_box.faces.pop()\n'
+         '    return {"front": [open_box]} if True else {', "nothing for the region"),
+    ],
+)  # fmt: skip
+def test_a_mistake_in_the_volumes(tmp_path: Path, old: str, new: str, message: str) -> None:
+    text = (scene.FOLDER / "volumes.py").read_text()
+    assert old in text
+    (tmp_path / "volumes.py").write_text(text.replace(old, new, 1))
+
+    with pytest.raises(LidarTo3dError, match=message):
+        Volumes.read(tmp_path / "volumes.py")
+
+
+def test_an_open_or_inverted_shape_is_refused(tmp_path: Path) -> None:
+    text = (scene.FOLDER / "volumes.py").read_text()
+    for change, message in (
+        ("faces.pop()", "'Rough front' of 'front' is not a closed body"),
+        ("faces[:] = [f[::-1] for f in shape.faces]", "'Rough front' of 'front' faces inwards"),
+    ):
+        changed = text.replace("def rough()", "def good()") + (
+            "\n\ndef rough():\n    result = good()\n    shape = result['front'][0]\n"
+            f"    shape.{change}\n    return result\n"
+        )
+        (tmp_path / "volumes.py").write_text(changed)
+
+        with pytest.raises(LidarTo3dError, match=message):
+            Volumes.read(tmp_path / "volumes.py")
+
+
+# --- with Blender
+
+LOOK = """
+def look(path):
+    bpy.ops.wm.open_mainfile(filepath=path)
+    return {
+        thing.name: {
+            "parent": thing.parent.name if thing.parent else None,
+            "entry": thing.get("entry"),
+            "seen": thing.get("seen"),
+            "rough": thing.get("rough", False),
+            "corners": [list(c) for c in thing.bound_box] if thing.type == "MESH" else None,
+        }
+        for thing in bpy.data.objects
+    }
+"""
+
+
+def is_closed(church: Church, number: int) -> bool:
+    """Whether each edge of a part's triangles is used once in each direction."""
+    corners = church.triangles_of(number)
+    _, names = np.unique(corners.reshape(-1, 3), axis=0, return_inverse=True)
+    triangles = names.reshape(-1, 3)
+    edges = Counter(map(tuple, np.concatenate([triangles[:, [i, (i + 1) % 3]] for i in range(3)])))
+    return all(count == 1 and edges[b, a] == 1 for (a, b), count in list(edges.items()))
+
+
+@pytest.mark.blender
+def test_empty_regions_show_their_rough_shapes(house: House, tmp_path: Path) -> None:
+    """Also without a review, and where nothing was built before."""
+    building = house(is_reviewed=False, front=EMPTY, nave=EMPTY)
+    out = tmp_path / "out"
+
+    church = assembly.build(building, out)
+
+    assert church.rough == set(Region)
+    rough = {part.name: i for i, part in enumerate(church.parts) if part.rough}
+    shapes = Volumes.read(building.volumes).rough
+    assert set(rough) == {shape.name for shapes in shapes.values() for shape in shapes}
+    assert all(is_closed(church, number) for number in rough.values())
+    assert sorted(path.name for path in out.iterdir()) == [
+        "church.blend",
+        "church.json",
+        "church.npz",
+    ]
+    seen = look_at(out / "church.blend", LOOK, tmp_path)
+    assert seen["Rough nave"]["parent"] == "Nave"
+    assert {name for name, thing in seen.items() if thing["rough"]} == set(rough)
+    assert set(seen) - set(rough) == {region.shown for region in Region}
+
+
+@pytest.mark.blender
+def test_the_empty_regions_of_the_church(house: House, tmp_path: Path) -> None:
+    """They have no volumes yet, so they stand in the small house here."""
+    building = house()
+    shutil.rmtree(building.regions)
+    shutil.copytree(CHURCH / "regions", building.regions)
+
+    assert assembly.build(building, tmp_path / "out").rough == set(Region)
+
+
+@pytest.mark.blender
+def test_a_region_that_is_built_shows_its_parts_alone(house: House, tmp_path: Path) -> None:
+    church = assembly.build(house(nave=EMPTY), tmp_path / "out")
+
+    front = {part.name for part in church.parts if part.region == "front"}
+    assert front == {"Front", "Front wall", "Ledge", "Door handle"}
+    assert church.built == [Region.FRONT]
+    assert church.rough == {Region.TOWERS, Region.NAVE, Region.REAR_WING, Region.SURROUNDINGS}
+
+
+@pytest.mark.blender
+def test_marks_are_inherited(house: House, tmp_path: Path) -> None:
+    church = assembly.build(house(), tmp_path / "out")
+
+    parts = {part.name: part for part in church.parts}
+    window, bar = parts["Window 3"], parts["Window 3, bar"]
+    assert (window.entry, window.seen, window.thing, window.parent) == (
+        4, "seen", "Window 3", "Nave",
+    )  # fmt: skip
+    assert (bar.entry, bar.seen, bar.thing, bar.parent) == (
+        4, "invented", "Window 3", "Window 3",
+    )  # fmt: skip
+    seen = look_at(tmp_path / "out" / "church.blend", LOOK, tmp_path)
+    assert (seen["Window 3"]["entry"], seen["Window 3"]["seen"]) == (4, "seen")
+    assert (seen["Window 3, bar"]["entry"], seen["Window 3, bar"]["seen"]) == (4, "invented")
+    # The triangles are where the thing is.
+    corners = church.triangles_of(church.parts.index(window)).reshape(-1, 3)
+    np.testing.assert_allclose(corners.min(axis=0), scene.WINDOWS[2][:3], atol=1e-6)
+    np.testing.assert_allclose(corners.max(axis=0), scene.WINDOWS[2][3:], atol=1e-6)
+
+
+@pytest.mark.blender
+def test_triangles_after_modifiers_and_turned_parents(house: House, tmp_path: Path) -> None:
+    towers = script(
+        "thing.location, thing.scale = (0, 1, 5), (-1, 1, 1)",
+        "site.add(thing, 'Mirrored', entry=2, seen='seen')",
+        "copies = thing.modifiers.new('copies', 'ARRAY')",
+        "copies.count = 3",
+        "child = mesh_object(box('child', (0, 0, 0, 0.1, 0.1, 0.1)))",
+        "child.location = (1, 2, 5)",
+        "site.add(child, 'Child', parent=thing)",
+    )
+
+    church = assembly.build(house(towers=towers), tmp_path / "out")
+
+    numbers = {part.name: i for i, part in enumerate(church.parts)}
+    copies = church.triangles_of(numbers["Mirrored"])
+    assert len(copies) == 3 * 12
+    a, b, c = np.moveaxis(copies.astype(float), 1, 0)
+    assert np.einsum("ij,ij->", a, np.cross(b, c)) / 6 == pytest.approx(3)  # faces outwards
+    assert copies.reshape(-1, 3).min(axis=0).tolist() == pytest.approx([-3, 1, 5])
+    child = church.triangles_of(numbers["Child"]).reshape(-1, 3)
+    assert child.min(axis=0).tolist() == pytest.approx([1, 2, 5], abs=1e-6)
+
+
+@pytest.mark.blender
+def test_a_second_build_is_equal(
+    house: House, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    options = ["--building", str(house().folder), "--out", str(tmp_path / "out")]
+
+    assert main(["build", *options, "--twice"]) == 0
+
+    assert "no difference" in capsys.readouterr().out
+    assert (tmp_path / "out" / "church.blend").is_file()
+
+
+@pytest.mark.blender
+def test_noise_that_follows_the_clock_is_found(house: House, tmp_path: Path) -> None:
+    towers = script(
+        "import random, time",
+        "for vertex in thing.data.vertices:",
+        "    vertex.co.x += random.Random(time.time_ns()).random() / 100",
+        "site.add(thing, 'Shaky bell', entry=2, seen='seen')",
+    )
+
+    with pytest.raises(LidarTo3dError, match="part 'Shaky bell' has its corners in other places"):
+        assembly.build(house(towers=towers), tmp_path / "out", twice=True)
+
+    assert not list((tmp_path / "out").iterdir())
+
+
+@pytest.mark.blender
+def test_a_changed_material_is_found(house: House, tmp_path: Path) -> None:
+    nave = (scene.FOLDER / "regions" / "nave.py").read_text()
+    first = assembly.build(house(), tmp_path / "out")
+    for old, new in (("default_value = 3", "default_value = 4"), ("(0.8, 0.75", "(0.7, 0.75")):
+        assert old in nave
+        second = assembly.build(house(nave=nave.replace(old, new)), tmp_path / "out")
+        (found,) = differences(first, second)
+        assert found.startswith("the material 'Plaster' differs: nodes/")
+
+
+@pytest.mark.blender
+def test_a_region_that_fails_leaves_the_earlier_church(house: House, tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    assembly.build(house(), out)
+    before = {path.name: path.read_bytes() for path in out.iterdir()}
+
+    broken = script("raise ValueError('no such height')")
+    with pytest.raises(LidarTo3dError, match=r"region 'towers' failed(.|\n)*no such height"):
+        assembly.build(house(towers=broken), out)
+
+    assert {path.name: path.read_bytes() for path in out.iterdir()} == before
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize(
+    ("lines", "message"),
+    [
+        (["site.add(thing, 'Bell')"], "part 'Bell' of the region 'towers' has not got a number"),
+        (["site.add(thing, 'Bell', entry=2)"], "part 'Bell'.*a mark for 'seen'"),
+        (["site.add(thing, 'Bell', entry=2, seen='partly')"], "part 'Bell'.*'partly seen' or"),
+        (["site.add(thing, ' ', entry=2, seen='seen')"], "has no name"),
+        (["site.add(thing, 'Front wall', entry=2, seen='seen')"], "'Front wall'.*already"),
+        (["pass"], "'towers' made 'thing' and neither handed it over"),
+        (
+            [
+                "bpy.data.images.new('photo of the scan', 8, 8)",
+                "site.add(thing, 'Bell', entry=2, seen='seen')",
+            ],
+            "'towers' uses the image 'photo of the scan'",
+        ),
+    ],
+)
+def test_what_the_build_refuses(
+    house: House, tmp_path: Path, lines: list[str], message: str
+) -> None:
+    with pytest.raises(LidarTo3dError, match=message):
+        assembly.build(house(towers=script(*lines)), tmp_path / "out")
+
+    assert not list((tmp_path / "out").iterdir())
+
+
+@pytest.mark.blender
+def test_a_linked_file_is_refused(house: House, tmp_path: Path) -> None:
+    assembly.build(house(), tmp_path / "other")
+    other = tmp_path / "other" / "church.blend"
+    towers = script(
+        f"with bpy.data.libraries.load({str(other)!r}, link=True) as (source, target):",
+        "    target.materials = source.materials",
+        "site.add(thing, 'Bell', entry=2, seen='seen')",
+    )
+
+    with pytest.raises(LidarTo3dError, match=r"'towers' refers to another Blender file.*church"):
+        assembly.build(house(towers=towers), tmp_path / "out")
+
+
+@pytest.mark.blender
+def test_parts_need_a_reviewed_list(
+    house: House, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    building = house(is_reviewed=False, nave=EMPTY)
+
+    code = main(["build", "--building", str(building.folder), "--out", str(tmp_path / "out")])
+
+    assert code == 1
+    assert "the user has to review the parts list first" in capsys.readouterr().err
+    assert not (tmp_path / "out" / "church.blend").exists()
+
+
+def test_the_written_church_reads_back(tmp_path: Path) -> None:
+    churches.write(two_parts(), tmp_path)
+
+    assert differences(Church.read(tmp_path), two_parts()) == []
+    assert json.loads((tmp_path / "church.json").read_text())["parts"][5]["name"] == "Wall"
+
+
+def test_a_missing_church_is_explained(tmp_path: Path) -> None:
+    with pytest.raises(LidarTo3dError, match="python -m rebuild build"):
+        Church.read(tmp_path)

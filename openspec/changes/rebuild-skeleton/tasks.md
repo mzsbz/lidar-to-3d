@@ -37,23 +37,23 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 - [x] 4.1 Write `tests/test_rebuild_drawings.py`: the outline of a level and an upright section measures the house within 1 cm; the points near the cut are drawn; scan and rebuild 5 cm apart in one section are 5 cm apart in the picture; grid lines are at whole metres; the pixel of a place for all five sides. Marked `blender`: a corner of the house is drawn within 2 pixels of where the calculation puts it, for all five sides, and pictures in colour and grey are not blank, also with the GPU hidden from Blender.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_drawings.py` fails because `rebuild.drawings` does not exist.
-- [ ] 4.2 Write `surface.py`, `drawings.py`, `for_blender/scan_file.py`, `for_blender/pictures.py` and the commands `blueprint`, `view` and `section` (design 4).
+- [x] 4.2 Write `surface.py`, `drawings.py`, `for_blender/scan_file.py`, `for_blender/pictures.py` and the commands `blueprint`, `view` and `section` (design 4).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_drawings.py` passes. Look at one view of each side and two sections of the house, and say in the report what they show.
 
 ## 5. The parts list
 
-- [ ] 5.1 Write `tests/test_rebuild_parts.py` for every requirement of `rebuild-parts-list` except the build's refusal: each refusal names the entry and what to fix. Pin the regions and the words for `action` and `seen` in `tests/test_vocabularies.py`.
+- [x] 5.1 Write `tests/test_rebuild_parts.py` for every requirement of `rebuild-parts-list` except the build's refusal: each refusal names the entry and what to fix. Pin the regions and the words for `action` and `seen` in `tests/test_vocabularies.py`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_parts.py tests/test_vocabularies.py` fails because `rebuild.parts` does not exist.
-- [ ] 5.2 Write `parts.py` (design 5) and the list of the small house.
+- [x] 5.2 Write `parts.py` (design 5) and the list of the small house.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_parts.py tests/test_vocabularies.py` passes.
 
 ## 6. The assembly
 
-- [ ] 6.1 Write `tests/test_rebuild_assembly.py` for every requirement of `rebuild-assembly`. Unmarked: comparing two results, equal and with one part moved, renamed, marked differently, or with another material value; imports between regions, found by reading the source. Marked `blender`: the small house built from empty regions, with one region built, twice; refusals for a part without a number, an image, a linked file, a failing region, and a list that was not reviewed; noise with the clock as its seed is found.
+- [x] 6.1 Write `tests/test_rebuild_assembly.py` for every requirement of `rebuild-assembly`. Unmarked: comparing two results, equal and with one part moved, renamed, marked differently, or with another material value; imports between regions, found by reading the source. Marked `blender`: the small house built from empty regions, with one region built, twice; refusals for a part without a number, an image, a linked file, a failing region, and a list that was not reviewed; noise with the clock as its seed is found.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_assembly.py` fails because `rebuild.assembly` does not exist.
-- [ ] 6.2 Write `assembly.py`, `for_blender/build.py`, the command `build` with `--twice` (design 6 and 7), and the volumes and regions of the small house.
+- [x] 6.2 Write `assembly.py`, `for_blender/build.py`, the command `build` with `--twice` (design 6 and 7), and the volumes and regions of the small house.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_assembly.py` passes.
-- [ ] 6.3 Add the five empty regions of the church in `rebuild/church/regions/`, and `rebuild/README.md`: the commands, what a region script may do, how to set seeds, and where files go.
+- [x] 6.3 Add the five empty regions of the church in `rebuild/church/regions/`, and `rebuild/README.md`: the commands, what a region script may do, how to set seeds, and where files go.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_assembly.py` passes with the church's regions included in the test of imports.
 
 ## 7. The checks

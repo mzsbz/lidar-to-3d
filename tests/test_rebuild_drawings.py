@@ -11,6 +11,7 @@ from PIL import Image
 
 from lidar_to_3d import InputError, ingest
 from rebuild import blueprint, drawings, points
+from rebuild.__main__ import main
 from rebuild.blueprint import Blueprint
 from rebuild.box import Box
 from rebuild.building import Building, Frame
@@ -230,3 +231,27 @@ def test_pictures_without_a_gpu(
         seen = picture[picture[:, :, 3] == 255][:, :3]
         assert len(seen) > 1000
         assert len(np.unique(seen, axis=0)) > 3
+
+
+@pytest.mark.blender
+def test_the_commands_for_any_place(
+    made: Blueprint, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = ["--building", str(scene.FOLDER), "--out", str(made.folder.parent)]
+    box = ["--box", "-1", "-1", "2", "1", "1", "4"]
+    assert main(["build", *out]) == 0
+
+    target = tmp_path / "view.png"
+    for of in ("scan", "rebuild"):
+        options = ["--side", "front", "--of", of, "--scale", "100", "--to", str(target)]
+        assert main(["view", *out, *box, *options]) == 0
+        assert Image.open(target).size == (200, 200)
+        assert np.array(Image.open(target))[:, :, 3].min() == 255
+
+    assert main(["section", *out, *box, "--axis", "x", "--at", "0", "--of", "both"]) == 0
+    printed = capsys.readouterr().out.splitlines()[-1]
+    assert printed.endswith("1600 x 1600 pixels, 800 for each metre")
+    path = Path(printed.split(": ")[0])
+    assert path.parent == made.folder.parent / "drawings"
+    # The rebuild lies on the scan here, so its red covers the black.
+    assert where(path, RED).size > 0

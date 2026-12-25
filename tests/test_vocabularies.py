@@ -2,6 +2,8 @@
 
 from lidar_to_3d.export import ModelFormat
 from lidar_to_3d.pipeline import Stage
+from rebuild.parts import Action, Check, Facing, Region, Seen
+from rebuild.views import Axis, Side
 
 
 def test_model_formats() -> None:
@@ -10,3 +12,29 @@ def test_model_formats() -> None:
 
 def test_stages_in_the_order_they_run() -> None:
     assert [str(member) for member in Stage] == ["ingest", "meshing", "texturing", "export"]
+
+
+def test_regions_in_the_order_they_are_built() -> None:
+    assert [str(member) for member in Region] == [
+        "front",
+        "towers",
+        "nave",
+        "rear_wing",
+        "surroundings",
+    ]
+
+
+def test_words_of_the_parts_list() -> None:
+    assert [str(member) for member in Action] == ["build", "leave out"]
+    assert [str(member) for member in Seen] == ["seen", "partly seen", "invented"]
+
+
+def test_words_of_the_reasons() -> None:
+    assert [str(member) for member in Check] == ["parts list", "distance", "thin surface"]
+    # The order stands for the axes: x, y, z, and for each the direction against it first.
+    assert [str(member) for member in Facing] == ["left", "right", "front", "back", "down", "up"]
+
+
+def test_words_for_views_and_sections() -> None:
+    assert [str(member) for member in Side] == ["front", "back", "left", "right", "top"]
+    assert [str(member) for member in Axis] == ["x", "y", "z"]
