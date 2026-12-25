@@ -96,7 +96,7 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
   Verify: the same command fails first because a reloaded page has no answers, then passes.
 - [x] 8.11 The summary and `Copy my answers`: tests for *The answers at a glance*, then the code.
   Verify: the same command fails first because the summary is empty, then passes.
-- [ ] 8.12 Write the church's page again and go through every step by hand in headless Chromium at 390 x 844 and 1280 x 800, light and dark: answer, reload, go back, use the keyboard, copy. Look at a screenshot of every step at both sizes and fix what looks off.
+- [x] 8.12 Write the church's page again and go through every step by hand in headless Chromium at 390 x 844 and 1280 x 800, light and dark: answer, reload, go back, use the keyboard, copy. Look at a screenshot of every step at both sizes and fix what looks off.
   Verify: the height of every step at 390 pixels, the number of files and the size are in the report, no step is wider than the screen, `git diff 0f19164 -- rebuild/church/parts.toml` shows nothing, and `sh scripts/project.sh gates` passes, also with `--ci`.
 
 ## 9. The modelling agent

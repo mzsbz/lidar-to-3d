@@ -503,6 +503,22 @@ def test_a_tap_beside_a_small_number_counts(visit: Open) -> None:
     expect(shown.panel).to_contain_text("4 Windows on the right side")
 
 
+def test_a_dot_opens_its_entry_and_is_a_number_when_enlarged(visit: Open) -> None:
+    shown = visit(at="#whole-nave-front")
+    number = shown.page.locator('#whole-nave-front .number[href="#entry-3"]')
+    number.evaluate("e => e.classList.add('dot')")
+    small = number.bounding_box()
+    assert small is not None and small["width"] == small["height"] < 15
+
+    shown.press("Enlarge")
+    large = number.bounding_box()
+    assert large is not None and large["height"] > 20
+    shown.press("Whole picture")
+    number.click()
+
+    expect(shown.panel).to_contain_text("3 Lightning conductor")
+
+
 def test_a_wrong_entry(visit: Open) -> None:
     shown = visit(at="#view-windows")
     shown.page.locator(".line", has_text="Windows on the right side").click()
