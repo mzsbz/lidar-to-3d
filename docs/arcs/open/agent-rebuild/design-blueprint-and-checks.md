@@ -80,3 +80,9 @@ Measured on 2026-12-25 on the towers of [the tower test](2026-12-25-tower-test.m
 - **Only thin surfaces of five squares or more have to be fixed or explained.** Before, every one had to. On the better tower of the trial 79 of 382 thin surfaces failed, but only 25 of the 116 with five squares or more. The small ones would have asked for many reasons that say little about the church. They stay in the report and on the page, so that nothing is hidden. How many of the failures are real mistakes was not examined.
 - **The right place is 10 cm along each axis**, and single entries may allow more. Before, there was no number. The limit for the length of the sides was added by the plan and was not put to the user separately.
 - **Height zero is the forecourt at the foot of the steps.** Before, the map only said "on the ground".
+
+**2026-12-26, from the user's review.** The page changed, the checks did not.
+
+- **The page shows one step at a time.** The first one was a single long document, in which the user could not find their way.
+- **It asks and keeps the answers.** An entry can have a question with a recommendation, and entries, regions and the whole list can be judged on the page. Before, the user was to leave comments on the artifact.
+- **After a correction it begins with what changed**, so that the user does not go through the whole list again.

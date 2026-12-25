@@ -25,7 +25,7 @@ One table row per directory under `docs/arcs/open/`: Arc | Status (exploring, ma
 
 | Arc | Status | Record |
 | --- | --- | --- |
-| Agent rebuild: an agent rebuilds a scanned building as a clean asset, with the scan as blueprint | mapped | [arc.md](arcs/open/agent-rebuild/arc.md) |
+| Agent rebuild: an agent rebuilds a scanned building as a clean asset, with the scan as blueprint | filling | [arc.md](arcs/open/agent-rebuild/arc.md) |
 
 ## Directory conventions
 

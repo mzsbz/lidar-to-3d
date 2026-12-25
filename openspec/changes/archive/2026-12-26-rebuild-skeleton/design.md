@@ -2,7 +2,7 @@
 
 ## Context
 
-Regions of [the map](../../../docs/arcs/open/agent-rebuild/map.md): blueprint, volumes, assembly, checks, and the boundary of the five building regions. The rules come from [design-blueprint-and-checks.md](../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md). This document settles how the code does it.
+Regions of [the map](../../../../docs/arcs/open/agent-rebuild/map.md): blueprint, volumes, assembly, checks, and the boundary of the five building regions. The rules come from [design-blueprint-and-checks.md](../../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md). This document settles how the code does it.
 
 The trial's tools are in `out/tower-test/tools/` and `out/church-plan/` of the main checkout. They are throwaway scripts for one tower: read them, do not copy them.
 

@@ -8,7 +8,7 @@ The tower test showed that an agent can rebuild a part of the church well when i
 
 ## What Changes
 
-This is step 1 of [the map](../../../docs/arcs/open/agent-rebuild/map.md). It touches the regions blueprint, volumes, assembly and checks, and the boundary of every building region. It is built from [design-blueprint-and-checks.md](../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md).
+This is step 1 of [the map](../../../../docs/arcs/open/agent-rebuild/map.md). It touches the regions blueprint, volumes, assembly and checks, and the boundary of every building region. It is built from [design-blueprint-and-checks.md](../../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md).
 
 - **A folder `rebuild/`** next to `src/`, outside the installed package, run with `python -m rebuild`.
 - **The church frame**, measured once and recorded in git. Everything else uses it.

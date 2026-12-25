@@ -1,4 +1,4 @@
-status: mapped
+status: filling
 opened: 2026-12-25
 map: map.md
 amendments: 0
@@ -7,7 +7,7 @@ amendments: 0
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). None of it is built yet.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. No region is modelled yet, and there are no materials.
 
 ## What the user decided
 
@@ -51,7 +51,8 @@ With the map, the same day:
 - [x] The same tower at medium effort, to compare with xhigh. Faster, but with two visible faults
 - [x] Open questions answered
 - [x] Map
-- [ ] Skeleton: blueprint, parts list, volumes, assembly, checks
+- [x] Skeleton: blueprint, parts list, volumes, assembly, checks (`rebuild-skeleton`, #49). The list has 214 entries, 193 to build and 21 left out, and the user approved it on 2026-12-26. The church is rough shapes with 3,372 triangles
+- [ ] Design sitting on the look
 - [ ] Kit
 - [ ] Front and towers, judged by the user
 - [ ] Nave
@@ -61,6 +62,10 @@ With the map, the same day:
 
 ## Next step
 
-The skeleton, as the change `rebuild-skeleton` (#49), built from [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
+1. **The design sitting on the look**, with the user: the materials, how the condition of the building is copied in them, and the cameras and light of the fixed pictures. Its result is `design-look.md` in this folder.
+2. **The kit**, built from it.
+3. **The front**, which the user judges before the rest is built. The limits of the checks are looked at again then.
+
+How the tools are used is in [rebuild/README.md](../../../../rebuild/README.md), and their rules are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md). The close views of the scan do not show very thin things, such as a lightning conductor; until #50 is done, look for those in sections, which hold the scan's own points.
 
 To settle when the towers are built: entry 72, "Bent wires on the bell beams", may be bent sheets or boards. The scan's points show surfaces 15 to 30 cm wide there. The rear yoke of the right tower (67) may be one of them.
