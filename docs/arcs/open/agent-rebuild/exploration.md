@@ -1,6 +1,6 @@
 # Exploration: a clean church, rebuilt by an agent
 
-Written on 2026-12-25 from a conversation with the user. It rests on this repository's code and records, on the pictures of the church in `out/pictures/`, and on a short search of the web. **Nothing here was tried.** The proposals are proposals; what the user decided is in [arc.md](arc.md).
+Written on 2026-12-25 from a conversation with the user. It rests on this repository's code and records, on the pictures of the church in `out/pictures/`, and on a short search of the web. **Nothing here was tried when it was written.** The first experiment has been run since: see [the tower test](2026-12-25-tower-test.md). The proposals are proposals; what the user decided is in [arc.md](arc.md).
 
 ## The starting point
 
