@@ -48,6 +48,324 @@ side = "top"
 box = [-15.0, -8.0, -1.0, 15.0, 50.0, 28.5]
 scale = 50
 
+# Close views of one part each. Their boxes are shallow, so that nothing else gets a number there.
+# The front, from the steps to the cross.
+[[view]]
+name = "front-door"
+side = "front"
+box = [-5.4, -4.3, -0.3, 5.4, 3.0, 6.6]
+scale = 200
+
+[[view]]
+name = "front-windows"
+side = "front"
+box = [-5.4, -0.7, 6.2, 5.4, 1.0, 9.9]
+scale = 200
+
+[[view]]
+name = "front-cornice"
+side = "front"
+box = [-7.6, -0.9, 9.8, 7.8, 1.0, 12.3]
+scale = 140
+
+[[view]]
+name = "front-gable"
+side = "front"
+box = [-7.6, -0.9, 11.9, 7.8, 1.0, 19.3]
+scale = 140
+
+[[view]]
+name = "front-platform-left"
+side = "front"
+box = [-13.5, -1.9, -0.3, -4.6, -0.1, 2.5]
+scale = 240
+
+[[view]]
+name = "front-platform-right"
+side = "front"
+box = [4.6, -1.9, -0.4, 13.5, -0.1, 2.5]
+scale = 240
+
+# The towers, each from its three free sides.
+[[view]]
+name = "left-tower-front"
+side = "front"
+box = [-12.5, -0.8, 0.6, -6.8, 4.9, 12.3]
+scale = 200
+
+[[view]]
+name = "left-tower-side"
+side = "left"
+box = [-12.5, -0.8, 0.6, -9.4, 5.1, 12.3]
+scale = 200
+
+[[view]]
+name = "left-tower-back"
+side = "back"
+box = [-12.5, 2.2, 2.0, -10.6, 5.1, 12.6]
+scale = 220
+
+[[view]]
+name = "left-bells-front"
+side = "front"
+box = [-12.5, -0.8, 11.6, -6.9, 2.3, 20.6]
+scale = 260
+
+[[view]]
+name = "left-bells-side"
+side = "left"
+box = [-12.5, -0.8, 11.6, -9.6, 5.1, 20.6]
+scale = 260
+
+[[view]]
+name = "left-bells-back"
+side = "back"
+box = [-12.5, 1.9, 11.6, -6.9, 5.1, 20.6]
+scale = 260
+
+[[view]]
+name = "left-bells-from-above"
+side = "top"
+box = [-11.6, -0.2, 13.4, -7.3, 4.3, 16.4]
+scale = 510
+
+[[view]]
+name = "left-spire-front"
+side = "front"
+box = [-11.6, -0.2, 19.8, -7.4, 4.2, 27.6]
+scale = 300
+
+[[view]]
+name = "left-spire-back"
+side = "back"
+box = [-11.6, 1.9, 19.8, -7.4, 4.2, 27.6]
+scale = 300
+
+[[view]]
+name = "right-tower-front"
+side = "front"
+box = [6.8, -0.8, 0.4, 12.5, 4.9, 12.1]
+scale = 200
+
+[[view]]
+name = "right-tower-side"
+side = "right"
+box = [9.4, -0.8, 0.4, 12.5, 5.1, 12.1]
+scale = 200
+
+[[view]]
+name = "right-tower-back"
+side = "back"
+box = [10.6, 2.2, 2.0, 12.5, 5.1, 12.4]
+scale = 230
+
+[[view]]
+name = "right-bells-front"
+side = "front"
+box = [6.9, -0.8, 11.4, 12.5, 2.3, 20.4]
+scale = 260
+
+[[view]]
+name = "right-bells-side"
+side = "right"
+box = [9.7, -0.8, 11.4, 12.5, 5.1, 20.4]
+scale = 260
+
+[[view]]
+name = "right-bells-back"
+side = "back"
+box = [6.9, 1.9, 11.4, 12.5, 5.1, 20.4]
+scale = 260
+
+[[view]]
+name = "right-bells-from-above"
+side = "top"
+box = [7.5, -0.2, 13.2, 11.8, 4.3, 16.2]
+scale = 510
+
+[[view]]
+name = "right-spire-front"
+side = "front"
+box = [7.6, -0.2, 19.6, 11.9, 4.2, 27.4]
+scale = 300
+
+[[view]]
+name = "right-spire-back"
+side = "back"
+box = [7.6, 1.9, 19.6, 11.9, 4.2, 27.4]
+scale = 300
+
+# The nave: three pictures of each long side, its back wall and its roof.
+[[view]]
+name = "nave-left-near-the-tower"
+side = "left"
+box = [-12.4, 4.4, 0.4, -10.4, 14.4, 12.0]
+scale = 200
+
+[[view]]
+name = "nave-left-middle"
+side = "left"
+box = [-12.4, 13.8, 0.6, -10.4, 23.8, 12.0]
+scale = 210
+
+[[view]]
+name = "nave-left-rear"
+side = "left"
+box = [-12.4, 22.9, 0.8, -10.4, 32.9, 12.0]
+scale = 210
+
+[[view]]
+name = "nave-right-near-the-tower"
+side = "right"
+box = [10.4, 4.3, 0.2, 13.2, 14.3, 11.8]
+scale = 200
+
+[[view]]
+name = "nave-right-middle"
+side = "right"
+box = [10.4, 13.8, 0.4, 12.4, 23.8, 11.8]
+scale = 210
+
+[[view]]
+name = "nave-right-rear"
+side = "right"
+box = [10.4, 22.9, 0.6, 12.4, 32.9, 12.0]
+scale = 210
+
+[[view]]
+name = "nave-back"
+side = "back"
+box = [-11.6, 31.3, 1.2, 11.6, 32.4, 17.0]
+scale = 90
+
+[[view]]
+name = "nave-roof"
+side = "top"
+box = [-11.6, 4.5, 10.4, 11.6, 32.4, 17.2]
+scale = 80
+
+[[view]]
+name = "roof-between-the-towers"
+side = "top"
+box = [-7.4, 0.9, 11.8, 7.6, 8.0, 17.2]
+scale = 140
+
+# The rear wing.
+[[view]]
+name = "rear-wing-left-front-half"
+side = "left"
+box = [-10.5, 32.0, 1.4, -9.0, 40.6, 8.0]
+scale = 250
+
+[[view]]
+name = "rear-wing-left-rear-half"
+side = "left"
+box = [-10.5, 40.0, 1.5, -9.0, 48.6, 8.0]
+scale = 250
+
+[[view]]
+name = "rear-wing-left-above"
+side = "left"
+box = [-9.0, 32.0, 8.2, -4.0, 48.2, 12.6]
+scale = 130
+
+[[view]]
+name = "rear-wing-right-front-half"
+side = "right"
+box = [9.0, 32.0, 1.2, 11.8, 40.6, 7.9]
+scale = 250
+
+[[view]]
+name = "rear-wing-right-rear-half"
+side = "right"
+box = [9.0, 40.0, 1.3, 10.5, 48.6, 7.9]
+scale = 250
+
+[[view]]
+name = "rear-wing-right-above"
+side = "right"
+box = [4.0, 32.0, 8.2, 9.0, 48.2, 12.6]
+scale = 130
+
+[[view]]
+name = "rear-wing-back"
+side = "back"
+box = [-10.3, 46.9, 1.5, 10.3, 48.5, 9.8]
+scale = 100
+
+[[view]]
+name = "rear-wing-back-gable"
+side = "back"
+box = [-5.2, 46.9, 9.6, 5.2, 48.5, 15.6]
+scale = 210
+
+[[view]]
+name = "rear-wing-roofs"
+side = "top"
+box = [-10.3, 31.9, 6.5, 10.3, 48.5, 14.6]
+scale = 100
+
+# What lies around the church. The boxes end below the crowns of the trees.
+[[view]]
+name = "forecourt"
+side = "top"
+box = [-18.5, -13.0, -1.0, 19.5, -1.2, 1.2]
+scale = 50
+
+[[view]]
+name = "street"
+side = "front"
+box = [-18.5, -13.0, -0.8, 19.5, -4.1, 9.2]
+scale = 50
+
+[[view]]
+name = "left-ground"
+side = "top"
+box = [-18.5, -1.5, -0.4, -10.6, 30.0, 2.0]
+scale = 70
+
+[[view]]
+name = "left-ground-rear"
+side = "top"
+box = [-18.5, 26.0, 0.8, -9.0, 51.0, 3.4]
+scale = 90
+
+[[view]]
+name = "right-ground"
+side = "top"
+box = [10.6, -1.5, -0.6, 19.5, 24.5, 1.6]
+scale = 90
+
+[[view]]
+name = "right-ground-rear"
+side = "top"
+box = [9.0, 23.5, 0.4, 19.5, 51.0, 2.9]
+scale = 80
+
+[[view]]
+name = "behind-the-church"
+side = "top"
+box = [-15.5, 48.0, 1.4, 14.0, 57.2, 4.4]
+scale = 70
+
+[[view]]
+name = "behind-the-church-upright"
+side = "front"
+box = [-15.5, 48.4, 1.4, 14.0, 63.0, 16.5]
+scale = 70
+
+[[view]]
+name = "trees-from-the-left"
+side = "left"
+box = [-20.0, -5.0, -0.5, -11.8, 58.0, 17.0]
+scale = 30
+
+[[view]]
+name = "trees-from-the-right"
+side = "right"
+box = [11.9, -10.0, -0.8, 20.0, 58.0, 24.5]
+scale = 30
+
 [[section]]
 name = "level-2m"
 axis = "z"
