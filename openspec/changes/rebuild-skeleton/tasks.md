@@ -98,15 +98,15 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 11. The church's list and rough shapes (`modeller`)
 
-- [ ] 11.1 Write `tests/test_rebuild_church.py`, which needs neither scan nor Blender: the list is valid and has entries in every region and left-out ones; the middle of every place to be built lies in the zone of its region; the volumes have rough shapes for all five regions, each closed and facing outwards; the zones do not overlap; the shared dimensions agree with the shapes.
+- [x] 11.1 Write `tests/test_rebuild_church.py`, which needs neither scan nor Blender: the list is valid and has entries in every region and left-out ones; the middle of every place to be built lies in the zone of its region; the volumes have rough shapes for all five regions, each closed and facing outwards; the zones do not overlap; the shared dimensions agree with the shapes.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py` fails because the list and the volumes do not exist.
-- [ ] 11.2 Go through the church region by region with `view` and `section`, close enough to see small things, and write `rebuild/church/parts.toml`: everything the scan shows, repeated things with every place, and what is left out (car, people, poles, signs, scanned trees, the scraps behind the open door). Take the places from the scan's points. Say for each entry how clearly the scan shows it. Leave `reviewed` out.
+- [x] 11.2 Go through the church region by region with `view` and `section`, close enough to see small things, and write `rebuild/church/parts.toml`: everything the scan shows, repeated things with every place, and what is left out (car, people, poles, signs, scanned trees, the scraps behind the open door). Take the places from the scan's points. Say for each entry how clearly the scan shows it. Leave `reviewed` out.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py -k list` passes. Then go once more through every close view looking only for what is not on the list, and report what this second pass added.
-- [ ] 11.3 Measure the shared dimensions and write `rebuild/church/volumes.py`: wall lines, heights, roof slopes, zones, and the rough shapes of all five regions. The right tower is measured on its own.
+- [x] 11.3 Measure the shared dimensions and write `rebuild/church/volumes.py`: wall lines, heights, roof slopes, zones, and the rough shapes of all five regions. The right tower is measured on its own.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py` passes, and `nix develop --command uv run python -m rebuild build --twice` finds no difference.
-- [ ] 11.4 Run the checks, compare scan and rough shapes in every pair of pictures and in sections of both, and correct the dimensions. The large walls and roofs should be within about 5 cm; the limits for regions do not apply yet.
+- [x] 11.4 Run the checks, compare scan and rough shapes in every pair of pictures and in sections of both, and correct the dimensions. The large walls and roofs should be within about 5 cm; the limits for regions do not apply yet.
   Verify: `nix develop --command uv run python -m rebuild check` succeeds and reports five rough regions and every entry as not built yet. Quote the median of each region.
-- [ ] 11.5 Add close views to `building.toml` so that every number can be read, make the page, and look at it at 1280 and 390 pixels.
+- [x] 11.5 Add close views to `building.toml` so that every number can be read, make the page, and look at it at 1280 and 390 pixels.
   Verify: `nix develop --command uv run python -m rebuild page` succeeds, every entry is marked in at least one picture, and `sh scripts/project.sh gates` passes. Commit and report, with the entries most in doubt first.
 
 ## 12. The user's review (parent session)
