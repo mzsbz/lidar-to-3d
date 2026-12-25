@@ -1,0 +1,220 @@
+"""A building's folder: building.toml, and where the other files are."""
+
+import re
+from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
+
+import numpy as np
+
+from lidar_to_3d import explained
+from rebuild.box import Box, Position
+from rebuild.region import Region
+from rebuild.tables import Table
+from rebuild.views import Axis, Camera, Section, Side, View
+
+CHURCH = Path(__file__).with_name("church")
+
+
+@dataclass(frozen=True)
+class Credit:
+    """Who made the scan. The page shows all of it."""
+
+    makers: list[str]
+    licence: str
+    address: str
+    changes: str
+
+
+@dataclass(frozen=True)
+class Measure:
+    """Where the frame is looked for: boxes in the scan, turned so that the front faces -Y."""
+
+    left: Box  # the outer side of the building, left of the front
+    right: Box
+    front: Box
+    ground: Box  # a strip in front of the lowest step
+
+
+@dataclass(frozen=True)
+class Frame:
+    """The recorded frame, and the scan that it was measured on."""
+
+    front: float  # where the front faces in the scan: degrees from its X axis towards its Y axis
+    origin: Position  # in the scan, turned so that the front faces -Y
+    points: int
+    bytes: int
+
+    @cached_property
+    def _turn(self) -> np.ndarray:
+        return turn(self.front)
+
+    def place(self, positions: np.ndarray) -> np.ndarray:
+        """Move positions of the scan into the frame, in double precision."""
+        return positions @ self._turn.T - np.array(self.origin)
+
+    def matrix(self) -> list[list[float]]:
+        """The same as four rows for Blender."""
+        rows = np.column_stack([self._turn, -np.array(self.origin)]).tolist()
+        return [*rows, [0.0, 0.0, 0.0, 1.0]]
+
+    def record(self) -> dict[str, object]:
+        """What makes two frames the same one."""
+        return {"front": self.front, "origin": list(self.origin)}
+
+
+def turn(front: float) -> np.ndarray:
+    """The rotation after which a front that faced in this direction faces -Y."""
+    angle = np.radians(-90 - front)
+    cosine, sine = np.cos(angle), np.sin(angle)
+    return np.array([[cosine, -sine, 0], [sine, cosine, 0], [0, 0, 1]])
+
+
+@dataclass(frozen=True)
+class Building:
+    folder: Path
+    title: str
+    scan: str  # what the scan is, in words
+    credit: Credit
+    measure: Measure
+    recorded: Frame | None
+    views: list[View]
+    sections: list[Section]
+    cameras: list[View | Camera]
+
+    @property
+    def file(self) -> Path:
+        return self.folder / "building.toml"
+
+    @property
+    def parts(self) -> Path:
+        return self.folder / "parts.toml"
+
+    @property
+    def reasons(self) -> Path:
+        return self.folder / "reasons.toml"
+
+    @property
+    def volumes(self) -> Path:
+        return self.folder / "volumes.py"
+
+    @property
+    def regions(self) -> Path:
+        return self.folder / "regions"
+
+    @property
+    def frame(self) -> Frame:
+        """The recorded frame. Raises when there is none yet."""
+        if self.recorded is None:
+            raise Table({}, str(self.file)).refuse(
+                "it has no [frame] yet. Measure it with: python -m rebuild frame --write"
+            )
+        return self.recorded
+
+    @classmethod
+    def read(cls, folder: Path) -> "Building":
+        table = Table.read(folder / "building.toml")
+        credit = table.table("credit")
+        makers = credit.take("makers", list, "a list of names")
+        if not makers or not all(isinstance(maker, str) for maker in makers):
+            raise credit.refuse("'makers' has to be a list of names")
+        measure = table.table("measure")
+        result = cls(
+            folder=folder,
+            title=table.text("title"),
+            scan=table.text("scan"),
+            credit=Credit(
+                makers, credit.text("licence"), credit.text("address"), credit.text("changes")
+            ),
+            measure=Measure(*(measure.box(key) for key in ("left", "right", "front", "ground"))),
+            recorded=_frame(table.table("frame")) if table.has("frame") else None,
+            views=[_view(row, may_be_close=True) for row in table.tables("view")],
+            sections=[_section(row) for row in table.tables("section")],
+            cameras=[_camera(row) for row in table.tables("camera")],
+        )
+        for used in (credit, measure, table):
+            used.end()
+        for kind in (result.views, result.sections, result.cameras):
+            names = [shown.name for shown in kind]
+            for name in names:
+                if names.count(name) > 1:
+                    raise table.refuse(f"the name '{name}' is used twice")
+        return result
+
+    def write_frame(self, frame: Frame) -> None:
+        """Put the frame into building.toml and leave the rest of the file as it is."""
+        section = (
+            "[frame]\n"
+            f"front = {frame.front!r}\n"
+            f"origin = [{', '.join(map(repr, frame.origin))}]\n"
+            f"points = {frame.points}\n"
+            f"bytes = {frame.bytes}\n"
+        )
+        with explained(f"{self.file} could not be read"):
+            text = self.file.read_text()
+        # Up to the next table, whose comments above it stay with it.
+        found = re.compile(r"^\[frame\][^\n]*\n(?:\w+ *=[^\n]*\n?)*", re.MULTILINE)
+        if found.search(text):
+            text = found.sub(lambda _: section, text, count=1)
+        else:
+            text = f"{text.rstrip()}\n\n{section}"
+        with explained(f"{self.file} could not be written"):
+            self.file.write_text(text)
+
+
+def _frame(table: Table) -> Frame:
+    x, y, z = table.numbers("origin", 3)
+    result = Frame(table.number("front"), (x, y, z), table.whole("points"), table.whole("bytes"))
+    table.end()
+    return result
+
+
+def _view(table: Table, may_be_close: bool = False) -> View:
+    """A straight-on view. One for the page can be a close one of a region."""
+    is_close = may_be_close and table.has("region")
+    result = View(
+        _name(table),
+        table.word("side", Side),
+        table.box("box"),
+        table.above_zero("scale"),
+        table.word("region", Region) if is_close else None,
+    )
+    table.end()
+    return result
+
+
+def _section(table: Table) -> Section:
+    result = Section(
+        _name(table),
+        table.word("axis", Axis),
+        table.number("at"),
+        table.box("box"),
+        table.above_zero("scale"),
+    )
+    table.end()
+    return result
+
+
+def _camera(table: Table) -> View | Camera:
+    """A straight-on one, or one that stands somewhere and looks at something."""
+    if table.has("side"):
+        return _view(table)
+    name = _name(table)
+    x, y, z = table.numbers("position", 3)
+    to_x, to_y, to_z = table.numbers("target", 3)
+    if (x, y) == (to_x, to_y):
+        raise table.refuse("the camera looks straight up or down. Use 'side' for that")
+    width, height = (int(value) for value in table.numbers("size", 2))
+    if min(width, height) < 1:
+        raise table.refuse("'size' has to be a width and a height in pixels")
+    result = Camera(name, (x, y, z), (to_x, to_y, to_z), table.above_zero("lens"), (width, height))
+    table.end()
+    return result
+
+
+def _name(table: Table) -> str:
+    """It is used for files as well."""
+    name = table.text("name")
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+        raise table.refuse(f"'name' may only have a-z, 0-9 and single dashes, and it is {name!r}")
+    return name

@@ -1,0 +1,92 @@
+# What the scan of the small house shows. The rear wing is the last half metre of the house.
+reviewed = 2026-12-25
+retired = [9]
+
+[[part]]
+number = 1
+name = "Ledge on the front"
+region = "front"
+action = "build"
+seen = "seen"
+places = [[-3.0, -0.4, 2.8, 3.0, 0.0, 3.0]]
+
+[[part]]
+number = 2
+name = "Bells"
+region = "towers"
+action = "build"
+seen = "seen"
+places = [[-1.8, 1.1, 4.7, -1.2, 1.7, 5.3], [1.2, 1.1, 4.7, 1.8, 1.7, 5.3]]
+note = "Behind the raised front"
+
+[[part]]
+number = 3
+name = "Lightning conductor"
+region = "nave"
+action = "build"
+seen = "partly seen"
+places = [[-3.06, 2.0, 0.0, -3.0, 2.06, 5.0]]
+
+[[part]]
+number = 4
+name = "Windows on the right side"
+region = "nave"
+action = "build"
+seen = "seen"
+places = [
+  [3.0, 1.0, 1.4, 3.06, 1.8, 2.6],
+  [3.0, 2.4, 1.4, 3.06, 3.2, 2.6],
+  [3.0, 3.8, 1.4, 3.06, 4.6, 2.6],
+  [3.0, 5.2, 1.4, 3.06, 6.0, 2.6],
+  [3.0, 6.6, 1.4, 3.06, 7.4, 2.6],
+]
+note = "The tree hides the third"
+
+[[part]]
+number = 5
+name = "Tree"
+region = "surroundings"
+action = "leave out"
+seen = "seen"
+places = [[3.7, 2.9, 0.7, 6.3, 5.5, 3.3]]
+
+[[part]]
+number = 6
+name = "Front wall"
+region = "front"
+action = "build"
+seen = "seen"
+places = [[-3.0, 0.0, 0.0, 3.0, 0.4, 6.0]]
+
+[[part]]
+number = 7
+name = "Side walls"
+region = "nave"
+action = "build"
+seen = "seen"
+places = [[-3.0, 0.4, 0.0, 3.0, 7.5, 3.9]]
+
+[[part]]
+number = 8
+name = "Roof"
+region = "nave"
+action = "build"
+seen = "seen"
+places = [[-3.0, 0.4, 3.9, 3.0, 7.5, 4.0]]
+
+[[part]]
+number = 10
+name = "Door handle"
+region = "front"
+action = "build"
+seen = "invented"
+places = [[0.9, -0.05, 1.0, 1.0, 0.0, 1.1]]
+note = "The scan shows no door <at all> & no handle"
+
+[[part]]
+number = 11
+name = "Back wall"
+region = "rear_wing"
+action = "build"
+seen = "seen"
+places = [[-3.0, 7.5, 0.0, 3.0, 8.0, 4.0]]

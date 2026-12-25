@@ -45,8 +45,8 @@ case "$1" in
     ;;
   gates)
     echo "[gates] lint (ruff)..."
-    ruff check src tests
-    ruff format --check src tests
+    ruff check src rebuild tests
+    ruff format --check src rebuild tests
     echo "[gates] typecheck (pyright)..."
     pyright
     echo "[gates] tests (pytest)..."
