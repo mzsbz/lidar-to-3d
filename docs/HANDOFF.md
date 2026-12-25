@@ -8,7 +8,9 @@ lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX,
 
 ## Next up
 
-Work stopped on 2026-12-24. Release 0.1.0 is published, nothing is in flight, and none of the issues below has been started. Proposed order, not confirmed by the user:
+**First: the agent-rebuild arc**, which the user is working on. Its next step is in [its record](arcs/open/agent-rebuild/arc.md#next-step).
+
+Work on the program itself stopped on 2026-12-24 with release 0.1.0, and none of the issues below has been started. Proposed order, not confirmed by the user:
 
 1. **#18: reading a street scan needs 6 GB of memory.** Too much for a computer with 8 GB. The cause is not known. First step: find it, then show the user the options before changing anything. The issue has the measurements and a guess, that a piece of a binary file holds several times as many points as one of an ASCII file.
 2. **#38: Blender leaves almost the whole colour image empty on a long scan.** Measured on generated strips: 1 % filled where xatlas fills 56 %. It only matters when xatlas fails, which was not seen on a real scan.
@@ -23,7 +25,7 @@ One table row per directory under `docs/arcs/open/`: Arc | Status (exploring, ma
 
 | Arc | Status | Record |
 | --- | --- | --- |
-| Agent rebuild: an agent rebuilds a scanned building as a clean asset, with the scan as blueprint | exploring | [arc.md](arcs/open/agent-rebuild/arc.md) |
+| Agent rebuild: an agent rebuilds a scanned building as a clean asset, with the scan as blueprint | mapped | [arc.md](arcs/open/agent-rebuild/arc.md) |
 
 ## Directory conventions
 

@@ -1,11 +1,13 @@
-status: exploring
+status: mapped
 opened: 2026-12-25
+map: map.md
+amendments: 0
 
 # Agent rebuild
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). Nothing is built into the program and no map is ratified.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). None of it is built yet.
 
 ## What the user decided
 
@@ -29,14 +31,30 @@ After the tower test, the same day:
 - Everything is kept for now: scripts, Blender files and renders.
 - Pictures may go to Anthropic through Claude Code. The user has opted out of training. For the church this hardly matters, because its scan is public; it is worth another look before anyone else's private scan is used.
 
+With the map, the same day:
+
+- The church is built at `xhigh`, after its small things are listed, and thinly scanned surfaces are checked on their own.
+- The front is built first, and the user judges it before the rest is built.
+- Real colours and believable wear, without the grey repair patches.
+- Steps, forecourt, ground and new trees are built. The car, people, poles and signs are left out.
+- The main door is closed, and there is no interior.
+- Build scripts and checks are in the repository. Blender files and renders stay in `out/`.
+
 ## Progress
 
 - [x] Exploration written down
 - [x] Tower test: one tower, built by Opus 5.6 with and without the full blueprint. The full blueprint won
 - [x] The same tower at medium effort, to compare with xhigh. Faster, but with two visible faults
 - [x] Open questions answered
-- [ ] Map
+- [x] Map
+- [ ] Skeleton: blueprint, parts list, volumes, assembly, checks
+- [ ] Kit
+- [ ] Front and towers, judged by the user
+- [ ] Nave
+- [ ] Rear wing
+- [ ] Surroundings
+- [ ] Final look, judged by the user
 
 ## Next step
 
-The map sitting for the whole church. It settles the points in [exploration.md](exploration.md#what-the-map-would-have-to-settle), together with what [the tower test](2026-12-25-tower-test.md#what-follows-for-the-map) adds.
+The design sitting for the blueprint and the checks, then the skeleton as one change. See [map.md](map.md#design-sittings).
