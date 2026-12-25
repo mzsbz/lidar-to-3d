@@ -391,7 +391,8 @@ def test_the_credit_of_the_church() -> None:
 
 def test_the_church_has_its_standard_views_and_fixed_cameras() -> None:
     church = Building.read(CHURCH)
-    assert [view.side for view in church.views] == list(Side)
+    # The close views come after the whole sides.
+    assert [view.side for view in church.views[: len(Side)]] == list(Side)
     from_the_sides = [camera for camera in church.cameras if isinstance(camera, View)]
     assert [camera.side for camera in from_the_sides] == list(Side)
     others = [camera.name for camera in church.cameras if camera not in from_the_sides]
