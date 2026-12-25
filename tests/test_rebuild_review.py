@@ -81,6 +81,16 @@ def file(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(scope="module")
+def changed_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The same house after a correction, with the list from before it."""
+    folder = pages.prepare(tmp_path_factory.mktemp("changed"))
+    pages.add_close_view(folder)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(drawings, "render", pages.blank)
+        return pages.write(folder, pages.earlier(folder)).folder / "index.html"
+
+
+@pytest.fixture(scope="module")
 def browser() -> Iterator[Browser]:
     with sync_playwright() as playwright:
         found = playwright.chromium.launch(executable_path=os.environ["PLAYWRIGHT_CHROMIUM"])
@@ -136,7 +146,11 @@ def visit(browser: Browser, file: Path) -> Iterator[Open]:
     visits: list[Visit] = []
 
     def open_page(
-        size: tuple[int, int] = PHONE, at: str = "", script: str = "", **options: Any
+        size: tuple[int, int] = PHONE,
+        at: str = "",
+        script: str = "",
+        page: Path = file,
+        **options: Any,
     ) -> Visit:
         is_phone = size == PHONE
         context = browser.new_context(
@@ -156,7 +170,7 @@ def visit(browser: Browser, file: Path) -> Iterator[Open]:
         )
         result.page.set_default_timeout(5000)
         visits.append(result)
-        result.page.goto(file.as_uri() + at)
+        result.page.goto(page.as_uri() + at)
         return result
 
     yield open_page
@@ -901,3 +915,333 @@ def test_the_summary_leads_back(visit: Open, line: str, address: str, step: str)
     expect(shown.page.locator(".step:visible")).to_have_id(step)
     shown.page.go_back()
     expect(shown.page.locator(".step:visible")).to_have_id("summary")
+
+
+# --- what changed since the list that the user answered
+
+NEW, LEFT_OUT, RENAMED, MOVED, SETTLED = 11, 5, 3, 4, 2
+
+
+@pytest.fixture
+def since(visit: Open, changed_file: Path) -> Open:
+    """Opens the page of the corrected list, with answers that the browser or the database has."""
+
+    def open_page(
+        size: tuple[int, int] = PHONE,
+        at: str = "",
+        kept: dict[str, dict[str, Any]] | None = None,
+        **options: Any,
+    ) -> Visit:
+        shown = visit(size, at, page=changed_file, **options)
+        if kept:
+            version = shown.page.evaluate("document.body.dataset.since")
+            for each in kept.values():
+                each["list"] = each["list"] or version
+            if options.get("script"):
+                shown.page.evaluate("docs => { fake.docs = docs; fake.open(); }", kept)
+            else:
+                store = "docs => localStorage.setItem('KEY', JSON.stringify(docs))"
+                shown.page.evaluate(store.replace("KEY", KEPT), kept)
+                shown.page.reload()
+        return shown
+
+    return open_page
+
+
+def before(
+    kind: str, which: int | str, choice: str, text: str = "", to: str = ""
+) -> dict[str, Any]:
+    """An answer to the earlier list, with the fields that the live database holds."""
+    result = {"kind": kind, "name": "Thing", "choice": choice, "text": text, "list": to}
+    return {**result, "at": OLD["at"], "region" if kind == "region" else "number": which}
+
+
+def go_to(shown: Visit, address: str) -> None:
+    shown.page.goto(shown.page.url.split("#")[0] + "#" + address)
+
+
+@both
+def test_every_step_after_a_correction_fits_the_width(since: Open, size: tuple[int, int]) -> None:
+    kept = {"entry-3": before("entry", 3, "wrong", "it is a rod " * 30)}
+    kept["region-nave"] = before("region", "nave", "missing", "a drain")
+    shown = since(size, kept=kept)
+    expect(shown.page.locator(".step:visible")).to_have_id("changes")
+
+    for name in ["changes", *STEPS[1:]]:
+        shown.step(name)
+        expect(shown.page.locator(".step:visible")).to_have_id(name)
+        assert shown.page.evaluate("document.documentElement.scrollWidth") == size[0]
+        assert shown.page.evaluate(TARGETS) == []
+    for number in (NEW, LEFT_OUT, RENAMED, MOVED, SETTLED):
+        go_to(shown, f"change-{number}")
+        expect(shown.card).to_have_id(f"change-{number}")
+        assert shown.page.evaluate("document.documentElement.scrollWidth") == size[0]
+
+
+@both
+def test_one_change_at_a_time(since: Open, size: tuple[int, int]) -> None:
+    shown = since(size)
+    expect(shown.card).to_have_id("change-11")
+    expect(shown.card).to_contain_text("New")
+    pager = shown.page.locator("#changes .pager")
+    expect(pager).to_contain_text("1 of 5")
+    everything = [shown.card.locator(".look"), *shown.page.locator("#changes button:visible").all()]
+    assert all(shown.is_within(each) for each in everything)
+
+    shown.press("Right")
+
+    expect(shown.card).to_have_id("change-5")
+    kept = shown.kept()["entry-11"]
+    assert (kept["kind"], kept["number"], kept["name"]) == ("entry", 11, "Back wall")
+    assert kept["choice"] == "right"
+    shown.page.keyboard.press("ArrowRight")
+    expect(shown.card).to_have_id("change-3")
+    shown.press("Back")
+    expect(shown.card).to_have_id("change-5")
+    expect(pager).to_contain_text("2 of 5")
+    shown.step("nave")
+    shown.page.go_back()
+    expect(shown.page.locator(".step:visible")).to_have_id("changes")
+
+
+def test_a_long_change_makes_the_picture_lower(since: Open) -> None:
+    shown = since()
+    long = "e => { e.textContent = 'It goes down the back of the tower. '.repeat(16); }"
+    shown.page.locator("#change-3 .difference").first.evaluate(long)
+
+    go_to(shown, f"change-{RENAMED}")
+
+    expect(shown.card).to_have_id("change-3")
+    pager = shown.page.locator("#changes .pager").bounding_box()
+    picture = shown.card.locator(".look").bounding_box()
+    assert pager is not None and picture is not None and picture["height"] >= 180
+    for name in ("Right", "Something is wrong"):
+        box = shown.page.get_by_role("button", name=name).bounding_box()
+        assert box is not None and box["y"] + box["height"] <= pager["y"]
+    shown.press("Back")
+    picture = shown.card.locator(".look").bounding_box()
+    assert picture is not None and picture["height"] > 250  # with room it is large again
+
+
+def test_all_remaining_changes_at_once(since: Open) -> None:
+    shown = since(at=f"#change-{RENAMED}")
+    shown.press("Something is wrong")
+    shown.card.get_by_role("textbox").fill("it is a rope")
+
+    shown.press("Accept all 4 remaining changes")
+
+    expect(shown.page.locator("#changes-end")).to_contain_text("All 5 changes are judged.")
+    choices = {id.split("-")[1]: answer["choice"] for id, answer in shown.kept().items()}
+    assert choices == {"2": "right", "3": "wrong", "4": "right", "5": "right", "11": "right"}
+    link = shown.page.locator('nav a[href="#changes"]')
+    expect(link).not_to_contain_text("done")  # the approval is missing
+    shown.press("I approve this list")
+    expect(link).to_contain_text("done")
+
+
+def test_the_answer_on_a_card_is_the_one_in_the_panel(since: Open) -> None:
+    shown = since(at=f"#change-{RENAMED}")
+    shown.press("Something is wrong")
+    shown.card.get_by_role("textbox").fill("it is a rope")
+
+    go_to(shown, "entry-3")
+
+    expect(shown.panel.get_by_role("textbox")).to_have_value("it is a rope")
+    expect(shown.panel.get_by_role("link", name="See what changed")).to_be_visible()
+
+
+def test_an_old_answer_to_an_entry_that_did_not_change_counts(since: Open) -> None:
+    kept = {"entry-7": before("entry", 7, "wrong", "too low")}
+    shown = since(at="#whole-nave-left", kept=kept)
+
+    line = shown.page.locator(".line:visible", has_text="Side walls")
+    expect(line).to_contain_text("Wrong")
+    line.click()
+    expect(shown.panel.get_by_role("textbox")).to_have_value("too low")
+    expect(shown.panel).not_to_contain_text("since")
+    expect(shown.panel).not_to_contain_text("earlier")
+    shown.step("summary")
+    expect(shown.page.locator("#summary li", has_text="too low")).not_to_contain_text("earlier")
+
+
+def test_an_old_answer_to_an_entry_that_changed_no_longer_counts(since: Open) -> None:
+    kept = {"entry-3": before("entry", 3, "wrong", "it is a rod")}
+    shown = since(at="#whole-nave-front", kept=kept)
+
+    line = shown.page.locator(".line:visible", has_text="Lightning conductor")
+    expect(line).to_contain_text("Changed since your answer")
+    line.click()
+    expect(shown.panel).to_contain_text("Before it changed you said: Wrong")
+    expect(shown.panel).to_contain_text("it is a rod")
+    for name in ("Right", "Wrong"):
+        button = shown.panel.get_by_role("button", name=name, exact=True)
+        expect(button).to_have_attribute("aria-pressed", "false")
+    go_to(shown, "change-3")
+    expect(shown.card).to_contain_text("it is a rod")
+    shown.step("summary")
+    expect(shown.page.locator("#summary")).to_contain_text("Changes: 5 of 5 are still open")
+    heading = shown.page.get_by_role("heading", name="Answered before a change: 1")
+    expect(heading).to_be_visible()
+
+
+def test_a_new_answer_leaves_the_old_one_in_the_database(since: Open) -> None:
+    old = before("entry", 3, "wrong", "it is a rod")
+    shown = since(at="#change-3", kept={"entry-3": old}, script=FAKE)
+    expect(shown.card).to_contain_text("it is a rod")
+
+    shown.press("Right")
+
+    shown.says("Saved")
+    held = shown.fake("fake.docs")
+    assert held["entry-3"] == old
+    (new,) = (id for id in held if id != "entry-3")
+    assert re.fullmatch(r"entry-3-[0-9a-f]{8}", new)
+    assert set(held[new]) == {"kind", "number", "name", "choice", "text", "at", "list"}
+    assert (held[new]["number"], held[new]["choice"]) == (3, "right")
+    assert held[new]["list"] == shown.page.evaluate("document.body.dataset.list")
+    go_to(shown, "change-3")
+    shown.press("Take back my answer")
+    shown.page.wait_for_function("Object.keys(fake.docs).length === 1")
+    assert shown.fake("fake.docs")["entry-3"] == old
+
+
+def test_an_answer_before_the_database_is_ready_does_not_overwrite_either(since: Open) -> None:
+    shown = since(at="#change-3", script=FAKE)
+    old = before("entry", 3, "wrong", "it is a rod")
+    old["list"] = shown.page.evaluate("document.body.dataset.since")
+    shown.press("Right")
+
+    shown.page.evaluate("docs => { fake.docs = docs; fake.open(); }", {"entry-3": old})
+
+    shown.says("Saved")
+    assert shown.fake("fake.docs")["entry-3"] == old
+    assert len(shown.fake("fake.docs")) == 2
+
+
+def test_a_new_entry_says_so_and_is_answered_like_any_other(since: Open) -> None:
+    shown = since(at="#rear_wing")
+    line = shown.page.locator(".line:visible", has_text="Back wall")
+    expect(line).to_contain_text("New")
+
+    line.click()
+    shown.press("Right")
+    shown.press("Close")
+
+    expect(line).to_contain_text("Right")
+    assert list(shown.kept()) == ["entry-11"]
+
+
+def test_a_region_loses_its_tick_until_its_changes_are_judged(since: Open) -> None:
+    regions = ("front", "nave", "rear_wing")
+    kept = {f"region-{name}": before("region", name, "complete") for name in regions}
+    shown = since(at="#nave", kept=kept)
+    front, nave = (shown.page.locator(f'nav a[href="#{name}"]') for name in ("front", "nave"))
+    expect(front).to_contain_text("done")  # nothing changed there
+    expect(nave).not_to_contain_text("done")
+    expect(shown.page.locator("#nave .older")).to_contain_text(
+        "Before parts of it changed you said: This part is complete"
+    )
+
+    go_to(shown, f"change-{RENAMED}")
+    shown.press("Right")
+    expect(nave).not_to_contain_text("done")  # the windows are open
+    go_to(shown, f"change-{MOVED}")
+    shown.press("Right")
+
+    expect(nave).to_contain_text("done")
+    assert shown.kept()["region-nave"]["choice"] == "complete"
+    # It can be answered again too, and then has a document of its own.
+    go_to(shown, "rear_wing")
+    shown.press("This part is complete")
+    expect(shown.page.locator('nav a[href="#rear_wing"]')).to_contain_text("done")
+    assert len([id for id in shown.kept() if id.startswith("region-rear_wing")]) == 2
+
+
+def test_the_answer_to_a_settled_question_stays_in_the_summary(since: Open) -> None:
+    kept = {"question-2": before("question", 2, "other", "only one bell")}
+    shown = since(at="#change-2", kept=kept)
+    expect(shown.card).to_contain_text("Your answer to the question: Something else")
+    expect(shown.card).to_contain_text("only one bell")
+
+    shown.step("summary")
+
+    expect(shown.page.get_by_role("heading", name="Settled questions: 1")).to_be_visible()
+    row = shown.page.locator("#summary li", has_text="only one bell")
+    expect(row).to_have_count(1)
+    assert row.locator("a").count() == 0
+
+
+@pytest.mark.parametrize("step", ["changes", "summary"])
+def test_the_list_is_approved(since: Open, step: str) -> None:
+    shown = since(script=FAKE)
+    shown.fake("fake.open()")
+    shown.press("Accept all 5 remaining changes")
+    shown.step(step)
+
+    shown.press("I approve this list")
+
+    shown.says("Saved")
+    kept = shown.fake("fake.docs")["approval"]
+    assert (kept["kind"], kept["choice"]) == ("approval", "approved")
+    assert kept["list"] == shown.page.evaluate("document.body.dataset.list")
+    shown.step("summary")
+    pressed = shown.page.get_by_role("button", name="I approve this list")
+    expect(pressed).to_have_attribute("aria-pressed", "true")
+
+
+def test_not_yet_with_a_reason(since: Open) -> None:
+    shown = since(at="#changes-end")
+    expect(shown.page.locator("#changes-end")).to_contain_text("5 of 5 changes are still open.")
+    shown.press("Not yet")
+    shown.page.locator("#changes-end").get_by_role("textbox").fill("the bells")
+    shown.step("summary")
+
+    kept = shown.kept()["approval"]
+    assert (kept["choice"], kept["text"]) == ("not-yet", "the bells")
+    shown.page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    shown.press("Copy my answers")
+    expect(shown.page.locator("#summary")).to_contain_text("Copied.")
+    copied = shown.page.evaluate("navigator.clipboard.readText()")
+    assert "- Parts list: Not yet: the bells\n" in copied
+    assert "- Changes: 5 of 5 are still open\n" in copied
+
+
+@pytest.mark.parametrize("version", ["", "12345678"], ids=["earlier", "unknown"])
+def test_an_approval_of_another_list_does_not_count(since: Open, version: str) -> None:
+    old = before("approval", 0, "approved", to=version)
+    del old["number"]
+    shown = since(at="#summary", kept={"approval": old}, script=FAKE)
+    summary = shown.page.locator("#summary")
+    expect(summary).to_contain_text("You approved another version of the list")
+    expect(summary).to_contain_text("The list is not approved yet")
+    approve = shown.page.get_by_role("button", name="I approve this list")
+    expect(approve).to_have_attribute("aria-pressed", "false")
+
+    approve.click()
+
+    shown.says("Saved")
+    expect(summary).not_to_contain_text("not approved yet")
+    held = shown.fake("fake.docs")
+    this = shown.page.evaluate("document.body.dataset.list")
+    assert held["approval"] == old
+    assert held[f"approval-{this}"]["choice"] == "approved"
+
+
+def test_without_an_earlier_list_nothing_is_approved(visit: Open) -> None:
+    shown = visit(at="#summary")
+
+    assert shown.page.locator("#changes").count() == 0
+    assert shown.page.get_by_role("button", name="I approve this list").count() == 0
+
+
+def test_many_answers_are_folded_in_the_summary(since: Open) -> None:
+    kept = {f"entry-{100 + i}": before("entry", 100 + i, "right") for i in range(13)}
+    shown = since(at="#summary", kept=kept)
+    group = shown.page.locator("#summary details", has_text="Single entries, answered: 13")
+    expect(group.locator("li").first).not_to_be_visible()
+
+    group.locator("summary").click()
+    expect(group.locator("li").first).to_be_visible()
+    shown.press("Not yet")  # draws the summary again
+
+    expect(group.locator("li").first).to_be_visible()

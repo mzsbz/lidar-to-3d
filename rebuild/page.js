@@ -4,7 +4,8 @@
 (() => {
   const one = (selector, root = document) => root.querySelector(selector);
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const { title, list } = document.body.dataset;
+  // "since" is the version of the list that the user answered earlier, if the page knows it.
+  const { title, list, since } = document.body.dataset;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const wide = matchMedia("(min-width: 900px)");
   const glide = () => (calm.matches ? "auto" : "smooth");
@@ -29,7 +30,19 @@
     question: { recommended: "As recommended", other: "Something else" },
     entry: { right: "Right", wrong: "Wrong" },
     region: { complete: "This part is complete", missing: "Something is missing or wrong" },
+    approval: { approved: "I approve this list", "not-yet": "Not yet" },
   };
+
+  /** What the id of an answer says, or null: entry-12, or entry-12-de62bd34 for one version. */
+  function parse(id) {
+    const form = /^(?:(question|entry)-(\d+)|(region)-([a-z_]+)|(approval))(?:-(\w+))?$/;
+    const found = form.exec(id);
+    if (!found) return null;
+    const [, numbered, number, inRegion, region, approval, version] = found;
+    const base = version ? id.slice(0, -version.length - 1) : id;
+    const kind = numbered ?? inRegion ?? approval;
+    return { kind, number: Number(number), region, base, version };
+  }
 
   /** Keeps every answer in the browser, and in the artifact's database if there is one. */
   const store = (() => {
@@ -44,6 +57,7 @@
     let database = null;
     let hasAnswered = false;
     let changed = () => {};
+    let revision = 0; // counts every change of an answer
 
     const time = (answer) => Date.parse(answer.at);
     const isNewer = (answer, other) => !other || time(answer) > time(other);
@@ -51,15 +65,20 @@
 
     /** What came from outside, or null if it is no answer. */
     function read(id, found) {
-      const kind = /^(question|entry|region)-[\w-]+$/.exec(id)?.[1];
+      const { kind, number, region } = parse(id) ?? {};
       if (!kind || !found || Number.isNaN(Date.parse(found.at))) return null;
       if (found.gone === true) return { gone: true, at: String(found.at) };
       if (!Object.hasOwn(SAID[kind], found.choice)) return null;
       const result = { kind, choice: found.choice, at: String(found.at) };
       for (const name of ["name", "text", "list"]) result[name] = String(found[name] ?? "");
-      if (kind === "region") result.region = id.slice("region-".length);
-      else result.number = Number(id.slice(kind.length + 1));
+      if (kind === "region") result.region = region;
+      else if (kind !== "approval") result.number = number;
       return result;
+    }
+
+    function set(id, answer) {
+      answers.set(id, answer);
+      revision += 1;
     }
 
     function takeFromDevice() {
@@ -71,7 +90,7 @@
       }
       for (const [id, value] of Object.entries(found)) {
         const answer = read(id, value);
-        if (answer && isNewer(answer, answers.get(id))) answers.set(id, answer);
+        if (answer && isNewer(answer, answers.get(id))) set(id, answer);
       }
     }
 
@@ -115,7 +134,7 @@
         const answer = read(found.id, found.data());
         if (!answer) continue;
         now.add(found.id);
-        if (isNewer(answer, answers.get(found.id))) answers.set(found.id, answer);
+        if (isNewer(answer, answers.get(found.id))) set(found.id, answer);
         // Our own answers appear here before they are written.
         const isWritten = !isCopy && !found.metadata?.hasPendingWrites;
         if (isWritten && answers.get(found.id).at === answer.at) saved.set(found.id, answer.at);
@@ -124,7 +143,7 @@
         for (const id of there) {
           const mine = answers.get(id);
           if (now.has(id) || mine.gone || !isSaved(id) || writing.has(id)) continue;
-          answers.set(id, { gone: true, at: mine.at }); // taken back on another device
+          set(id, { gone: true, at: mine.at }); // taken back on another device
         }
         there = now;
         hasAnswered = true;
@@ -160,12 +179,13 @@
         return answer?.gone ? undefined : answer;
       },
       ids: () => [...answers.keys()].filter((id) => !answers.get(id).gone),
-      /** A new answer, or none in place of the present one. */
-      put(id, answer) {
-        const before = answers.get(id);
+      revision: () => revision,
+      /** A new answer, or none in place of the present one. It is later than the one at "after". */
+      put(id, answer, after = id) {
+        const before = answers.get(id) ?? answers.get(after);
         // Later than the one before it, also if the clock of another device was ahead.
         const at = new Date(Math.max(Date.now(), before ? time(before) + 1 : 0)).toISOString();
-        answers.set(id, answer ? { ...answer, at, list } : { gone: true, at });
+        set(id, answer ? { ...answer, at, list } : { gone: true, at });
         keep();
         send(id);
         changed();
@@ -180,23 +200,134 @@
     };
   })();
 
+  // --- which answers still count
+
+  /**
+   * The answers to each thing: entry-12, question-70, region-towers or approval. An answer to
+   * something that changed since is old. It stays where it is, and a new one gets its own id.
+   */
+  const given = (() => {
+    const things = new Map([["approval", { version: list }]]);
+    for (const { id, dataset } of all("#list tr[id], #decide .card, .step[data-region]")) {
+      const { version, change, changed, region } = dataset;
+      const isChanged = Boolean(changed) || Boolean(change && change !== "new");
+      things.set(region ? "region-" + region : id, { version, isChanged });
+    }
+    // What is gone from the list has only its card.
+    for (const { dataset } of all("#changes .card")) {
+      const base = "entry-" + dataset.number;
+      if (!things.has(base)) things.set(base, { version: dataset.version, isChanged: true });
+    }
+
+    /** "valid", "old", or "unknown" for an answer to a list that the page knows nothing about. */
+    function standing(id, answer) {
+      const { kind, base, version } = parse(id);
+      const thing = things.get(base);
+      if (answer.list === list) return "valid";
+      if (version && thing?.version) return version === thing.version ? "valid" : "old";
+      if (kind === "approval" || thing?.isChanged) return "old";
+      return since && answer.list === since ? "valid" : "unknown";
+    }
+
+    let groups = new Map();
+    let seen = -1;
+
+    /** Everything that was answered, by thing, the newest first. */
+    function held() {
+      if (seen === store.revision()) return groups;
+      seen = store.revision();
+      groups = new Map();
+      for (const id of store.ids()) {
+        const answer = store.get(id);
+        const { base } = parse(id);
+        const group = groups.get(base) ?? [];
+        group.push({ id, answer, standing: standing(id, answer) });
+        groups.set(base, group.sort((a, b) => Date.parse(b.answer.at) - Date.parse(a.answer.at)));
+      }
+      return groups;
+    }
+
+    const counting = (base) =>
+      (held().get(base) ?? []).filter((each) => each.standing !== "old");
+
+    return {
+      get: (base) => counting(base)[0]?.answer,
+      isUnknown: (base) => counting(base)[0]?.standing === "unknown",
+      /** The newest answer that no longer counts. */
+      old: (base) => held().get(base)?.find((each) => each.standing === "old")?.answer,
+      bases: () => [...held().keys()],
+      put(base, answer) {
+        const present = counting(base);
+        if (!answer) {
+          for (const { id } of present) store.put(id, null);
+          return;
+        }
+        const thing = things.get(base);
+        const isTaken = thing?.isChanged || held().get(base)?.some((each) =>
+          each.id === base && each.standing === "old");
+        const own = isTaken ? base + "-" + thing.version : base;
+        store.put(present.find(({ id }) => id !== base)?.id ?? own, answer, present[0]?.id);
+      },
+    };
+  })();
+
   // --- two buttons and a text field
 
   const asked = new Set();
   const drafts = new Map(); // what was written and is not part of the answer at present
 
+  const BEFORE = {
+    entry: "Before it changed you said: ",
+    question: "Before the question changed you said: ",
+    region: "Before parts of it changed you said: ",
+  };
+
+  /** An answer in words. */
+  function inWords({ kind, choice, text }) {
+    return SAID[kind][choice] + (text ? ". “" + text + "”" : ".");
+  }
+
+  /** What there is to say about older answers to the same thing. */
+  function remarks(id, answer) {
+    if (answer) {
+      return given.isUnknown(id) ? ["You answered this for an earlier list."] : [];
+    }
+    const { kind, number } = parse(id);
+    const old = given.old(id);
+    const lines = [];
+    if (kind === "approval") {
+      lines.push("The list is not approved yet.");
+      if (old?.choice === "approved") {
+        lines.push("You approved another version of the list. It has changed since.");
+      } else if (old) {
+        lines.push("About another version of the list you said: " + inWords(old));
+      }
+      return lines;
+    }
+    if (old) lines.push(BEFORE[kind] + inWords(old));
+    if (old && kind === "region") {
+      lines.push("This counts again when every change in it is judged.");
+    }
+    const question = "question-" + number;
+    const settled = kind === "entry" && !document.getElementById(question) && newest(question);
+    if (settled) lines.push("Your answer to the question: " + inWords(settled));
+    return lines;
+  }
+
+  const newest = (base) => given.get(base) ?? given.old(base);
+
   /** Asks for one answer. "meta" says what it is about, "prompt" stands over the text field. */
-  function ask(id, meta, prompt, whenSure = () => {}) {
-    const [sure, unsure] = Object.keys(SAID[meta.kind]);
+  function ask(id, meta, prompt, { whenSure = () => {}, words = SAID[meta.kind] } = {}) {
+    const [sure, unsure] = Object.keys(words);
     let timer = 0;
     let isWriting = false;
 
     const field = make("textarea", { rows: "2", maxlength: "4000" });
     const label = make("label", {}, prompt, field);
     const back = button("Take back my answer", takeBack, "quiet");
-    const older = make("p", { class: "older" }, "You answered this for an earlier list.");
+    const older = make("div", { class: "older" });
     const buttons = [sure, unsure].map((choice) =>
-      button(SAID[meta.kind][choice], () => choose(choice), choice === sure ? "sure" : ""),
+      button(words[choice], () => choose(choice), choice === sure ? "sure" : ""),
     );
     const choices = make("div", { class: "choices" }, ...buttons);
     const element = make("div", { class: "answer" }, choices, label, older, back);
@@ -210,13 +341,13 @@
       stop();
       if (choice === sure) {
         if (field.value) drafts.set(id, field.value);
-        if (store.get(id)?.choice !== sure) store.put(id, { ...meta, choice, text: "" });
+        if (given.get(id)?.choice !== sure) given.put(id, { ...meta, choice, text: "" });
         whenSure();
         return;
       }
-      if (store.get(id)?.choice !== unsure) {
+      if (given.get(id)?.choice !== unsure) {
         const text = (drafts.get(id) ?? "").trim();
-        store.put(id, { ...meta, choice, text });
+        given.put(id, { ...meta, choice, text });
       }
       field.focus();
     }
@@ -224,7 +355,7 @@
     function takeBack() {
       stop();
       if (field.value) drafts.set(id, field.value);
-      store.put(id, null);
+      given.put(id, null);
       buttons[0].focus();
     }
 
@@ -234,9 +365,9 @@
       stop();
       const text = field.value.trim();
       drafts.set(id, text);
-      const answer = store.get(id);
+      const answer = given.get(id);
       if (answer?.choice !== unsure || answer.text !== text) {
-        store.put(id, { ...meta, choice: unsure, text });
+        given.put(id, { ...meta, choice: unsure, text });
       }
     }
 
@@ -251,13 +382,15 @@
     });
 
     function update() {
-      const answer = store.get(id);
+      const answer = given.get(id);
       const hasFocus = document.activeElement === field;
       buttons[0].setAttribute("aria-pressed", String(answer?.choice === sure));
       buttons[1].setAttribute("aria-pressed", String(answer?.choice === unsure));
       label.hidden = answer?.choice !== unsure && !hasFocus;
       back.hidden = !answer;
-      older.hidden = !answer || answer.list === list;
+      const lines = remarks(id, answer);
+      older.replaceChildren(...lines.map((line) => make("p", {}, line)));
+      older.hidden = !lines.length;
       // Whoever is writing is not disturbed.
       if (answer?.choice === unsure && !hasFocus && !isWriting) field.value = answer.text;
     }
@@ -274,7 +407,7 @@
     all("#list tr[id]").map((row) => {
       const cell = (label) => one('td[data-label="' + label + '"]', row);
       const number = numberOf(row.id);
-      return [number, { number, cell, name: cell("Name").textContent }];
+      return [number, { number, cell, name: cell("Name").textContent, change: row.dataset.change }];
     }),
   );
 
@@ -405,40 +538,77 @@
     };
   })();
 
-  // --- Decide
+  // --- one card at a time: the changes and the questions
 
-  function prepareQuestions(step) {
+  const CHANGES = {
+    kind: "entry",
+    end: "changes-end",
+    prompt: "What is wrong?",
+    words: { right: "Right", wrong: "Something is wrong" },
+    all: (count) => "Accept all " + count + " remaining changes",
+    last: "Accept the last change",
+    left: (count, of) => count + " of " + of + " changes are still open.",
+    done: (of) => (of ? "All " + of + " changes are judged." : "Nothing on the list has changed."),
+    accepted: (count) => count + " changes were accepted just now.",
+  };
+
+  const QUESTIONS = {
+    kind: "question",
+    end: "decided",
+    prompt: "What shall it be?",
+    words: SAID.question,
+    all: (count) => "Accept all " + count + " remaining recommendations",
+    last: "Accept the last recommendation",
+    left: (count, of) => count + " of " + of + " questions are still open.",
+    done: (of) => "All " + of + " questions are answered.",
+    accepted: (count) => count + " recommendations were accepted just now.",
+  };
+
+  /** The approval of the whole list. It stands after the last change and in the summary. */
+  function approval() {
+    const answer = ask("approval", { kind: "approval", name: "Parts list" }, "What is missing?");
+    const heading = make("h3", {}, "Do you approve this list?");
+    return make("div", { class: "approval" }, heading, answer.element);
+  }
+
+  /** The cards of a step. "says" has its words, "more" stands after the last card. */
+  function prepareCards(step, says, more = []) {
     const cards = step.items;
     const ids = cards.map((card) => card.id);
+    const things = cards.map(({ dataset }) => says.kind + "-" + dataset.number);
     const metas = cards.map(({ dataset }) => ({
-      kind: "question",
+      kind: says.kind,
       number: Number(dataset.number),
       name: dataset.name,
     }));
-    const isOpen = (id) => !store.get(id);
+    const [sure] = Object.keys(says.words);
+    const isOpen = (thing) => !given.get(thing);
     let accepted = []; // what the last "accept all" answered
     let timer = 0;
 
-    const end = make("div", { class: "item end", id: "decided" });
+    const result = make("div", { class: "result" });
+    const end = make("div", { class: "item end", id: says.end }, result, ...more);
     const count = make("span");
     const buttons = pager(count);
     const rest = button("", acceptRest, "quiet");
+    step.section.classList.add("cards");
     step.section.append(end, make("div", { class: "rest" }, rest), buttons.element);
     step.items = [...cards, end];
 
     cards.forEach((card, i) => {
-      const answer = ask(card.id, metas[i], "What shall it be?", () => {
+      const whenSure = () => {
         clearTimeout(timer);
-        // Long enough to see the tick, and for a double tap to stay on this question.
+        // Long enough to see the tick, and for a double tap to stay on this card.
         timer = setTimeout(() => {
-          const isLeft = step.at !== i || store.get(card.id)?.choice !== "recommended";
+          const isLeft = step.at !== i || given.get(things[i])?.choice !== sure;
           if (isLeft) return;
-          const later = ids.findIndex((id, j) => j > i && isOpen(id));
-          const at = later >= 0 ? later : ids.findIndex(isOpen);
+          const later = things.findIndex((thing, j) => j > i && isOpen(thing));
+          const at = later >= 0 ? later : things.findIndex(isOpen);
           go(at >= 0 ? ids[at] : end.id, { replace: true });
           focusHeading();
         }, 450);
-      });
+      };
+      const answer = ask(things[i], metas[i], says.prompt, { whenSure, words: says.words });
       one(".words", card).append(answer.element);
       one("h3", card).tabIndex = -1;
     });
@@ -448,19 +618,20 @@
     }
 
     function acceptRest() {
-      accepted = ids.filter(isOpen);
-      for (const id of accepted) {
-        store.put(id, { ...metas[ids.indexOf(id)], choice: "recommended", text: "" });
+      accepted = things.filter(isOpen);
+      for (const thing of accepted) {
+        given.put(thing, { ...metas[things.indexOf(thing)], choice: sure, text: "" });
       }
       go(end.id, { replace: true });
       focusHeading();
     }
 
     step.start = () => {
-      const open = ids.findIndex(isOpen);
+      const open = things.findIndex(isOpen);
       return open >= 0 ? open : ids.length;
     };
-    step.isDone = () => !ids.some(isOpen);
+    step.open = () => things.filter(isOpen).length;
+    step.isDone = () => !step.open();
     step.after = () => go(next(step).id);
     step.show = () => {
       step.items.forEach((item, i) => (item.hidden = i !== step.at));
@@ -469,30 +640,45 @@
       if (step.at < ids.length) accepted = [];
       scrollTo(0, 0);
     };
+    /** On a phone a long text takes its room from the picture, so that the buttons are seen. */
+    function fit() {
+      const look = cards[step.at] && one(".look", cards[step.at]);
+      if (!look || one("textarea", cards[step.at]).offsetParent) return; // not while writing
+      look.style.height = "";
+      const missing = step.section.offsetHeight - (innerHeight - one("header").offsetHeight);
+      if (wide.matches || missing <= 0) return;
+      look.style.height = Math.max(180, look.offsetHeight - missing - 1) + "px"; // 1 for rounding
+    }
+    addEventListener("resize", () => present === step && fit());
+
     step.leave = () => clearTimeout(timer);
     step.update = () => {
-      const open = ids.filter(isOpen);
+      const open = step.open();
       const isEnd = step.at === ids.length;
-      const remaining = "Accept all " + open.length + " remaining recommendations";
-      rest.textContent = open.length === 1 ? "Accept the last recommendation" : remaining;
-      rest.parentElement.hidden = !open.length || isEnd;
+      rest.textContent = open === 1 ? says.last : says.all(open);
+      rest.parentElement.hidden = !open || isEnd;
       count.textContent = isEnd ? "" : step.at + 1 + " of " + ids.length;
       buttons.update(step, "Next: " + next(step).name);
-      const left = open.length + " of " + ids.length + " questions are still open.";
-      const text = open.length ? left : "All " + ids.length + " questions are answered.";
-      end.replaceChildren(make("h3", { tabindex: "-1" }, text));
-      if (open.length) {
-        const first = () => go(open[0], { replace: true });
-        end.append(button("Go to the first open one", first, "main"));
+      const text = open ? says.left(open, ids.length) : says.done(ids.length);
+      result.replaceChildren(make("h3", { tabindex: "-1" }, text));
+      if (open) {
+        const first = () => go(ids[things.findIndex(isOpen)], { replace: true });
+        result.append(button("Go to the first open one", first, "main"));
       }
       if (accepted.length) {
-        const words = accepted.length + " recommendations were accepted just now.";
         const takeBack = () => {
-          for (const id of accepted.splice(0)) store.put(id, null);
+          for (const thing of accepted.splice(0)) given.put(thing, null);
         };
-        end.append(make("p", {}, words), button("Take these back", takeBack));
+        result.append(make("p", {}, says.accepted(accepted.length)));
+        result.append(button("Take these back", takeBack));
       }
+      fit();
     };
+  }
+
+  function prepareChanges(step) {
+    prepareCards(step, CHANGES, [approval()]);
+    step.isDone = () => !step.open() && Boolean(given.get("approval"));
   }
 
   // --- a region
@@ -572,7 +758,11 @@
       gallery.scrollTo({ left: step.at * gallery.clientWidth, behavior });
     addEventListener("resize", () => present === step && place("instant"));
 
-    step.isDone = () => Boolean(store.get(id));
+    const changed = (section.dataset.changed ?? "").split(" ").filter(Boolean);
+    const isJudged = (number) => Boolean(given.get("entry-" + number));
+    // An old answer counts again once every change in the region is judged.
+    step.isDone = () =>
+      Boolean(given.get(id) || (given.old(id) && changed.every(isJudged)));
     step.after = () => {
       heading.scrollIntoView({ behavior: glide() });
       heading.focus({ preventScroll: true });
@@ -613,13 +803,21 @@
       return line;
     }
 
+    function changeOf(thing) {
+      const { change } = entries.get(numberOf(thing));
+      if (given.old(thing)) return "Changed since your answer";
+      return !change ? "" : change === "new" ? "New" : "Changed";
+    }
+
     step.update = () => {
       if (items.length) buttons.update(step, "Decision");
       for (const line of all(".line", lines)) {
-        const choice = store.get("entry-" + line.dataset.number)?.choice;
+        const thing = "entry-" + line.dataset.number;
+        const choice = given.get(thing)?.choice;
         const said = one(".said", line);
-        said.textContent = choice ? SAID.entry[choice] : "";
+        said.textContent = choice ? SAID.entry[choice] : changeOf(thing);
         said.classList.toggle("wrong", choice === "wrong");
+        said.classList.toggle("changed", !choice);
       }
     };
   }
@@ -744,63 +942,116 @@
 
   // --- Summary
 
-  const KINDS = { question: "Questions", region: "Parts of the building", entry: "Single entries" };
+  const KINDS = {
+    approval: "The whole list",
+    question: "Questions",
+    region: "Parts of the building",
+    entry: "Single entries",
+  };
+  const FOLDED = 12; // more answers than this are folded
 
   function prepareSummary(step) {
-    const questions = all(".card");
+    const questions = all("#decide .card");
     const regions = steps.filter(({ region }) => region);
+    const changes = steps.find(({ id }) => id === "changes");
     const order = [
       ...questions.map((card) => card.id),
       ...regions.map(({ region }) => "region-" + region),
       ...[...entries.keys()].map((number) => "entry-" + number),
     ];
+    if (changes) order.unshift("approval");
 
     const open = make("div");
-    const given = make("div");
+    const answered = make("div");
     const text = make("textarea", { rows: "10", readonly: "", "aria-label": "My answers" });
     const said = make("p", { role: "status" });
     const copy = button("Copy my answers", copyAnswers, "main");
     text.hidden = true;
-    step.section.append(open, given, text, make("div", { class: "pager" }, said, copy));
-
-    /** The ids of one kind in the order of the page, and at the end what the list lost. */
-    function idsOf(kind) {
-      const rank = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
-      const found = store.ids().filter((id) => store.get(id).kind === kind);
-      return found.sort((a, b) => rank(a) - rank(b));
-    }
+    if (changes) step.section.append(approval());
+    step.section.append(open, answered, text, make("div", { class: "pager" }, said, copy));
 
     const nameOf = ({ number, name }) => (number === undefined ? name : number + " " + name);
 
     /** What nobody has answered: [address, name]. */
     function stillOpen() {
-      const cards = questions.filter((card) => !store.get(card.id));
-      const parts = regions.filter(({ region }) => !store.get("region-" + region));
-      return [
+      const cards = questions.filter((card) => !given.get(card.id));
+      const parts = regions.filter((region) => !region.isDone());
+      const result = [
         ...cards.map(({ id, dataset }) => [id, dataset.number + " " + dataset.name]),
         ...parts.map(({ id, name }) => [id, name + ": is it complete?"]),
       ];
+      if (!changes) return result;
+      if (!given.get("approval")) result.unshift(["changes-end", "Do you approve this list?"]);
+      const count = changes.open();
+      const all = changes.items.length - 1;
+      // In one line: on their own cards they are quicker to go through.
+      const text = "Changes: " + count + " of " + all + " are still open";
+      if (count) result.unshift(["changes", text]);
+      return result;
     }
 
     /** Where it can be answered, or nothing if the list no longer has it. */
-    function addressOf(id) {
-      if (!order.includes(id)) return undefined;
-      return id.startsWith("region-") ? id.slice("region-".length) : id;
+    function addressOf(base) {
+      if (!order.includes(base)) return undefined;
+      if (base === "approval") return "changes-end";
+      return base.startsWith("region-") ? base.slice("region-".length) : base;
     }
 
-    function line(address, name, answer) {
+    /** Whether the list no longer asks this question. */
+    const isSettled = (base) => parse(base).kind === "question" && !order.includes(base);
+
+    /** Every answer under its heading: [heading, what follows it, rows of {base, answer}]. */
+    function groups() {
+      // In the order of the page, and at the end what the list lost.
+      const rank = (base) => (order.includes(base) ? order.indexOf(base) : order.length);
+      const bases = given.bases().sort((a, b) => rank(a) - rank(b));
+      const rows = (found, get) => found.map((base) => ({ base, answer: get(base) }));
+      const result = Object.entries(KINDS).map(([kind, name]) => {
+        const found = bases.filter((base) =>
+          parse(base).kind === kind && !isSettled(base) && given.get(base));
+        return [name, ", answered", rows(found, given.get)];
+      });
+      result.push(["Settled questions", "", rows(bases.filter(isSettled), newest)]);
+      const old = bases.filter((base) => !isSettled(base) && given.old(base));
+      result.push(["Answered before a change", "", rows(old, given.old)]);
+      return result.filter(([, , found]) => found.length);
+    }
+
+    /** Behind an answer to another list, unless its heading says so already. */
+    function remark({ base, answer }, words) {
+      const isPlain = !isSettled(base) && answer === given.get(base);
+      return isPlain && given.isUnknown(base) ? words : "";
+    }
+
+    function line(address, name, row) {
       const content = address ? make("a", { href: "#" + address }) : make("div");
-      if (!answer) {
+      if (!row) {
         content.append(name);
         content.classList.add("open-one");
       } else {
+        const { answer } = row;
         content.append(make("b", {}, name));
-        const earlier = answer.list === list ? "" : " (for an earlier list)";
-        const choice = SAID[answer.kind][answer.choice];
-        content.append(make("span", { class: "said" }, ": " + choice + earlier));
+        const choice = SAID[answer.kind][answer.choice] + remark(row, " (for an earlier list)");
+        content.append(make("span", { class: "said" }, ": " + choice));
         if (answer.text) content.append(make("span", { class: "text" }, answer.text));
       }
       return make("li", {}, content);
+    }
+
+    const unfolded = new Set();
+
+    /** One heading with its answers. Many are folded, because the user has seen them. */
+    function group([name, suffix, found]) {
+      const heading = name + suffix + ": " + found.length;
+      const rows = found.map((row) => line(addressOf(row.base), nameOf(row.answer), row));
+      const items = make("ul", { class: "answers" }, ...rows);
+      if (found.length <= FOLDED) return [make("h3", {}, heading), items];
+      const element = make("details", {}, make("summary", {}, heading), items);
+      element.open = unfolded.has(name);
+      element.addEventListener("toggle", () =>
+        element.open ? unfolded.add(name) : element.isConnected && unfolded.delete(name),
+      );
+      return [element];
     }
 
     step.isDone = () => !stillOpen().length;
@@ -812,15 +1063,9 @@
         const rows = missing.map(([address, name]) => line(address, name));
         open.append(make("ul", { class: "answers" }, ...rows));
       }
-      given.replaceChildren();
-      for (const [kind, name] of Object.entries(KINDS)) {
-        const rows = idsOf(kind).map((id) =>
-          line(addressOf(id), nameOf(store.get(id)), store.get(id)),
-        );
-        if (!rows.length) continue;
-        given.append(make("h3", {}, name + ", answered: " + rows.length));
-        given.append(make("ul", { class: "answers" }, ...rows));
-      }
+      // The approval stands above, with its buttons.
+      const shown = groups().filter(([name]) => name !== KINDS.approval);
+      answered.replaceChildren(...shown.flatMap(group));
       copy.disabled = !store.ids().length;
     };
     step.show = () => {
@@ -830,13 +1075,13 @@
 
     function asText() {
       const rows = [title + ": my answers", "List " + list];
-      for (const [kind, heading] of Object.entries(KINDS)) {
-        const ids = idsOf(kind);
-        if (ids.length) rows.push("", heading);
-        for (const id of ids) {
-          const answer = store.get(id);
-          const earlier = answer.list === list ? "" : " (for list " + answer.list + ")";
-          const words = [nameOf(answer), SAID[kind][answer.choice] + earlier, answer.text];
+      for (const [name, , found] of groups()) {
+        rows.push("", name);
+        for (const row of found) {
+          const { answer } = row;
+          const choice = SAID[answer.kind][answer.choice];
+          const earlier = remark(row, " (for list " + answer.list + ")");
+          const words = [nameOf(answer), choice + earlier, answer.text];
           rows.push("- " + words.filter(Boolean).join(": "));
         }
       }
@@ -886,7 +1131,8 @@
 
   for (const step of steps) {
     step.isDone = () => opened.has(step.id);
-    if (step.id === "decide") prepareQuestions(step);
+    if (step.id === "changes") prepareChanges(step);
+    else if (step.id === "decide") prepareCards(step, QUESTIONS);
     else if (step.region) prepareRegion(step);
     else if (step.id === "compare") prepareCompare(step);
     else if (step.id === "summary") prepareSummary(step);

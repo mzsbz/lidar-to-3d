@@ -161,6 +161,103 @@ def test_a_side_and_a_box_can_be_chosen() -> None:
     assert not look([BELL], question_side=Side.LEFT, question_box=whole).is_cut
 
 
+# --- what changed since an earlier list
+
+
+def change(shown: Page, number: int) -> str:
+    return shown.part(f'<article class="card item" id="change-{number}"', "</article>")
+
+
+def test_the_page_begins_with_the_changes_in_order(made: Path) -> None:
+    ask(made, 10, QUESTION)
+    earlier = pages.earlier(made)
+
+    shown = write(made, earlier)
+
+    assert '<main>\n<section class="step" id="changes"' in shown.source
+    assert re.findall(r'id="change-(\d+)"', shown.source) == ["11", "5", "3", "4", "2"]
+    links = re.findall(r'<a href="#(\w+)">', shown.part("<nav", "</nav>"))
+    assert links[:3] == ["changes", "decide", "front"]
+    for number, what in ((11, "New"), (5, "Now left out"), (3, "Changed"), (4, "Changed")):
+        assert f">{what}</strong>" in change(shown, number)
+        assert "<rect" in change(shown, number)
+        assert (shown.folder / "pictures" / f"change-{number}.jpg").is_file()
+    assert '<a href="#change-3">See what changed</a>' in shown.row(3)
+    assert "See what changed" not in shown.row(1)
+
+
+def test_a_card_says_what_the_list_said_before_and_says_now(made: Path) -> None:
+    shown = write(made, pages.earlier(made))
+
+    renamed = change(shown, 3)
+    before, now = renamed.index("Cable &lt;old&gt;"), renamed.index("No note")
+    assert "A cable" in renamed[before:now]
+    assert "Partly seen" not in renamed  # that is as it was
+    tree = change(shown, 5)
+    assert tree.index("Build") < tree.rindex("Left out")
+    moved = change(shown, 4)
+    assert "Only the measured place or size was corrected" in moved and "Before" not in moved
+    assert "Before" not in change(shown, 11)
+    assert "Seen" in change(shown, 11)
+
+
+def test_a_settled_question_keeps_the_picture_that_was_chosen_for_it(made: Path) -> None:
+    earlier = pages.earlier(made)
+    text = earlier.read_text()
+    assert text.count("\nquestion = ") == 1
+    earlier.write_text(text.replace("\nquestion = ", '\nquestion_side = "left"\nquestion = '))
+
+    assert "Seen from the left" in change(write(made, earlier), 2)
+
+
+def test_the_page_names_both_lists_and_what_changed(made: Path) -> None:
+    earlier = pages.earlier(made)
+
+    shown = write(made, earlier)
+
+    (body,) = shown.all("body")
+    assert body["data-since"] == sha256(earlier.read_bytes()).hexdigest()[:8]
+    changed = {a["id"]: a.get("data-changed") for a in shown.all("section") if "data-region" in a}
+    assert changed == {
+        "front": None,
+        "towers": "2",
+        "nave": "3 4",
+        "rear_wing": "11",
+        "surroundings": "5",
+    }
+
+
+def test_what_is_gone_from_the_list_has_a_card(made: Path) -> None:
+    earlier = made / "earlier.toml"
+    text = (made / "house" / "parts.toml").read_text()
+    lost = text[text.index("[[part]]") :].split("\n\n")[0].replace("number = 1", "number = 9")
+    earlier.write_text(text.replace("retired = [9]", "retired = []") + "\n" + lost + "\n")
+
+    shown = write(made, earlier)
+
+    assert re.findall(r'id="change-(\d+)"', shown.source) == ["9"]
+    assert "No longer on the list" in change(shown, 9)
+    assert 'href="#entry-9"' not in shown.source
+
+
+def test_without_an_earlier_list_there_are_no_changes(shown: Page) -> None:
+    assert 'id="changes"' not in shown.source and "data-since" not in shown.part("<body", ">")
+    assert "data-change" not in shown.part("<main>", "</main>")
+
+
+def test_an_earlier_list_that_cannot_be_read(
+    made: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    index = write(made).folder / "index.html"
+    before = index.read_text()
+    options = ["--building", str(made / "house"), "--out", str(made / "out")]
+
+    assert main(["page", *options, "--since", str(made / "nothing.toml")]) == 1
+
+    assert "nothing.toml" in capsys.readouterr().err
+    assert index.read_text() == before
+
+
 # --- close pictures
 
 

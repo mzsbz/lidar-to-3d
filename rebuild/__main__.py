@@ -114,7 +114,8 @@ def _page(options: argparse.Namespace) -> int:
     from rebuild import blueprint, page
 
     building, out = Building.read(options.building), _out(options)
-    print(f"The page is ready: {page.write(building, blueprint.read(building, out), out)}")
+    written = page.write(building, blueprint.read(building, out), out, options.since)
+    print(f"The page is ready: {written}")
     return 0
 
 
@@ -217,7 +218,13 @@ def _parser() -> argparse.ArgumentParser:
         "--without-pictures", action="store_true", help="leave the pictures as they are"
     )
 
-    add("page", _page, "write the page on which the user reviews the list and the checks")
+    command = add("page", _page, "write the page on which the user reviews the list and the checks")
+    command.add_argument(
+        "--since",
+        type=Path,
+        metavar="FILE",
+        help="the parts list that the user answered earlier: begin with what changed since",
+    )
     return parser
 
 

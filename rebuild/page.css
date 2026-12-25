@@ -82,6 +82,8 @@ footer { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--line);
 .js .words h3 a { display: inline-block; margin: -10px -17px; padding: 10px 17px; }
 .words p { margin: 4px 0; }
 .from, .now { color: var(--soft); font-size: .875rem; }
+.from .what { margin-right: 6px; color: var(--accent); }
+.difference b { color: var(--soft); }
 
 /* --- list and checks */
 
@@ -106,7 +108,7 @@ ul.result { margin: 8px 0; padding: 0; list-style: none; }
 .js body { padding: 0; }
 .js #list, .js .intro, .js footer { display: none; }
 .js [data-step="checks"] footer, .js [data-step="summary"] footer { display: block; margin: 16px; }
-.unseen, .js #decide > h2, .js .region > h2, .js #compare > h2 { position: absolute; width: 1px;
+.unseen, .js .cards > h2, .js .region > h2, .js #compare > h2 { position: absolute; width: 1px;
   height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .js header { position: sticky; top: 0; z-index: 3; background: var(--back);
@@ -142,20 +144,24 @@ button.quiet { min-height: 44px; padding: 4px 8px; border-color: transparent; fo
   text-decoration: underline; }
 
 .answer .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.answer .choices button { padding: 8px 6px; }
 .answer label { display: block; margin-top: 10px; font-size: .9375rem; }
 textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; resize: vertical;
   border: 2px solid var(--line); border-radius: 8px; background: var(--back); color: var(--text);
   font: 1rem/1.4 system-ui, sans-serif; }
 textarea:focus { border-color: var(--accent); outline: none; }
 .older { margin: 6px 0 0; color: var(--soft); font-size: .875rem; }
+.older p { margin: 4px 0; }
+.approval { max-width: 560px; margin: 16px 0; }
+.approval h3 { margin: 0 0 8px; }
 
 .pager { position: sticky; bottom: 0; z-index: 2; display: grid; margin: 0 -16px;
   grid-template-columns: 1fr minmax(84px, auto) 1fr; gap: 10px; align-items: center;
   padding: 8px 16px; background: var(--back); border-top: 1px solid var(--line);
   text-align: center; }
 
-/* Decide: the picture takes the height that the rest leaves. */
-.js #decide { display: flex; flex-direction: column; padding-bottom: 0;
+/* Changes and Decide: the picture takes the height that the rest leaves. */
+.js .cards { display: flex; flex-direction: column; padding-bottom: 0;
   min-height: calc(100vh - var(--bar)); min-height: calc(100dvh - var(--bar)); }
 .js .card { flex: 1; display: flex; flex-direction: column; }
 .js .look { flex: 0 1 auto; min-height: 180px; margin: 0 -16px;
@@ -198,7 +204,7 @@ textarea:focus { border-color: var(--accent); outline: none; }
   min-height: 44px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line);
   border-radius: 0; color: var(--text); font-weight: 400; text-align: left; }
 .line .number { justify-self: start; }
-.line .said { color: var(--soft); font-size: .875rem; }
+.line .said { max-width: 7.5em; color: var(--soft); font-size: .875rem; text-align: right; }
 .line .said.wrong { color: var(--bad); font-weight: 700; }
 .decision { margin-top: 20px; }
 .decision h3 { margin: 0 0 8px; scroll-margin-top: 12px; }
@@ -219,6 +225,7 @@ textarea:focus { border-color: var(--accent); outline: none; }
 .panel .about p { margin: 4px 0; }
 .panel .where { font-size: .9375rem; }
 .panel .about a { display: inline-block; min-width: 44px; padding: 11px 0; }
+.panel .about a[href^="#change-"] { display: block; width: fit-content; }
 .panel .facts { color: var(--soft); }
 .panel .answer { flex: none; }
 

@@ -13,6 +13,7 @@ from lidar_to_3d import LidarTo3dError, explained
 from rebuild.blueprint import Blueprint, replacing
 from rebuild.box import Box
 from rebuild.building import Building
+from rebuild.changes import Change, What, compare, digest, fingerprint
 from rebuild.checks import CHECK_IT, NEAR, Pictures, Report, State
 from rebuild.parts import Entry, PartsList, Region, Seen
 from rebuild.surface import Solid, Surface
@@ -324,11 +325,52 @@ def _around(
 # --- the page
 
 
-def write(building: Building, blueprint: Blueprint, out: Path) -> Path:
-    """Write the page in place of an earlier one, and return its address."""
+@dataclass(frozen=True)
+class _Since:
+    """The parts list that the user answered earlier, and what changed since."""
+
+    version: str
+    parts: PartsList
+    changes: list[Change]
+
+    def find(self, number: int) -> Change | None:
+        return next((change for change in self.changes if change.number == number), None)
+
+    def in_region(self, region: Region) -> list[int]:
+        """The entries that changed in a region, came to it or left it."""
+        return sorted(
+            change.number
+            for change in self.changes
+            if region in (entry.region for entry in (change.before, change.now) if entry)
+        )
+
+
+def _to_show(change: Change) -> Entry:
+    """The entry, with the side and box that were chosen for the picture of its old question."""
+    entry, before = change.entry, change.before
+    if before is None or entry.question_side or entry.question_box:
+        return entry
+    return replace(entry, question_side=before.question_side, question_box=before.question_box)
+
+
+def _version(path: Path) -> str:
+    """Of a parts list, as the answers name it."""
+    with explained(f"{path} could not be read"):
+        return sha256(path.read_bytes()).hexdigest()[:8]
+
+
+def write(building: Building, blueprint: Blueprint, out: Path, since: Path | None = None) -> Path:
+    """Write the page in place of an earlier one, and return its address.
+
+    `since` is the parts list that the user answered earlier. With it the page begins with what
+    changed, and knows which of the old answers still count.
+    """
     parts = PartsList.read(building.parts)
-    with explained(f"{building.parts} could not be read"):
-        version = sha256(building.parts.read_bytes()).hexdigest()[:8]
+    version = _version(building.parts)
+    earlier = None
+    if since is not None:
+        before = PartsList.read(since)
+        earlier = _Since(_version(since), before, compare(before, parts))
     report = Report.read(out / "checks.json")
     checked = {entry.number for entry in report.entries}
     if checked != {entry.number for entry in parts.entries}:
@@ -337,7 +379,12 @@ def write(building: Building, blueprint: Blueprint, out: Path) -> Path:
     corners = [corner for view in building.views for corner in (view.box.lower, view.box.upper)]
     whole, solid = Box.around(np.array(corners)), Solid(blueprint.surface)
     looks = {e.number: choose_look(e, whole, solid) for e in parts.entries if e.question}
-    blueprint.draw_views([*building.views, *(look.view for look in looks.values())])
+    changes = earlier.changes if earlier else []
+    changed = {change.number: choose_look(_to_show(change), whole, solid) for change in changes}
+    pictured = {_question_picture(number): look for number, look in looks.items()}
+    pictured |= {_change_picture(number): look for number, look in changed.items()}
+    drawn = {file: replace(look.view, name=Path(file).stem) for file, look in pictured.items()}
+    blueprint.draw_views([*building.views, *drawn.values()])
     pictures = Pictures(out)
     with replacing(out / NAME) as folder:
         (folder / "pictures").mkdir()
@@ -345,8 +392,8 @@ def write(building: Building, blueprint: Blueprint, out: Path) -> Path:
             if marks[view.name] or view.region is not None:
                 width, _ = shown_size(view, LARGE)
                 _save(blueprint.view(view), folder / _view_picture(view), 2 * width)
-        for number, look in looks.items():
-            _save(blueprint.view(look.view), folder / _look_picture(number), _LOOK_WIDTH)
+        for file, view in drawn.items():
+            _save(blueprint.view(view), folder / file, _LOOK_WIDTH)
         for camera in building.cameras:
             for of in ("scan", "rebuild"):
                 for is_grey in (False, True):
@@ -356,7 +403,7 @@ def write(building: Building, blueprint: Blueprint, out: Path) -> Path:
                     _save(source, folder / _camera_picture(camera.name, of, is_grey), _PAIR_WIDTH)
         with explained(f"{folder / 'index.html'} could not be written"):
             (folder / "index.html").write_text(
-                _html(building, parts, version, report, marks, looks)
+                _html(building, parts, version, report, marks, looks, earlier, changed)
             )
         check_limits(folder)
     return out / NAME / "index.html"
@@ -405,8 +452,12 @@ def _view_picture(view: View) -> str:
     return f"pictures/view-{view.name}.jpg"
 
 
-def _look_picture(number: int) -> str:
+def _question_picture(number: int) -> str:
     return f"pictures/question-{number}.jpg"
+
+
+def _change_picture(number: int) -> str:
+    return f"pictures/change-{number}.jpg"
 
 
 def _camera_picture(camera: str, of: str, is_grey: bool) -> str:
@@ -424,9 +475,13 @@ def _html(
     report: Report,
     marks: dict[str, list[Mark]],
     looks: dict[int, Look],
+    since: _Since | None,
+    changed: dict[int, Look],
 ) -> str:
     title = escape(building.title)
-    if parts.reviewed is None:
+    if parts.reviewed is None and since:
+        review = "Since your answers the parts list has changed. Please look at the changes."
+    elif parts.reviewed is None:
         review = (
             "The parts list has not been reviewed yet. Please look for what is missing or wrong."
         )
@@ -438,9 +493,11 @@ def _html(
         if (found := _pictures(region, building.views, marks))
         or any(entry.region is region for entry in parts.entries)
     }
-    steps = {"decide": "Decide"} if looks else {}
+    steps = {"changes": "Changes"} if since else {}
+    steps |= {"decide": "Decide"} if looks else {}
     steps |= {region.value: region.shown for region in regions}
     steps |= {"compare": "Compare", "checks": "Checks", "summary": "Summary"}
+    shown = [_region(region, found, parts, since) for region, found in regions.items()]
     links = "\n".join(f'<a href="#{step}">{name}</a>' for step, name in steps.items())
     return f"""<!doctype html>
 <html lang="en">
@@ -448,12 +505,12 @@ def _html(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}: review</title>
-<meta name="claude:search" content="{escape(_about(building, looks))}">
+<meta name="claude:search" content="{escape(_about(building, looks, since))}">
 <style>
 {_read("page.css")}</style>
 <script>document.documentElement.classList.add("js");</script>
 </head>
-<body data-title="{title}" data-list="{version}">
+<body data-title="{title}" data-list="{version}"{f' data-since="{since.version}"' if since else ""}>
 <header>
 <h1>{title}</h1>
 <p class="intro">{review}</p>
@@ -462,10 +519,10 @@ def _html(
 </nav>
 </header>
 <main>
-{_questions(parts, looks)}{"".join(_region(region, found) for region, found in regions.items())}
+{_changes(since, changed)}{_questions(parts, looks, since)}{"".join(shown)}
 <section id="list">
 <h2>Parts list</h2>
-{_list(parts, report, regions)}
+{_list(parts, report, regions, since)}
 </section>
 <section class="step" id="compare" data-name="Compare">
 <h2>Compare</h2>
@@ -496,8 +553,10 @@ def _read(name: str) -> str:
     return (_FOLDER / name).read_text()
 
 
-def _about(building: Building, looks: dict[int, Look]) -> str:
+def _about(building: Building, looks: dict[int, Look], since: _Since | None) -> str:
     asks = f"asks {len(looks)} open questions, " if looks else ""
+    if since:
+        asks += f"shows {len(since.changes)} changes since an earlier list, asks for approval, "
     return (
         f"Review page of the 3D rebuild of {building.title} from a laser scan. It {asks}shows "
         "the scan with a number for every part, and compares scan and rebuild. The reader's "
@@ -561,7 +620,89 @@ def _kind(entry: Entry) -> str:
     return entry.seen.replace(" ", "-") if entry.is_built else "left-out"
 
 
-def _questions(parts: PartsList, looks: dict[int, Look]) -> str:
+def _changes(since: _Since | None, looks: dict[int, Look]) -> str:
+    """What the user sees first when they know an earlier list."""
+    if since is None:
+        return ""
+    cards = "".join(_changed_card(change, looks[change.number]) for change in since.changes)
+    return f"""<section class="step" id="changes" data-name="Changes">
+<h2>What has changed</h2>
+<p class="intro">Since the list that you answered. The thing is in the frame.</p>
+{cards or "<p>Nothing has changed.</p>"}</section>
+"""
+
+
+def _changed_card(change: Change, look: Look) -> str:
+    entry, number = change.entry, change.number
+    name = escape(entry.name)
+    is_gone = change.what is What.GONE
+    heading = str(number) if is_gone else f'<a href="#entry-{number}">{number}</a>'
+    version = "gone" if is_gone else fingerprint(entry)
+    return f"""<article class="card item" id="change-{number}" data-number="{number}"
+data-name="{name}" data-version="{version}" data-change="{change.what}">
+{_framed(look, entry, _change_picture(number))}
+<div class="words">
+<p class="from"><strong class="tag what">{change.what.capitalize()}</strong> {_seen_from(look)}.</p>
+<h3>{heading} {name}</h3>
+{_difference(change)}
+</div>
+</article>
+"""
+
+
+def _difference(change: Change) -> str:
+    """What the list said before and says now, as far as it differs."""
+    before, now = change.before, change.now
+    if change.is_only_places:
+        return "<p>Only the measured place or size was corrected. The list says the same.</p>"
+    if before is None or now is None:
+        entry = change.entry
+        said = [_action(entry), escape(entry.seen.capitalize()), _count(entry), _note(entry)]
+        when = "The list said" if now is None else "The list says"
+        return _said(when, said)
+    old, new = [], []
+    for of in (_name, _part, _action, _clearness, _count, _note):
+        if of(before) != of(now):
+            old.append(of(before))
+            if of is not _name:  # it is in the heading
+                new.append(of(now))
+    text = _said("Before", old)
+    if new:
+        text += "\n" + _said("Now", new)
+    if before.places != now.places and before.count == now.count:
+        text += "\n<p>Its place or size was corrected too.</p>"
+    return text
+
+
+def _said(when: str, said: Iterable[str]) -> str:
+    return f'<p class="difference"><b>{when}:</b> {" · ".join(filter(None, said))}</p>'
+
+
+def _name(entry: Entry) -> str:
+    return f"“{escape(entry.name)}”"
+
+
+def _part(entry: Entry) -> str:
+    return entry.region.shown
+
+
+def _action(entry: Entry) -> str:
+    return "Build" if entry.is_built else "Left out"
+
+
+def _clearness(entry: Entry) -> str:
+    return escape(entry.seen.capitalize())
+
+
+def _count(entry: Entry) -> str:
+    return f"{entry.count} of them" if entry.count > 1 else ""
+
+
+def _note(entry: Entry) -> str:
+    return escape(entry.note) or "No note"
+
+
+def _questions(parts: PartsList, looks: dict[int, Look], since: _Since | None) -> str:
     """What the user has to decide, before everything else."""
     if not looks:
         return ""
@@ -569,7 +710,7 @@ def _questions(parts: PartsList, looks: dict[int, Look]) -> str:
     for number, look in looks.items():
         entry = parts.find(number)
         assert entry is not None
-        cards.append(_card(entry, look))
+        cards.append(_card(entry, look, since))
     return f"""<section class="step" id="decide" data-name="Decide">
 <h2>Please decide</h2>
 <p class="intro">Each question ends with a recommendation. The thing is in the frame.</p>
@@ -577,7 +718,8 @@ def _questions(parts: PartsList, looks: dict[int, Look]) -> str:
 """
 
 
-def _card(entry: Entry, look: Look) -> str:
+def _framed(look: Look, entry: Entry, picture: str) -> str:
+    """The picture of a card, with a frame around each place."""
     view = look.view
     width, height = view.size
     frames = []
@@ -589,20 +731,34 @@ def _card(entry: Entry, look: Look) -> str:
         size = f'x="{x[0]:.1f}" y="{y[0]:.1f}" width="{np.ptp(x):.1f}" height="{np.ptp(y):.1f}"'
         # A dark line around a light one is seen on every ground.
         frames.append(f'<rect class="dark" {size}/><rect {size}/>')
-    seen_from = f"Seen from {'above' if view.side is Side.TOP else f'the {view.side}'}"
-    if look.is_cut:
-        seen_from += ", without what is in front of it"
+    return f"""<div class="look" style="--w:{width};--h:{height}">
+<img src="{picture}" loading="lazy" width="{width}" height="{height}"
+alt="The scan: {escape(entry.name)}">
+<svg viewBox="0 0 {width} {height}" aria-hidden="true">{"".join(frames)}</svg>
+</div>"""
+
+
+def _seen_from(look: Look) -> str:
+    side = look.view.side
+    text = f"Seen from {'above' if side is Side.TOP else f'the {side}'}"
+    return text + ", without what is in front of it" if look.is_cut else text
+
+
+def _card(entry: Entry, look: Look, since: _Since | None) -> str:
+    seen_from = _seen_from(look)
     if entry.count > 1:
         seen_from += f". There are {entry.count} of them"
     now = "Build" if entry.is_built else '<strong class="tag left-out">Left out</strong>'
     name = escape(entry.name)
+    before = since.parts.find(entry.number) if since else None
+    version = ""
+    if since:
+        version = f' data-version="{digest([entry.question])}"'
+        if before and before.question and before.question != entry.question:
+            version += ' data-change="changed"'
     return f"""<article class="card item" id="question-{entry.number}"
-data-number="{entry.number}" data-name="{name}">
-<div class="look" style="--w:{width};--h:{height}">
-<img src="{_look_picture(entry.number)}" loading="lazy" width="{width}" height="{height}"
-alt="The scan: {name}">
-<svg viewBox="0 0 {width} {height}" aria-hidden="true">{"".join(frames)}</svg>
-</div>
+data-number="{entry.number}" data-name="{name}"{version}>
+{_framed(look, entry, _question_picture(entry.number))}
 <div class="words">
 <p class="from">{seen_from}.</p>
 <h3><a href="#entry-{entry.number}">{entry.number}</a> {name}</h3>
@@ -613,9 +769,17 @@ alt="The scan: {name}">
 """
 
 
-def _region(region: Region, pictures: Sequence[_Picture]) -> str:
+def _region(
+    region: Region, pictures: Sequence[_Picture], parts: PartsList, since: _Since | None
+) -> str:
+    version = ""
+    if since:
+        inside = [entry for entry in parts.entries if entry.region is region]
+        version = f' data-version="{fingerprint(*inside)}"'
+        if numbers := since.in_region(region):
+            version += f' data-changed="{" ".join(map(str, numbers))}"'
     return f"""<section class="step" id="{region}"
-data-name="{region.shown}" data-region="{region}">
+data-name="{region.shown}" data-region="{region}"{version}>
 <h2>{region.shown}</h2>
 {_LEGEND}<div class="gallery">
 {"".join(map(_numbered, pictures))}</div>
@@ -668,7 +832,12 @@ def _lines(labels: Iterable[Label]) -> str:
     )
 
 
-def _list(parts: PartsList, report: Report, regions: dict[Region, list[_Picture]]) -> str:
+def _list(
+    parts: PartsList,
+    report: Report,
+    regions: dict[Region, list[_Picture]],
+    since: _Since | None,
+) -> str:
     states = {result.number: result.state for result in report.entries}
     rows = []
     for entry in parts.entries:
@@ -682,6 +851,12 @@ def _list(parts: PartsList, report: Report, regions: dict[Region, list[_Picture]
         seen = escape(entry.seen.capitalize())
         if entry.seen is not Seen.SEEN:
             seen = f'<strong class="tag {entry.seen.replace(" ", "-")}">{seen}</strong>'
+        change = since.find(entry.number) if since else None
+        see = f'<a href="#change-{entry.number}">See what changed</a>' if change else ""
+        said = [escape(entry.note), _asked(entry), see]
+        version = f' data-version="{fingerprint(entry)}"' if since else ""
+        if change:
+            version += f' data-change="{change.what}"'
         cells = [
             ("Name", escape(entry.name) if entry.is_built else f"<s>{escape(entry.name)}</s>"),
             ("Region", entry.region.shown),
@@ -689,11 +864,11 @@ def _list(parts: PartsList, report: Report, regions: dict[Region, list[_Picture]
             ("Action", action),
             ("In the scan", seen),
             ("Check", _state(states[entry.number]) if entry.is_built else "-"),
-            ("Note", " ".join(filter(None, [escape(entry.note), _asked(entry)])) or "-"),
+            ("Note", " ".join(filter(None, said)) or "-"),
             ("Pictures", ", ".join(where)),
         ]
         rows.append(
-            f'<tr id="entry-{entry.number}" class="{_kind(entry)}">'
+            f'<tr id="entry-{entry.number}" class="{_kind(entry)}"{version}>'
             f'<th scope="row">{entry.number}</th>'
             + "".join(f'<td data-label="{label}">{value}</td>' for label, value in cells)
             + "</tr>"

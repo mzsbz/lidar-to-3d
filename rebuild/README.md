@@ -14,7 +14,7 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild section --axis z --at 1.5 --box X Y Z X Y Z` | a cut through the scan, and through the church if it is built |
 | `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason |
-| `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time |
+| `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time; `--since FILE` begins with what changed since the list that they answered |
 
 `--help` after a command lists its options. `--building FOLDER` takes another building than the church, such as the small house of the tests, and `--out FOLDER` another output folder.
 
@@ -29,6 +29,17 @@ Everything is written to `out/church/`, which Git ignores.
 | `church.npz`, `church.json` | its triangles and parts, for the checks |
 | `checks.json`, `pictures/` | what `check` found, and scan and church from the same cameras |
 | `page/index.html` | the review page, which opens from disk. It keeps the answers in the browser, or in the artifact's database when it is shown as a private artifact on claude.ai, and uploads nothing by itself. `Copy my answers` gives them as text |
+
+## Showing the user a corrected list
+
+After a correction the user should see only what is different. Give the page the parts list that they answered:
+
+```sh
+git show <commit>:rebuild/church/parts.toml > out/parts-before.toml
+uv run python -m rebuild page --since out/parts-before.toml
+```
+
+The page then begins with `Changes`, one card for each entry that is new, gone or different, and ends that step with one approval of the whole list. Old answers to what did not change stay valid. Those to what changed are shown and no longer count. In the collection `answers` a new answer to something that changed has an id with its version, such as `entry-12-de62bd34`, and the old one stays in `entry-12`. The approval is the document `approval`, with the version of the list in `list`. If there was already one for another version, it is `approval-<version>`.
 
 ## The church
 

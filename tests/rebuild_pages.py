@@ -93,8 +93,10 @@ def prepare(folder: Path) -> Path:
     return folder
 
 
-def write(folder: Path) -> Page:
+def write(folder: Path, since: Path | None = None) -> Page:
     options = ["--building", str(folder / "house"), "--out", str(folder / "out")]
+    if since is not None:
+        options += ["--since", str(since)]
     assert main(["page", *options]) == 0
     return Page(folder / "out" / "page" / "index.html")
 
@@ -117,6 +119,32 @@ def ask(folder: Path, number: int, question: str, more: str = "") -> None:
     assert head in file.read_text()
     text = file.read_text().replace(head, f'{head}question = "{question}"\n{more}')
     file.write_text(text)
+
+
+def earlier(folder: Path) -> Path:
+    """The list that the user answered. Since then:
+
+    2 lost its question and the proposal in its note, 3 got another name and a note, 4 other
+    places, 5 is left out, and 11 is new.
+    """
+    text = (folder / "house" / "parts.toml").read_text()
+    back_wall = text[text.rindex("[[part]]") :]
+    assert "number = 11" in back_wall
+    for now, before in (
+        (back_wall, ""),
+        (
+            'note = "Behind the raised front"',
+            f'note = "I would build both"\nquestion = "{QUESTION}"',
+        ),
+        ('name = "Lightning conductor"', 'name = "Cable <old>"\nnote = "A cable"'),
+        ("[3.0, 6.6, 1.4, 3.06, 7.4, 2.6]", "[3.0, 6.5, 1.4, 3.06, 7.3, 2.6]"),
+        ('action = "leave out"', 'action = "build"'),
+    ):
+        assert text.count(now) == 1
+        text = text.replace(now, before)
+    file = folder / "earlier.toml"
+    file.write_text(text)
+    return file
 
 
 def add_close_view(folder: Path, view: str = CLOSE_VIEW) -> None:
