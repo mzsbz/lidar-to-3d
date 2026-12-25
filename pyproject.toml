@@ -16,6 +16,7 @@ lidar-to-3d = "lidar_to_3d.cli:command"
 [dependency-groups]
 dev = [
   "pillow>=12", # draws sections and writes pictures for `rebuild`
+  "playwright>=1.55", # drives Chromium in the tests of the review page
   "pytest>=9.2",
   "trimesh>=5.2.6", # reads the finished models back
 ]

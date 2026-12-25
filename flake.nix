@@ -18,12 +18,17 @@
           pkgs.uv
           pkgs.ruff
           pkgs.pyright
+          pkgs.chromium
           (pkgs.callPackage ./nix/gltf-validator.nix { })
         ] ++ extraPackages;
 
         # uv installs the packages, Nix supplies the interpreter.
         UV_PYTHON = "${python}/bin/python3.13";
         UV_PYTHON_DOWNLOADS = "never";
+
+        # Playwright's own browser and its own Node do not start on NixOS.
+        PLAYWRIGHT_CHROMIUM = pkgs.lib.getExe pkgs.chromium;
+        PLAYWRIGHT_NODEJS_PATH = pkgs.lib.getExe pkgs.nodejs-slim;
 
         # System libraries the prebuilt wheels of Open3D and Pillow link against, then the
         # host's NVIDIA driver, which cannot come from Nix. CI has no driver, so
