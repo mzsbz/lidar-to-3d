@@ -149,7 +149,7 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 - [x] 13.1 Go through every scenario of this change's specs and name the test that asserts it. The scenarios of `meta-change-lifecycle` have none: name what happened in this change instead.
   Verify: the report lists each `#### Scenario:` that `grep -rn "#### Scenario" openspec/changes/rebuild-skeleton/specs` prints, with its test.
-- [ ] 13.2 Run the full local gates and the CI variant after everything is committed.
+- [x] 13.2 Run the full local gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped, `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, and `git diff --stat af70962 -- src` prints nothing.
 
 ## Workflow follow-up
