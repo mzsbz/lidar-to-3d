@@ -1,6 +1,7 @@
 """The rebuild against the parts list and the scan, on church files made without Blender."""
 
 import json
+import re
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -408,6 +409,44 @@ def test_the_command_and_its_exit_code(
     assert "with the reason: It fell down in a storm" in capsys.readouterr().out
     saved = Report.read(out / "checks.json")
     assert entry(saved, 3).reason == "It fell down in a storm"
+
+
+def test_the_command_on_the_skeleton(
+    house: Path, tmp_path: Path, files: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "out"
+    options = ["check", "--building", str(house), "--out", str(out), "--without-pictures"]
+    blueprint.make(Building.read(house), *files, out, with_pictures=False)
+    churches.write(churches.church(rough_house()), out)
+
+    assert main(options) == 0
+
+    printed = capsys.readouterr().out
+    for name in Region:
+        assert re.search(rf"^  {name}: rough.*: median \d+\.\d cm, \d+% within 2 cm", printed, re.M)
+    built = sum(each.is_built for each in PARTS.entries)
+    assert f"  {State.OK}: 0\n  {State.NOT_BUILT}: {built}\n" in printed
+    assert "Nothing is left open." in printed
+
+
+def test_a_reason_for_a_thin_surface_lets_the_command_succeed(
+    house: Path, tmp_path: Path, files: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "out"
+    options = ["check", "--building", str(house), "--out", str(out), "--without-pictures"]
+    blueprint.make(Building.read(house), *files, out, with_pictures=False)
+    ledge = scene.slab((*scene.LEDGE[:5], scene.LEDGE[5] + 0.05), cells=1)
+    churches.write(churches.church(changed(built_house(), "Ledge", shape=ledge)), out)
+
+    assert main(options) == 1
+    assert "1 Ledge on the front, facing up: failed: " in capsys.readouterr().out
+
+    (house / "reasons.toml").write_text(
+        '[[reason]]\ncheck = "thin surface"\nentry = 1\nfacing = "up"\nwhy = "Leaves lie on it"\n'
+    )
+    assert main(options) == 0
+    printed = capsys.readouterr().out
+    assert "1 Ledge on the front, facing up: failed, with the reason: Leaves lie on it" in printed
 
 
 def test_the_check_refuses_a_blueprint_of_another_frame(

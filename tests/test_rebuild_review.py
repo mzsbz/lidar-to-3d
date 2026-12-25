@@ -2,6 +2,7 @@
 
 import os
 import re
+import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -199,6 +200,42 @@ def test_only_the_step_that_was_tapped_is_visible(visit: Open, size: tuple[int, 
         width = shown.page.evaluate("document.documentElement.scrollWidth")
         assert width == size[0]
     assert not shown.page.locator("#list").is_visible()
+
+
+def test_a_copy_of_the_folder_shows_every_text_and_picture(
+    visit: Open, file: Path, tmp_path: Path
+) -> None:
+    """Without a network, like every visit here."""
+    copy = Path(shutil.copytree(file.parent, tmp_path / "elsewhere"))
+    shown = visit(page=copy / "index.html", java_script_enabled=False)
+
+    widths = shown.page.evaluate("""async () => {
+      const all = [...document.images];
+      all.forEach(e => { e.loading = "eager"; });
+      await Promise.allSettled(all.map(e => e.decode()));
+      return all.map(e => [e.getAttribute("src"), e.naturalWidth]);
+    }""")
+    assert {address for address, _ in widths} == {
+        str(path.relative_to(copy)) for path in copy.rglob("*.jpg")
+    }
+    assert [address for address, width in widths if width == 0] == []
+    for text in (LONG, "The tree hides the third", "Ada Example and Ben Example"):
+        expect(shown.page.get_by_text(text).first).to_be_visible()
+
+
+SCROLLERS = """() => [...document.querySelectorAll("body *")].filter(e => e.checkVisibility()
+  && e.scrollWidth > e.clientWidth + 1
+  && ["auto", "scroll"].includes(getComputedStyle(e).overflowX)
+  && !e.matches("nav, .gallery, .enlarged .frame")).map(e => e.outerHTML.slice(0, 200))"""
+
+
+@pytest.mark.parametrize("name", STEPS)
+def test_on_a_phone_only_the_bar_and_pictures_scroll_sideways(visit: Open, name: str) -> None:
+    shown = visit(at=f"#{name}")
+    shown.page.evaluate("document.querySelectorAll('details').forEach(e => { e.open = true; })")
+
+    assert shown.page.evaluate("document.documentElement.scrollWidth") == 390
+    assert shown.page.evaluate(SCROLLERS) == []
 
 
 def test_the_bar_stays_at_the_top_and_scrolls_to_the_present_step(visit: Open) -> None:

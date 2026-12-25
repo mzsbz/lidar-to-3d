@@ -235,7 +235,7 @@ def test_empty_regions_show_their_rough_shapes(house: House, tmp_path: Path) -> 
 
 @pytest.mark.blender
 def test_the_empty_regions_of_the_church(house: House, tmp_path: Path) -> None:
-    """They have no volumes yet, so they stand in the small house here."""
+    """They stand in the small house here, whose volumes are fewer."""
     building = house()
     shutil.rmtree(building.regions)
     shutil.copytree(CHURCH / "regions", building.regions)

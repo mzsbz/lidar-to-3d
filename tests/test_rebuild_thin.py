@@ -1,5 +1,6 @@
 """Thinly scanned surfaces are measured in the direction in which they face."""
 
+from pathlib import Path
 from types import ModuleType
 
 import numpy as np
@@ -9,9 +10,11 @@ import rebuild_scene as scene
 from rebuild_church import Made, built_house, changed, moved
 from rebuild_scene import Surface
 
-from rebuild import checks
+from rebuild import blueprint, checks
+from rebuild.__main__ import main
 from rebuild.assembly import Church
 from rebuild.box import Box
+from rebuild.building import Building
 from rebuild.checks import Report, State, ThinResult
 from rebuild.parts import Action, Check, Entry, Facing, PartsList, Reason, Region, Seen
 from rebuild.points import CUBE
@@ -162,6 +165,24 @@ def test_four_squares_are_listed_as_small() -> None:
     assert found.state is State.SMALL
     assert (found.surface.off, found.surface.squares) == (4, 4)
     assert report.open == 0
+
+
+@pytest.mark.parametrize(("squares", "off", "code"), [(4, 4, 0), (5, 3, 1)])
+def test_only_five_squares_make_the_command_fail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, squares: int, off: int, code: int
+) -> None:
+    """The command ends with what this report says. The files that it reads are the house's."""
+    files = scene.write_scan(tmp_path / "house.ply"), scene.write_model(tmp_path / "house.glb")
+    blueprint.make(Building.read(scene.FOLDER), *files, tmp_path, with_pictures=False)
+    churches.write(churches.church(built_house()), tmp_path)
+    report = shelf(squares, off)
+    monkeypatch.setattr(checks, "examine", lambda *_: report)
+    options = ["--building", str(scene.FOLDER), "--out", str(tmp_path), "--without-pictures"]
+
+    assert main(["check", *options]) == code
+
+    surface = top_of_the_shelf(Report.read(tmp_path / "checks.json")).surface
+    assert (surface.off, surface.squares) == (off, squares)
 
 
 def test_a_small_surface_needs_no_reason() -> None:

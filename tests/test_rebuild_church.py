@@ -40,6 +40,15 @@ def test_the_list_names_what_is_left_out(parts: PartsList) -> None:
     assert [word for word in LEFT_OUT if word not in names] == []
 
 
+def test_the_car_on_the_list_stands_in_front_of_the_church_and_is_left_out(
+    parts: PartsList,
+) -> None:
+    (car,) = [entry for entry in parts.entries if entry.name == "Car"]
+
+    assert not car.is_built
+    assert all(place.upper[1] < 0 for place in car.places)  # the front is at zero
+
+
 def test_every_place_on_the_list_is_a_solid_box(parts: PartsList) -> None:
     flat = [(e.number, p.numbers) for e in parts.entries for p in e.places if not p.is_solid]
 
