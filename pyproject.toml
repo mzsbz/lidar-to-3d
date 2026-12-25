@@ -15,6 +15,7 @@ lidar-to-3d = "lidar_to_3d.cli:command"
 
 [dependency-groups]
 dev = [
+  "pillow>=12", # draws sections and writes pictures for `rebuild`
   "pytest>=9.2",
   "trimesh>=5.2.6", # reads the finished models back
 ]
@@ -33,13 +34,14 @@ line-length = 100
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "rebuild", "tests"]
 venvPath = "."
 venv = ".venv"
 pythonVersion = "3.13"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."] # for `rebuild`, which is not installed
 addopts = ["--strict-markers", "--strict-config"]
 # CI leaves out the tests with either marker (`scripts/project.sh gates --ci`).
 markers = [

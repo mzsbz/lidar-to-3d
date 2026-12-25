@@ -25,7 +25,7 @@
         UV_PYTHON = "${python}/bin/python3.13";
         UV_PYTHON_DOWNLOADS = "never";
 
-        # System libraries the prebuilt Open3D wheel links against, then the
+        # System libraries the prebuilt wheels of Open3D and Pillow link against, then the
         # host's NVIDIA driver, which cannot come from Nix. CI has no driver, so
         # Open3D runs on the CPU there.
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
@@ -35,6 +35,7 @@
           pkgs.libidn2
           pkgs.libusb1
           pkgs.udev
+          pkgs.zlib
         ] + ":/run/opengl-driver/lib";
       };
     in

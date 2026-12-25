@@ -8,13 +8,13 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 1. The folder and its gates
 
-- [ ] 1.1 Add `rebuild/` with `__init__.py` and a `__main__.py` that lists its commands. Extend `scripts/project.sh` (both `ruff` calls), `pyproject.toml` (pyright's `include`, pytest's `pythonpath`) and the lint row of the playbook in `CLAUDE.md` to it. Add Pillow to the `dev` group.
+- [x] 1.1 Add `rebuild/` with `__init__.py` and a `__main__.py` that lists its commands. Extend `scripts/project.sh` (both `ruff` calls), `pyproject.toml` (pyright's `include`, pytest's `pythonpath`) and the lint row of the playbook in `CLAUDE.md` to it. Add Pillow to the `dev` group.
   Verify: `nix develop --command uv lock`, then `sh scripts/project.sh setup` and `sh scripts/project.sh gates` pass. With an unused import and then a wrong type put into `rebuild/__init__.py`, `sh scripts/project.sh gates --ci` fails each time; both are removed again.
-- [ ] 1.2 Test in `tests/test_rebuild_package.py` that the built wheel contains no file of `rebuild/` and that Pillow is not among the package's dependencies.
+- [x] 1.2 Test in `tests/test_rebuild_package.py` that the built wheel contains no file of `rebuild/` and that Pillow is not among the package's dependencies.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_package.py` passes, and fails while Pillow is temporarily moved to `dependencies`.
-- [ ] 1.3 In `openspec/config.yaml`, through the `openspec` skill: extend the design rules on `bpy`, on Blender's flags and on Open3D's readers to `rebuild/`, with `rebuild/for_blender/` and the region scripts as the places where `bpy` is allowed. Add *blueprint*, *church frame*, *parts list*, *volumes* and *region* to the vocabulary, one line each.
+- [x] 1.3 In `openspec/config.yaml`, through the `openspec` skill: extend the design rules on `bpy`, on Blender's flags and on Open3D's readers to `rebuild/`, with `rebuild/for_blender/` and the region scripts as the places where `bpy` is allowed. Add *blueprint*, *church frame*, *parts list*, *volumes* and *region* to the vocabulary, one line each.
   Verify: `openspec instructions design --change rebuild-skeleton --json` shows the new rules and words.
-- [ ] 1.4 Add `rebuild` to `area` in `.raise.json`. The label exists on GitHub. No other file lists the areas: `scripts/raise-issue.mjs` reads them from there.
+- [x] 1.4 Add `rebuild` to `area` in `.raise.json`. The label exists on GitHub. No other file lists the areas: `scripts/raise-issue.mjs` reads them from there.
   Verify: `node -p "require('./.raise.json').area.join()"` prints `ingest,meshing,texturing,export,infra,rebuild`, and `gh label list --search rebuild` shows the label.
 
 ## 2. The small house and the frame

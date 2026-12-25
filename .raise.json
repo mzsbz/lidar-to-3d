@@ -1,6 +1,6 @@
 {
   "kind": ["bug", "change", "enhancement", "documentation", "deferred"],
-  "area": ["ingest", "meshing", "texturing", "export", "infra"],
+  "area": ["ingest", "meshing", "texturing", "export", "infra", "rebuild"],
   "excludeLabels": ["deferred"],
   "surfaceThreshold": 0.0
 }
