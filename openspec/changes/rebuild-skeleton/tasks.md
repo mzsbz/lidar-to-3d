@@ -2,7 +2,7 @@
 
 Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passed in 5 min 24 s. There are no known failures.
 
-`pytest`, `pyright` and `ruff` below run in the dev shell. "The gates" are `sh scripts/project.sh gates`. Main checkout: `/home/nixos/lidar-to-3d`. The scan is `data/boa_morte/raw/boa_morte.ply` there and today's model `out/church.glb`; both are only read.
+`pytest`, `pyright` and `ruff` below run in the dev shell. "The gates" are `sh scripts/project.sh gates`. The scan is `data/boa_morte/raw/boa_morte.ply` in the main checkout and today's model `out/church.glb`; both are only read.
 
 **Owners:** groups 1 to 10 and 13 are for `apply`, group 11 for `modeller`, group 12 for the parent session with the user (design 10). `apply` stops after group 10, commits and reports. It stays one change; the tools and the church's content are separate commits, as decided with the user.
 
@@ -143,11 +143,11 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 - [x] 12.3 Record the day of the user's approval as `reviewed` in `rebuild/church/parts.toml`, and commit it.
   Verify: `git log -1 -p -- rebuild/church/parts.toml` shows the date, and it is a day on which the user approved the list.
 - [x] 12.4 Copy `out/church/` of the worktree to the main checkout, because the worktree is returned after the merge.
-  Verify: `diff -rq <worktree>/out/church /home/nixos/lidar-to-3d/out/church` prints nothing.
+  Verify: `diff -rq <worktree>/out/church <main checkout>/out/church` prints nothing.
 
 ## 13. Whole-change check
 
-- [ ] 13.1 Go through every scenario of this change's specs and name the test that asserts it. The scenarios of `meta-change-lifecycle` have none: name what happened in this change instead.
+- [x] 13.1 Go through every scenario of this change's specs and name the test that asserts it. The scenarios of `meta-change-lifecycle` have none: name what happened in this change instead.
   Verify: the report lists each `#### Scenario:` that `grep -rn "#### Scenario" openspec/changes/rebuild-skeleton/specs` prints, with its test.
 - [ ] 13.2 Run the full local gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped, `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, and `git diff --stat af70962 -- src` prints nothing.

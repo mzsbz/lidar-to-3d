@@ -14,7 +14,7 @@ One command SHALL write `index.html` with its pictures beside it. The page SHALL
 - **THEN** all text and pictures appear
 
 ### Requirement: One step at a time
-The page SHALL be divided into the steps Decide, one for each region of the building, Compare, Checks and Summary, and SHALL show one of them at a time. A bar that stays at the top SHALL lead to every step, show the present one and mark those that are done. Each step SHALL have a plain address such as `#towers`, and the browser's back button SHALL return to the step before. Without script the page SHALL show everything one below the other.
+The page SHALL be divided into the steps Decide, one for each region of the building, Compare, Checks and Summary, with Changes before them when it is made with an earlier list, and SHALL show one of them at a time. A bar that stays at the top SHALL lead to every step, show the present one and mark those that are done. Each step SHALL have a plain address such as `#towers`, and the browser's back button SHALL return to the step before. Without script the page SHALL show everything one below the other.
 
 #### Scenario: To a region
 - **WHEN** the user taps `Towers` in the bar
@@ -29,7 +29,7 @@ The page SHALL be divided into the steps Decide, one for each region of the buil
 - **THEN** every question, picture, entry and check is visible, and no button is shown that would do nothing
 
 ### Requirement: The page opens with what the user has to decide
-The first step SHALL be `Decide`, with one card for each entry that has a question. A card SHALL show the entry's number as a link to its entry, its name, its question, whether it is now built or left out, and a close picture of the scan with a thin frame around its place and its surroundings. The picture SHALL be taken from the side from which the place is seen best, unless the list names a side or a box. Without a question the page SHALL NOT have the step.
+The first step SHALL be `Decide`, or the second after `Changes`, with one card for each entry that has a question. A card SHALL show the entry's number as a link to its entry, its name, its question, whether it is now built or left out, and a close picture of the scan with a thin frame around its place and its surroundings. The picture SHALL be taken from the side from which the place is seen best, unless the list names a side or a box. Without a question the page SHALL NOT have the step.
 
 #### Scenario: Two questions
 - **WHEN** two entries of a list have a question
