@@ -1,0 +1,80 @@
+# The small house of tests/rebuild_scene.py.
+title = "A small house"
+scan = "a scan made for tests"
+
+[credit]
+makers = ["Ada Example", "Ben Example"]
+licence = "CC BY 4.0"
+address = "https://example.org/scan"
+changes = "It was turned, moved and made into a surface."
+
+[measure]
+left = [196.7, -99.5, 51.0, 197.3, -92.5, 53.9]
+right = [202.7, -99.5, 51.0, 203.3, -92.5, 53.9]
+front = [197.5, -100.6, 50.5, 202.5, -99.5, 55.9]
+ground = [198.0, -103.0, 49.0, 202.0, -101.0, 51.0]
+
+# As the scene is made.
+[frame]
+front = 44.3
+origin = [200.0, -100.0, 50.0]
+points = 1034611
+bytes = 27934681
+
+# The whole house from each side.
+[[view]]
+name = "front"
+side = "front"
+box = [-7.0, -6.0, -0.5, 7.0, 12.0, 6.5]
+scale = 60
+
+[[view]]
+name = "back"
+side = "back"
+box = [-7.0, -6.0, -0.5, 7.0, 12.0, 6.5]
+scale = 60
+
+[[view]]
+name = "left"
+side = "left"
+box = [-7.0, -6.0, -0.5, 7.0, 12.0, 6.5]
+scale = 60
+
+[[view]]
+name = "right"
+side = "right"
+box = [-7.0, -6.0, -0.5, 7.0, 12.0, 6.5]
+scale = 60
+
+[[view]]
+name = "top"
+side = "top"
+box = [-7.0, -6.0, -0.5, 7.0, 12.0, 6.5]
+scale = 60
+
+[[section]]
+name = "level-2m"
+axis = "z"
+at = 2.0
+box = [-7.0, -6.0, -0.5, 7.0, 12.0, 6.5]
+scale = 100
+
+[[section]]
+name = "along-the-middle"
+axis = "x"
+at = 0.0
+box = [-7.0, -6.0, -0.5, 7.0, 12.0, 6.5]
+scale = 100
+
+[[camera]]
+name = "front"
+side = "front"
+box = [-7.0, -6.0, -0.5, 7.0, 12.0, 6.5]
+scale = 40
+
+[[camera]]
+name = "street"
+position = [-6.0, -9.0, 1.7]
+target = [0.0, 2.0, 2.5]
+lens = 28
+size = [640, 480]

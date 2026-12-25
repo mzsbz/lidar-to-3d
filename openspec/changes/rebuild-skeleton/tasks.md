@@ -19,11 +19,11 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 2. The small house and the frame
 
-- [ ] 2.1 Write `tests/rebuild_scene.py` and `tests/small_house/building.toml` (design 12): a house of 6 by 8 m with a ledge, two bells, a conductor, five windows and a tree; its scan turned by 44.3 degrees and away from the origin, with 20 to 99 points per square on the ledge and 100 or more on the walls; its surface as a GLB with the pipeline's shift. Test the scene itself: size, points per square, the GLB read back.
+- [x] 2.1 Write `tests/rebuild_scene.py` and `tests/small_house/building.toml` (design 12): a house of 6 by 8 m with a ledge, two bells, a conductor, five windows and a tree; its scan turned by 44.3 degrees and away from the origin, with 20 to 99 points per square on the ledge and 100 or more on the walls; its surface as a GLB with the pipeline's shift. Test the scene itself: size, points per square, the GLB read back.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_scene.py` passes.
-- [ ] 2.2 Write `tests/test_rebuild_frame.py` for the first two requirements of `rebuild-blueprint`: origin within 2 cm, front within 0.05 degrees, a second measurement that reports a difference and changes nothing, and `--write`. Also a `building.toml` with a missing or unknown key, refused with the key's name.
+- [x] 2.2 Write `tests/test_rebuild_frame.py` for the first two requirements of `rebuild-blueprint`: origin within 2 cm, front within 0.05 degrees, a second measurement that reports a difference and changes nothing, and `--write`. Also a `building.toml` with a missing or unknown key, refused with the key's name.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_frame.py` fails because `rebuild.frame` does not exist.
-- [ ] 2.3 Write `building.py`, `frame.py` and the command `frame` (design 2).
+- [x] 2.3 Write `building.py`, `frame.py` and the command `frame` (design 2).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_frame.py` passes.
 
 ## 3. The scan's points
