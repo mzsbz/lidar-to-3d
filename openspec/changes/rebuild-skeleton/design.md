@@ -78,7 +78,7 @@ Results go to `out/church/`, or to the folder given with `--out`. `blueprint` ta
 
 `building.toml` says in which boxes to look for the last three. `frame --write` records the angle and the position, together with the scan's number of points and size in bytes. From then on the numbers in the file are the frame. Without `--write` the command only reports the difference, since a small shift would silently move every place in the parts list.
 
-z = 0 is the forecourt and not the platform, because the ground is what the map says, and because the trial's tower stood on it: its rod ended at 27.4 m, and here it ends at 27.36 m.
+z = 0 is the forecourt and not the platform, as the user decided. The trial's tower stood at the same height: its rod ended at 27.4 m, and here it ends at 27.36 m.
 
 The frame is upright although the left tower leans by about 1.5 cm per metre. A lean belongs to the region that builds it.
 
@@ -161,13 +161,13 @@ The first two miss the fault, because a point under a ledge that is too high is 
 3. A square is off when more than half of its points are more than 3 cm away. That needs two counters per square and no sorting.
 4. The thin squares of one entry that face the same way are one surface.
 
-**This will list more than real faults.** On run 2, the good tower, 25 of 116 thin surfaces with 5 or more squares still fail, and 79 of 382 in all. Not examined is how many of them are real mistakes. Grouped by entry instead of by part there will be fewer, and boxes for left-out things were missing in the trial. The rule stays as the user settled it. The report sorts thin surfaces by size and shows for each how many squares are off, so the large ones come first.
+**This will list more than real faults.** On run 2, the good tower, 25 of 116 thin surfaces with 5 or more squares still fail, and 79 of 382 in all. Not examined is how many of them are real mistakes. Grouped by entry instead of by part there will be fewer, and boxes for left-out things were missing in the trial. The user therefore decided on 2026-12-25 that only thin surfaces of five squares or more need a fix or a reason; the design document has the dated entry. The smaller ones are measured in the same way and listed as *small*. They never make `check` fail and cannot have a reason. The report sorts thin surfaces by size and shows for each how many squares are off.
 
-**Place in the parts list.** The design document asks for "the right place" without a number. 10 cm along each axis for the middle, and 10 cm or 10 % for the size, catches the trial's bell, which was about 47 cm off, and allows for the scan's ragged edges.
+**Place in the parts list.** The middle within 10 cm along each axis, and each side's length within 10 cm or 10 %, whichever is more. `within` on an entry replaces the 10 cm in both. The reasons are in the design document.
 
 **Pictures.** Eight cameras to begin with: five sides, two from the air, one from the street. The scan is shown in its own colours without light, the rebuild in soft, neutral light, and both in grey. The sitting on the look replaces cameras and light. The scan's pictures are kept until a camera changes.
 
-**Reasons** in `reasons.toml` name a check and an entry, a region or a thin surface, and a sentence. `check` writes `checks.json`, prints a summary and ends with 1 when a failure in a built region has no reason.
+**Reasons** in `reasons.toml` name a check and an entry, a region or a thin surface, and a sentence. `check` writes `checks.json`, prints a summary and ends with 1 when a failure in a built region has no reason, small thin surfaces aside.
 
 ### 9. The page
 
@@ -213,9 +213,9 @@ The runs on the real church are not tests, since CI has neither scan nor Blender
 
 ## Risks / Trade-offs
 
-- [The thin-surface rule reports many failures on good work] → Sorted by size and explained one by one. The user looks at the limits again after the front.
+- [The thin-surface rule reports many failures on good work] → Only those of five squares or more need a reason, and the report sorts by size. The user looks at the limits again after the front.
 - [The list is long and still misses something] → The list is made from close views of each region, not from the whole sides, and the user looks for what is missing.
 - [A box around a tree also hides the wall behind it] → Several small boxes. The page shows left-out things with their boxes' numbers.
-- [The change is large] → Groups 1 to 10 are tools that CI tests, group 11 is content that the user reviews. They are separate commits, so they can be reviewed one after the other.
+- [The change is large] → Decided with the user on 2026-12-25: it stays one change. The tools (groups 1 to 10) and the church's content (group 11) are separate commits, so they can be reviewed one after the other. The arc asks for one skeleton, and the real church shows whether the tools work.
 - [`/add-dir` does not load the definition] → A new session, then the user.
 - [Rendering without a GPU is slow] → Only pictures and views need it, and each can be drawn alone.

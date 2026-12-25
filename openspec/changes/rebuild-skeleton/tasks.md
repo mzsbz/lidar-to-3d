@@ -4,7 +4,7 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 `pytest`, `pyright` and `ruff` below run in the dev shell. "The gates" are `sh scripts/project.sh gates`. Main checkout: `/home/nixos/lidar-to-3d`. The scan is `data/boa_morte/raw/boa_morte.ply` there and today's model `out/church.glb`; both are only read.
 
-**Owners:** groups 1 to 10 and 13 are for `apply`, group 11 for `modeller`, group 12 for the parent session with the user (design 10). `apply` stops after group 10, commits and reports.
+**Owners:** groups 1 to 10 and 13 are for `apply`, group 11 for `modeller`, group 12 for the parent session with the user (design 10). `apply` stops after group 10, commits and reports. It stays one change; the tools and the church's content are separate commits, as decided with the user.
 
 ## 1. The folder and its gates
 
@@ -14,6 +14,8 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
   Verify: `nix develop --command uv run pytest tests/test_rebuild_package.py` passes, and fails while Pillow is temporarily moved to `dependencies`.
 - [ ] 1.3 In `openspec/config.yaml`, through the `openspec` skill: extend the design rules on `bpy`, on Blender's flags and on Open3D's readers to `rebuild/`, with `rebuild/for_blender/` and the region scripts as the places where `bpy` is allowed. Add *blueprint*, *church frame*, *parts list*, *volumes* and *region* to the vocabulary, one line each.
   Verify: `openspec instructions design --change rebuild-skeleton --json` shows the new rules and words.
+- [ ] 1.4 Add `rebuild` to `area` in `.raise.json`. The label exists on GitHub. No other file lists the areas: `scripts/raise-issue.mjs` reads them from there.
+  Verify: `node -p "require('./.raise.json').area.join()"` prints `ingest,meshing,texturing,export,infra,rebuild`, and `gh label list --search rebuild` shows the label.
 
 ## 2. The small house and the frame
 
@@ -56,11 +58,11 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 7. The checks
 
-- [ ] 7.1 Write `tests/test_rebuild_checks.py` for the parts list, the distance and the reasons in `rebuild-checks`, on generated `church.npz` files: a missing conductor, a bell 50 cm off, four of five windows, a sixth window, the tree built, an entry wrongly called *seen*, a wall not built, the tree's points left out, a rough region, a reason given, a reason not needed, and the exit codes.
+- [ ] 7.1 Write `tests/test_rebuild_checks.py` for the parts list, the distance and the reasons in `rebuild-checks`, on generated `church.npz` files: a missing conductor, a bell 50 cm off, a thing 30 cm off whose entry allows 50 cm, four of five windows, a sixth window, the tree built, an entry wrongly called *seen*, a wall not built, the tree's points left out, a rough region, a reason given, a reason not needed, and the exit codes.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py` fails because `rebuild.checks` does not exist.
 - [ ] 7.2 Write `checks.py` and the command `check` (design 8).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py` passes.
-- [ ] 7.3 Write `tests/test_rebuild_thin.py`: squares with 100, 99, 20 and 19 points; a ledge that curves up to 13 cm towards the wall fails while its region passes; the same ledge within 2 cm passes; a surface at 45 degrees is measured along its normal; the result is the same however the points are divided into cubes.
+- [ ] 7.3 Write `tests/test_rebuild_thin.py`: squares with 100, 99, 20 and 19 points; a ledge that curves up to 13 cm towards the wall fails while its region passes; the same ledge within 2 cm passes; a surface of four squares, all off, is listed as small and the command succeeds; one of five squares with three off fails, and the command with it; a surface at 45 degrees is measured along its normal; the result is the same however the points are divided into cubes.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_thin.py` fails because `rebuild.thin` does not exist.
 - [ ] 7.4 Write `thin.py` (design 8).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_thin.py` passes.
@@ -71,7 +73,7 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 8. The review page
 
-- [ ] 8.1 Write `tests/test_rebuild_page.py` for `rebuild-review-page`: every address in the page is a file in its folder, an anchor or the credit's link; every entry is in the list and marked in a picture; every tapped number leads to an entry that exists; a hidden place is marked as hidden; numbers do not cover each other; a failure shows its reason or that it is open; the credit; each of the three limits; text from the list with `<` and `&` is shown as written.
+- [ ] 8.1 Write `tests/test_rebuild_page.py` for `rebuild-review-page`: every address in the page is a file in its folder, an anchor or the credit's link; every entry is in the list and marked in a picture; every tapped number leads to an entry that exists; a hidden place is marked as hidden; numbers do not cover each other; a failure shows its reason or that it is open; a thin surface of four squares is among the small ones; the credit; each of the three limits; text from the list with `<` and `&` is shown as written.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_page.py` fails because `rebuild.page` does not exist.
 - [ ] 8.2 Write `page.py` and the command `page` (design 9).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_page.py` passes.

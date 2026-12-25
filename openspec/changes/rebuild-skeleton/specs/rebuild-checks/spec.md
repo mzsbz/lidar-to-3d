@@ -17,6 +17,10 @@ For each entry to be built the check SHALL find as many things in the church fil
 - **WHEN** a bell hangs 50 cm too far forward
 - **THEN** the entry fails as misplaced, and the report says by how much and in which direction
 
+#### Scenario: A wider tolerance
+- **WHEN** an entry states a tolerance of 50 cm and its thing is 30 cm off
+- **THEN** the entry passes
+
 #### Scenario: A forgotten window
 - **WHEN** an entry has five places and the file holds four windows of it
 - **THEN** the entry fails and names the empty place
@@ -64,12 +68,23 @@ The check SHALL divide the surface into squares of 20 cm and count the scan's po
 The thin squares of one entry that face the same way SHALL form a thin surface. Their distance SHALL be measured in the direction the surface faces. The surface fails when more than half of its squares are more than 3 cm off.
 
 #### Scenario: A ledge that curves up
-- **WHEN** a thinly scanned ledge is up to 13 cm too high near the wall behind it
+- **WHEN** a thinly scanned ledge of more than five squares is up to 13 cm too high near the wall behind it
 - **THEN** its thin surface fails, although the region passes
 
 #### Scenario: A flat ledge
 - **WHEN** the same ledge follows the scan's points within 2 cm
 - **THEN** its thin surface passes
+
+### Requirement: Small thin surfaces are listed and not judged
+A thin surface SHALL make the check fail only when it has five squares or more. A smaller one SHALL be measured in the same way and listed as small in the report.
+
+#### Scenario: Four squares
+- **WHEN** a thin surface of four squares in a built region has all four more than 3 cm off, no reason is recorded, and nothing else fails
+- **THEN** the report lists it as small with 4 of 4 squares off, and the command succeeds
+
+#### Scenario: Five squares
+- **WHEN** a thin surface of five squares in a built region has three of them more than 3 cm off, and no reason is recorded
+- **THEN** the surface fails, and so does the command
 
 ### Requirement: Scan and rebuild in the same view
 The check SHALL make pictures of the scan and of the rebuild from the same fixed cameras, in colour and as plain grey shapes. The cameras SHALL be recorded in git.

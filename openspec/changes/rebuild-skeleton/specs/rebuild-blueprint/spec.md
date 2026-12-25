@@ -7,7 +7,7 @@ Defines the blueprint of a building that is rebuilt from its scan: one coordinat
 ## ADDED Requirements
 
 ### Requirement: One recorded frame
-A building SHALL have one frame, recorded in git: metres, Z up, the front facing -Y, the origin on the ground at the middle of the front. Every file, view and dimension of the rebuild SHALL use it.
+A building SHALL have one frame, recorded in git: metres, Z up, the front facing -Y, the origin at the middle of the front, with height zero on the ground in front of it, at the foot of any steps. Every file, view and dimension of the rebuild SHALL use it.
 
 #### Scenario: The origin
 - **WHEN** the scan's point on the ground at the middle of the front is moved into the frame

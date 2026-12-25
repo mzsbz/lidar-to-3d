@@ -22,6 +22,7 @@ The structure is in `docs/arcs/open/agent-rebuild/map.md`, the rules are in `des
 
 - The `lidar-to-3d` command and the installed package stay as they are.
 - Nothing is modelled in detail until the user has reviewed the parts list. The build refuses it.
+- It is a large change. It stays one, with the tools and the church's content in separate commits.
 - The five regions of the church are empty and shown as rough shapes. Their checks report numbers and don't fail.
 - The blueprint takes about 3 GB in `out/church/`.
-- On the better tower of the trial, about a fifth of the thinly scanned surfaces failed the check. Each needs a fix or a written reason, so the limits are looked at again after the front is built.
+- On the better tower of the trial, about a fifth of the thinly scanned surfaces failed the check. Only those of five squares (20 cm each) or more need a fix or a written reason. The smaller ones are listed. The limits are looked at again after the front is built.

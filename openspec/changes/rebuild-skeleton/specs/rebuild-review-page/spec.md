@@ -32,11 +32,15 @@ The page SHALL show every entry with its number, name, region, count, note, whet
 - **THEN** it is in the list, marked as left out
 
 ### Requirement: Pictures side by side and the checks
-The page SHALL show the scan and the rebuild next to each other for every fixed camera, and the result of every check. Every failure SHALL be shown with its reason, or as open.
+The page SHALL show the scan and the rebuild next to each other for every fixed camera, and the result of every check. Every failure SHALL be shown with its reason, or as open. Thin surfaces of fewer than five squares SHALL be listed apart, as not judged.
 
 #### Scenario: An explained failure
 - **WHEN** a region fails with the recorded reason "a tree hides this wall"
 - **THEN** the page shows the region, its numbers and that sentence
+
+#### Scenario: A small thin surface
+- **WHEN** a thin surface of four squares is off
+- **THEN** the page lists it among the small ones with its number of squares, and not as an open failure
 
 ### Requirement: It works on a phone
 On a screen 390 pixels wide the text SHALL be readable without zooming, the page SHALL NOT scroll sideways as a whole, and the side-by-side pictures SHALL stand one above the other.
