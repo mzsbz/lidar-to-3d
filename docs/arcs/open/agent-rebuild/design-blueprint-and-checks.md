@@ -1,0 +1,69 @@
+# Design: blueprint and checks
+
+The rules of the blueprint, the parts list, the checks and the page on which the user reviews them. Settled with the user on 2026-12-25. How the code does it belongs to the change that builds it. The structure is in [map.md](map.md).
+
+## The parts list
+
+1. **It names everything the scan shows**, small things included. It is written before a region is modelled, and ticked off afterwards.
+2. **Each entry has** a number, a name, its region, *build* or *leave out*, how clearly the scan shows it (*seen*, *partly seen* or *invented*), and where it is. Repeated things, such as the side windows, are one entry with a count.
+3. **Numbers never change or get reused**, so that the user can say "12 is wrong".
+4. **Left-out things are on the list too**, such as the car, so that the user can see that they were not overlooked.
+5. **The user looks for what is missing or wrong.** Nothing is modelled in detail before that.
+
+## What the user reviews
+
+1. **One web page**, made by a command, with its pictures beside it. It opens from disk without a server and without the internet, and works on a phone.
+2. **It shows** straight-on pictures of the church with the numbers marked on them, the parts list as a table, the scan and the rebuild side by side in the same view, and the result of the checks with every exception and its reason.
+3. **The same files can be published as a private artifact**, on which the user can leave comments. Claude does that in a session; the program never sends anything anywhere. The church's scan is public. The page credits its makers.
+4. **The Blender file** is there for a closer look.
+
+## When a surface counts as thinly scanned
+
+The surface is divided into squares of 20 cm, and the points of the scan at full detail are counted in each:
+
+| Points in the square | How it is treated |
+| --- | --- |
+| 100 or more | Trusted: distance to the nearest surface |
+| 20 to 99 | Thin: distance measured in the direction the surface faces, so straight up and down for a ledge |
+| Under 20 | Not measured. The part is *partly seen* or *invented*, and is shown to the user |
+
+## When something has to be fixed
+
+| What | Limit |
+| --- | --- |
+| Each region | Median distance at most 1 cm, and at least 85 % of the points within 2 cm |
+| Each thin surface | At most half of its squares more than 3 cm off |
+| Each entry of the parts list to be built | It is there, in the right place, as often as the list says |
+
+**What fails is fixed or gets a written reason**, such as a hole or a tree in the scan. The user sees the reasons. The rough shapes of the skeleton are not expected to meet these limits; the checks run on them and report.
+
+## Where the numbers come from
+
+Measured on 2026-12-25 on the towers of [the tower test](2026-12-25-tower-test.md), with 7.4 million points.
+
+- **The limits for regions:** both towers built with the blueprint pass, with medians of 0.6 and 0.7 cm at best fit and 90 and 86 % within 2 cm. The tower built from pictures alone fails, with 1.6 cm and 58 %.
+- **100 points:** on the better tower, 336 of 3,200 squares with 20 to 99 points were more than 5 cm off, but only 26 of 7,098 squares with 100 or more.
+- **The direction matters.** On the ledge at the foot of the belfry, the distance to the nearest surface hardly told the good ledge from the bad one: a median of 1.7 against 2.1 cm. Measured straight up and down, 37 of 119 squares of the good one were more than 3 cm off, and 117 of 119 of the bad one.
+
+**One tower is a small basis.** The limits are looked at again after the front is built.
+
+## Played through
+
+| Case | Result |
+| --- | --- |
+| The lightning conductor is left out | The parts list reports it missing. The distance would not |
+| A ledge curves up towards the wall | The thin surface fails: 98 % of its squares are off |
+| A bell hangs half a metre too far forward | It is there, but not in the right place |
+| A tree hides part of a side wall | Too few points or points of the tree. The exception is listed with that reason |
+| The agent invents a mortar joint | Marked *invented* and shown to the user |
+| The scan has a hole in the roof | Not measured. The roof is *partly seen* there |
+| A side window is forgotten | The count is wrong, so the entry fails |
+
+## Left to other sittings
+
+- **Look:** materials, wear, light and cameras of the fixed pictures.
+- **Each region:** what is invented where the scan shows nothing.
+
+## Entries
+
+None.

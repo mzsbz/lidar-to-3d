@@ -57,4 +57,4 @@ With the map, the same day:
 
 ## Next step
 
-The design sitting for the blueprint and the checks, then the skeleton as one change. See [map.md](map.md#design-sittings).
+The skeleton, as the change `rebuild-skeleton` (#49), built from [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
