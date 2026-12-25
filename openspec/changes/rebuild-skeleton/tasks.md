@@ -84,7 +84,7 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
   Verify: `nix develop --command uv run pytest tests/test_rebuild_parts.py tests/test_rebuild_page.py` fails first because the list refuses `question`, then passes.
 - [x] 8.5 Let close pictures carry the numbers (design 9): tests for the scenarios of *Close pictures carry the numbers*, then `region` for a view in `building.toml`, the rule in `find_marks`, a heading for each region and the links at the top. Give each close view of the church its region.
   Verify: the same command fails first because the file refuses `region`, then passes. Count the numbers on each whole side of the church before and after. Delete the staged finding `.raise/02`.
-- [ ] 8.6 Write the 15 open questions into `rebuild/church/parts.toml` without changing an `action` or setting `reviewed`, run `build --twice`, `check` and `page`, and look at every card and at the whole page at 1280 and 390 pixels, light and dark. Choose another side or box where a card does not show its thing clearly.
+- [x] 8.6 Write the 15 open questions into `rebuild/church/parts.toml` without changing an `action` or setting `reviewed`, run `build --twice`, `check` and `page`, and look at every card and at the whole page at 1280 and 390 pixels, light and dark. Choose another side or box where a card does not show its thing clearly.
   Verify: the page has 15 cards, `document.documentElement.scrollWidth` is 390 at 390 pixels, `git diff -G"^action|^reviewed" 6f1fd2f -- rebuild/church/parts.toml` shows nothing, and `sh scripts/project.sh gates` passes. Say which cards stay unclear.
 
 ## 9. The modelling agent

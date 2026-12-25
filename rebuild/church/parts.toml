@@ -167,6 +167,9 @@ action = "build"
 seen = "partly seen"
 places = [[-0.05, 0.1, 4.8, 0.05, 0.23, 4.88]]
 note = "Reddish, about 7 cm, 29 points. It may be a lamp or a bell push. I would build it as a small lamp"
+question = "Is the small round fitting under the board with 1856 a lamp or a bell push? I would build a small lamp."
+question_side = "front"
+question_box = [-0.8, -1, 4.25, 0.8, 3, 5.45]
 
 [[part]]
 number = 19
@@ -739,6 +742,9 @@ action = "build"
 seen = "partly seen"
 places = [[-9.78, 2.26, 15.4, -9.24, 2.85, 15.75]]
 note = "Two arcs of about 50 cm. A third, smaller bell or the rest of one. I would leave it as a small bell, and ask the user"
+question = "What are these two curved irons between the left bells: a third, small bell, or only the rest of its hanger? I would build a small bell."
+question_side = "front"
+question_box = [-11, 2.2, 14.4, -8, 4.6, 16.65]
 
 [[part]]
 number = 71
@@ -748,6 +754,9 @@ action = "build"
 seen = "partly seen"
 places = [[-9.38, 3.18, 14.28, -8.98, 3.55, 14.68]]
 note = "A round funnel of 40 cm that opens upwards and out. A lying small bell is also possible"
+question = "Is this round funnel of 40 cm in the left bell chamber a loudspeaker, or a small bell lying down? I would build a loudspeaker."
+question_side = "front"
+question_box = [-10.4, 2.9, 13.6, -8, 4.2, 15.4]
 
 [[part]]
 number = 72
@@ -794,6 +803,9 @@ action = "build"
 seen = "partly seen"
 places = [[-11.08, 3.97, 13.12, -10.93, 4.14, 13.35], [11.05, 3.94, 13.36, 11.3, 4.12, 13.48]]
 note = "Only one is seen on each bell chamber. A builder would have put more, so I would add them at even distances"
+question = "The scan shows only one clamp of the lightning conductor on each tower. Shall there be more, as a builder would have put them? I would add more at even distances."
+question_side = "back"
+question_box = [10.2, 3.5, 12.5, 12.4, 4.4, 14.15]
 
 [[part]]
 number = 76
@@ -894,6 +906,9 @@ action = "build"
 seen = "seen"
 places = [[-10.97, 4.55, 2.05, -10.8, 4.9, 5.4], [10.7, 4.5, 1.95, 10.95, 4.87, 5.4]]
 note = "From the place where each conductor goes into the wall down to the foot band. Without them the conductors would end in the air. So I would build them, although the map leaves out grey patches"
+question = "Shall the strips of mortar over the lightning conductors be built, although other grey patches are not? Without them the conductors would end in the air. I would build them faintly."
+question_side = "right"
+question_box = [10, 2, 0.9, 11.9, 8.7, 5.9]
 
 [[part]]
 number = 86
@@ -914,6 +929,9 @@ places = [
   [10.72, 30.16, 1.95, 11.05, 30.48, 9.6],
 ]
 note = "Tan or grey, 25 cm wide, five on each side. Their mouths below show that they are pipes. I would build them as faint stripes, and ask the user"
+question = "Shall the stripes over the rain pipes in the nave walls be built? I would build them faintly."
+question_side = "right"
+question_box = [10, 4.5, 0.2, 11.6, 20.5, 12.2]
 
 [[part]]
 number = 87
@@ -1129,6 +1147,7 @@ action = "build"
 seen = "partly seen"
 places = [[10.72, 7.72, 4.05, 11.0, 7.95, 4.42]]
 note = "Lumpy, about 20 by 35 cm, in the corner of the frame. A wasps' nest, I suppose. I would leave it out if the user agrees"
+question = "Shall the lump in the corner of this side door stay out? It is probably a wasps' nest. I would leave it out."
 
 [[part]]
 number = 102
@@ -1264,6 +1283,7 @@ action = "build"
 seen = "partly seen"
 places = [[-0.42, 31.78, 13.9, 0.42, 32.05, 15.12]]
 note = "Its floor lies 15 cm behind the wall, with level lines like boards. A closed hatch or a slatted vent. I would build slats"
+question = "Is this dark opening above the roof of the rear wing a slatted vent or a closed hatch? I would build slats."
 
 [[part]]
 number = 116
@@ -1273,6 +1293,7 @@ action = "build"
 seen = "seen"
 places = [[-11.0, 4.72, 1.4, -10.88, 5.08, 1.98]]
 note = "Painted in dark blue on the foot band. They look like a mark of workers. I would leave them out if the user agrees"
+question = "Shall the painted letters G. and L. stay out? They look like a mark of workers. I would leave them out."
 
 [[part]]
 number = 117
@@ -2173,6 +2194,9 @@ action = "leave out"
 seen = "seen"
 places = [[-3.6, 53.5, 3.05, -0.85, 54.5, 5.05]]
 note = "About 2.5 metres wide and 1.9 high. I took it for a sign. It could also be a small kiosk"
+question = "Shall this blue board behind the church stay out? I would leave it out."
+question_side = "back"
+question_box = [-5.35, -13, 2.35, 0.9, 63, 7.05]
 
 [[part]]
 number = 197
@@ -2189,6 +2213,9 @@ places = [
   [10.95, 4.6, 5.45, 11.95, 5.0, 5.95],
 ]
 note = "One of them ends at the back corner of the right tower. Without the poles they would hang in the air"
+question = "Shall the overhead cables stay out? Without the poles they would hang in the air. I would leave them out."
+question_side = "back"
+question_box = [2, 46, 4.5, 13, 52, 12.7]
 
 [[part]]
 number = 198
@@ -2198,6 +2225,7 @@ action = "leave out"
 seen = "seen"
 places = [[15.6, 17.4, 0.95, 17.5, 22.3, 2.7]]
 note = "On the right, 4.5 metres long. A banner or a sheet, with a thin tree at its end"
+question = "Shall the cloth between two trees stay out? I would leave it out."
 
 [[part]]
 number = 199
@@ -2254,6 +2282,7 @@ action = "leave out"
 seen = "seen"
 places = [[9.55, 31.98, 2.45, 10.65, 32.1, 3.38]]
 note = "Sprayed. The church is worn but cared for, so I propose to leave it out"
+question = "Shall the sprayed word DRY stay out? The new church is worn but cared for. I would leave it out."
 
 [[part]]
 number = 204
@@ -2277,6 +2306,9 @@ action = "leave out"
 seen = "partly seen"
 places = [[10.1, 35.5, 1.45, 11.6, 38.7, 2.9]]
 note = "Large leaves that hide a part of the strip"
+question = "Shall the plants beside the strip along the right side stay out? I would leave them out."
+question_side = "right"
+question_box = [9, 33.5, 0.8, 14, 40.7, 6.2]
 
 [[part]]
 number = 206
@@ -2355,3 +2387,4 @@ action = "leave out"
 seen = "seen"
 places = [[19.0, -5.7, -0.28, 19.7, -4.4, 0.05]]
 note = "A white kerb around plants. The edge of the scan cuts it through, and the new ground ends before its middle"
+question = "Shall this round bed stay out? The edge of the scan cuts it through. I would leave it out."
