@@ -73,7 +73,7 @@ The user agreed to these four on 2026-12-25:
 
 The materials exist only inside Blender. They would have to be baked for a GLB or a game engine, which is outside this arc since the user limited it to cinematic use.
 
-Run 3 adds three proposals, not yet decided:
+After run 3 the user agreed to three more:
 
 - **Build with `xhigh`.** It cost 16 more minutes on a tower and avoided two visible faults.
 - **List the small things before modelling:** everything the scan shows, such as the conductor and both bells, ticked off at the end.
