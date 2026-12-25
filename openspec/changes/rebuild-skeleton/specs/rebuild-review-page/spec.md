@@ -47,6 +47,80 @@ The first step SHALL be `Decide`, with one card for each entry that has a questi
 - **WHEN** no entry has a question
 - **THEN** the page has no such step and no link to it
 
+### Requirement: What changed since an earlier list
+Given the parts list that the user answered earlier, the page SHALL begin with the step `Changes`, with one card for each entry that is new, that is gone, or whose name, region, action, clearness, note or places changed. A card SHALL show the number, the name, whether the entry is new, now built, now left out, changed or gone, what the list said before and says now, and a close picture of the scan with the place framed. Without an earlier list the page SHALL NOT have the step.
+
+#### Scenario: A changed entry
+- **WHEN** entry 3 had another name in the earlier list
+- **THEN** its card shows `Changed`, the earlier name, what the list says now, and a picture with its place framed
+
+#### Scenario: Only another place
+- **WHEN** only the places of an entry changed
+- **THEN** its card says in plain words that only the measured place or size was corrected
+
+#### Scenario: No earlier list
+- **WHEN** the page is made without an earlier list
+- **THEN** it has no step `Changes` and asks for no approval
+
+#### Scenario: An earlier list that cannot be read
+- **WHEN** the file of the earlier list does not exist
+- **THEN** the command fails, names the file, and leaves an earlier page as it is
+
+### Requirement: The changes have an order
+Cards of new entries SHALL come first, then those that are gone or changed between built and left out, then the others by number, and last the entries that only lost a settled question and changed their note.
+
+#### Scenario: In order
+- **WHEN** one entry is new, one is now left out, one has another name, and one only lost its question and the proposal in its note
+- **THEN** their cards stand in this order
+
+### Requirement: Changes are judged one after the other
+The step `Changes` SHALL show one card at a time like `Decide`, with the answers `Right` and `Something is wrong`, the second with a text field, and one button that accepts all remaining changes. An answer on a card and in the panel of the same entry SHALL be the same answer.
+
+#### Scenario: One by one
+- **WHEN** the user taps `Right` on the first card
+- **THEN** the answer is kept and the next card that is open appears
+
+#### Scenario: Accept the rest
+- **WHEN** one of five changes is answered with `Something is wrong` and the user accepts all remaining changes
+- **THEN** the other four are right, and the first keeps its answer
+
+### Requirement: The user approves the list
+After the last change and in the `Summary` a page with an earlier list SHALL ask for one approval, `I approve this list` or `Not yet`, the second with a text field. The answer SHALL be kept with the version of the list that it was given for. An approval of another version SHALL NOT count, and the page SHALL say so.
+
+#### Scenario: Approved
+- **WHEN** the user taps `I approve this list`
+- **THEN** the answer is kept with the version of this list, and the summary shows it
+
+#### Scenario: Another version
+- **WHEN** the kept approval was given for another version of the list
+- **THEN** the approval is still open, the page says that an earlier version was approved, and a new approval does not overwrite the old one
+
+### Requirement: Answers to an earlier list are judged by what changed
+Given the earlier list, an answer to it SHALL stay valid as long as its own entry, question or region did not change. An answer to an entry that changed SHALL NOT count, and the entry's line and panel SHALL say that it has changed since. A region with such an entry SHALL lose its tick until every change in it is judged or the region is answered again.
+
+#### Scenario: Not changed
+- **WHEN** the user marked an entry as wrong for the earlier list and it did not change
+- **THEN** the answer counts, without any remark
+
+#### Scenario: Changed since
+- **WHEN** the user marked an entry as wrong for the earlier list and it changed
+- **THEN** its line says so, its panel shows the old answer as given before the change, and it waits for a new answer
+
+#### Scenario: The tick of a region
+- **WHEN** a region was complete for the earlier list and one of its entries changed
+- **THEN** the region has no tick, and has it again once that change is judged
+
+### Requirement: Old answers are kept
+A new answer to something that changed SHALL NOT overwrite the old one. The `Summary` SHALL show old answers under a heading of their own, and answers to questions that are settled under another.
+
+#### Scenario: Both are kept
+- **WHEN** the user answers a changed entry again
+- **THEN** the database holds the old answer unchanged and the new one in a document of its own
+
+#### Scenario: A settled question
+- **WHEN** the user answered a question that the list no longer asks
+- **THEN** the answer is in the summary under `Settled questions`
+
 ### Requirement: Questions are answered one after the other
 The step `Decide` SHALL show one question at a time, with how many there are, and the answers `As recommended` and `Something else`, the second with a text field. After `As recommended` the next open question SHALL appear by itself. One button SHALL accept all remaining recommendations, and SHALL leave the questions that are already answered as they are. On a screen of 390 by 844 pixels the picture, the question and the buttons SHALL fit without scrolling.
 

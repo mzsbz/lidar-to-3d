@@ -98,6 +98,12 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
   Verify: the same command fails first because the summary is empty, then passes.
 - [x] 8.12 Write the church's page again and go through every step by hand in headless Chromium at 390 x 844 and 1280 x 800, light and dark: answer, reload, go back, use the keyboard, copy. Look at a screenshot of every step at both sizes and fix what looks off.
   Verify: the height of every step at 390 pixels, the number of files and the size are in the report, no step is wider than the screen, `git diff 0f19164 -- rebuild/church/parts.toml` shows nothing, and `sh scripts/project.sh gates` passes, also with `--ci`.
+- [ ] 8.13 Compare two parts lists and show the changes as the page's first step (design 9): tests for *What changed since an earlier list*, then `changes.py`, `--since` and the cards in `page.py`.
+  Verify: `nix develop --command uv run pytest tests/test_rebuild_changes.py tests/test_rebuild_page.py` fails first because there is no `--since`, then passes.
+- [ ] 8.14 Judge the changes, approve the list and treat old answers by what changed: browser tests at 390 and 1280 pixels for *Changes are judged one after the other*, *The user approves the list* and *Answers to an earlier list are judged by what changed*, then `page.js` and `page.css`.
+  Verify: `nix develop --command uv run pytest tests/test_rebuild_review.py` fails first, then passes, and no test that was there before is changed.
+- [ ] 8.15 Write the church's page with the list of `f9fa7c7` as the earlier one, go through it in a browser at both sizes with answers like the live ones, and look at the screenshots. Update `rebuild/README.md` and delete the staged finding `.raise/01`.
+  Verify: the number of cards equals the number of entries that differ, no step is wider than the screen, `git diff 74fa8f8 -- rebuild/church/parts.toml` shows nothing, and `sh scripts/project.sh gates` passes, also with `--ci`.
 
 ## 9. The modelling agent
 
