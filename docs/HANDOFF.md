@@ -21,7 +21,9 @@ A new release is due when something changes that users notice, with `/release`. 
 
 One table row per directory under `docs/arcs/open/`: Arc | Status (exploring, mapped, filling or parked) | link to its `arc.md`.
 
-None at the moment.
+| Arc | Status | Record |
+| --- | --- | --- |
+| Agent rebuild: an agent rebuilds a scanned building as a clean asset, with the scan as blueprint | exploring | [arc.md](arcs/open/agent-rebuild/arc.md) |
 
 ## Directory conventions
 
