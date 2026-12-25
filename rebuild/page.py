@@ -207,8 +207,13 @@ def choose_look(entry: Entry, whole: Box, solid: Solid) -> Look:
     assert best is not None  # an entry has a place
     _, view, is_cut = best
     if entry.question_box is not None:
-        view, is_cut = replace(view, box=entry.question_box), False
+        view = replace(view, box=entry.question_box)
         view = replace(view, scale=_LOOK_WIDTH / view.metres[0])
+        out = view.side.outwards
+        is_cut = bool(
+            max(view.box.lower @ out, view.box.upper @ out)
+            < max(whole.lower @ out, whole.upper @ out)
+        )
     places = [
         place
         for place in entry.places
@@ -527,7 +532,9 @@ def _regions(views: Sequence[View]) -> list[Region]:
 def _region_links(views: Sequence[View]) -> str:
     links = "\n".join(f'<a href="#region-{r}">{r.shown}</a>' for r in _regions(views))
     return (
-        f'<nav aria-label="Close pictures">\n<span>Close:</span>\n{links}\n</nav>' if links else ""
+        f'<nav aria-label="Close pictures">\n<span>Close pictures:</span>\n{links}\n</nav>'
+        if links
+        else ""
     )
 
 

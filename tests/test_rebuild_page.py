@@ -241,8 +241,11 @@ def test_a_side_and_a_box_can_be_chosen() -> None:
     box = Box.of([-4, -4, 3, 4, 4, 7])
 
     assert look([BELL], question_side=Side.TOP).view.side is Side.TOP
-    found = look([BELL], question_side=Side.LEFT, question_box=box).view
-    assert (found.side, found.box) == (Side.LEFT, box)
+    found = look([BELL], question_side=Side.LEFT, question_box=box)
+    assert (found.view.side, found.view.box) == (Side.LEFT, box)
+    assert found.is_cut  # it starts inside of what there is, and the page says so
+    whole = Box.of([-10, -10, 3, 10, 10, 7])
+    assert not look([BELL], question_side=Side.LEFT, question_box=whole).is_cut
 
 
 # --- close pictures
@@ -274,6 +277,7 @@ def test_close_pictures_stand_under_their_region(close: Page) -> None:
     assert '<a href="#region-nave">Nave</a>' in close.part("<nav", "</header>")
     region = close.part('<h3 id="region-nave">Nave</h3>', "</section>")
     assert 'id="view-windows"' in region and 'id="view-right"' not in region
+    assert "<span>Close pictures:</span>" in close.source
     assert "region-towers" not in close.source  # it has no close picture
 
 
