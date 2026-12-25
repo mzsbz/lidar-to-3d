@@ -17,7 +17,7 @@ This is step 1 of [the map](../../../docs/arcs/open/agent-rebuild/map.md). It to
 - **The volumes**: rough shapes of the whole church and the dimensions where regions meet, in git.
 - **An assembly** that builds the church file from nothing with one command. All five regions are empty, so it shows the rough shapes. A second build can be compared with the first.
 - **Four checks**: parts list, distance, thinly scanned surfaces, and pictures from fixed cameras. What fails is fixed or gets a written reason once a region is built. Thin surfaces of fewer than five squares are only listed.
-- **A review page** that opens from disk, offline and on a phone.
+- **A review page** that opens from disk, offline and on a phone, one step at a time, and keeps the user's answers in the browser or in the private artifact.
 - **An agent definition for modelling**, `modeller` (Opus-class, `xhigh`), and the routing in `CLAUDE.md`.
 - **Lint, types and tests cover `rebuild/`** in the local gates and in CI.
 - **An area `rebuild`** for findings, in `.raise.json`.
@@ -42,7 +42,7 @@ The installed package and the `lidar-to-3d` command do not change. No kit, no ma
 ## Impact
 
 - **Code:** new `rebuild/` and its tests in `tests/`. `rebuild/` uses `lidar_to_3d.blender`, `ply` and `workers`; nothing in `src/` changes.
-- **Dependency:** Pillow, in the `dev` group only. It draws the sections and writes the page's pictures.
-- **Configuration:** `.raise.json`, `pyproject.toml`, `uv.lock`, `scripts/project.sh`, `openspec/config.yaml`, `CLAUDE.md`, `.claude/agents/modeller.md`.
+- **Dependencies:** Pillow and Playwright, in the `dev` group only. Pillow draws the sections and writes the page's pictures. Playwright tests the page in a browser, for which Chromium joins both dev shells.
+- **Configuration:** `.raise.json`, `flake.nix`, `pyproject.toml`, `uv.lock`, `scripts/project.sh`, `openspec/config.yaml`, `CLAUDE.md`, `.claude/agents/modeller.md`.
 - **Disk:** about 3 GB in `out/church/`, which git ignores.
 - **People:** the change stops twice, once to hand over to the modelling agent and once for the user's review of the list.

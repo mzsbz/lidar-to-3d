@@ -48,7 +48,7 @@ rebuild/
   parts.py         the parts list and the reasons
   assembly.py      starts the build, reads its result, compares two
   checks.py        parts list and distance      thin.py   thin surfaces
-  page.py          the review page
+  page.py          the review page, with page.css and page.js
   for_blender/     scripts that run inside Blender: build.py, scan_file.py, pictures.py
   church/
     building.toml  title, credit, scan, frame, cameras, views
@@ -171,15 +171,29 @@ The first two miss the fault, because a point under a ledge that is too high is 
 
 ### 9. The page
 
-`index.html` with its style inside and `pictures/` beside it. Numbers are links laid over a picture at a percentage of its size, so they stay sharp, can be tapped, and need no script to jump to the entry. Where two would cover each other they are moved apart, with a line to the place. A ray against the scan's surface decides whether a place is hidden in a view.
+`index.html` with its style and script inside and `pictures/` beside it. Style and script are written in `page.css` and `page.js`, without a library. Numbers are links laid over a picture at a percentage of its size, so they stay sharp, can be tapped, and need no script to jump to the entry. Where two would cover each other they are moved apart, with a line to the place. A ray against the scan's surface decides whether a place is hidden in a view.
 
-**Questions first.** Whoever makes the list is sometimes unsure what a thing is, or whether to build it. Such an entry gets a `question` in `parts.toml`: one plain question that ends with the recommendation. The page opens with a section `Please decide` with one card for each: number, name, question, what the list says now, and a close picture cut from the scan. The answer is the entry's `action`; once it is settled the `question` is deleted. Without a question there is no section.
+**Questions first.** Whoever makes the list is sometimes unsure what a thing is, or whether to build it. Such an entry gets a `question` in `parts.toml`: one plain question that ends with the recommendation. The page opens with the step `Decide`, with one card for each: number, name, question, what the list says now, and a close picture cut from the scan. The answer is the entry's `action`; once it is settled the `question` is deleted. Without a question there is no such step.
 
 - **The picture** shows the place with a thin frame and at least 2.5 m of its surroundings, or three times its size. An entry with several places shows the one that is seen best, frames whichever others are in the picture, and says how many there are.
 - **The side** is the one from which the place looks largest and is covered least, measured with rays against the scan's surface. Where something is in front of it, the picture starts just before the place, so a bell is seen from inside its chamber. The list can say `question_side` and `question_box` when that choice is poor.
 - The frame is drawn over the picture by the page, so the picture itself stays as it is.
 
-**Few numbers on whole sides.** With 209 entries a picture of a whole side carried up to 236 numbers, joined to their things by long crossing lines, and nobody could read it. So a view in `building.toml` can say which `region` it shows closely. A place gets its number in the close views that show it. A view without a region shows the whole building, and carries only the numbers of places that no close view shows. The page groups the close views under a heading for each region, and links to these from the top.
+**Few numbers on whole sides.** With 209 entries a picture of a whole side carried up to 236 numbers, joined to their things by long crossing lines, and nobody could read it. So a view in `building.toml` can say which `region` it shows closely. A place gets its number in the close views that show it. A view without a region shows the whole building, and carries only the numbers of places that no close view shows. The step of a region shows its close views, and after them each whole side that carries a number of this region. A whole side without a number is left out, because `Compare` shows the same side.
+
+**One step at a time.** The first page was one document, about 90,000 pixels tall on a computer and 136,000 on a phone, and the user could not find their way in it. So the script shows one step and hides the others. The document stays the same: without script everything is visible, one below the other, and the script takes names and notes from the same table instead of a second copy. The address names the step or the thing (`#towers`, `#question-70`, `#entry-12`). A new step is a new place in the browser's history. The next question or picture within a step replaces the present one, so the back button leaves a step at once.
+
+- **Decide** fills the screen: the picture takes whatever height the text and the buttons leave.
+- **A region** is a row of pictures that the browser itself lets one swipe (`scroll-snap`). The buttons are in a bar at the bottom of the screen. The numbers are arranged twice when the page is written, for a picture of 360 by 420 pixels and for the enlarged one, so that they cover each other in neither. A tap near a number counts, because the small numbers are smaller than a finger.
+- **An entry** opens in a panel at the bottom, and the page scrolls until its number is visible above it.
+
+**Answers are kept in the browser, or in the private artifact.** Every answer goes to `localStorage` at once. In an artifact there is also a database, which can take a minute to say that it is there, or that it is not. The page works from the start and joins the two when the database has answered.
+
+- One document for each answer in the collection `answers`, with the ids `question-70`, `entry-12` and `region-towers`. Fields: `kind` (`question`, `entry`, `region`), `number` or `region`, `name`, `choice` (`recommended`, `other`, `right`, `wrong`, `complete`, `missing`), `text`, `at` (ISO time) and `list`, the first eight digits of the SHA-256 of `parts.toml`. An answer to an earlier list still counts, and the page says that it is one.
+- The newer answer wins by `at`. A changed answer always gets a later time than the one it replaces, even when the clocks of two devices differ.
+- Nothing is written before the database has answered itself. A snapshot from its cache can be older than what another device saved.
+- An answer that is taken back is deleted in the database and remembered in the browser as taken back, so that an old copy does not bring it back. An answer that the browser holds and the database does not is written again, never dropped: an answer that comes back is a nuisance, and a lost one is worse. It is dropped only when the page sees it disappear while it is open.
+- One write at a time for each document. A failed one is tried again after 2 seconds, then after twice as long each time, up to a minute.
 
 The page holds no address except the credit's links. Publishing is done by Claude in a session, from the same folder. The limits of an artifact (256 files, 32 MiB each, 64 MiB in all) are checked when the page is written, because by then the pictures can still be made smaller.
 
@@ -214,8 +228,11 @@ During the change everything is in `out/church/` of the worktree. The worktree i
 | Parts list, reasons, zones, volumes, imports between regions | none |
 | All of `checks.py` and `thin.py`, on generated `church.npz` files | none |
 | The page: links, limits, credit, numbers | none |
+| The page in a browser: steps, answers, a false database, sizes on a phone | none |
 | The church's own list and volumes: valid and closed, without the scan | none |
 | Build, equal second build, refusals inside Blender, views and pictures | `blender` |
+
+The tests of the page in a browser use the Chromium of nixpkgs, headless, in both dev shells, driven by Playwright. A page that keeps answers can lose them, and only a browser shows that. Playwright brings its own Node, which does not start on NixOS, so the dev shell gives it the one of nixpkgs. Selenium was not taken because it needs a second program that has to fit the browser's version; a client of our own for Chromium's protocol would have to be maintained.
 
 The runs on the real church are not tests, since CI has neither scan nor Blender. Their results are quoted in the report.
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the page on which the user reviews a rebuild: the parts list on pictures of the scan, scan and rebuild side by side, and the result of the checks, readable offline and on a phone.
+Defines the page on which the user reviews a rebuild: the open questions, the parts list on pictures of the scan, scan and rebuild side by side, and the result of the checks. It is readable offline and on a phone, and it keeps the user's answers.
 
 ## ADDED Requirements
 
@@ -13,8 +13,23 @@ One command SHALL write `index.html` with its pictures beside it. The page SHALL
 - **WHEN** the folder is copied to another place and `index.html` is opened without a network
 - **THEN** all text and pictures appear
 
+### Requirement: One step at a time
+The page SHALL be divided into the steps Decide, one for each region of the building, Compare, Checks and Summary, and SHALL show one of them at a time. A bar that stays at the top SHALL lead to every step, show the present one and mark those that are done. Each step SHALL have a plain address such as `#towers`, and the browser's back button SHALL return to the step before. Without script the page SHALL show everything one below the other.
+
+#### Scenario: To a region
+- **WHEN** the user taps `Towers` in the bar
+- **THEN** only the step of the towers is visible, and the address ends in `#towers`
+
+#### Scenario: Back
+- **WHEN** the user goes from `Towers` to `Nave` and presses the browser's back button
+- **THEN** the page shows the towers again
+
+#### Scenario: Without script
+- **WHEN** the page is opened in a browser that runs no script
+- **THEN** every question, picture, entry and check is visible, and no button is shown that would do nothing
+
 ### Requirement: The page opens with what the user has to decide
-The first section of the page SHALL be `Please decide`, with one card for each entry that has a question. A card SHALL show the entry's number as a link to the list, its name, its question, whether it is now built or left out, and a close picture of the scan with a thin frame around its place and its surroundings. The picture SHALL be taken from the side from which the place is seen best, unless the list names a side or a box. Without a question the page SHALL NOT have the section.
+The first step SHALL be `Decide`, with one card for each entry that has a question. A card SHALL show the entry's number as a link to its entry, its name, its question, whether it is now built or left out, and a close picture of the scan with a thin frame around its place and its surroundings. The picture SHALL be taken from the side from which the place is seen best, unless the list names a side or a box. Without a question the page SHALL NOT have the step.
 
 #### Scenario: Two questions
 - **WHEN** two entries of a list have a question
@@ -30,33 +45,119 @@ The first section of the page SHALL be `Please decide`, with one card for each e
 
 #### Scenario: No questions
 - **WHEN** no entry has a question
-- **THEN** the page has no such section and no link to it
+- **THEN** the page has no such step and no link to it
+
+### Requirement: Questions are answered one after the other
+The step `Decide` SHALL show one question at a time, with how many there are, and the answers `As recommended` and `Something else`, the second with a text field. After `As recommended` the next open question SHALL appear by itself. One button SHALL accept all remaining recommendations, and SHALL leave the questions that are already answered as they are. On a screen of 390 by 844 pixels the picture, the question and the buttons SHALL fit without scrolling.
+
+#### Scenario: As recommended
+- **WHEN** the user taps `As recommended` at the first of three questions
+- **THEN** the answer is kept and the second question appears
+
+#### Scenario: Something else
+- **WHEN** the user taps `Something else` and writes "a hatch"
+- **THEN** the question stays, and the answer is kept with that text
+
+#### Scenario: All that remain
+- **WHEN** one of three questions is answered with `Something else` and the user accepts all remaining recommendations
+- **THEN** the other two are answered as recommended, and the first keeps its answer
+
+#### Scenario: On one screen
+- **WHEN** a question of 200 characters is shown on a screen of 390 by 844 pixels
+- **THEN** its picture, its text and all its buttons are within the screen
 
 ### Requirement: The numbers are on the pictures
-The page SHALL show straight-on pictures of the scan with the number of each entry at each of its places. Every entry SHALL be marked in at least one picture. One that is hidden in all of them SHALL be marked differently in the view that it faces.
+The page SHALL show straight-on pictures of the scan with the number of each entry at each of its places. Every entry SHALL be marked in at least one picture. One that is hidden in all of them SHALL be marked differently in the view that it faces. Numbers SHALL NOT cover each other, neither where a picture fits a phone nor where it is enlarged.
 
-#### Scenario: From the picture to the list
+#### Scenario: From the picture to the entry
 - **WHEN** the user taps the number 12 on a picture
-- **THEN** the page shows entry 12 in the list
+- **THEN** a panel at the bottom of the screen shows entry 12, and its number stays visible in the picture
 
 #### Scenario: Behind a tree
 - **WHEN** a window is hidden by a tree in every view
 - **THEN** its number is marked as hidden in the view from its side
 
 ### Requirement: Close pictures carry the numbers
-A picture of a whole side SHALL carry only the numbers of places that no close picture shows. The close pictures SHALL stand under a heading for each region, and the top of the page SHALL link to these headings.
+The step of a region SHALL show the close pictures of that region. A place that no close picture shows SHALL be numbered on a picture of a whole side, which stands in the step of the entry's region with the numbers of that region only. A whole side without such a number SHALL be left out.
 
 #### Scenario: A window in a close picture
 - **WHEN** a close view and the view of the whole side both show a window
 - **THEN** its number is on the close picture, and not on the whole side
 
 #### Scenario: Only on the whole side
-- **WHEN** a thing is in no close view
-- **THEN** its number is on the picture of a whole side
+- **WHEN** a thing of the nave is in no close view
+- **THEN** its number is on the picture of a whole side in the step of the nave
 
-#### Scenario: To a region
-- **WHEN** the user taps a region at the top of the page
-- **THEN** the page shows the close pictures of that region
+### Requirement: One picture of a region at a time
+The step of a region SHALL show one picture at a time, to swipe or to step through with buttons and arrow keys, and below it only the entries whose numbers are in this picture. A picture SHALL first fit the width of the screen, and a button SHALL enlarge it to scroll inside its own frame.
+
+#### Scenario: The next picture
+- **WHEN** the user swipes to the next picture, presses `Next` or presses the right arrow key
+- **THEN** that picture and its entries are shown
+
+#### Scenario: Enlarged
+- **WHEN** the user enlarges a picture on a phone
+- **THEN** it scrolls inside its frame, and the page is not wider than the screen
+
+### Requirement: Every entry and every region can be judged
+The panel of an entry SHALL show its name, its note, how clearly the scan shows it and whether it is built or left out, and offer `Right` and `Wrong`, the second with a text field. Nobody SHALL have to judge each entry. Every region SHALL end with its own decision, `This part is complete` or `Something is missing or wrong`, the second with a text field.
+
+#### Scenario: A wrong entry
+- **WHEN** the user taps `Wrong` in the panel of an entry and writes what is wrong
+- **THEN** the answer is kept with the entry's number, name and text
+
+#### Scenario: A complete region
+- **WHEN** the user taps `This part is complete` in the step of the towers
+- **THEN** the bar shows the towers as done, whether or not their entries were judged
+
+### Requirement: Answers are not lost
+The page SHALL keep every answer in the browser. Published as a private artifact, it SHALL also keep them in the artifact's database, one document for each answer in the collection `answers`, where Claude reads them. It SHALL accept answers before it knows whether there is a database. Of two answers to the same thing the newer SHALL win. The page SHALL say whether the answers are saved, saved only on this device, or not saved.
+
+#### Scenario: Reloaded
+- **WHEN** the user answers a question and opens the page again
+- **THEN** the answer is still there
+
+#### Scenario: A database that comes late
+- **WHEN** the user answers a question before the database is ready, and the database holds an older answer to it and an answer to another one
+- **THEN** both answers are shown, the user's own is saved in the database, and the page says `Saved`
+
+#### Scenario: No database
+- **WHEN** the page is told that there is no database
+- **THEN** it keeps the answers in the browser and says `Saved only on this device`
+
+#### Scenario: A database that refuses
+- **WHEN** writing to the database fails
+- **THEN** the answer stays, the page says `Saved only on this device`, and it tries again
+
+#### Scenario: Neither
+- **WHEN** there is no database and the browser refuses to keep anything
+- **THEN** the page works and says `Not saved`
+
+#### Scenario: Changed and taken back
+- **WHEN** the user changes an answer and then takes it back
+- **THEN** the database first holds the new answer and then none
+
+### Requirement: What arrives does not disturb
+An answer that arrives from elsewhere SHALL NOT change a text field that the user is writing in. The page SHALL show saved text as text only, never as markup.
+
+#### Scenario: While writing
+- **WHEN** a newer text for the same answer arrives from another device while the user is writing in its field
+- **THEN** the field keeps what the user wrote, and that text is saved as the newest
+
+#### Scenario: Text with markup
+- **WHEN** a saved text contains `<img onerror=...>`
+- **THEN** the page shows these characters and runs nothing
+
+### Requirement: The answers at a glance
+The step `Summary` SHALL list what is open and what is answered, each answer with its number, name and text and a link back to it. One button SHALL put all answers on the clipboard as plain text. When the browser refuses, the page SHALL show the same text selected.
+
+#### Scenario: Copied
+- **WHEN** the user presses `Copy my answers`
+- **THEN** the clipboard holds every answer with its number, name, choice and text
+
+#### Scenario: The clipboard is refused
+- **WHEN** the browser does not let the page write to the clipboard
+- **THEN** the page shows the text in a field, selected
 
 ### Requirement: The whole list is on the page
 The page SHALL show every entry with its number, name, region, count, note, whether it is built or left out, and how clearly the scan shows it. *Partly seen*, *invented* and left-out entries SHALL be recognisable at a glance and not by colour alone.
@@ -66,7 +167,11 @@ The page SHALL show every entry with its number, name, region, count, note, whet
 - **THEN** it is in the list, marked as left out
 
 ### Requirement: Pictures side by side and the checks
-The page SHALL show the scan and the rebuild next to each other for every fixed camera, and the result of every check. Every failure SHALL be shown with its reason, or as open. Thin surfaces of fewer than five squares SHALL be listed apart, as not judged.
+The page SHALL show the scan and the rebuild next to each other for every fixed camera, one camera at a time, in colour or in grey, and the result of every check, the short result first and long tables folded. Every failure SHALL be shown with its reason, or as open. Thin surfaces of fewer than five squares SHALL be listed apart, as not judged.
+
+#### Scenario: Colour or grey
+- **WHEN** the user switches from colour to grey
+- **THEN** both pictures of the camera are grey, also at the next camera
 
 #### Scenario: An explained failure
 - **WHEN** a region fails with the recorded reason "a tree hides this wall"
@@ -81,10 +186,14 @@ On a screen 390 pixels wide the text SHALL be readable without zooming, the page
 
 #### Scenario: A narrow screen
 - **WHEN** the page is opened 390 pixels wide
-- **THEN** the page is not wider than the screen, and only the pictures with numbers scroll inside their own frame
+- **THEN** no step is wider than the screen, and only the bar, the row of pictures and an enlarged picture scroll sideways, each within itself
+
+#### Scenario: Light and dark
+- **WHEN** the browser prefers dark, or whoever shows the page sets `data-theme` on it to light or dark
+- **THEN** the page follows, and `data-theme` counts more than the browser
 
 ### Requirement: It can be published as it is
-The command SHALL refuse to finish a page of more than 256 files, with a file above 32 MiB or above 64 MiB in all, and SHALL say which limit was passed. It SHALL NOT send anything anywhere.
+The command SHALL refuse to finish a page of more than 256 files, with a file above 32 MiB or above 64 MiB in all, and SHALL say which limit was passed. The command SHALL NOT send anything anywhere, and the page SHALL send nothing but the answers, and these only to the database of the artifact that it is shown in.
 
 #### Scenario: Too large
 - **WHEN** the pictures add up to more than 64 MiB
