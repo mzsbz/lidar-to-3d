@@ -1,0 +1,221 @@
+# Design
+
+## Context
+
+Regions of [the map](../../../docs/arcs/open/agent-rebuild/map.md): blueprint, volumes, assembly, checks, and the boundary of the five building regions. The rules come from [design-blueprint-and-checks.md](../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md). This document settles how the code does it.
+
+The trial's tools are in `out/tower-test/tools/` and `out/church-plan/` of the main checkout. They are throwaway scripts for one tower: read them, do not copy them.
+
+Tried on 2026-12-25 while planning, on this machine (16 threads, 15 GB):
+
+| What | Result |
+| --- | --- |
+| Sort all 177,481,850 points of the scan into cubes of 2 m, with `ply` and `workers.pool` | 37 s, a file of 2.7 GB, 2,750 cubes, the largest with 1.4 million points |
+| Nearest surface for 7.4 million points on a model of 1 million triangles, Open3D on the processor | under 1 s |
+| Direction of the front, from the walls of today's model | 44.327 degrees in the scan. The four wall directions differ from it by up to 0.08 degrees, so the church is not exactly square |
+| Middle between the outer sides of the towers, front wall, forecourt at the foot of the steps, in the turned scan | x = -2.115, y = -15.30, z = -52.137 |
+| Rule for thin surfaces on the towers of the trial | see decision 8 |
+
+With that frame the church is 23.5 m wide over the towers and 47.6 m deep. The side walls of the nave are at x = ±10.85, its back wall at y = 32.1, the ridges at 16.3 and 13.9 m, and the tower tops at 27.36 (left) and 27.12 m (right). These numbers are for comparison, not to be copied.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- A later change builds a region by editing that region's script, and adds to the kit or the volumes what it shares.
+- Everything except Blender itself is tested in CI, on a small generated house.
+- Whoever models can look at and measure any place without writing a tool first.
+
+**Non-Goals:**
+
+- The kit, materials, light and the final cameras: the sitting on the look.
+- A tool for any building. The code takes the building's folder as an argument, because the tests need a second one, but only the church has to work.
+- Changing the limits of the checks. They are looked at again after the front is built.
+
+## Decisions
+
+### 1. Folders and commands
+
+```
+rebuild/
+  __main__.py      python -m rebuild frame | blueprint | view | section | build | check | page
+  building.py      reads a building's folder
+  frame.py         the frame: measure, record, move points into it
+  points.py        the scan's points sorted by place
+  surface.py       the scan's mesh in the frame, and cutting any mesh
+  drawings.py      sections, and finding the pixel of a place in a view
+  blueprint.py     makes the blueprint and its stamp
+  parts.py         the parts list and the reasons
+  assembly.py      starts the build, reads its result, compares two
+  checks.py        parts list and distance      thin.py   thin surfaces
+  page.py          the review page
+  for_blender/     scripts that run inside Blender: build.py, scan_file.py, pictures.py
+  church/
+    building.toml  title, credit, scan, frame, cameras, views
+    parts.toml     the parts list
+    reasons.toml   written reasons for failures
+    volumes.py     shared dimensions, zones and rough shapes
+    regions/       front.py, towers.py, nave.py, rear_wing.py, surroundings.py
+```
+
+Results go to `out/church/`, or to the folder given with `--out`. `blueprint` takes the scan and today's model with `--scan` and `--model`, because both exist only in the main checkout.
+
+- **TOML** for what people and agents edit by hand: Python reads it without a package, and it allows comments and small diffs. JSON has no comments, and a Markdown table cannot hold boxes.
+- **`volumes.py` is plain Python with NumPy**, without `bpy`. So CI can test the dimensions, the checks can read the zones, and Blender can build from the same file.
+- **`trimesh`** (already in `dev`) reads today's GLB. **Pillow** joins the `dev` group for lines, numbers and JPEGs. Writing sections as SVG would need no package, but an agent cannot look at an SVG. Neither package reaches the installed program.
+- Blender runs only through `lidar_to_3d.blender.run_script`. The scripts in `for_blender/` put the repository's folder on their own path, so that they can import `volumes.py` and the regions.
+
+### 2. The frame is measured once and then a record
+
+`frame` measures four things on today's model and on the scan's points:
+
+| Value | How |
+| --- | --- |
+| Angle | The direction in which most wall area faces, modulo 90 degrees, refined on walls within 0.3 degrees. The front is the side where the highest points are |
+| x = 0 | The middle between the outer sides of the towers |
+| y = 0 | The front wall between the towers |
+| z = 0 | The forecourt at the foot of the steps, median of the points in a strip in front of the lowest step |
+
+`building.toml` says in which boxes to look for the last three. `frame --write` records the angle and the position, together with the scan's number of points and size in bytes. From then on the numbers in the file are the frame. Without `--write` the command only reports the difference, since a small shift would silently move every place in the parts list.
+
+z = 0 is the forecourt and not the platform, because the ground is what the map says, and because the trial's tower stood on it: its rod ended at 27.4 m, and here it ends at 27.36 m.
+
+The frame is upright although the left tower leans by about 1.5 cm per metre. A lean belongs to the region that builds it.
+
+### 3. All points, sorted by place, on disk
+
+`points.py` reads the scan in the pieces that `ply.cut` gives, in `workers.pool`. Each process moves its piece into the frame, sorts it by cubes of 2 m and writes it. The main process then joins the parts of each cube into `points.bin` (three 32-bit floats and three bytes per point) with an index. A box is read by mapping the file and taking the cubes that it touches.
+
+- The cubes start at multiples of 2 m, so that no 20 cm square is divided between two.
+- Checks go cube by cube and add up counts, so their memory does not grow with the scan.
+- A box from the scan itself would cost 30 s each time, and one file per region would tie the blueprint to the regions.
+
+### 4. Views and sections
+
+- **Views** are drawn by Blender from today's model: once with its colours and no light, once in grey with a fixed sun. Blender also draws the rebuild, so one renderer serves both sides of a comparison. Cycles uses CUDA when it is there and otherwise the processor. OptiX is never asked for: on this machine it fell back to the processor.
+- **A view's camera is plain data** (side, box, pixels per metre), so the pixel of a place is a calculation that CI can test.
+- **Sections** are cut from the mesh with NumPy and drawn with Pillow: the scan's surface in black, its points within 5 mm of the cut in their own colours, and on request the rebuild in red. The points matter where the scan is thin, since the surface there is a guess.
+- **The standard set** is five whole sides, a close view of each region's sides, and level and upright sections through each region. `view` and `section` draw any other box.
+- `scan.blend` holds the scan's mesh with its colours, in the frame, for looking at beside the rebuild.
+
+A `stamp.json` records frame, scan and model. A command that finds another frame in it refuses.
+
+### 5. The parts list
+
+```toml
+reviewed = 2026-12-27          # the day the user reviewed it; absent until then
+retired = []                   # numbers of removed entries
+
+[[part]]
+number = 12
+name = "Lightning conductor, left tower"
+region = "towers"
+action = "build"               # or "leave out"
+seen = "partly seen"           # or "seen", "invented"
+places = [[-9.9, 3.1, 12.0, -9.8, 3.2, 26.0]]   # x, y, z from, x, y, z to
+note = "On the back of the belfry"
+within = 0.10                  # optional, metres
+```
+
+- The count is the number of places, so the two cannot contradict each other.
+- The regions and the words for `action` and `seen` are defined once, in code, and pinned in `tests/test_vocabularies.py`.
+- The date makes the user's rule, nothing in detail before the review, something the build can check. Correcting the list later does not remove it.
+- A left-out thing may have several boxes. They should keep a few centimetres away from walls, because every point in them is ignored by the distance checks.
+
+### 6. The build and its contract with a region
+
+```python
+def build(site: Site) -> None: ...
+```
+
+`Site` gives a region the volumes and `site.add(object, name, entry=…, seen=…, parent=…)`. A region builds its objects as it likes and hands each over. `build.py` starts from an empty Blender file, calls the five regions in the map's order, and adds the rough shapes of each region that handed over nothing. It then checks names, marks, images and links, and saves next to the target, to be renamed when complete.
+
+- An entry's number stands on the topmost object of a thing; everything below inherits it. A window of 30 objects is one thing.
+- The build also writes `church.npz` and `church.json`: every triangle after modifiers, with its part, and every part with its parent and marks. The checks read these and need no Blender, so CI can test them on generated ones.
+- The five region scripts of the church are there and empty. There is no kit yet: an empty module would promise a shape that the sitting on the look has not settled.
+
+*Alternative:* no rough shapes in the file once regions exist. But then a region could not be seen next to its neighbours, and points near a border would be far from everything.
+
+### 7. An equal second build
+
+`build --twice` builds a second time into a temporary folder and compares names, parents, marks, triangles as stored bits, and for each material its nodes, their values and links. It names the first parts that differ. The `.blend` files themselves are not compared, because they hold addresses and times.
+
+Blender seeds some noise from the clock when no seed is given. The comparison finds that; the contract in `rebuild/README.md` tells region authors to set every seed.
+
+### 8. The checks
+
+**Which points count.** `volumes.py` gives each region a zone of boxes. Zones do not overlap. A point belongs to the zone that holds it, and to none if it is in a left-out entry's box. The zones do not depend on what was built, so a missing wall counts against its region. The distance goes to the nearest surface of the whole church, so a border costs nothing.
+
+**Thin surfaces.** The design document says what to measure; three ways of doing it were tried on the two towers of the trial with 7.4 million points. Run 3 has the wrong ledge.
+
+| Way | Thin squares off on the ledge, run 2 (good) | Run 3 (wrong) |
+| --- | --- | --- |
+| Each point counts for the surface nearest to it, measured along the main axis | 45 of 235 | 54 of 181 |
+| Squares taken from today's scan surface instead of the rebuild | 64 of 194 | 104 of 194 |
+| **As below** | **15 of 112** | **87 of 165; on the part `cornice/weathering` alone 83 of 90** |
+
+The first two miss the fault, because a point under a ledge that is too high is nearest to the wall behind. So:
+
+1. A point within 2 cm of a surface is explained, and counts for the square it is nearest to.
+2. Any other point looks 20 cm along each axis, both ways. It counts, with its distance along the surface's normal, for every surface it meets that mainly faces along that axis.
+3. A square is off when more than half of its points are more than 3 cm away. That needs two counters per square and no sorting.
+4. The thin squares of one entry that face the same way are one surface.
+
+**This will list more than real faults.** On run 2, the good tower, 25 of 116 thin surfaces with 5 or more squares still fail, and 79 of 382 in all. Not examined is how many of them are real mistakes. Grouped by entry instead of by part there will be fewer, and boxes for left-out things were missing in the trial. The rule stays as the user settled it. The report sorts thin surfaces by size and shows for each how many squares are off, so the large ones come first.
+
+**Place in the parts list.** The design document asks for "the right place" without a number. 10 cm along each axis for the middle, and 10 cm or 10 % for the size, catches the trial's bell, which was about 47 cm off, and allows for the scan's ragged edges.
+
+**Pictures.** Eight cameras to begin with: five sides, two from the air, one from the street. The scan is shown in its own colours without light, the rebuild in soft, neutral light, and both in grey. The sitting on the look replaces cameras and light. The scan's pictures are kept until a camera changes.
+
+**Reasons** in `reasons.toml` name a check and an entry, a region or a thin surface, and a sentence. `check` writes `checks.json`, prints a summary and ends with 1 when a failure in a built region has no reason.
+
+### 9. The page
+
+`index.html` with its style inside and `pictures/` beside it. Numbers are links laid over a picture at a percentage of its size, so they stay sharp, can be tapped, and need no script to jump to the entry. Where two would cover each other they are moved apart, with a line to the place. A ray against the scan's surface decides whether a place is hidden in a view.
+
+The page holds no address except the credit's links. Publishing is done by Claude in a session, from the same folder. The limits of an artifact (256 files, 32 MiB each, 64 MiB in all) are checked when the page is written, because by then the pictures can still be made smaller.
+
+### 10. Who does what
+
+The tools have right and wrong answers, so `apply` builds them. The parts list, the cameras' framing and the volumes need someone who looks at the church and judges what a thing is; in the trial, the one run at `medium` left out a conductor without saying so. So the new `modeller` does them:
+
+| Groups in `tasks.md` | Owner |
+| --- | --- |
+| 1 to 10 | `apply` |
+| 11 | `modeller` |
+| 12 | the parent session, with the user |
+| 13 | `apply` |
+
+**Handing over.** `apply` commits, reports and stays warm. The parent needs `modeller` as a type of agent, but its definition is only on this branch, and a session reads the definitions of the folder in which it was started. According to [Claude Code's documentation](https://code.claude.com/docs/en/sub-agents), read on 2026-12-25 and not tried, `/add-dir <worktree>` also loads that folder's agents. So the user types that, or starts a new session with `claude --add-dir <worktree>`. The parent looks whether `modeller` is now offered, and that `CLAUDE_CODE_EFFORT_LEVEL` is not set, because it would override the definition. If it is not offered, the parent asks the user. An unspecific agent in its place would run at the session's effort without anyone noticing.
+
+The parent gives `modeller` the change, the worktree and the group. Later changes of the arc work the same way, with the definition on `main`.
+
+**`.claude/agents/apply.md` and `.claude/commands/opsx/` stay as they are.** They are synced from the harness, and a local edit would be lost. The rule stands in `CLAUDE.md`, which every agent reads.
+
+### 11. Where large files end up
+
+During the change everything is in `out/church/` of the worktree. The worktree is returned after the merge, so the parent moves the folder to the main checkout before that (task 12.4). Later changes give that folder with `--out` or make the blueprint again, which takes minutes.
+
+### 12. Tests
+
+`tests/small_house/` is a second building: a house with a ledge, two bells, a conductor and a tree, two regions and its own list. `tests/rebuild_scene.py` generates its scan (turned by 44.3 degrees, thin on the ledge), its surface as a GLB, and builds with one fault each.
+
+| What | Marker |
+| --- | --- |
+| Frame, points, sections, pixel of a place, stamp | none |
+| Parts list, reasons, zones, volumes, imports between regions | none |
+| All of `checks.py` and `thin.py`, on generated `church.npz` files | none |
+| The page: links, limits, credit, numbers | none |
+| The church's own list and volumes: valid and closed, without the scan | none |
+| Build, equal second build, refusals inside Blender, views and pictures | `blender` |
+
+The runs on the real church are not tests, since CI has neither scan nor Blender. Their results are quoted in the report.
+
+## Risks / Trade-offs
+
+- [The thin-surface rule reports many failures on good work] → Sorted by size and explained one by one. The user looks at the limits again after the front.
+- [The list is long and still misses something] → The list is made from close views of each region, not from the whole sides, and the user looks for what is missing.
+- [A box around a tree also hides the wall behind it] → Several small boxes. The page shows left-out things with their boxes' numbers.
+- [The change is large] → Groups 1 to 10 are tools that CI tests, group 11 is content that the user reviews. They are separate commits, so they can be reviewed one after the other.
+- [`/add-dir` does not load the definition] → A new session, then the user.
+- [Rendering without a GPU is slow] → Only pictures and views need it, and each can be drawn alone.
