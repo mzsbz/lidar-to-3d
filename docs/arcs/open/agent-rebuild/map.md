@@ -67,7 +67,7 @@ Every step after the skeleton is one change or a few. If each building step take
 
 ## What the church looks like
 
-- **Worn, but cared for.** The real colours: a freshly painted blue and white front, faded red sides. Believable stains and wear, without the grey repair patches.
+- **In the condition the scan shows.** The real colours: a freshly painted blue and white front, faded red sides. Repair patches, peeled paint, cracks, stains and writing stay where they are, as the parts list names them. They are made in new materials that copy the scan's pictures; the pictures themselves are not used, because they hold sun glare, shadows, leaves and holes.
 - **The main door is closed.** It is open in the scan, with only scraps of the inside. No interior is built. The belfries are open and are built inside as far as one can see.
 - **Around it:** steps, forecourt, ground and new trees. No car, people, poles or signs.
 
@@ -81,7 +81,7 @@ Each brings its open questions to the user once, before its first change:
 
 ## Out of scope
 
-Other buildings, a real-time version and baked materials, the interior, and a faithful record of the church's damage.
+Other buildings, a real-time version and baked materials, and the interior.
 
 ## Credit
 
@@ -89,4 +89,8 @@ The scan is by Paiva, Cogima, Dezen-Kempter and Carvalho, [CC BY 4.0](https://do
 
 ## Amendments
 
-None.
+None to the structure, so `arc.md` counts none.
+
+The look was changed once:
+
+- **2026-12-26: the condition is kept.** The map wanted wear without the grey repair patches, and called a faithful record of the damage out of scope. When the user reviewed the parts list, they decided to keep the condition of the building as it was captured. Decision 8 stays: the condition is copied in new materials. Nothing was built with the earlier rule.

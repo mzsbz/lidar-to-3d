@@ -35,10 +35,14 @@ With the map, the same day:
 
 - The church is built at `xhigh`, after its small things are listed, and thinly scanned surfaces are checked on their own.
 - The front is built first, and the user judges it before the rest is built.
-- Real colours and believable wear, without the grey repair patches.
+- Real colours and believable wear, without the grey repair patches. (Changed on 2026-12-26, see below.)
 - Steps, forecourt, ground and new trees are built. The car, people, poles and signs are left out.
 - The main door is closed, and there is no interior.
 - Build scripts and checks are in the repository. Blender files and renders stay in `out/`.
+
+2026-12-26, with the review of the parts list:
+
+- The condition of the building is kept as it was captured, with its repair patches, peeled paint, stains and writing. It is copied in new materials, without the scan's own pictures.
 
 ## Progress
 
