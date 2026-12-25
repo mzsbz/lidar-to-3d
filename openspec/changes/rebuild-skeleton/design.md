@@ -173,6 +173,14 @@ The first two miss the fault, because a point under a ledge that is too high is 
 
 `index.html` with its style inside and `pictures/` beside it. Numbers are links laid over a picture at a percentage of its size, so they stay sharp, can be tapped, and need no script to jump to the entry. Where two would cover each other they are moved apart, with a line to the place. A ray against the scan's surface decides whether a place is hidden in a view.
 
+**Questions first.** Whoever makes the list is sometimes unsure what a thing is, or whether to build it. Such an entry gets a `question` in `parts.toml`: one plain question that ends with the recommendation. The page opens with a section `Please decide` with one card for each: number, name, question, what the list says now, and a close picture cut from the scan. The answer is the entry's `action`; once it is settled the `question` is deleted. Without a question there is no section.
+
+- **The picture** shows the place with a thin frame and at least 2.5 m of its surroundings, or three times its size. An entry with several places shows the one that is seen best, frames whichever others are in the picture, and says how many there are.
+- **The side** is the one from which the place looks largest and is covered least, measured with rays against the scan's surface. Where something is in front of it, the picture starts just before the place, so a bell is seen from inside its chamber. The list can say `question_side` and `question_box` when that choice is poor.
+- The frame is drawn over the picture by the page, so the picture itself stays as it is.
+
+**Few numbers on whole sides.** With 209 entries a picture of a whole side carried up to 236 numbers, joined to their things by long crossing lines, and nobody could read it. So a view in `building.toml` can say which `region` it shows closely. A place gets its number in the close views that show it. A view without a region shows the whole building, and carries only the numbers of places that no close view shows. The page groups the close views under a heading for each region, and links to these from the top.
+
 The page holds no address except the credit's links. Publishing is done by Claude in a session, from the same folder. The limits of an artifact (256 files, 32 MiB each, 64 MiB in all) are checked when the page is written, because by then the pictures can still be made smaller.
 
 ### 10. Who does what

@@ -5,7 +5,6 @@ import pytest
 
 from rebuild.building import CHURCH, Building
 from rebuild.parts import Entry, PartsList, Region
-from rebuild.views import Side
 from rebuild.volumes import Volumes
 
 # What the user settled before the list was written: it is not built, but it is on the list.
@@ -74,7 +73,7 @@ def test_what_is_built_lies_in_the_zone_of_its_region(parts: PartsList, volumes:
 
 def test_whatever_is_built_lies_in_a_close_view(parts: PartsList) -> None:
     """The pictures of whole sides carry too many numbers to tell one part from the next."""
-    close = Building.read(CHURCH).views[len(Side) :]
+    close = [view for view in Building.read(CHURCH).views if view.region is not None]
     unseen = [
         (entry.number, entry.name, place.numbers)
         for entry in parts.entries

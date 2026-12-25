@@ -1,5 +1,6 @@
 """The parts list is refused when something is wrong with it, with the entry and what to fix."""
 
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import rebuild_scene as scene
 
 from lidar_to_3d import LidarTo3dError
 from rebuild.parts import Action, Check, Facing, PartsList, Reason, Region, Seen, read_reasons
+from rebuild.views import Side
 
 
 def entry(number: int, **changes: str | None) -> str:
@@ -67,6 +69,33 @@ def test_what_is_optional(tmp_path: Path) -> None:
     first, second = parts.entries
     assert (first.note, first.within, parts.reviewed) == ("", None, None)
     assert (second.note, second.within) == ("Behind it", 0.5)
+
+
+def test_a_question_for_the_user(tmp_path: Path) -> None:
+    question = '"Is it a lamp? I would build a lamp."'
+    box = "[0, 0, 0, 2, 2, 2]"
+    parts = read(
+        tmp_path,
+        entry(1),
+        entry(2, question=question),
+        entry(3, question=question, question_side='"left"', question_box=box),
+    )
+
+    plain, asked, framed = parts.entries
+    assert (plain.question, plain.question_side, plain.question_box) == ("", None, None)
+    assert (asked.question, asked.question_side) == ("Is it a lamp? I would build a lamp.", None)
+    assert replace(asked, number=1, name="Thing 1", question="") == plain
+    assert framed.question_side is Side.LEFT
+    assert framed.question_box is not None and framed.question_box.upper == (2, 2, 2)
+
+
+@pytest.mark.parametrize(
+    "picture", [{"question_side": '"left"'}, {"question_box": "[0, 0, 0, 2, 2, 2]"}]
+)
+def test_a_picture_without_a_question_is_refused(tmp_path: Path, picture: dict[str, str]) -> None:
+    (key,) = picture
+    with pytest.raises(LidarTo3dError, match=f"entry 2: '{key}' .* 'question'"):
+        read(tmp_path, entry(1), entry(2, **picture))
 
 
 @pytest.mark.parametrize("key", ["name", "region", "action", "seen", "places"])

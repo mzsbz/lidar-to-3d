@@ -6,22 +6,9 @@ from enum import StrEnum
 from pathlib import Path
 
 from rebuild.box import Box
+from rebuild.region import Region
 from rebuild.tables import Table
-
-
-class Region(StrEnum):
-    """The parts of a building that have a script each, in the order in which they are built."""
-
-    FRONT = "front"
-    TOWERS = "towers"
-    NAVE = "nave"
-    REAR_WING = "rear_wing"
-    SURROUNDINGS = "surroundings"
-
-    @property
-    def shown(self) -> str:
-        """For people. It is also the name of the region's topmost object in Blender."""
-        return self.value.replace("_", " ").capitalize()
+from rebuild.views import Side
 
 
 class Action(StrEnum):
@@ -68,6 +55,9 @@ class Entry:
     places: list[Box]
     note: str = ""
     within: float | None = None  # metres, in place of the usual tolerance
+    question: str = ""  # for the user, with a recommendation at its end
+    question_side: Side | None = None  # for its picture, in place of the automatic choice
+    question_box: Box | None = None
 
     @property
     def count(self) -> int:
@@ -119,8 +109,14 @@ def _entry(table: Table, path: Path) -> Entry:
         raise table.refuse("'places' is empty, and it needs at least one box")
     note = table.text("note") if table.has("note") else ""
     within = table.above_zero("within") if table.has("within") else None
+    question = table.text("question") if table.has("question") else ""
+    for key in ("question_side", "question_box"):
+        if table.has(key) and not question:
+            raise table.refuse(f"'{key}' is for the picture of a 'question', and there is none")
+    side = table.word("question_side", Side) if table.has("question_side") else None
+    box = table.box("question_box") if table.has("question_box") else None
     table.end()
-    return Entry(number, name, region, action, seen, places, note, within)
+    return Entry(number, name, region, action, seen, places, note, within, question, side, box)
 
 
 def _check_numbers(table: Table, used: list[int], retired: list[int]) -> None:

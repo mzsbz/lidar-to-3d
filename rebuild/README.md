@@ -36,8 +36,8 @@ Everything is written to `out/church/`, which Git ignores.
 
 | File | What it holds |
 | --- | --- |
-| `building.toml` | the frame, the credit, and the views, sections and cameras |
-| `parts.toml` | the parts list: every thing of the church with its number and places. Numbers are never used again; a removed one goes to `retired` |
+| `building.toml` | the frame, the credit, and the views, sections and cameras. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
+| `parts.toml` | the parts list: every thing of the church with its number and places. Numbers are never used again; a removed one goes to `retired`. An entry can have a `question` for the user, which ends with a recommendation and is deleted once it is answered. `question_side` and `question_box` choose its picture when the automatic one is poor |
 | `volumes.py` | the zone of each region, the shared measures, and the rough shapes that stand in for a region until it is built |
 | `regions/<region>.py` | the modelling script of one region |
 | `reasons.toml` | why a failed check may stay as it is |

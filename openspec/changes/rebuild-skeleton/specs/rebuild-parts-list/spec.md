@@ -42,6 +42,17 @@ What the scan shows and the rebuild leaves out SHALL be on the list, marked as l
 - **WHEN** the list of the church is read
 - **THEN** the car in front of it is an entry that is left out
 
+### Requirement: An entry can ask the user
+An entry MAY have a question for the user: one question that ends with a recommendation. It MAY name the side or the box of the picture that is shown with it. A side or a box without a question SHALL be refused.
+
+#### Scenario: A question
+- **WHEN** an entry has a question
+- **THEN** the list is read with it, and nothing else about the entry changes
+
+#### Scenario: A picture without a question
+- **WHEN** an entry names a side for the picture and has no question
+- **THEN** the list is refused, and the message names the entry
+
 ### Requirement: The user reviews the list before detailed modelling
 The list SHALL record the day on which the user reviewed it. Without that day the build SHALL refuse a region that builds parts.
 

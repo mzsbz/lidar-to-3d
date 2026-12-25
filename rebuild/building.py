@@ -9,6 +9,7 @@ import numpy as np
 
 from lidar_to_3d import explained
 from rebuild.box import Box, Position
+from rebuild.region import Region
 from rebuild.tables import Table
 from rebuild.views import Axis, Camera, Section, Side, View
 
@@ -127,7 +128,7 @@ class Building:
             ),
             measure=Measure(*(measure.box(key) for key in ("left", "right", "front", "ground"))),
             recorded=_frame(table.table("frame")) if table.has("frame") else None,
-            views=[_view(row) for row in table.tables("view")],
+            views=[_view(row, may_be_close=True) for row in table.tables("view")],
             sections=[_section(row) for row in table.tables("section")],
             cameras=[_camera(row) for row in table.tables("camera")],
         )
@@ -168,9 +169,15 @@ def _frame(table: Table) -> Frame:
     return result
 
 
-def _view(table: Table) -> View:
+def _view(table: Table, may_be_close: bool = False) -> View:
+    """A straight-on view. One for the page can be a close one of a region."""
+    is_close = may_be_close and table.has("region")
     result = View(
-        _name(table), table.word("side", Side), table.box("box"), table.above_zero("scale")
+        _name(table),
+        table.word("side", Side),
+        table.box("box"),
+        table.above_zero("scale"),
+        table.word("region", Region) if is_close else None,
     )
     table.end()
     return result

@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 
 from rebuild.box import Box, Position
+from rebuild.region import Region
 
 
 class Side(StrEnum):
@@ -68,6 +69,7 @@ class View:
     side: Side
     box: Box
     scale: float  # pixels per metre
+    region: Region | None = None  # which it shows closely. None: the whole building
 
     @property
     def metres(self) -> tuple[float, float]:

@@ -1,7 +1,7 @@
 """Writes the page on which the user reviews a rebuild."""
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from html import escape
 from pathlib import Path
 
@@ -37,6 +37,13 @@ _QUALITY = 85
 _GRID = 5  # rays along each side of a place
 _VISIBLE = 0.25  # the share of them that has to arrive
 _IN_FRONT = 0.05  # metres: what covers a place by less than this is the thing itself
+
+# The picture of a question, which is drawn at this width in pixels and is 4 to 3.
+_LOOK_WIDTH, _LOOK_SHAPE = 1200, 4 / 3
+_LOOK_LEAST = 2.5  # metres that it shows at least, up and down
+_AROUND = 1.0, 2.0  # metres that it shows around the place at least and at most
+_CUT = 0.3  # metres in front of the place where it starts when something else is in the way
+_FREE = 0.9  # the share of the place that has to be free, or what is in front is cut away
 
 _EDGE_ON = 0.1  # a side that shows less than this share of the broadest one says little
 
@@ -82,7 +89,10 @@ class Label:
 
 
 def find_marks(views: Sequence[View], parts: PartsList, surface: Surface) -> dict[str, list[Mark]]:
-    """For each view the places that it shows.
+    """For each view the places whose number it carries.
+
+    A place gets its number in the close views that show it. Only when there is none, the views
+    of the whole building carry it.
 
     A place that no view shows, because something is in front of it, is marked as hidden in the
     views from the side that it faces.
@@ -100,11 +110,11 @@ def find_marks(views: Sequence[View], parts: PartsList, surface: Surface) -> dic
             around = [
                 view for view in around if _shown_area(view.side, place) >= _EDGE_ON * broad
             ] or around
-            showing = [view for view in around if _is_visible(view, place, solid)]
+            showing = _closest(view for view in around if _is_visible(view, place, solid))
             is_hidden = not showing
             if is_hidden:
                 side = _faces(place, surface, {view.side for view in around}, views)
-                showing = [view for view in around if view.side is side]
+                showing = _closest(view for view in around if view.side is side)
             for view in showing:
                 x, y = view.pixels(place.middle)
                 result[view.name].append(
@@ -118,6 +128,12 @@ def find_marks(views: Sequence[View], parts: PartsList, surface: Surface) -> dic
     return result
 
 
+def _closest(views: Iterable[View]) -> list[View]:
+    """The close ones, or all of them if there is none."""
+    found = list(views)
+    return [view for view in found if view.region is not None] or found
+
+
 def _shown_area(side: Side, place: Box) -> float:
     """How large a place looks from this side, in square metres."""
     return float((np.abs(side.right) @ place.size) * (np.abs(side.up) @ place.size))
@@ -125,6 +141,11 @@ def _shown_area(side: Side, place: Box) -> float:
 
 def _is_visible(view: View, place: Box, solid: Solid) -> bool:
     """Whether enough of a place can be seen from the view's near side."""
+    return _free_share(view, place, solid) >= _VISIBLE
+
+
+def _free_share(view: View, place: Box, solid: Solid) -> float:
+    """How much of a place nothing covers, from the view's near side."""
     outwards, corners = view.side.outwards, np.array([place.lower, place.upper])
     steps = (np.arange(_GRID) + 0.5) / _GRID
     lower, size = corners[0], place.size
@@ -133,10 +154,10 @@ def _is_visible(view: View, place: Box, solid: Solid) -> bool:
     near_side = (np.array([view.box.lower, view.box.upper]) @ outwards).max()
     depth = near_side - (corners @ outwards).max()
     if depth <= _IN_FRONT:
-        return True
+        return 1.0
     starts = (lower + grid * size) * (across + up) + outwards * near_side
     length, _ = solid.first_hit(starts, -outwards)
-    return bool(np.mean(length >= depth - _IN_FRONT) >= _VISIBLE)
+    return float(np.mean(length >= depth - _IN_FRONT))
 
 
 def _faces(place: Box, surface: Surface, sides: Iterable[Side], views: Sequence[View]) -> Side:
@@ -152,6 +173,69 @@ def _faces(place: Box, surface: Surface, sides: Iterable[Side], views: Sequence[
     middle = np.mean([view.box.middle for view in views], axis=0)
     away = (place.middle - middle) / place.size
     return max(sides, key=lambda side: float(away @ side.outwards))
+
+
+# --- the pictures of the questions
+
+
+@dataclass(frozen=True)
+class Look:
+    """The picture that shows what a question is about."""
+
+    view: View
+    places: list[Box]  # those of the entry that are in the picture
+    is_cut: bool  # whether it starts close to the place, because something is in front
+
+
+def choose_look(entry: Entry, whole: Box, solid: Solid) -> Look:
+    """The side and the place that show an entry best. `whole` is what there is to see."""
+    best: tuple[float, View, bool] | None = None
+    for place in entry.places:
+        broad = max(_shown_area(side, place) for side in Side)
+        for side in Side:
+            if entry.question_side not in (None, side):
+                continue
+            far = _look_at(entry, side, place, whole, is_cut=False)
+            near = _look_at(entry, side, place, whole, is_cut=True)
+            free = _free_share(far, place, solid)
+            # What is seen from outside comes first. What is seen from close by decides the rest.
+            score = free + _free_share(near, place, solid) / 4
+            score *= _shown_area(side, place) / broad
+            is_cut = free < _FREE
+            if best is None or score > best[0] + 1e-6:
+                best = score, near if is_cut else far, is_cut
+    assert best is not None  # an entry has a place
+    _, view, is_cut = best
+    if entry.question_box is not None:
+        view, is_cut = replace(view, box=entry.question_box), False
+        view = replace(view, scale=_LOOK_WIDTH / view.metres[0])
+    places = [
+        place
+        for place in entry.places
+        if view.box.holds(place.middle[None])[0] and _is_visible(view, place, solid)
+    ]
+    return Look(view, places, is_cut)
+
+
+def _look_at(entry: Entry, side: Side, place: Box, whole: Box, is_cut: bool) -> View:
+    """The place in the middle, with its surroundings, and everything behind it."""
+    across, up = np.abs(side.right), np.abs(side.up)
+    width, height = across @ place.size, up @ place.size
+    around = 2 * np.clip(max(width, height), *_AROUND)
+    height = float(max(height + around, (width + around) / _LOOK_SHAPE, _LOOK_LEAST))
+    width = height * _LOOK_SHAPE
+    reach = across * width / 2 + up * height / 2
+    lower, upper = place.middle - reach, place.middle + reach
+    # Along the view: from the nearest there is, or from just before the place, to the farthest.
+    axis = int(np.argmax(np.abs(side.outwards)))
+    ends = [min(whole.lower[axis], place.lower[axis]), max(whole.upper[axis], place.upper[axis])]
+    if is_cut and side.outwards[axis] > 0:
+        ends[1] = place.upper[axis] + _CUT
+    elif is_cut:
+        ends[0] = place.lower[axis] - _CUT
+    lower[axis], upper[axis] = ends
+    box = Box.of([*lower, *upper])
+    return View(f"question-{entry.number}", side, box, _LOOK_WIDTH / width)
 
 
 # --- where the numbers stand
@@ -210,13 +294,18 @@ def write(building: Building, blueprint: Blueprint, out: Path) -> Path:
     checked = {entry.number for entry in report.entries}
     if checked != {entry.number for entry in parts.entries}:
         raise LidarTo3dError(f"The parts list has changed since the last check. Run: {CHECK_IT}")
-    blueprint.draw_views(building.views)
     marks = find_marks(building.views, parts, blueprint.surface)
+    corners = [corner for view in building.views for corner in (view.box.lower, view.box.upper)]
+    whole, solid = Box.around(np.array(corners)), Solid(blueprint.surface)
+    looks = {e.number: choose_look(e, whole, solid) for e in parts.entries if e.question}
+    blueprint.draw_views([*building.views, *(look.view for look in looks.values())])
     pictures = Pictures(out)
     with replacing(out / NAME) as folder:
         (folder / "pictures").mkdir()
         for view in building.views:
             _save(blueprint.view(view), folder / _view_picture(view), 2 * shown_size(view)[0])
+        for number, look in looks.items():
+            _save(blueprint.view(look.view), folder / _look_picture(number), _LOOK_WIDTH)
         for camera in building.cameras:
             for of in ("scan", "rebuild"):
                 for is_grey in (False, True):
@@ -225,7 +314,7 @@ def write(building: Building, blueprint: Blueprint, out: Path) -> Path:
                         raise LidarTo3dError(f"{source} does not exist. Make it with: {CHECK_IT}")
                     _save(source, folder / _camera_picture(camera.name, of, is_grey), _PAIR_WIDTH)
         with explained(f"{folder / 'index.html'} could not be written"):
-            (folder / "index.html").write_text(_html(building, parts, report, marks))
+            (folder / "index.html").write_text(_html(building, parts, report, marks, looks))
         check_limits(folder)
     return out / NAME / "index.html"
 
@@ -273,6 +362,10 @@ def _view_picture(view: View) -> str:
     return f"pictures/view-{view.name}.jpg"
 
 
+def _look_picture(number: int) -> str:
+    return f"pictures/question-{number}.jpg"
+
+
 def _camera_picture(camera: str, of: str, is_grey: bool) -> str:
     return f"pictures/camera-{camera}-{of}-{'grey' if is_grey else 'colour'}.jpg"
 
@@ -282,7 +375,11 @@ def _title(name: str) -> str:
 
 
 def _html(
-    building: Building, parts: PartsList, report: Report, marks: dict[str, list[Mark]]
+    building: Building,
+    parts: PartsList,
+    report: Report,
+    marks: dict[str, list[Mark]],
+    looks: dict[int, Look],
 ) -> str:
     title = escape(building.title)
     if parts.reviewed is None:
@@ -307,19 +404,21 @@ def _html(
 <h1>{title}</h1>
 <p>{review} {left_open}</p>
 <nav>
+{'<a href="#questions">Please decide</a>' if looks else ""}
 <a href="#numbers">Pictures with numbers</a>
 <a href="#list">Parts list</a>
 <a href="#pairs">Scan and rebuild</a>
 <a href="#checks">Checks</a>
 </nav>
+{_region_links(building.views)}
 </header>
 <main>
-<section id="numbers">
+{_questions(parts, looks)}<section id="numbers">
 <h2>Pictures with numbers</h2>
 <p>The scan from each side. Tap a number to see its entry in the list.
 <span class="narrow">The pictures scroll sideways.</span></p>
 {_LEGEND}
-{"".join(_numbered(view, arrange(view, marks[view.name])) for view in building.views)}
+{_all_numbered(building.views, marks)}
 </section>
 <section id="list">
 <h2>Parts list</h2>
@@ -368,6 +467,86 @@ _LEGEND = """<ul class="legend">
 def _kind(entry: Entry) -> str:
     """How an entry looks, as a class of the style."""
     return entry.seen.replace(" ", "-") if entry.is_built else "left-out"
+
+
+def _questions(parts: PartsList, looks: dict[int, Look]) -> str:
+    """What the user has to decide, before everything else."""
+    if not looks:
+        return ""
+    cards = []
+    for number, look in looks.items():
+        entry = parts.find(number)
+        assert entry is not None
+        cards.append(_card(entry, look))
+    return f"""<section id="questions">
+<h2>Please decide</h2>
+<p>Each question ends with a recommendation. The thing is in the frame.</p>
+<div class="cards">
+{"".join(cards)}</div>
+</section>
+"""
+
+
+def _card(entry: Entry, look: Look) -> str:
+    view = look.view
+    width, height = view.size
+    frames = []
+    for place in look.places or entry.places[:1]:
+        x, y = np.sort(view.pixels(np.array([place.lower, place.upper])), axis=0).T
+        # Wide enough that the line does not cover the thing.
+        edge = np.array([-0.008, 0.008]) * width
+        x, y = np.clip(x + edge, 0, width), np.clip(y + edge, 0, height)
+        size = f'x="{x[0]:.1f}" y="{y[0]:.1f}" width="{np.ptp(x):.1f}" height="{np.ptp(y):.1f}"'
+        # A dark line around a light one is seen on every ground.
+        frames.append(f'<rect class="dark" {size}/><rect {size}/>')
+    seen_from = f"Seen from {'above' if view.side is Side.TOP else f'the {view.side}'}"
+    if look.is_cut:
+        seen_from += ", without what is in front of it"
+    if entry.count > 1:
+        seen_from += f". There are {entry.count} of them"
+    now = "Build" if entry.is_built else '<strong class="tag left-out">Left out</strong>'
+    name = escape(entry.name)
+    return f"""<article class="card" id="question-{entry.number}">
+<div class="look">
+<img src="{_look_picture(entry.number)}" width="{width}" height="{height}" alt="The scan: {name}">
+<svg viewBox="0 0 {width} {height}" aria-hidden="true">{"".join(frames)}</svg>
+</div>
+<p class="from">{seen_from}.</p>
+<h3><a href="#entry-{entry.number}">{entry.number}</a> {name}</h3>
+<p>{escape(entry.question)}</p>
+<p>On the list now: {now}</p>
+</article>
+"""
+
+
+def _regions(views: Sequence[View]) -> list[Region]:
+    """Those with a close picture."""
+    return [region for region in Region if any(view.region is region for view in views)]
+
+
+def _region_links(views: Sequence[View]) -> str:
+    links = "\n".join(f'<a href="#region-{r}">{r.shown}</a>' for r in _regions(views))
+    return (
+        f'<nav aria-label="Close pictures">\n<span>Close:</span>\n{links}\n</nav>' if links else ""
+    )
+
+
+def _all_numbered(views: Sequence[View], marks: dict[str, list[Mark]]) -> str:
+    """The views of the whole building, then the close ones of each region."""
+
+    def pictures(region: Region | None) -> str:
+        found = [view for view in views if view.region is region]
+        return "".join(_numbered(view, arrange(view, marks[view.name])) for view in found)
+
+    if not _regions(views):
+        return pictures(None)
+    result = (
+        '<h3 id="whole-sides">Whole sides</h3>\n'
+        "<p>They carry only the numbers that no closer picture below shows.</p>\n" + pictures(None)
+    )
+    for region in _regions(views):
+        result += f'<h3 id="region-{region}">{region.shown}</h3>\n{pictures(region)}'
+    return result
 
 
 def _numbered(view: View, labels: Sequence[Label]) -> str:
@@ -425,7 +604,7 @@ def _list(
             ("Action", action),
             ("In the scan", seen),
             ("Check", _state(states[entry.number]) if entry.is_built else "-"),
-            ("Note", escape(entry.note) or "-"),
+            ("Note", " ".join(filter(None, [escape(entry.note), _asked(entry)])) or "-"),
             ("Pictures", ", ".join(where)),
         ]
         rows.append(
@@ -446,6 +625,10 @@ def _list(
         "Pictures",
     ]
     return _table(columns, rows)
+
+
+def _asked(entry: Entry) -> str:
+    return f'<a href="#question-{entry.number}">Please decide</a>' if entry.question else ""
 
 
 def _table(columns: Sequence[str], rows: Sequence[str]) -> str:
@@ -491,7 +674,7 @@ def _because(reason: str | None) -> str:
 def _checks(parts: PartsList, report: Report) -> str:
     return "\n".join(
         [
-            _regions(report),
+            _distances(report),
             _failed_entries(parts, report),
             _thin(parts, report),
             _not_needed(report),
@@ -499,7 +682,7 @@ def _checks(parts: PartsList, report: Report) -> str:
     )
 
 
-def _regions(report: Report) -> str:
+def _distances(report: Report) -> str:
     columns = ["Region", "Result", "Median distance", "Within 2 cm", "Points", "Reason"]
     rows = []
     for region in report.regions:
@@ -615,7 +798,7 @@ a { color: var(--link); }
 a:focus-visible, .frame:focus-visible, summary:focus-visible {
   outline: 3px solid var(--link); outline-offset: 2px; }
 nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-nav a { padding: 8px 0; }
+nav a, nav span { padding: 8px 0; }
 figure { margin: 0; }
 #numbers figure { margin: 24px 0; }
 #numbers figcaption { font-weight: 600; margin-bottom: 6px; }
@@ -649,6 +832,15 @@ tr:target { background: var(--mark); }
 .tag.invented { border-style: dashed; }
 .tag.left-out { background: var(--text); color: var(--back); border-color: var(--text); }
 .state.failed, .open { color: var(--bad); font-weight: 700; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 24px; margin-top: 16px; }
+.card h3 { margin: 4px 0; }
+.card p { margin: 4px 0; }
+.card .from { color: var(--soft); font-size: .875rem; }
+.look { position: relative; border: 1px solid var(--line); }
+.look img { display: block; width: 100%; height: auto; }
+.look svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.look rect { fill: none; stroke: #ffe14d; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.look rect.dark { stroke: #14181f; stroke-width: 5; }
 .narrow { display: none; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .pair img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
@@ -658,7 +850,7 @@ footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line);
   color: var(--soft); font-size: .875rem; }
 @media (max-width: 760px) {
   .narrow { display: inline; }
-  .pair { grid-template-columns: 1fr; }
+  .pair, .cards { grid-template-columns: 1fr; }
   table, tbody, tr, th[scope=row], td { display: block; }
   thead { display: none; }
   tr { padding: 10px 0; border-bottom: 1px solid var(--line); }

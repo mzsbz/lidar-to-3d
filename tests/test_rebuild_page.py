@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 from collections.abc import Sequence
+from dataclasses import replace
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -23,6 +24,7 @@ from rebuild.checks import Pictures, RegionResult, Report, State, ThinResult
 from rebuild.drawings import Shot
 from rebuild.page import Mark
 from rebuild.parts import Action, Entry, Facing, PartsList, Region, Seen, read_reasons
+from rebuild.surface import Solid, Surface
 from rebuild.thin import ThinSurface
 from rebuild.views import Side, View
 from rebuild.volumes import Volumes
@@ -118,6 +120,161 @@ def shown(ready: Path) -> Page:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(drawings, "render", blank)
         return write(ready)
+
+
+QUESTION = "Are these <two> bells? I would build both."
+CLOSE_VIEW = """
+[[view]]
+name = "windows"
+side = "right"
+region = "nave"
+box = [2.9, 0.5, 1.0, 3.6, 8.0, 3.0]
+scale = 100
+"""
+
+
+def ask(folder: Path, number: int, question: str, more: str = "") -> None:
+    """Give an entry of the list a question."""
+    file = folder / "house" / "parts.toml"
+    head = f"number = {number}\n"
+    assert head in file.read_text()
+    text = file.read_text().replace(head, f'{head}question = "{question}"\n{more}')
+    file.write_text(text)
+
+
+# --- the questions
+
+
+def card(shown: Page, number: int) -> str:
+    return shown.part(f'<article class="card" id="question-{number}"', "</article>")
+
+
+def test_the_page_begins_with_the_questions(made: Path) -> None:
+    ask(made, 2, QUESTION)
+    ask(made, 5, "Shall the tree stay out? I would leave it out.")
+
+    shown = write(made)
+
+    assert '<main>\n<section id="questions">\n<h2>Please decide</h2>' in shown.source
+    assert shown.source.count('<article class="card"') == 2
+    assert '<a href="#questions">' in shown.part("<nav>", "</nav>")
+    bells, tree = card(shown, 2), card(shown, 5)
+    assert '<a href="#entry-2">' in bells and "Bells" in bells
+    assert "Are these &lt;two&gt; bells? I would build both." in bells
+    assert "Build" in bells and "Left out" not in bells
+    assert "Left out" in tree and "Tree" in tree
+    for number, found in ((2, bells), (5, tree)):
+        assert f'src="pictures/question-{number}.jpg"' in found
+        assert (shown.folder / "pictures" / f"question-{number}.jpg").is_file()
+        assert "<rect" in found
+    assert '<a href="#question-2">' in shown.row(2)
+
+
+def test_without_a_question_there_is_no_section(shown: Page) -> None:
+    assert "Please decide" not in shown.text
+    assert "#question" not in shown.source
+
+
+def look(places: list[Box], *things: scene.Surface, **choice: object) -> page.Look:
+    entry = Entry(1, "Thing", Region.FRONT, Action.BUILD, Seen.SEEN, places)
+    entry = replace(entry, question="Is it one?", **choice)  # pyright: ignore[reportArgumentType]
+    joined = scene.join(list(things or [WALL]))
+    surface = Surface(joined.vertices, joined.triangles)
+    return page.choose_look(entry, Box.of([-10, -10, -1, 10, 10, 12]), Solid(surface))
+
+
+BELL = Box.of([-0.3, -0.3, 4.7, 0.3, 0.3, 5.3])
+WALL = scene.slab((-3, 1, 0, 3, 1.2, 8), cells=1)
+
+
+def test_the_picture_is_taken_from_the_side_that_shows_the_place() -> None:
+    sign = Box.of([-0.5, 0.95, 4, 0.5, 1.0, 5])
+
+    found = look([sign], WALL)
+
+    view = found.view
+    assert view.side is Side.FRONT
+    assert not found.is_cut
+    # In the middle, with at least 2.5 m around it, and all of it in the picture.
+    np.testing.assert_allclose(view.pixels(sign.middle), np.array(view.size) / 2, atol=1)
+    assert min(view.metres) >= 2.5
+    assert view.box.lower[1] == -10
+
+
+def test_a_thing_inside_a_chamber_is_seen_from_inside() -> None:
+    chamber = scene.slab((-2, -2, 2, 2, 2, 8), cells=1)
+
+    found = look([BELL], chamber, scene.ball((0, 0, 5), 0.3))
+
+    assert found.is_cut
+    view = found.view
+    near = view.for_blender()["position"] @ view.side.outwards
+    bell = max(BELL.lower @ view.side.outwards, BELL.upper @ view.side.outwards)
+    assert bell < near < 2  # between the bell and the chamber's wall
+
+
+def test_what_stands_in_front_is_cut_away() -> None:
+    """Something hides half of the place from the front, and the wall hides it from the back."""
+    sign = Box.of([-0.5, 0.95, 4, 0.5, 1.0, 5])
+    leaves = scene.slab((-0.6, -5, 3, 0, -4.8, 6), cells=1)
+
+    found = look([sign], WALL, leaves)
+
+    assert found.view.side is Side.FRONT and found.is_cut
+    assert found.view.box.lower[1] > -4.8
+
+
+def test_the_place_that_is_seen_best_is_shown_and_its_neighbour_framed() -> None:
+    front = Box.of([-0.5, 0.95, 4, 0.5, 1.0, 5])
+    neighbour = Box.of([0.8, 0.95, 4, 1.4, 1.0, 5])
+    behind_wood = Box.of([-9, 0.95, 4, -8, 1.0, 5])
+    wood = scene.slab((-9.8, 0.5, 3, -7, 0.6, 6), cells=1)
+    back = scene.slab((-9.8, 1.1, 3, -7, 1.2, 6), cells=1)
+
+    found = look([behind_wood, front, neighbour], WALL, wood, back)
+
+    assert found.view.box.holds(front.middle[None])[0]
+    assert found.places == [front, neighbour]
+
+
+def test_a_side_and_a_box_can_be_chosen() -> None:
+    box = Box.of([-4, -4, 3, 4, 4, 7])
+
+    assert look([BELL], question_side=Side.TOP).view.side is Side.TOP
+    found = look([BELL], question_side=Side.LEFT, question_box=box).view
+    assert (found.side, found.box) == (Side.LEFT, box)
+
+
+# --- close pictures
+
+
+@pytest.fixture
+def close(made: Path) -> Page:
+    """With a close view of the windows on the right."""
+    file = made / "house" / "building.toml"
+    file.write_text(file.read_text().replace("[[section]]", f"{CLOSE_VIEW}\n[[section]]", 1))
+    return write(made)
+
+
+def test_a_close_picture_takes_the_numbers_from_the_whole_side(close: Page) -> None:
+    assert close.view("windows").count('href="#entry-4"') == 5
+    assert "(4)" not in close.view("windows")  # it starts behind the tree
+    assert 'href="#entry-4"' not in close.view("right")
+    assert {a["href"] for a in close.numbers} == {
+        f"#entry-{number}" for number in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11)
+    }
+
+
+def test_what_no_close_picture_shows_stays_on_the_whole_side(close: Page) -> None:
+    assert close.view("top").count('href="#entry-2"') == 2
+    assert 'href="#entry-5"' in close.view("right")
+
+
+def test_close_pictures_stand_under_their_region(close: Page) -> None:
+    assert '<a href="#region-nave">Nave</a>' in close.part("<nav", "</header>")
+    region = close.part('<h3 id="region-nave">Nave</h3>', "</section>")
+    assert 'id="view-windows"' in region and 'id="view-right"' not in region
+    assert "region-towers" not in close.source  # it has no close picture
 
 
 # --- it needs nothing else
@@ -297,7 +454,7 @@ def test_a_narrow_screen(shown: Page) -> None:
     everywhere, narrow = style.split("@media (max-width: 760px)")
     assert ".frame { overflow-x: auto;" in everywhere
     assert "grid-template-columns: 1fr 1fr;" in everywhere
-    assert ".pair { grid-template-columns: 1fr; }" in narrow
+    assert ".pair, .cards { grid-template-columns: 1fr; }" in narrow
     # Nothing but the pictures with numbers, which lie in a frame, has a fixed width.
     for tag, attributes in shown.elements:
         if "width" in attributes.get("style", ""):
@@ -391,8 +548,9 @@ def test_the_credit_of_the_church() -> None:
 
 def test_the_church_has_its_standard_views_and_fixed_cameras() -> None:
     church = Building.read(CHURCH)
-    # The close views come after the whole sides.
-    assert [view.side for view in church.views[: len(Side)]] == list(Side)
+    whole = [view for view in church.views if view.region is None]
+    assert [view.side for view in whole] == list(Side)
+    assert {view.region for view in church.views} == {None, *Region}
     from_the_sides = [camera for camera in church.cameras if isinstance(camera, View)]
     assert [camera.side for camera in from_the_sides] == list(Side)
     others = [camera.name for camera in church.cameras if camera not in from_the_sides]
