@@ -19,8 +19,8 @@ import bpy  # pyright: ignore[reportMissingImports]
 from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
 
 SAMPLES = {"none": 16, "soft": 64, "grey": 48}
-SKY = {"none": 0.0, "soft": 0.6, "grey": 0.35}
-SUN = {"none": 0.0, "soft": 3.0, "grey": 2.4}
+SKY = {"none": 0.0, "soft": 0.35, "grey": 0.35}
+SUN = {"none": 0.0, "soft": 2.0, "grey": 2.4}
 
 
 def use_the_gpu_if_there_is_one(scene) -> None:

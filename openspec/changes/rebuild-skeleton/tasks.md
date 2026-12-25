@@ -73,11 +73,11 @@ Baseline at `af70962`: `sh scripts/project.sh gates` is fully green, 1,216 passe
 
 ## 8. The review page
 
-- [ ] 8.1 Write `tests/test_rebuild_page.py` for `rebuild-review-page`: every address in the page is a file in its folder, an anchor or the credit's link; every entry is in the list and marked in a picture; every tapped number leads to an entry that exists; a hidden place is marked as hidden; numbers do not cover each other; a failure shows its reason or that it is open; a thin surface of four squares is among the small ones; the credit; each of the three limits; text from the list with `<` and `&` is shown as written.
+- [x] 8.1 Write `tests/test_rebuild_page.py` for `rebuild-review-page`: every address in the page is a file in its folder, an anchor or the credit's link; every entry is in the list and marked in a picture; every tapped number leads to an entry that exists; a hidden place is marked as hidden; numbers do not cover each other; a failure shows its reason or that it is open; a thin surface of four squares is among the small ones; the credit; each of the three limits; text from the list with `<` and `&` is shown as written.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_page.py` fails because `rebuild.page` does not exist.
-- [ ] 8.2 Write `page.py` and the command `page` (design 9).
+- [x] 8.2 Write `page.py` and the command `page` (design 9).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_page.py` passes.
-- [ ] 8.3 Open the small house's page from disk in a browser with the network off, 1280 and 390 pixels wide, in light and dark. Tap a number, look at the list, the pairs and the checks, and fix what looks off.
+- [x] 8.3 Open the small house's page from disk in a browser with the network off, 1280 and 390 pixels wide, in light and dark. Tap a number, look at the list, the pairs and the checks, and fix what looks off.
   Verify: `npx -y chrome-devtools-axi` screenshots at both widths show it, and at 390 pixels `document.documentElement.scrollWidth` is 390. Say in the report what was fixed.
 
 ## 9. The modelling agent

@@ -110,6 +110,14 @@ def _check(options: argparse.Namespace) -> int:
     return 1 if report.open else 0
 
 
+def _page(options: argparse.Namespace) -> int:
+    from rebuild import blueprint, page
+
+    building, out = Building.read(options.building), _out(options)
+    print(f"The page is ready: {page.write(building, blueprint.read(building, out), out)}")
+    return 0
+
+
 def _out(options: argparse.Namespace) -> Path:
     return options.out or Path("out") / options.building.resolve().name
 
@@ -209,6 +217,7 @@ def _parser() -> argparse.ArgumentParser:
         "--without-pictures", action="store_true", help="leave the pictures as they are"
     )
 
+    add("page", _page, "write the page on which the user reviews the list and the checks")
     return parser
 
 
