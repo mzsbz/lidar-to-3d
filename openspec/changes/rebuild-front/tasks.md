@@ -101,18 +101,18 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 
 ## 8. Limits, candidates of light, whole-change check (`apply`)
 
-- [ ] 8.1 Run the full check and write down its time and peak memory. Look at the limits as in design 10, points 1 and 2, with the table of measured values, also without entry 1.
+- [x] 8.1 Run the full check and write down its time and peak memory. Look at the limits as in design 10, points 1 and 2, with the table of measured values, also without entry 1.
   Verify: `nix develop --command uv run python -m rebuild check --without-pictures` ends with 0 within 15 minutes and 10 GB, `check` then draws the pictures, and the report has the table.
-- [ ] 8.2 Build in the four faults of design 10, one after the other, check, and take each out again.
+- [x] 8.2 Build in the four faults of design 10, one after the other, check, and take each out again.
   Verify: `nix develop --command uv run python -m rebuild check --region front` ends with 1 for each of the four and names the right entry or region. Afterwards `git diff --stat` is empty.
-- [ ] 8.3 Decide by point 4 of design 10, and write a dated entry with the values into `design-blueprint-and-checks.md`. If a limit changes: first a test with its new border, then the code, then the delta of `rebuild-checks` in this change.
+- [x] 8.3 Decide by point 4 of design 10, and write a dated entry with the values into `design-blueprint-and-checks.md`. If a limit changes: first a test with its new border, then the code, then the delta of `rebuild-checks` in this change.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py tests/test_rebuild_thin.py` and `openspec validate rebuild-front --strict` pass, and the entry quotes the values of 8.1 and 8.2.
 - [x] 8.4 Draw the three candidates of warmth from *main* and *straight-on*, and one sheet with all six for the user, 1080 pixels wide. Measure the blue, the white and the red as in design, Context. Write a dated entry into `design-look.md` with the values, the recommendation and that the user chooses after the towers. The recorded warmth stays.
   Verify: `nix develop --command uv run python -m rebuild film --only main straight-on --kelvin 3700 4300 5000` writes six pictures, the red wall is deeper in colour than in the overcast light in all of them, and `git diff dfee269 -- rebuild/for_blender/pictures.py` shows one temperature and no second light.
 - [x] 8.5 Write one test, marked `blender`, in `tests/test_rebuild_church.py`: the real church builds, the front is not rough, each of its entries that are built has as many things as places, every part has a material, and the front has at most 500,000 triangles. It needs no scan.
   Take the front out of `test_the_empty_regions_of_the_church` in `tests/test_rebuild_assembly.py`, which builds the church's regions with the volumes of the small house and expects all of them to be empty. (Added on 2026-12-26 by `apply`: it fails from group 2 on, and no task named it.)
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_assembly.py` passes. The new test fails while one hook is left out, and while the limit in the test is 1,000.
-- [ ] 8.6 Go through every scenario of this change's specs and name the test that asserts it. Say in the report which requirements only this machine has proven.
+- [x] 8.6 Go through every scenario of this change's specs and name the test that asserts it. Say in the report which requirements only this machine has proven.
   Verify: the report lists each line that `grep -rn "#### Scenario" openspec/changes/rebuild-front/specs` prints, with its test.
 - [ ] 8.7 Run the full local gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped, `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, and `git diff --stat dfee269 -- src pyproject.toml uv.lock` prints nothing.
