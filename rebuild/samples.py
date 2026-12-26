@@ -26,7 +26,8 @@ _SCRIPT = Path(__file__).with_name("for_blender") / "build_samples.py"
 _WIDTH = 1080  # as a phone shows it best
 _GAP = 20
 _COLUMN = (_WIDTH - 3 * _GAP) // 2
-_TITLE, _CAPTION = 60, 40  # sizes of the letters; a capital is about 0.7 of it high
+_TALLEST = _COLUMN  # a taller picture is made smaller, so that a phone shows a whole sample
+_TITLE, _CAPTION = 60, 34  # sizes of the letters; a capital is about 0.7 of it high
 _PAPER, _INK, _FAINT = (250, 250, 248), (20, 20, 20), (90, 90, 90)
 
 
@@ -134,33 +135,39 @@ def write_sheet(samples: list[Sample], out: Path) -> Path:
 
 
 def sheet(samples: Sequence[Sample], folder: Path) -> "Image.Image":
-    """All samples that have been drawn, below each other and two pictures side by side."""
+    """All samples that have been drawn, below each other and two pictures side by side.
+
+    What a picture shows stands in its corner, because a line of its own would make the sheet long.
+    """
     from PIL import Image, ImageDraw, ImageFont
 
     title, caption = ImageFont.load_default(_TITLE), ImageFont.load_default(_CAPTION)
     drawn: list[Callable[[Any, Any], None]] = []
     y = _GAP
 
-    def text(x: int, line: str, font: Any, colour: tuple[int, int, int]) -> None:
-        at = (x, y)
-        drawn.append(lambda _, draw: draw.text(at, line, font=font, fill=colour))
+    def text(at: tuple[float, float], line: str, font: Any, colour: tuple[int, int, int]) -> None:
+        drawn.append(lambda _, draw: draw.text(at, line, font=font, fill=colour, anchor="ls"))
+
+    def show(picture: "Image.Image", name: str, left: int) -> None:
+        x, foot = left + (_COLUMN - picture.width) // 2, y + picture.height
+        drawn.append(lambda page, _: page.paste(picture, (x, foot - picture.height)))
+        edge = round(0.3 * _CAPTION)
+        label = (x, foot - _CAPTION - edge, x + caption.getlength(name) + 2 * edge, foot)
+        drawn.append(lambda _, draw: draw.rectangle(label, fill=_PAPER))
+        text((x + edge, foot - edge), name, caption, _FAINT)
 
     for sample in samples:
         if not all(path(folder, sample, kind).is_file() for kind in sample.pictures):
             continue
         for line in _lines(sample.title, title):
-            text(_GAP, line, title, _INK)
-            y += round(1.25 * _TITLE)
+            text((_GAP, y + round(0.85 * _TITLE)), line, title, _INK)
+            y += round(1.15 * _TITLE)
         for row in sample.rows:
             shown = [_fitting(path(folder, sample, kind)) for kind in row]
-            for i, kind in enumerate(row):
-                text(_GAP + i * (_COLUMN + _GAP), _CAPTIONS[kind], caption, _FAINT)
-            y += round(1.35 * _CAPTION)
-            for i, picture in enumerate(shown):
-                at = (_GAP + i * (_COLUMN + _GAP), y)
-                drawn.append(lambda page, _, p=picture, at=at: page.paste(p, at))
-            y += max(picture.height for picture in shown) + _GAP
-        y += 2 * _GAP
+            for i, (kind, picture) in enumerate(zip(row, shown, strict=True)):
+                show(picture, _CAPTIONS[kind], _GAP + i * (_COLUMN + _GAP))
+            y += max(picture.height for picture in shown) + _GAP // 2
+        y += _GAP
     result = Image.new("RGB", (_WIDTH, y), _PAPER)
     draw = ImageDraw.Draw(result)
     for step in drawn:
@@ -169,14 +176,15 @@ def sheet(samples: Sequence[Sample], folder: Path) -> "Image.Image":
 
 
 def _fitting(path: Path) -> "Image.Image":
-    """A picture as wide as a column. The empty background of the scan becomes paper."""
+    """A whole picture, as large as a column allows. The empty background of the scan is paper."""
     from PIL import Image
 
     with explained(f"{path} could not be read"), Image.open(path) as opened:
         picture = opened.convert("RGBA")
     paper = Image.new("RGBA", picture.size, _PAPER)
-    height = round(_COLUMN * picture.height / picture.width)
-    return Image.alpha_composite(paper, picture).convert("RGB").resize((_COLUMN, height))
+    scale = min(_COLUMN / picture.width, _TALLEST / picture.height)
+    size = round(scale * picture.width), round(scale * picture.height)
+    return Image.alpha_composite(paper, picture).convert("RGB").resize(size)
 
 
 def _lines(text: str, font: Any) -> list[str]:

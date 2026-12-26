@@ -107,7 +107,7 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 10. The sheet (`modeller`)
 
-- [ ] 10.1 Draw all samples and the sheet. Look at the sheet at its full size and at 390 pixels, and put first what matters most: the red wall, the plasters, windows and doors.
+- [x] 10.1 Draw all samples and the sheet. Look at the sheet at its full size and at 390 pixels, and put first what matters most: the red wall, the plasters, windows and doors.
   Verify: `nix develop --command uv run python -m rebuild samples` writes the sheet, every material and every builder is on it in both lights, and every name can be read at 390 pixels.
 - [ ] 10.2 Run everything, commit and report: what is good, what is weak, what was invented, and the questions for the user.
   Verify: the gates exit 0, `nix develop --command uv run python -m rebuild build --twice` finds no difference, `nix develop --command uv run python -m rebuild check` ends with 0, and `git status --short` is empty.

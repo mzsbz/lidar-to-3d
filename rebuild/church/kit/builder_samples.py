@@ -202,10 +202,21 @@ def rear_window(stage: Any) -> None:
 
 
 def tower_window(stage: Any) -> None:
-    """The front one of the left tower. It has no ring."""
+    """The front one of the left tower. It has no ring.
+
+    It cuts the upper edge of the sunk white panel. The step there is white from below, and so is
+    the hole all around, though the wall above is blue.
+    """
     spot = Spot(Side.FRONT, (-9.484, -0.165, 9.233))
-    hole = disc((0, 0), 0.4415)
-    _wall(stage, spot, (-0.75, -0.75, 0.75, 0.75), hole, kit.Material.WHITE_PLASTER)
+    radius, half, step = 0.4415, 0.75, -0.011
+    panel_at, wall_at, skin = 0.067, 0.005, 0.003
+    hole = disc((0, 0), radius)
+    upper = [(-half, step), (half, step), (half, half), (-half, half)]
+    layers = [Layer(_square(half, -half, half), panel_at), Layer(upper, wall_at + skin)]
+    white = relief("Wall", [*layers, Layer(hole, None)], 0.3)
+    stage.add(made(white, kit.Material.WHITE_PLASTER, spot), "Sunk panel behind the window")
+    blue = relief("Paint", [Layer(upper, wall_at), Layer(hole, None)], wall_at + skin)
+    stage.add(made(blue, kit.Material.BLUE_PLASTER, spot), "Blue wall above the panel")
     bars = [Bar((x, -0.5), (x, 0.5), 0.03) for x in (-0.136, 0.148)]
     bars += [Bar((-0.5, z), (0.5, z), 0.03) for z in (-0.138, 0.162)]
     made_ = builders.round_window(spot, 0.883, 0.30, leaf_at=0.208, border=0.03, bars=bars)

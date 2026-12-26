@@ -215,6 +215,33 @@ def test_a_long_name_stays_on_the_sheet(tmp_path: Path) -> None:
     assert (two[:, -10:] == two[0, 0]).all()
 
 
+def test_a_tall_picture_does_not_make_the_sheet_long(tmp_path: Path) -> None:
+    tall = Sample("door", "Door", Camera("door", (0, -5, 1), (0, 0, 1), 35, (300, 900)), print)
+    for kind in tall.pictures:
+        path = samples.path(tmp_path, tall, kind)
+        Image.new("RGB", (300, 900), COLOURS[kind]).save(path)
+
+    sheet = samples.sheet([tall], tmp_path)
+
+    left, top, right, foot = where(sheet, Picture.OVERCAST)
+    assert foot - top == 510  # no taller than its column is wide
+    assert (right - left) / (foot - top) == pytest.approx(1 / 3, abs=0.01)  # the whole picture
+    assert left + right == pytest.approx(20 + 530, abs=2)  # in the middle of its column
+    assert where(sheet, Picture.AFTERNOON)[1] == top
+
+
+def test_a_sample_takes_little_more_room_than_its_pictures(tmp_path: Path) -> None:
+    """So that a phone shows a whole one, and the next one is not far away."""
+    listed = [plain(f"tile-{i}", "Roof tile") for i in range(5)]
+    for sample in listed:
+        write_pictures(tmp_path, sample)
+
+    one, all_ = (samples.sheet(some, tmp_path).height for some in (listed[:1], listed))
+
+    pictures = round(510 * 480 / 640)
+    assert (all_ - one) / 4 <= pictures + 120
+
+
 def test_a_sample_without_pictures_is_not_on_the_sheet(tmp_path: Path) -> None:
     one, other = plain("wall", "Red wall"), plain("tile", "Roof tile")
     write_pictures(tmp_path, one)
