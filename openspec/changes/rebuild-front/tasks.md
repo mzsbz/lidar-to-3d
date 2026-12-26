@@ -81,9 +81,9 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
   Verify: `nix develop --command uv run pytest tests/test_rebuild_plaster.py tests/test_rebuild_kit.py` fails on them.
 - [ ] 6.2 Let the plaster read `runs` and the cement read marks (design 5). Correct the smears of the sample *white-plaster*, and add a sample of worn cement at the left end of the platform.
   Verify: the command of 6.1 passes, `nix develop --command uv run python -m rebuild samples --twice` finds no difference, and the pictures of both samples stand beside the scan in the report.
-- [ ] 6.3 Trace the files of design 5 for platform and steps, and put them on (5, 7, and what has no entry). Leave out people, shadows and borders between photos.
+- [x] 6.3 Trace the files of design 5 for platform and steps, and put them on (5, 7, and what has no entry). Leave out people, shadows and borders between photos.
   Verify: `nix develop --command uv run python -m rebuild outlines` for each file draws them over the scan. The report counts them, says which are in doubt and what was decided, and which shadows were left out.
-- [ ] 6.4 The same for wall, gable, cornice and its top (3, 28, 29 and what has no entry).
+- [x] 6.4 The same for wall, gable, cornice and its top (3, 28, 29 and what has no entry).
   Verify: as 6.3, with `nix develop --command uv run python -m rebuild outlines`.
 - [ ] 6.5 Score the lines of wall and gable, each measured with how clear it is, and lay the tones of the wall by hand (design 6).
   Verify: `nix develop --command uv run python -m rebuild view --of rebuild` of the wall beside the scan: the lines lie within 2 cm at five places that the report lists.

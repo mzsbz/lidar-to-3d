@@ -17,6 +17,7 @@ import numpy as np
 from mathutils import Matrix  # pyright: ignore[reportMissingImports]
 
 from rebuild.church import kit
+from rebuild.church.front import traced
 from rebuild.church.kit import builders, paint
 from rebuild.church.kit.builders import Bar, Leaf, Panel, Strip
 from rebuild.church.kit.objects import Spot, joined, made
@@ -153,7 +154,9 @@ def build(site: Site) -> None:
     site.add(dark, "Dark body behind the leaves", seen="invented", parent=frame)
     key = made(_keystone(), kit.Material.SANDSTONE)
     site.add(key, "Keystone of the main door", entry=11, seen="seen")
-    site.add(made(_sill(), kit.Material.SANDSTONE), "Sill of the main door", entry=12, seen="seen")
+    sill = made(_sill(), kit.Material.SANDSTONE)
+    site.add(sill, "Sill of the main door", entry=12, seen="seen")
+    traced.put(site, [frame, sill], ["front-door"], {10: [frame], 12: [sill]})
     _leaves(site)
     _fan(site)
     _board(site)

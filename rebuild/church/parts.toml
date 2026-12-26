@@ -287,7 +287,7 @@ name = "Cracks in the large cornice of the front"
 region = "front"
 action = "build"
 seen = "seen"
-places = [[-4.75, -0.57, 11.2, -4.45, -0.3, 11.6], [4.65, -0.55, 11.1, 4.95, -0.3, 11.52]]
+places = [[-4.64, -0.46, 11.37, -4.51, -0.31, 11.59], [4.8, -0.47, 11.28, 4.91, -0.32, 11.48]]
 note = "Thin and slanted. Built as the scan shows them"
 
 [[part]]

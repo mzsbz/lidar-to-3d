@@ -9,11 +9,12 @@ from typing import Any, NamedTuple
 import numpy as np
 
 from rebuild.church import kit, volumes
+from rebuild.church.front import traced
 from rebuild.church.front.bodies import At, along, floor, inset, nearest, plain
 from rebuild.church.front.faces import Face, curve
 from rebuild.church.kit import stone
 from rebuild.church.kit.objects import made
-from rebuild.for_blender import attributes, marks
+from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
 from rebuild.volumes import Shape
 
@@ -125,6 +126,7 @@ _LANDING = Step(
 # Each step ends below the lowest place of the tread in front of it, and is 22 cm high or more.
 # If it went down to the ground, it would get the marks of the risers before it as well.
 _UNDER = (-0.05, 0.01, 0.17, 0.31, 0.47)
+_CELL = 0.03  # how long the faces at the edge of a mark may be
 _POINTS = 0.045  # how far apart the corners along the edges are
 _UNEVEN = 0.18  # how much the roundness changes from one to the next, as a share
 _CHIPS = 5  # in each edge: places of a few centimetres that are rounder. They are invented
@@ -145,23 +147,10 @@ def build(site: Site) -> None:
         site.add(step, f"Step {i} to the door", parent=first)
     core = plain(_below_the_landing(), cement, (0, 0, -1))
     site.add(core, "Core of the steps", seen="invented", parent=first)
-    # A file that has only lines comes first, because the areas of a thing are put on all at once.
-    _mark(site, [platform], ["front-platform-right", "front-platform"], {4: platform})
-    _mark(site, [*steps, landing], ["front-steps-top", "front-steps"], {4: landing, 6: first})
-
-
-def _mark(site: Site, things: list[Any], files: list[str], tops: dict[int, Any]) -> None:
-    """Put the outlines of some files on the things. A mark without an entry of its own has that
-    of the thing it lies on, and hangs below it."""
-    own: dict[int, Any] = {}
-    for name in files:
-        for piece in marks.put(things, site.outlines(name), 0.02, stone.crack()):
-            parent = tops.get(piece.entry)
-            # The joints in the treads are one thing with those in the risers.
-            if parent is None and piece.entry == 7:
-                parent = own.get(7)
-            own.setdefault(piece.entry, piece.thing)
-            site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen, parent=parent)
+    files = ["front-platform-right", "front-platform"]
+    traced.put(site, [platform], files, {4: [platform]}, stone.crack(), _CELL)
+    files = ["front-steps-top", "front-steps"]
+    traced.put(site, [*steps, landing], files, {4: [landing], 6: [first]}, stone.crack(), _CELL)
 
 
 def _platform() -> Shape:

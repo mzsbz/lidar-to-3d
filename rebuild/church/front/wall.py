@@ -1,6 +1,6 @@
 """The wall between the towers with its band, its mouldings and its fields. Runs in Blender only.
 
-Entries 1, 2, 25, 26, 27, 29 and 215 of the parts list. All bodies go on into the towers, which are
+Entries 1, 2, 3, 25 to 29 and 215 of the parts list. All bodies go on into the towers, which are
 built from the same volumes, and overlap where they meet.
 """
 
@@ -9,9 +9,11 @@ from collections.abc import Sequence
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import faces
+from rebuild.church.front import faces, traced
 from rebuild.church.front.bodies import along, plain, slab
+from rebuild.church.kit import plaster, stone
 from rebuild.church.kit.objects import joined, made
+from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
 from rebuild.volumes import Shape, box
 
@@ -80,6 +82,8 @@ _MORTAR = {
     0.20: (583, 554, 548, 550, 557, 530, 541, 535, 551, 548, 553, 568, 555, 550, 554),
 }  # fmt: skip
 
+_DUST = 0.25  # how much of the red dust of the tiles lies on it
+
 # Where the low band at the foot of the gable lies along y, in millimetres, every 80 cm from -7.2.
 _FOOT = (
     225, 222, 220, 222, 229, 233, 234, 229, 228, 229, 226, 226, 227, 222, 215, 207, 201, 202, 206,
@@ -87,11 +91,13 @@ _FOOT = (
 
 
 def build(site: Site) -> None:
-    wall = joined("Front wall", [_wall(), _core()])
-    site.add(plain(wall, kit.Material.WHITE_PLASTER), "Front wall", entry=1, seen="seen")
-    for side, shape in (("left", _band_left()), ("right", _band_right())):
-        thing = plain(shape, kit.Material.BLUE_PLASTER)
-        site.add(thing, f"Blue band, {side}", entry=2, seen="seen")
+    wall = plain(joined("Front wall", [_wall(), _core()]), kit.Material.WHITE_PLASTER)
+    site.add(wall, "Front wall", entry=1, seen="seen")
+    bands = [plain(shape, kit.Material.BLUE_PLASTER) for shape in (_band_left(), _band_right())]
+    for band, side in zip(bands, ("left", "right"), strict=True):
+        site.add(band, f"Blue band, {side}", entry=2, seen="seen")
+    on_the_wall = {1: [wall], 2: bands}
+    traced.put(site, [wall, *bands], ["front-wall"], on_the_wall, plaster.crack(plaster.BLUE))
     string = made(along("Narrow moulding", _PLACES, _string), kit.Material.WHITE_PLASTER)
     site.add(string, "Narrow moulding of the front", entry=25, seen="seen")
     for i, (left, right) in enumerate(_FIELDS, start=1):
@@ -99,8 +105,14 @@ def build(site: Site) -> None:
         site.add(thing, f"Blue field {i}", entry=26, seen="seen")
     cornice = made(along("Large cornice", _PLACES, _cornice), kit.Material.WHITE_PLASTER)
     site.add(cornice, "Large cornice of the front", entry=27, seen="seen")
+    traced.put(site, [cornice], ["front-cornice"], {27: [cornice]}, plaster.crack(plaster.WHITE))
     mortar = made(along("Mortar", _PLACES, _mortar), kit.Material.CEMENT)
+    # Dust of the tiles above it colours it. The scan's points on it have 1.13 times as much red as
+    # blue, and those of the cement below have 1.05 times.
+    dust = np.full(len(mortar.data.vertices), _DUST)
+    attributes.write(mortar.data, stone.DUST, "FLOAT", "POINT", dust)
     site.add(mortar, "Top of the large cornice", entry=29, seen="partly seen")
+    traced.put(site, [mortar], ["front-cornice-top"], {29: [mortar]}, cell=0.05)
     foot = made(along("Foot of the gable", _GABLE_PLACES, _gable_foot), kit.Material.WHITE_PLASTER)
     site.add(foot, "Foot of the gable", entry=215, seen="partly seen")
 
