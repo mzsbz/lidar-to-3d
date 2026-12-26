@@ -121,9 +121,9 @@ number = 13
 name = "Leaves of the main door"
 region = "front"
 action = "build"
-seen = "invented"
+seen = "partly seen"
 places = [[-1.2, 0.25, 1.15, 0.0, 0.35, 4.85], [0.0, 0.25, 1.15, 1.2, 0.35, 4.85]]
-note = "The door is open in the scan. The user wants it closed, so the two leaves are invented"
+note = "Two leaves, swung inwards in the scan: the left one is seen from top to bottom, the right one only in part. Each is about 1.2 m wide, from 1.15 to 4.86 m, with thin raised strips: a tall diamond from 2.80 to 4.50 m and a small diamond from 1.66 to 2.36 m, both about 75 cm wide. The scan shows them grey-brown because they stand in the shade. The white is from the user: the same slightly aged paint as on the side doors. Built closed"
 
 [[part]]
 number = 14

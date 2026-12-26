@@ -158,7 +158,7 @@ The sample of the red wall is `side = right`, y 18.71 to 23.80, z 2.04 to 6.61, 
 
 ### 8. Entry 13 and the approval
 
-`seen` becomes *partly seen*, and the note says what the scan shows: two leaves swung inwards, the left one seen from top to bottom, the right one in part; the heights and widths of the table in `design-look.md`; white from the user; built closed. The places stay, because they are those of the closed door. A closed door has no points of the scan, which *partly seen* allows.
+`seen` becomes *partly seen*, and the note says what the scan shows: two leaves swung inwards, the left one seen from top to bottom, the right one in part; the heights and widths of the table in `design-look.md`; white from the user; built closed. The user decided on 2026-12-26 that this white is the same slightly aged paint as on the side doors. The places stay, because they are those of the closed door. A closed door has no points of the scan, which *partly seen* allows.
 
 **`reviewed = 2026-12-26` stays.** On that day the user reviewed the list, and asked for this correction. The build only asks whether there is a day, so nothing is blocked. The page's approval belongs to the old version of the list, so the page made with `--since` shows this one card and asks again. Only when the user has approved the changed list does the parent write that day. No agent does.
 

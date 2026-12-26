@@ -10,13 +10,13 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 1. Entry 13 and the rules
 
-- [ ] 1.1 Test in `tests/test_rebuild_church.py` that entry 13 is *partly seen*, that its note names both leaves, their diamonds and the white, and that `reviewed` is still 2026-12-26. Test in `tests/test_rebuild_assembly.py`, marked `blender`, that a region still builds after an entry was corrected and the day of the review kept.
+- [x] 1.1 Test in `tests/test_rebuild_church.py` that entry 13 is *partly seen*, that its note names both leaves, their diamonds and the white, and that `reviewed` is still 2026-12-26. Test in `tests/test_rebuild_assembly.py`, marked `blender`, that a region still builds after an entry was corrected and the day of the review kept.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py` fails because entry 13 is *invented*. The test in Blender passes at once, because it pins what the build does today; it fails while the day is removed from its list.
-- [ ] 1.2 Correct `seen` and `note` of entry 13 in `rebuild/church/parts.toml` (design 8). Change nothing else in the file.
+- [x] 1.2 Correct `seen` and `note` of entry 13 in `rebuild/church/parts.toml` (design 8). Change nothing else in the file.
   Verify: the command of 1.1 passes, and `git diff b2b1822 -- rebuild/church/parts.toml` shows only those two lines.
-- [ ] 1.3 Write the page with `git show b2b1822:rebuild/church/parts.toml > out/parts-before.toml` as the earlier list, and look at its first step at 390 and 1280 pixels.
+- [x] 1.3 Write the page with `git show b2b1822:rebuild/church/parts.toml > out/parts-before.toml` as the earlier list, and look at its first step at 390 and 1280 pixels.
   Verify: `nix develop --command uv run python -m rebuild page --since out/parts-before.toml` succeeds, and the page has exactly one card in `Changes`, for entry 13, followed by the approval of the list.
-- [ ] 1.4 Through the `openspec` skill, extend the design rule on `bpy` in `openspec/config.yaml` to `rebuild/church/kit/`, and add *kit* and *outline* to the vocabulary, one line each. In `.claude/agents/modeller.md` reword the rule on what a script may read, and add `trace`, `outlines`, `samples` and `film` to its table (design 3).
+- [x] 1.4 Through the `openspec` skill, extend the design rule on `bpy` in `openspec/config.yaml` to `rebuild/church/kit/`, and add *kit* and *outline* to the vocabulary, one line each. In `.claude/agents/modeller.md` reword the rule on what a script may read, and add `trace`, `outlines`, `samples` and `film` to its table (design 3).
   Verify: `openspec instructions design --change rebuild-kit --json` shows the rule and the words, and `git diff b2b1822 -- .claude` lists only `modeller.md`. The four commands are checked with `--help` in 4.6.
 
 ## 2. Outlines as text, and looking at them

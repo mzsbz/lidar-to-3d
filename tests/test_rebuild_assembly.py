@@ -404,6 +404,17 @@ def test_parts_need_a_reviewed_list(
     assert not (tmp_path / "out" / "church.blend").exists()
 
 
+@pytest.mark.blender
+def test_a_correction_after_the_review_blocks_nothing(house: House, tmp_path: Path) -> None:
+    building = house(nave=EMPTY)
+    text = building.parts.read_text()
+    old = 'seen = "invented"\nplaces = [[0.9, -0.05'
+    assert old in text and "reviewed = 2026-12-25" in text
+    building.parts.write_text(text.replace(old, old.replace("invented", "partly seen")))
+
+    assert assembly.build(building, tmp_path / "out").built == [Region.FRONT]
+
+
 def test_the_written_church_reads_back(tmp_path: Path) -> None:
     churches.write(two_parts(), tmp_path)
 
