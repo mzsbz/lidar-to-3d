@@ -364,10 +364,10 @@ note = "About ten past ten"
 number = 37
 name = "Two small holes in the dial"
 region = "front"
-action = "build"
+action = "leave out"
 seen = "partly seen"
 places = [[-0.1, 0.28, 13.5, -0.04, 0.4, 13.56], [0.09, 0.28, 13.48, 0.15, 0.4, 13.54]]
-note = "For winding, I suppose"
+note = "No holes, but gaps in the scan: the round ends of the hands hid the dial from the laser"
 
 [[part]]
 number = 38

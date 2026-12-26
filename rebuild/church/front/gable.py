@@ -10,7 +10,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import faces, moulding
+from rebuild.church.front import clock, faces, moulding
 from rebuild.church.front.bodies import layer, plain, slab, stretches, wander
 from rebuild.church.kit import plaster
 from rebuild.church.kit.objects import joined, made
@@ -167,7 +167,7 @@ def _inside() -> Shape:
         *reversed(top),
         (_REACH.left, top[0][1]),
     ]
-    return slab("Inside", outline, faces.GABLE_INSIDE.at, 0.6)
+    return slab("Inside", outline, faces.GABLE_INSIDE.at, 0.6, holes=[clock.HOLE])
 
 
 def _sections() -> list[np.ndarray]:
@@ -209,7 +209,9 @@ def _cover_top(runs: Sequence[np.ndarray]) -> list[Shape]:
     for number, rows in enumerate(runs):
         up = rows[:, :2] - rows[:, 2:]
         thick = np.hypot(*up.T)
-        level = up[:, 1] / thick
+        # How much it looks up: 1 where its edge runs level, and 0 where that is upright.
+        along = np.gradient(rows[:, :2], axis=0)
+        level = np.abs(along[:, 0]) / np.hypot(*along.T)
         x, z, reach, high = np.array(_COVER_MORTAR)[:, :, None].transpose(1, 0, 2)
         far = np.hypot(rows[:, 0] - x, rows[:, 1] - z) / reach
         mortar = (high * np.exp(-(far**2))).sum(axis=0)
