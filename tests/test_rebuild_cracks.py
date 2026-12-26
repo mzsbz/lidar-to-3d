@@ -110,6 +110,8 @@ def test_a_crack_opens_and_closes_and_has_dirt_beside_it(built: Path) -> None:
     low, high = np.percentile(core, [10, 90])
     assert high > 2.5 * low
     assert core.min() < 0.2 * np.median(core)
+    # Where it is open it is as dark as in the scan, where a black line of up to 4 mm does the same.
+    assert 3.5 < high < 6
     # Half as much again is lost beside it, and nothing 3 cm away.
     assert np.median(all_of_it - core) > 0.4 * np.median(core)
     assert abs(np.median(lost[middle - 40 : middle - 12])) < 0.01
