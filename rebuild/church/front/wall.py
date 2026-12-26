@@ -9,10 +9,10 @@ from collections.abc import Sequence
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import faces, traced
+from rebuild.church.front import faces, lines, traced
 from rebuild.church.front.bodies import along, plain, slab
 from rebuild.church.kit import plaster, stone
-from rebuild.church.kit.objects import joined, made
+from rebuild.church.kit.objects import made
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
 from rebuild.volumes import Shape, box
@@ -91,8 +91,12 @@ _FOOT = (
 
 
 def build(site: Site) -> None:
-    wall = plain(joined("Front wall", [_wall(), _core()]), kit.Material.WHITE_PLASTER)
+    wall = plain(_wall(), kit.Material.WHITE_PLASTER)
     site.add(wall, "Front wall", entry=1, seen="seen")
+    core = plain(_core(), kit.Material.WHITE_PLASTER)
+    site.add(core, "Front wall behind the gable", seen="invented", parent=wall)
+    lines.tone(wall)
+    lines.on_the_wall(site, wall)
     bands = [plain(shape, kit.Material.BLUE_PLASTER) for shape in (_band_left(), _band_right())]
     for band, side in zip(bands, ("left", "right"), strict=True):
         site.add(band, f"Blue band, {side}", entry=2, seen="seen")
@@ -123,7 +127,9 @@ def _wall() -> Shape:
         return faces.WALL.at(x, z) + 0.012 * np.clip((1.8 - z) / 0.1, 0, 1)
 
     outline = [(-_REACH, 0.8), (_REACH, 0.8), (_REACH, 11.45), (-_REACH, 11.45)]
-    return slab("Wall", outline, face, 0.35, [_DOOR, *(_arched(*window) for window in _WINDOWS)])
+    return slab(
+        "Front wall", outline, face, 0.35, [_DOOR, *(_arched(*window) for window in _WINDOWS)]
+    )
 
 
 def _core() -> Shape:

@@ -10,7 +10,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import clock, faces, moulding, traced
+from rebuild.church.front import clock, faces, lines, moulding, traced
 from rebuild.church.front.bodies import fade, layer, plain, slab, stretches, wander
 from rebuild.church.kit.objects import joined, made
 from rebuild.for_blender.site import Site
@@ -123,6 +123,7 @@ def build(site: Site) -> None:
     # Its back was never painted: in the scan it is a dark grey.
     back = plain(_back(), kit.Material.CEMENT)
     site.add(back, "Back of the curved gable", seen="partly seen", parent=wall)
+    lines.on_the_gable(site, wall)
     traced.put(site, [wall], ["front-gable"], {30: [wall]})
     sections = _sections()
     # Two runs meet in the section at the tip, which they have in common.

@@ -1,7 +1,8 @@
 # The marks on the wall of the curved gable, as x and z in metres of the building.
 #
 # They were read off a picture of the scan whose soft differences were made nine times as strong. The
-# scored lines are no outlines; they stand in front/lines.py.
+# scored lines are no outlines; they stand in front/lines.py. So do the darker places on them, such as
+# those at (1.1, 15.54) and (-1.7, 13.40).
 #
 # Left out are: bluish patches in steps along the left of the arch and above the ring, which are what
 # is left of shadows; and white patches on the moulding of the arch, at (0.3, 16.29), (1.7, 16.07),
@@ -9,69 +10,20 @@
 # front of the moulding, and its own points behind them are as blue as beside them.
 side = "front"
 
-[[outline]]  # brown spot on a scored line
-number = 1
-kind = "stain"
-entry = 30
-seen = "seen"
-tone = 0.15
-edge = 0.7
-runs = "across"
-points = [[-1.653, 13.402], [-1.664, 13.416], [-1.694, 13.418], [-1.769, 13.414], [-1.801, 13.410], [-1.791, 13.397], [-1.750, 13.386], [-1.710, 13.387], [-1.659, 13.392]]
-
-[[outline]]  # brown spot on a scored line
-number = 2
-kind = "stain"
-entry = 30
-seen = "partly seen"
-tone = 0.25
-edge = 1
-runs = "across"
-points = [[-3.460, 13.418], [-3.477, 13.434], [-3.537, 13.441], [-3.566, 13.442], [-3.617, 13.428], [-3.607, 13.410], [-3.588, 13.400], [-3.540, 13.392], [-3.483, 13.402]]
-
-[[outline]]  # grey spot
-number = 3
-kind = "stain"
-entry = 30
-seen = "seen"
-tone = 0.35
-edge = 0.7
-runs = "across"
-points = [[3.339, 14.000], [3.333, 14.024], [3.256, 14.041], [3.196, 14.034], [3.156, 14.023], [3.142, 13.993], [3.188, 13.969], [3.254, 13.972], [3.341, 13.984]]
-
-[[outline]]  # dark spot on a scored line
-number = 4
-kind = "stain"
-entry = 30
-seen = "seen"
-tone = 0.2
-edge = 0.7
-runs = "across"
-points = [[1.219, 15.543], [1.205, 15.553], [1.108, 15.557], [1.073, 15.556], [0.995, 15.546], [0.988, 15.534], [1.069, 15.525], [1.116, 15.520], [1.217, 15.530]]
-
-[[outline]]  # dot
-number = 5
-kind = "stain"
-entry = 30
-seen = "seen"
-tone = 0.15
-edge = 0.8
-points = [[2.104, 12.757], [2.097, 12.767], [2.085, 12.775], [2.074, 12.764], [2.075, 12.751], [2.086, 12.739], [2.102, 12.739]]
-
 [[outline]]  # yellowish dirt at the foot
-number = 6
+number = 1
 kind = "stain"
 entry = 30
 seen = "partly seen"
 tone = 0.45
 edge = 1
-points = [[2.940, 12.120], [2.925, 12.132], [2.890, 12.146], [2.840, 12.137], [2.777, 12.124], [2.787, 12.110], [2.831, 12.096], [2.877, 12.100], [2.929, 12.108]]
+points = [[2.937, 12.120], [2.926, 12.140], [2.896, 12.143], [2.821, 12.137], [2.789, 12.131], [2.799, 12.113], [2.840, 12.098], [2.880, 12.100], [2.931, 12.106]]
 
 [[outline]]  # yellowish dirt at the foot
-number = 7
+number = 2
 kind = "stain"
 entry = 30
 seen = "partly seen"
 tone = 0.5
 edge = 1
-points = [[3.922, 12.131], [3.902, 12.143], [3.873, 12.147], [3.851, 12.146], [3.823, 12.138], [3.824, 12.121], [3.835, 12.115], [3.888, 12.109], [3.918, 12.119]]
+points = [[3.925, 12.128], [3.914, 12.141], [3.872, 12.147], [3.852, 12.147], [3.817, 12.136], [3.824, 12.122], [3.837, 12.114], [3.870, 12.108], [3.909, 12.116]]

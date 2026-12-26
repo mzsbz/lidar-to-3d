@@ -85,7 +85,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
   Verify: `nix develop --command uv run python -m rebuild outlines` for each file draws them over the scan. The report counts them, says which are in doubt and what was decided, and which shadows were left out.
 - [x] 6.4 The same for wall, gable, cornice and its top (3, 28, 29 and what has no entry).
   Verify: as 6.3, with `nix develop --command uv run python -m rebuild outlines`.
-- [ ] 6.5 Score the lines of wall and gable, each measured with how clear it is, and lay the tones of the wall by hand (design 6).
+- [x] 6.5 Score the lines of wall and gable, each measured with how clear it is, and lay the tones of the wall by hand (design 6).
   Verify: `nix develop --command uv run python -m rebuild view --of rebuild` of the wall beside the scan: the lines lie within 2 cm at five places that the report lists.
 - [ ] 6.6 Check the whole region, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region front` ends with 0, and each reason in `rebuild/church/reasons.toml` names what in the scan causes it. `nix develop --command uv run python -m rebuild build --twice` finds no difference, and the front has at most 500,000 triangles.
