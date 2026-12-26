@@ -64,7 +64,7 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
   Verify: `nix develop --command uv run python -m rebuild samples --only red-wall --twice` finds no difference, and `nix develop --command uv run pytest tests/test_rebuild_samples.py` passes.
 - [x] 5.3 Compare the sample with the scan in the overcast light, from the front and from about 2 m, and in the late afternoon light. Name what differs, improve it, and repeat until what is left is small or has a reason. Keep the picture of each round.
   Verify: `nix develop --command uv run python -m rebuild samples --only red-wall` draws the pictures, and the report lists the rounds with what changed and what still differs, first the worst.
-- [ ] 5.4 Commit and report, with the paths of the pictures for the user: scan and wall side by side, a close one, and the late afternoon.
+- [x] 5.4 Commit and report, with the paths of the pictures for the user: scan and wall side by side, a close one, and the late afternoon.
   Verify: the gates exit 0, and `git status --short` is empty.
 
 ## 6. The stop: the user judges the red wall (parent session)
