@@ -15,9 +15,9 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild trace --side right --box X Y Z X Y Z` | proposes outlines of repairs on a wall from the scan's colours |
 | `uv run python -m rebuild outlines FILE` | draws recorded or proposed outlines beside the scan |
 | `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
-| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures |
+| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures. `--kelvin 4300 5000` tries other warmths of the afternoon, and `--scan` draws the scan from the same cameras |
 | `uv run python -m rebuild samples` | builds the samples of the kit without any region, and draws them on one sheet; `--only NAME ...` draws some of them again, `--twice` proves that they come out the same |
-| `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason |
+| `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason. `--region front` checks one region alone, in a fraction of the time |
 | `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time; `--since FILE` begins with what changed since the list that they answered |
 
 `--help` after a command lists its options. `--building FOLDER` takes another building than the church, such as the small house of the tests, and `--out FOLDER` another output folder.
@@ -32,8 +32,9 @@ Everything is written to `out/church/`, which Git ignores.
 | `church.blend` | the church, to open in Blender |
 | `church.npz`, `church.json` | its triangles and parts, for the checks |
 | `checks.json`, `pictures/` | what `check` found, and scan and church from the same cameras |
+| `checks-front.json` | what `check --region front` found. `checks.json` stays as it was |
 | `outlines/` | proposed outlines, and pictures of outlines beside the scan |
-| `film/` | the film pictures, such as `main-afternoon.png` |
+| `film/` | the film pictures, such as `main-afternoon.png`, `main-afternoon-4300K.png` with another warmth, and `main-scan.png` of the scan |
 | `samples/` | `sheet.png` with all samples for a phone, each picture alone, and `samples.blend` |
 | `page/index.html` | the review page, which opens from disk. It keeps the answers in the browser, or in the artifact's database when it is shown as a private artifact on claude.ai, and uploads nothing by itself. `Copy my answers` gives them as text |
 
@@ -58,13 +59,14 @@ The page then begins with `Changes`, one card for each entry that is new, gone o
 | `parts.toml` | the parts list: every thing of the church with its number and places. Numbers are never used again; a removed one goes to `retired`. An entry can have a `question` for the user, which ends with a recommendation and is deleted once it is answered. `question_side` and `question_box` choose its picture when the automatic one is poor |
 | `volumes.py` | the zone of each region, the shared measures, and the rough shapes that stand in for a region until it is built |
 | `regions/<region>.py` | the modelling script of one region |
+| `<region>/` | more files of a region whose script is too long for one, such as `front/wall.py`. Optional |
 | `outlines/<wall>.toml` | the marks on one wall, such as repairs and cracks, as measured outlines |
 | `kit/` | the materials and repeated parts that regions share, and their samples |
 | `reasons.toml` | why a failed check may stay as it is |
 
 ## What a region script may do
 
-A region is one file with one function, which gets the `Site` that it builds on:
+A region has one file with one function, which gets the `Site` that it builds on:
 
 ```python
 from rebuild.for_blender.site import Site, mesh_object
@@ -77,7 +79,8 @@ def build(site: Site) -> None:
     site.add(wall, "Front wall", entry=6, seen="seen")
 ```
 
-- It imports shared measures from `site.volumes` and never from another region. `build` refuses that.
+- It imports shared measures from `site.volumes` and never from another region. The tests refuse that.
+- A long one is divided into files in a folder with the region's name, and `regions/front.py` calls them: `from rebuild.church.front import wall`. The same rules hold for them, and only this region may import them, not even the kit.
 - Everything that it makes goes through `site.add`. Each thing gets its `entry`, the number on the parts list, and every one of its places gets its own thing. Details are added with `parent` and need no number.
 - `seen` says how clearly the scan shows a thing: `seen`, `partly seen` or `invented`. Whatever is below it inherits the mark, and a detail can have its own.
 - A region that hands nothing over shows its rough shapes. It is measured and not judged. The first real part needs a parts list that the user has reviewed.
@@ -114,6 +117,7 @@ place = 3                     # which place of the entry, from 1. Optional
 seen = "seen"                 # or "partly seen", "invented"
 tone = 0.4                    # 0 dark to 1 light. Optional, else it follows from the number
 edge = 0.2                    # 0 sharp to 1 soft. Optional, else 0.5
+# runs = "across"             # only for a stain that was smeared sideways. Else it runs "down"
 points = [[20.11, 6.42], [20.31, 6.40], [20.35, 6.18]]
 holes = []                    # optional, each a list of points
 
@@ -128,6 +132,8 @@ width = 0.003
 
 Outlines with the same `entry` and `place` become one part, and need the same `seen`. There is no key for a colour, and nothing below 3 cm: both belong to the material.
 
+**A mark that the parts list does not name** gets no entry of its own. It is recorded with the `entry` of the wall that it lies on, and handed over below that wall with `parent`. It keeps its own `seen`, and `check` counts it to the wall and not as a second thing.
+
 1. `uv run python -m rebuild trace --side right --box X Y Z X Y Z` proposes grey repairs on a coloured wall. It writes a file and a picture to `out/church/outlines/` and never into `church/`. It compares hues, so what is only darker or lighter is left alone. It knows no shadows, stains, faded areas or cracks, and finds nothing useful on a white wall.
 2. Copy what is right into the file of the wall, correct its points, add what was missed, leave out shadows, and give each its `entry`.
 3. `uv run python -m rebuild outlines FILE` draws a file with its numbers, beside the scan. `--box` gives a closer look.
@@ -138,7 +144,9 @@ A region puts them on the mesh of its wall:
 from rebuild.for_blender import marks
 
 for piece in marks.put([wall, foot], site.outlines("nave-right")):
-    site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen)
+    is_own = piece.entry == 212  # else it has the number of the wall and belongs to it
+    parent = None if is_own else wall
+    site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen, parent=parent)
 ```
 
 `put` gets everything that an outline can run over, with its materials and without modifiers. The mesh then carries the values that `for_blender/marks.py` describes, and a material reads them with the node *Attribute*: `repair` is 0.10 on the edge, more inside and 0 far away. So that a border shows no seam, the material has to take its patterns from the place in the world.
@@ -273,5 +281,9 @@ A new builder goes into `BUILDERS` in `kit/builders.py` and gets a sample. `test
 | --- | --- |
 | `overcast` | judging colours. A white sky with a weak, wide sun, which tints nothing. Colours come out as they are, as in the pictures of the scan |
 | `afternoon` | judging the look. A low, warm sun from the front right, a computed sky, and the colours of a film |
+
+The warmth of the afternoon is one number, `AFTERNOON_KELVIN` in `for_blender/pictures.py`, the temperature of its sun: the lower, the more orange. `film --kelvin 3700 4300 5000 --only main` draws a picture for each of these and leaves the recorded number and the usual picture as they are. The sun stands in the same place in all of them.
+
+`film --scan` draws the scan from the same cameras, in its own colours and on an empty background, so that a film picture can be laid beside it. It needs the blueprint and no church.
 
 `film` draws `church.blend` from the `[[film]]` cameras of `building.toml`: `name`, `position`, `target`, `lens` in millimetres and `size` in pixels. `check` has cameras and lights of its own, and nothing here changes its pictures.
