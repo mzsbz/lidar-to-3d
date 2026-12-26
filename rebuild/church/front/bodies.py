@@ -31,24 +31,28 @@ def slab(
     back: float,
     holes: Sequence[Sequence[Pair]] = (),
     cell: float = 0.1,
-    soft: float = 0.0,
+    soft: float | Sequence[float] = 0.0,
+    lines: Sequence[Sequence[Pair]] = (),
 ) -> Shape:
     """An upright body with an outline in x and z, whose face follows `face`.
 
     The face is made of squares of the size `cell`, so that its bends and the marks on it are
-    smooth. `soft` is the radius of its outer edges.
+    smooth. Where it bends more sharply, it also gets corners along `lines`, each an outline.
+    `soft` is the radius of its outer edges: one number, or one for each corner of the outline.
     """
+    radii = np.broadcast_to(np.array(soft, float), len(outline))
+    is_soft = bool(radii.any())
     # A flat narrow strip behind the round edge keeps the round shading from the large squares.
-    rings = [_inset(outline, soft * out) for out in (*(a for a, _ in _ROUND[1:]), 2.5) if soft]
-    layers = [Layer(outline, 0.0), *(Layer(ring, 0.0) for ring in rings)]
+    rings = [inset(outline, radii * out) for out in (*(a for a, _ in _ROUND[1:]), 2.5) if is_soft]
+    layers = [Layer(outline, 0.0), *(Layer(ring, 0.0) for ring in (*rings, *lines))]
     layers += [Layer(strip, 0.0) for strip in _strips(outline, cell)]
     layers += [Layer(hole, None) for hole in holes]
     flat = relief(name, layers, 1.0)
     x, y, z = flat.vertices.T
     drop = np.zeros(len(x))
-    if soft:
-        away = np.minimum(_distance(outline, x, z), soft)
-        drop = soft - np.sqrt(soft**2 - (soft - away) ** 2)
+    if is_soft:
+        away, radius = nearest(outline, x, z, radii)
+        drop = radius - np.sqrt(radius**2 - np.maximum(radius - away, 0) ** 2)
     y = np.where(y < 0.5, face(x, z) + drop, back)
     return Shape(name, np.stack([x, y, z], axis=1), flat.faces)
 
@@ -60,10 +64,11 @@ def floor(
     bottom: float,
     holes: Sequence[Sequence[Pair]] = (),
     cell: float = 0.1,
-    soft: float = 0.0,
+    soft: float | Sequence[float] = 0.0,
+    lines: Sequence[Sequence[Pair]] = (),
 ) -> Shape:
     """The same lying down: an outline in x and y, and how high its top is there."""
-    lying = slab(name, outline, lambda x, y: -top(x, y), -bottom, holes, cell, soft)
+    lying = slab(name, outline, lambda x, y: -top(x, y), -bottom, holes, cell, soft, lines)
     x, down, y = lying.vertices.T
     return Shape(name, np.stack([x, y, -down], axis=1), lying.faces)
 
@@ -159,8 +164,9 @@ def _strips(outline: Sequence[Pair], cell: float) -> list[list[Pair]]:
     ]
 
 
-def _inset(outline: Sequence[Pair], by: float) -> list[Pair]:
-    """The same outline, given against the clock, moved inwards."""
+def inset(outline: Sequence[Pair], by: float | np.ndarray) -> list[Pair]:
+    """The same outline, given against the clock, moved inwards: by one number, or one for each
+    corner. Less than zero is outwards."""
     corners = np.array(outline, float)
     runs = np.roll(corners, -1, axis=0) - corners
     runs /= np.linalg.norm(runs, axis=1)[:, None]
@@ -168,16 +174,25 @@ def _inset(outline: Sequence[Pair], by: float) -> list[Pair]:
     before = np.roll(inwards, 1, axis=0)
     middle = before + inwards
     middle /= (middle * inwards).sum(axis=1)[:, None]
-    return [(float(x), float(z)) for x, z in corners + by * middle]
+    moved = corners + np.broadcast_to(by, len(corners))[:, None] * middle
+    return [(float(x), float(z)) for x, z in moved]
 
 
-def _distance(outline: Sequence[Pair], x: np.ndarray, z: np.ndarray) -> np.ndarray:
-    """How far each place is from the line."""
+def nearest(
+    outline: Sequence[Pair], x: np.ndarray, z: np.ndarray, values: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """How far each place is from the line, and the value of the line there.
+
+    `values` has a number for each corner of the outline.
+    """
     places = np.stack([x, z], axis=1)
-    nearest = np.full(len(x), np.inf)
+    away, value = np.full(len(x), np.inf), np.zeros(len(x))
     corners = np.array(outline, float)
-    for a, b in zip(corners, np.roll(corners, -1, axis=0), strict=True):
+    ends = np.roll(corners, -1, axis=0), np.roll(values, -1)
+    for a, b, first, last in zip(corners, ends[0], values, ends[1], strict=True):
         way = b - a
         share = np.clip((places - a) @ way / (way @ way), 0, 1)
-        nearest = np.minimum(nearest, np.linalg.norm(places - a - share[:, None] * way, axis=1))
-    return nearest
+        here = np.linalg.norm(places - a - share[:, None] * way, axis=1)
+        value = np.where(here < away, first + share * (last - first), value)
+        away = np.minimum(away, here)
+    return away, value
