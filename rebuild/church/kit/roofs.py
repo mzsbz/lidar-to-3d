@@ -17,7 +17,7 @@ import bmesh  # pyright: ignore[reportMissingImports]
 import numpy as np
 
 from rebuild.church.kit import Material, stone
-from rebuild.church.kit.objects import finish, joined, made
+from rebuild.church.kit.objects import finish, joined
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import RefusedError, mesh_object
 from rebuild.shapes import swept
@@ -43,7 +43,8 @@ _ALONG = np.array([0, 0.86, 1])
 _SHADE = np.array([0.1, 0, 0.5])
 
 _RIDGE = 0.24, 0.074, 0.365  # width, height and what is seen of the length of a tile
-_JOINT = 0.05
+_JOINT = 0.04
+_OVER = 0.006
 
 
 @dataclass(frozen=True)
@@ -75,9 +76,14 @@ def tiled_roof(
         things.append(thing)
     if ridge is None:
         return Roof(tuple(things), None, None)
-    tiles, mortar = _ridge(*ridge, seed)
-    top = made(tiles, Material.ROOF_TILE)
-    bed = made(mortar, Material.CEMENT)
+    tiles, low, tone, mortar = _ridge(*ridge, seed)
+    top = mesh_object(tiles)
+    attributes.write(top.data, stone.LOW, "FLOAT", "POINT", low)
+    attributes.write(top.data, stone.TONE, "FLOAT", "FACE", tone)
+    finish(top, Material.ROOF_TILE)
+    bed = mesh_object(mortar)
+    attributes.write(bed.data, stone.DUST, "FLOAT", "POINT", np.ones(len(mortar.vertices)))
+    finish(bed, Material.CEMENT)
     top.parent = bed.parent = things[0]
     return Roof(tuple(things), top, bed)
 
@@ -159,9 +165,13 @@ def _tiles(width: float, height: float, seed: int) -> tuple[Shape, np.ndarray, n
 def _cuts(
     flat: np.ndarray, box: tuple[float, float, float, float], axes: np.ndarray, start: np.ndarray
 ) -> list[tuple[np.ndarray, np.ndarray]]:
-    """A place on each side of the outline that is no side of the box, and its way out."""
+    """A place on each side of the outline that is no side of the box, and its way out.
+
+    The top is cut upright, so that it meets the other slope, or a wall, and does not run into it.
+    """
     left, foot, right, top = box
-    result = []
+    uphill = np.array([*axes[1, :2], 0.0])
+    result = [(np.array([left, top, 0]) @ axes + start, uphill / np.linalg.norm(uphill))]
     for a, b in zip(flat, np.roll(flat, -1, axis=0), strict=True):
         way = b[:2] - a[:2]
         level = abs(way[1]) < 1e-6 and (abs(a[1] - foot) < 1e-6 or abs(a[1] - top) < 1e-6)
@@ -188,8 +198,9 @@ def _cut(mesh: Any, cuts: Sequence[tuple[np.ndarray, np.ndarray]]) -> None:
     form.free()
 
 
-def _ridge(start: Place, end: Place, seed: int) -> tuple[Shape, Shape]:
-    """Half-round tiles one after the other, and the mortar between and below them."""
+def _ridge(start: Place, end: Place, seed: int) -> tuple[Shape, np.ndarray, np.ndarray, Shape]:
+    """Half-round tiles one after the other with `low` for each corner and `tone` for each face,
+    and the mortar between and below them."""
     first, last = np.array(start, float), np.array(end, float)
     length = float(np.linalg.norm(last - first))
     width, height, seen = _RIDGE
@@ -213,23 +224,37 @@ def _ridge(start: Place, end: Place, seed: int) -> tuple[Shape, Shape]:
         ]
         return [(x, y + height - drop + lifted) for x, y in over]
 
+    lifted = chance.uniform(-0.002, 0.002, count)
     tiles, mortar = [], []
     for i in range(count):
         a, b = (first + way * length * j / count for j in (i, i + 1))
-        lifted = float(chance.uniform(-0.002, 0.002))
-        inner = _JOINT / 2 * way
+        # The outermost ones stand out a little over the ends of the slopes.
+        starts_at = a + (_JOINT / 2 if i else -_OVER) * way
+        ends_at = b + (_OVER if i == count - 1 else 0) * way
         tiles.append(
-            swept("Ridge", arch(0, lifted), [_place(a + (inner if i else 0 * way)), _place(b)])
+            swept("Ridge", arch(0, float(lifted[i])), [_place(starts_at), _place(ends_at)])
         )
         if i:
-            wide = _JOINT / 2 * float(chance.uniform(0.8, 1.3))
-            collar = [_place(a - wide * way), _place(a + (wide + 0.02) * way)]
-            mortar.append(swept("Mortar", arch(0.003, lifted), collar))
-    bed = [(-half - 0.012, -drop - 0.05), (half + 0.012, -drop - 0.05)]
-    bed += [(half - 0.004, -drop + 0.012), (0, 0), (-half + 0.004, -drop + 0.012)]
+            over = arch(0.003, float(lifted[i - 1 : i + 1].max()))
+            collar = [_place(a - _JOINT / 2 * way), _place(a + (_JOINT / 2 + 0.01) * way)]
+            band = swept("Mortar", over, collar)
+            # Smeared on by hand, so its edges are no straight lines.
+            around = np.linspace(0, 5, len(band.vertices) // 2)
+            ends = [np.interp(around, range(6), chance.uniform(-1, 1, 6)) for _ in range(2)]
+            places = band.vertices + 0.009 * np.concatenate(ends)[:, None] * way
+            mortar.append(Shape("Mortar", places, band.faces))
+    # The bed lies behind the edges of the tiles, and is seen in the hollows below them.
+    bed = [(-half + 0.02, -drop - 0.05), (half - 0.02, -drop - 0.05)]
+    bed += [(half - 0.022, -drop + 0.012), (0, 0), (-half + 0.022, -drop + 0.012)]
     inside = [_place(first + 0.004 * way), _place(last - 0.004 * way)]
     mortar.append(swept("Mortar", bed, inside))
-    return joined("Ridge", tiles), joined("Mortar", mortar)
+    baked = np.clip(chance.normal(0.3, 0.55, count), -1, 1)
+    tone = np.repeat(baked, [len(tile.faces) for tile in tiles])
+    ridge = joined("Ridge", tiles)
+    # Dirt gathers along the edges, where the tiles below begin.
+    aside = (ridge.vertices - first) @ np.cross(way, [0, 0, 1])
+    low = 0.3 + 1.1 * np.abs(aside / half) ** 3
+    return ridge, low, tone, joined("Mortar", mortar)
 
 
 def _place(point: np.ndarray) -> Place:

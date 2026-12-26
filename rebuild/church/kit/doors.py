@@ -9,27 +9,30 @@ from typing import Any
 
 import numpy as np
 
-from rebuild.church.kit import Material
-from rebuild.church.kit.objects import Spot, below, made
+from rebuild.church.kit import Material, paint
+from rebuild.church.kit.objects import Spot, below, finish, made
 from rebuild.church.kit.relief import Layer, Pair, relief
 from rebuild.church.kit.windows import (
     GLASS,
     HELD,
     WOOD,
-    Bar,
-    Disc,
     Frame,
+    Piece,
     frame_around,
     opening_of,
     panes,
 )
-from rebuild.for_blender.site import RefusedError
+from rebuild.for_blender import attributes
+from rebuild.for_blender.site import RefusedError, mesh_object
+from rebuild.volumes import Shape
 
 _THICK = 0.045  # a leaf of a door
-_GAP = 0.0015  # beside and above a leaf
+_GAP = 0.005  # between the leaves and above them
 _BORDER = 0.035  # around the glass of a fan
 # How much of a strip's width stands out by how much of its height.
 _ROUNDED = ((1.0, 0.5), (0.6, 1.0))
+# Across the edge of a panel: where each step begins, and how deep it lies by the panel's depth.
+_EDGE = ((0.0, 0.5), (0.25, 1.1), (0.45, 1.6), (0.8, 1.3))
 
 
 @dataclass(frozen=True)
@@ -53,8 +56,8 @@ class Strip:
 class Panel:
     """A field of a leaf, from its left foot to its right top, sunk behind the leaf's face.
 
-    It has so many upright joints, and strips that lie on it. An `edge` is a step around it, half
-    as deep.
+    It has so many upright joints, and strips that lie on it. An `edge` is a moulding around it, so
+    wide: a step, and then a groove that is deeper than the panel.
     """
 
     start: Pair
@@ -68,7 +71,10 @@ class Panel:
         (left, foot), (right, top) = self.start, self.end
         result = []
         if self.edge:
-            result.append(Layer(_field(left, foot, right, top), self.sunk / 2))
+            for share, deep in _EDGE:
+                inside = self.edge * share
+                field = _field(left + inside, foot + inside, right - inside, top - inside)
+                result.append(Layer(field, self.sunk * deep))
             left, foot = left + self.edge, foot + self.edge
             right, top = right - self.edge, top - self.edge
         result.append(Layer(_field(left, foot, right, top), self.sunk))
@@ -82,11 +88,15 @@ class Panel:
 
 @dataclass(frozen=True)
 class Leaf:
-    """What a leaf looks like: panels, then strips and pieces on its face, in this order."""
+    """What a leaf looks like: panels, then strips and pieces on its face, in this order.
+
+    Rain and dust from the ground have worn the paint of a worn one near its foot.
+    """
 
     panels: Sequence[Panel] = ()
     strips: Sequence[Strip] = ()
-    pieces: Sequence[Bar | Disc] = ()
+    pieces: Sequence[Piece] = ()
+    is_worn: bool = False
 
 
 @dataclass(frozen=True)
@@ -108,7 +118,7 @@ def door(
     leaves_at: float,
     leaf: Leaf,
     leaves_to: float,
-    fan: Sequence[Bar | Disc] = (),
+    fan: Sequence[Piece] = (),
 ) -> Door:
     """A door whose frame is so wide and high, and reaches so deep from its face into the wall.
 
@@ -122,23 +132,23 @@ def door(
             f"the leaves of a door end {leaves_to:g} m up, and its opening goes from "
             f"{opening.foot:g} to {opening.top:g} m"
         )
-    half, tall = opening.width / 2 - _GAP, leaves_to - opening.foot - _GAP
+    half, tall = (opening.width - _GAP) / 2 - 0.001, leaves_to - opening.foot - _GAP
     shapes = [_leaf(half, tall, _THICK, leaf, is_right, leaves_at) for is_right in (False, True)]
     above = replace(opening, foot=leaves_to)
     layers = [Layer(above.outline(HELD), leaves_at), Layer(above.outline(-_BORDER), None)]
     layers += [piece.layer(leaves_at) for piece in fan]
     # Behind the leaves it is dark as well, so that nothing shines through between them.
     glass = [
-        Layer(opening.outline(0.004), leaves_at + _THICK + 0.002),
+        Layer(opening.outline(0.004, opening.foot), leaves_at + _THICK + 0.002),
         Layer(above.outline(0.004), leaves_at + GLASS),
     ]
     top = frame_around(spot, width, height, depth, frame, opening)
     window = made(relief("Fan", layers, leaves_at + WOOD), Material.PAINTED_WOOD)
-    leaves = [made(shape, Material.PAINTED_WOOD) for shape in shapes]
+    leaves = [_painted(shape, leaf.is_worn) for shape in shapes]
     dark = panes(glass)
     below(top, window, dark, *leaves)
-    for thing in leaves:
-        thing.location.z = opening.foot
+    for side, thing in zip((-1, 1), leaves, strict=True):
+        thing.location = (side * _GAP / 2, 0, opening.foot)
     return Door(top, window, dark, (leaves[0], leaves[1]))
 
 
@@ -146,12 +156,22 @@ def leaf(
     spot: Spot, width: float, height: float, thick: float, leaf: Leaf, is_right: bool = False
 ) -> Any:
     """One leaf that hangs at its outer edge and ends at the spot. A right one is its mirror."""
-    return made(_leaf(width, height, thick, leaf, is_right), Material.PAINTED_WOOD, spot)
+    thing = _painted(_leaf(width, height, thick, leaf, is_right), leaf.is_worn)
+    thing.matrix_world = spot.matrix
+    return thing
+
+
+def _painted(shape: Shape, is_worn: bool) -> Any:
+    thing = mesh_object(shape)
+    if is_worn:
+        attributes.write(thing.data, paint.FOOT, "FLOAT", "POINT", 1 - shape.vertices[:, 2])
+    finish(thing, Material.PAINTED_WOOD)
+    return thing
 
 
 def _leaf(
     width: float, height: float, thick: float, leaf: Leaf, is_right: bool, at: float = 0.0
-) -> Any:
+) -> Shape:
     for panel in leaf.panels:
         (left, foot), (right, top) = panel.start, panel.end
         if not 0 <= left < right <= width:

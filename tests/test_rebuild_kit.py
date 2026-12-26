@@ -24,7 +24,7 @@ def look(path):
     from mathutils import Vector
     from rebuild.church import kit
     from rebuild.church.kit import builders
-    from rebuild.church.kit.builders import Bar, Frame, Leaf, Panel, Spot, Strip
+    from rebuild.church.kit.builders import Bar, Frame, Leaf, Panel, Plate, Spot, Strip
     from rebuild.views import Side
 
     def measured(thing):
@@ -270,6 +270,36 @@ result["seen"] = [at(26.25, 2.0), at(26.9, 4.7), at(26.7, 2.0), at(27.3, 2.0)]
     assert [first["box"][5], second["box"][5]] == close([4.25, 4.25])
 
 
+def test_a_door_with_an_arch_of_its_own_and_blocks_at_its_foot(kit: Kit) -> None:
+    seen = kit(
+        """
+block = Plate(((0.6, 0), (0.85, 0), (0.85, 0.7), (0.6, 0.7)), out=0.045)
+made = builders.door(
+    Spot(Side.FRONT, (0, 0, 0)), 1.7, 3.9, 0.3,
+    Frame(side=0.2, proud=0.01, is_arched=True, arch_from=2.9, arch_out=0.03, blocks=[block]),
+    leaves_at=0.2, leaves_to=2.95,
+    leaf=Leaf(panels=[Panel((0.1, 0.2), (0.5, 1.7), sunk=0.01, edge=0.08)], is_worn=True),
+)
+result["parts"] = {name: measured(getattr(made, name)) for name in ("frame", "fan", "panes")}
+result["leaves"] = [measured(leaf) for leaf in made.leaves]
+at = lambda x, z: seen_from(Side.FRONT, x, 0, z)[1]
+result["frame"] = [at(0.75, 2), at(0, 3.8), at(-0.75, 0.3), at(0.62, 0.3)]
+# On the leaf, in the groove around its panel, and in the panel.
+result["leaf"] = [at(0.6, 1), at(0.5, 1), at(0.35, 1)]
+foot = [value.value for value in made.leaves[0].data.attributes["foot"].data]
+result["foot"] = [min(foot), max(foot)]
+"""
+    )
+    first, second = seen["leaves"]
+
+    together(seen["parts"] | {"first": first, "second": second})
+    assert seen["frame"] == pytest.approx([0.01, 0.04, 0.01, 0.055], abs=1e-3)
+    # The groove is deeper than the panel.
+    assert seen["leaf"] == pytest.approx([-0.2, -0.216, -0.21], abs=1e-3)
+    # The paint knows how high it is above the foot, up to the end of the leaf.
+    assert seen["foot"] == close([1 - 2.95, 1])
+
+
 def test_a_single_leaf_with_a_diamond(kit: Kit) -> None:
     """As the front needs it, whose main door has a frame of its own."""
     seen = kit(
@@ -372,6 +402,8 @@ result["same"] = kit.material(kit.Material.ROOF_TILE).users
     right, left = parts["right"]["box"], parts["left"]["box"]
     assert [right[1], right[3], right[4]] == close([0, 3, 4])
     assert [left[0], left[1], left[4]] == close([-3, 0, 4])
+    # They meet below the ridge, and neither runs into the other.
+    assert [right[0], left[3]] == pytest.approx([0, 0], abs=1e-3)
     hip = seen["hip"]["box"]
     assert [hip[1], hip[3], hip[4]] == close([0, 3, 4])
     ridge = parts["ridge"]["box"]

@@ -7,13 +7,28 @@ All numbers are metres, from the scan's points. Runs in Blender only.
 from collections.abc import Sequence
 from typing import Any
 
+import numpy as np
+
 from rebuild.church import kit
 from rebuild.church.kit import builders
-from rebuild.church.kit.builders import Bar, Disc, Frame, Spot, chords, diamonds
+from rebuild.church.kit.builders import (
+    Bar,
+    Disc,
+    Frame,
+    Leaf,
+    Panel,
+    Plate,
+    Spot,
+    Strip,
+    arc,
+    chords,
+    diamonds,
+)
 from rebuild.church.kit.materials import WHITE
 from rebuild.church.kit.objects import made
-from rebuild.church.kit.relief import Layer, Pair, arc, disc, relief
-from rebuild.views import Side
+from rebuild.church.kit.relief import Layer, Pair, disc, relief
+from rebuild.views import Axis, Side
+from rebuild.volumes import extruded
 
 # From the foot of the slab to its lip: how far it steps back, and the height. Then how far the
 # shoulders of the nave stand out at the same heights. Those of the front step back like the bow.
@@ -26,6 +41,18 @@ _NAVE_SLAB = (
     (0.076, 0.120), (0.052, 0.138), (0.022, 0.150), (0.006, 0.162), (0.0, 0.175), (0.006, 0.187),
 )  # fmt: skip
 
+# It reaches into the opening, and its corner there is round.
+_FOOT_BLOCK = [(0.58, 0), (0.845, 0), (0.845, 0.705), *arc((0.655, 0.63), 0.075, 90, 180, 9)]
+_CORNICE = (
+    (0.0, 0.0), (0.014, 0.015), (0.024, 0.033), (0.031, 0.065), (0.053, 0.090), (0.070, 0.107),
+    (0.117, 0.112), (0.138, 0.136), (0.153, 0.172), (0.156, 0.197), (0.184, 0.197), (0.186, 0.222),
+    (0.200, 0.239), (0.274, 0.239), (0.303, 0.228), (0.303, 0.340), (0.317, 0.347), (0.320, 0.365),
+    (0.353, 0.379), (0.374, 0.407), (0.388, 0.436), (0.410, 0.447), (0.448, 0.450), (0.456, 0.480),
+    (0.0, 0.520),
+)  # fmt: skip
+_CORNICE_TOP = (
+    (0.0, 0.515), (0.448, 0.476), (0.460, 0.481), (0.462, 0.492), (0.455, 0.500), (0.0, 0.540),
+)  # fmt: skip
 _NAVE_SHOULDERS = (
     0.017, 0.026, 0.033, 0.031, 0.027, 0.025, 0.030, 0.050, 0.062, 0.073, 0.075, 0.070,
 )  # fmt: skip
@@ -155,6 +182,98 @@ def nave_round_window(stage: Any) -> None:
         bar_material=kit.Material.BARE_METAL,
     )  # fmt: skip
     stage.add(made_.ring, "Round window of the nave")
+
+
+def side_door(stage: Any) -> None:
+    """The rear one on the right side."""
+    spot = Spot(Side.RIGHT, (10.83, 27.057, 1.375))
+    _wall(stage, spot, (-1.1, 0.0, 1.1, 4.25), _arch(0.75, 3.8))
+    leaf = Leaf(
+        panels=[Panel((0.10, 0.155), (0.508, 2.887), sunk=0.011)],
+        # A wide groove between its two boards, which ends below the top.
+        pieces=[Bar((0.304, 0.155), (0.304, 2.755), 0.024, out=-0.018)],
+        is_worn=True,
+    )
+    fan = [
+        Bar((0, 3.17), (-0.36, 3.615), 0.03),
+        Bar((0, 3.17), (0.36, 3.615), 0.03),
+        Disc((0, 3.16), 0.053),
+        # The transom: a board, and a moulding below it.
+        Bar((-0.65, 3.128), (0.65, 3.128), 0.085),
+        Bar((-0.65, 3.03), (0.65, 3.03), 0.05, out=0.022),
+        Bar((-0.65, 3.072), (0.65, 3.072), 0.036, out=0.042),
+    ]
+    frame = Frame(
+        side=0.219, proud=0.012, is_arched=True, arch_from=2.988, arch_out=0.026,
+        blocks=[Plate([(side * x, z) for x, z in _FOOT_BLOCK], out=0.045) for side in (-1, 1)],
+    )  # fmt: skip
+    door = builders.door(
+        spot, 1.70, 3.905, 0.30, frame, leaves_at=0.185, leaf=leaf, leaves_to=3.01, fan=fan
+    )
+    stage.add(door.frame, "Side door")
+
+
+def main_door_leaf(stage: Any) -> None:
+    """The left leaf, swung inwards as it stands in the scan. The church has it closed.
+
+    Its white comes from the user, since it stands in the shade in the scan. All its lines were
+    measured there. The tips of the diamonds lie up to 8 cm further out than in the first table.
+    """
+    tall = ((0.547, 3.41), (0.19, 2.48), (0.547, 1.67), (0.912, 2.48))
+    small = ((0.547, 1.22), (0.19, 0.85), (0.547, 0.49), (0.912, 0.85))
+    leaf = Leaf(
+        panels=[
+            Panel(
+                (0.10, 1.56), (1.015, 3.53), 0.014, strips=[Strip(tall, 0.028, 0.006)], edge=0.07
+            ),
+            Panel(
+                (0.10, 0.39), (1.015, 1.29), 0.014, strips=[Strip(small, 0.028, 0.006)], edge=0.07
+            ),
+        ],
+        # The board at the foot, and the strip that covers the gap between both leaves.
+        pieces=[
+            Bar((0, 0.108), (1.2, 0.108), 0.216, out=0.02),
+            Bar((1.168, 0), (1.168, 3.71), 0.064, out=0.03),
+        ],
+    )
+    thing = builders.leaf(Spot(Side.FRONT, (0, 0, 0)), 1.2, 3.71, 0.05, leaf)
+    way = np.array([-0.52, 0.854, 0]) / np.hypot(0.52, 0.854)
+    hinge = np.array([-1.25, 0.31, 1.15]) + 0.075 * way
+    axes = np.eye(4)
+    axes[:3, 0], axes[:3, 1], axes[:3, 3] = way, (-way[1], way[0], 0), hinge + 1.2 * way
+    thing.matrix_world = axes.T.tolist()
+    stage.add(thing, "Leaf of the main door")
+
+
+def cornice(stage: Any) -> None:
+    """The large one of the right tower, around its outer front corner."""
+    left, front, right, back, foot = 10.1, -0.183, 11.848, 0.9, 10.939
+    body = extruded("Tower", _box(left, front, right, back), Axis.Z, 10.7, 11.45)
+    stage.add(made(body, WHITE), "Piece of the tower")
+    path = [(left, front, foot), (right, front, foot), (right, back, foot)]
+    stage.add(builders.moulding(_CORNICE, path, WHITE), "Cornice")
+    # On top it is weathered cement down to the lip.
+    top = builders.moulding(_CORNICE_TOP, path, kit.Material.CEMENT)
+    stage.add(top, "Top of the cornice")
+
+
+def roof(stage: Any) -> None:
+    """A piece of the nave roof with its ridge. The right slope is a little steeper there."""
+    start, end = 12.98, 14.81
+    middle, high = 0.07, 16.255
+    right, low = 1.6875, 15.3555
+    left, other = -1.5125, 15.426
+    slopes = [
+        ((right, start, low), (right, end, low), (middle, end, high), (middle, start, high)),
+        ((left, end, other), (left, start, other), (middle, start, high), (middle, end, high)),
+    ]
+    made_ = builders.tiled_roof(slopes, ridge=((middle, start, high), (middle, end, high)))
+    for side, slope in zip(("right", "left"), made_.slopes, strict=True):
+        stage.add(slope, f"Tiles on the {side}")
+
+
+def _box(left: float, front: float, right: float, back: float) -> list[Pair]:
+    return [(left, front), (right, front), (right, back), (left, back)]
 
 
 def _wall(

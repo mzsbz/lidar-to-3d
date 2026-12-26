@@ -130,4 +130,24 @@ SAMPLES: list[Sample] = [
         (-10.1, -0.3, 8.6, -8.85, 0.2, 9.85), 400, (-8.7, -2.4, 9.0), (-9.484, -0.1, 9.233),
         50,
     ),
+    _of_a_builder(
+        "side-door", "Side door", Side.RIGHT,
+        (10.4, 26.0, 1.2, 11.1, 28.1, 5.6), 300, (15.6, 25.4, 2.9), (10.8, 27.05, 3.35),
+        40, size=(900, 1200),
+    ),
+    _of_a_builder(
+        "main-door-leaf", "Leaf of the main door, swung inwards as in the scan", Side.RIGHT,
+        (-2.4, 0.2, 1.05, -1.1, 1.5, 4.95), 300, (3.2, 2.1, 2.9), (-1.6, 0.85, 3.0),
+        42, size=(900, 1200),
+    ),
+    _of_a_builder(
+        "cornice", "Cornice around a corner of a tower", Side.FRONT,
+        (10.2, -1.0, 10.75, 12.5, 0.3, 11.6), 400, (13.6, -2.6, 10.4), (11.75, 0.0, 11.2),
+        50,
+    ),
+    _of_a_builder(
+        "roof", "Piece of the nave roof with its ridge", Side.TOP,
+        (-1.6, 12.9, 14, 1.8, 14.9, 17), 400, (3.6, 10.9, 17.9), (0.15, 13.9, 15.85),
+        45,
+    ),
 ]  # fmt: skip

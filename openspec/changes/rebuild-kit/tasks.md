@@ -93,7 +93,7 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
   Verify: `nix develop --command uv run python -m rebuild samples --twice` finds no difference. Look at each in both lights and say what is weak.
 - [x] 8.3 Write window, round window and balcony, measured on the front and the nave with `view` and `section`. Samples: a front window with its balcony, a nave window, a lower window of the rear wing, a round one of a tower.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py -k "window or balcony"` passes. Look at each sample beside the scan and name what differs.
-- [ ] 8.4 Write door, moulding and tiled roof. Samples: a side door, one leaf of the main door after the table in `design-look.md`, a cornice around a corner, a piece of roof with ridge and mortar.
+- [x] 8.4 Write door, moulding and tiled roof. Samples: a side door, one leaf of the main door after the table in `design-look.md`, a cornice around a corner, a piece of roof with ridge and mortar.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py` passes. Look at each sample beside the scan and name what differs.
 - [ ] 8.5 Describe the builders in `rebuild/README.md`, with one example. Commit and report.
   Verify: the example runs as a region of the small house in a throwaway copy with `nix develop --command uv run python -m rebuild build --building <copy>`, and `git status --short` is empty.

@@ -50,12 +50,27 @@ class Disc:
 
 
 @dataclass(frozen=True)
+class Plate:
+    """A flat piece of any outline."""
+
+    outline: Sequence[Pair]
+    out: float = 0.0
+
+    def layer(self, face: float) -> Layer:
+        return Layer(self.outline, face - self.out)
+
+
+type Piece = Bar | Disc | Plate
+
+
+@dataclass(frozen=True)
 class Frame:
     """What stands around an opening. It covers the sides of the hole in the wall as well.
 
     `side`, `top` and `foot` are how wide it is there, and `proud` is how far it stands out of the
-    wall. An arched one ends in a half circle, equally wide all around. `pieces` lie on it, such as
-    a block at its foot, or a joint with a negative `out`.
+    wall. An arched one ends in a half circle, equally wide all around, which may be a piece of its
+    own from the height `arch_from` on, further out by `arch_out`. `pieces` lie on it, such as a
+    joint with a negative `out`, and end at the opening. `blocks` may reach into the opening.
     """
 
     side: float
@@ -63,7 +78,10 @@ class Frame:
     foot: float = 0.0
     proud: float = 0.02
     is_arched: bool = False
-    pieces: Sequence[Bar] = ()
+    arch_from: float | None = None
+    arch_out: float = 0.0
+    pieces: Sequence[Piece] = ()
+    blocks: Sequence[Piece] = ()
     material: str = WHITE
 
 
@@ -113,7 +131,7 @@ def window(
     frame: Frame,
     leaves_at: float,
     border: float,
-    bars: Sequence[Bar | Disc] = (),
+    bars: Sequence[Piece] = (),
     boards_to: float = 0.0,
     coloured_from: float | None = None,
 ) -> Window:
@@ -151,7 +169,7 @@ def round_window(
     ring: float = 0.0,
     proud: float = 0.0,
     border: float = 0.0,
-    bars: Sequence[Bar | Disc] = (),
+    bars: Sequence[Piece] = (),
     bar_material: str = Material.PAINTED_WOOD,
     material: str = WHITE,
 ) -> RoundWindow:
@@ -256,10 +274,14 @@ def frame_around(
     face = -frame.proud
     # The arch has as many corners as that of the opening, so that both look equally round.
     whole = Opening(width, 0.0, height, frame.is_arched)
-    layers = [Layer(whole.outline(), face), *(piece.layer(face) for piece in frame.pieces)]
+    layers = [Layer(whole.outline(), face)]
+    if frame.arch_from is not None:
+        layers.append(Layer(whole.outline(foot=frame.arch_from), face - frame.arch_out))
+    layers += [piece.layer(face) for piece in frame.pieces]
     # The opening goes down through the foot, unless the frame has one.
     free = opening.outline(foot=None if frame.foot else -1.0)
     layers.append(Layer(free, None))
+    layers += [block.layer(face) for block in frame.blocks]
     return made(relief("Frame", layers, depth - frame.proud), frame.material, spot, soft=0.004)
 
 

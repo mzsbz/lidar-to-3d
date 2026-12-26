@@ -8,11 +8,13 @@ from rebuild.church.kit.balconies import balcony
 from rebuild.church.kit.doors import Leaf, Panel, Strip, door, leaf
 from rebuild.church.kit.mouldings import moulding
 from rebuild.church.kit.objects import Spot
+from rebuild.church.kit.relief import arc
 from rebuild.church.kit.roofs import tiled_roof
 from rebuild.church.kit.windows import (
     Bar,
     Disc,
     Frame,
+    Plate,
     chords,
     diamonds,
     round_window,
@@ -29,8 +31,10 @@ __all__ = [
     "Frame",
     "Leaf",
     "Panel",
+    "Plate",
     "Spot",
     "Strip",
+    "arc",
     "balcony",
     "chords",
     "diamonds",

@@ -19,6 +19,8 @@ from rebuild.for_blender.nodes import srgb
 
 # What a roof stores on its tiles, so that each can have a tone of its own.
 LOW, TONE = "low", "tone"
+# What it stores on its mortar: how much dust of the tiles lies on the cement, from 0 to 1.
+DUST = "dust"
 
 
 def cement() -> Any:
@@ -41,6 +43,9 @@ def cement() -> Any:
     # What looks up is walked on, or washed clean by the rain.
     colour = n.mix(s.times(n.step(s.upward, 0.4, 0.9), 0.35), colour, srgb(216, 212, 203))
     trowelled = s.times(trowel, upright)
+    thick = n.step(s.total(patch, s.times(mottle, 0.6)), -2.2, 2.2, 0.6, 1)
+    dust = s.times(n.attribute(DUST), thick)
+    colour = n.mix(dust, colour, srgb(173, 127, 108))
     colour = s.shaken(
         colour, s.times(mottle, 0.016), s.times(grain, 0.02), s.times(trowelled, 0.016)
     )
