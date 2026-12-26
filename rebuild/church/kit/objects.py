@@ -6,6 +6,7 @@ from math import radians
 from typing import Any
 
 import bmesh  # pyright: ignore[reportMissingImports]
+import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 from mathutils import Matrix  # pyright: ignore[reportMissingImports]
 
@@ -41,6 +42,8 @@ def made(shape: Shape, material: str, spot: Spot | None = None, soft: float = 0.
     if soft:
         _soften(thing.data, soft)
     finish(thing, material)
+    if soft:
+        _straighten(thing)
     if spot is not None:
         thing.matrix_world = spot.matrix
     return thing
@@ -102,6 +105,19 @@ def joined(name: str, shapes: Sequence[Shape]) -> Shape:
         for face in shape.faces
     ]
     return Shape(name, np.concatenate([shape.vertices for shape in shapes]), faces)
+
+
+def _straighten(thing: Any) -> None:
+    """Shade a flat face as flat, though its rounded edges are smooth: the largest face counts."""
+    modifier = thing.modifiers.new("Straighten", "WEIGHTED_NORMAL")
+    modifier.mode, modifier.weight, modifier.keep_sharp = "FACE_AREA", 100, True
+    old = thing.data
+    layers = bpy.context.evaluated_depsgraph_get()
+    thing.data = bpy.data.meshes.new_from_object(thing.evaluated_get(layers))
+    thing.modifiers.remove(modifier)
+    name = old.name
+    bpy.data.meshes.remove(old)
+    thing.data.name = name
 
 
 def _soften(mesh: Any, radius: float) -> None:

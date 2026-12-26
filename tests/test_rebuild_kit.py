@@ -138,6 +138,7 @@ result["seen"] = [at(-0.5, 1.0), at(0, 1.0), at(0.3, 0.3), at(-0.2, 1.1), at(0.2
 """
     )
 
+    assert seen["parts"]["frame"]["materials"] == ["white plaster"]
     # 2 cm stand out of the wall, and the rest goes into it.
     assert together(seen["parts"]) == close([2 - 0.605, 6.98, 1.0, 2 + 0.605, 7.33, 3.21])
     names = seen["names"]
@@ -206,6 +207,7 @@ result["has_ring"] = plain.ring is not None
 
     size = [10.545, 17.055, 4.185, 10.845, 18.485, 5.615]
     assert together(seen["parts"]) == close(size)
+    assert seen["parts"]["ring"]["materials"] == ["white plaster"]
     ring, corner = seen["seen"]
     assert ring == [seen["ring"], close(0.045)]
     assert corner is None  # it is round
@@ -216,6 +218,30 @@ result["has_ring"] = plain.ring is not None
     assert [box[0], box[2], box[3], box[5]] == close([-0.44, 8.56, 0.44, 9.44])
     assert box[1] == close(0.2)
     assert not seen["has_ring"]
+
+
+def test_a_flat_face_with_soft_edges_is_shaded_flat(kit: Kit) -> None:
+    seen = kit(
+        """
+made = builders.window(
+    Spot(Side.FRONT, (0, 0, 0)), 1.68, 3.0, 0.3, Frame(side=0.2, proud=0.023, is_arched=True),
+    leaves_at=0.2, border=0.04,
+)
+mesh = made.frame.data
+normals = np.array([n.vector[:] for n in mesh.corner_normals])
+bent, counted = 0.0, 0
+for face in mesh.polygons:
+    if face.area > 0.002 and abs(face.normal.y) > 0.999:
+        there = (normals[list(face.loop_indices)] @ np.array(face.normal[:])).min()
+        bent = max(bent, float(np.degrees(np.arccos(there.clip(-1, 1)))))
+        counted += 1
+result["bent"], result["counted"] = bent, counted
+"""
+    )
+
+    assert seen["counted"] > 0
+    # Its small round edges must not bend the light on it.
+    assert seen["bent"] < 1.0
 
 
 # --- balcony
@@ -235,6 +261,7 @@ result["parts"] = {name: measured(getattr(made, name)) for name in ("slab", "spo
     parts = seen["parts"]
 
     together(parts)
+    assert parts["slab"]["materials"] == ["white plaster"]
     assert parts["slab"]["box"] == close([10.865, 16.965, 6.66, 11.095, 18.565, 6.86])
     railing = parts["railing"]["box"]
     assert [railing[1], railing[4], railing[5]] == close([17.125, 18.405, 7.86])

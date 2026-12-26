@@ -11,7 +11,6 @@ from typing import Any
 import numpy as np
 
 from rebuild.church.kit import Material
-from rebuild.church.kit.materials import WHITE
 from rebuild.church.kit.objects import Spot, below, finish, made
 from rebuild.church.kit.relief import Layer, Pair, arc, bar, disc, relief
 from rebuild.for_blender.site import RefusedError, mesh_object
@@ -82,7 +81,7 @@ class Frame:
     arch_out: float = 0.0
     pieces: Sequence[Piece] = ()
     blocks: Sequence[Piece] = ()
-    material: str = WHITE
+    material: str = Material.WHITE_PLASTER
 
 
 @dataclass(frozen=True)
@@ -172,7 +171,7 @@ def round_window(
     border: float = 0.0,
     bars: Sequence[Piece] = (),
     bar_material: str = Material.PAINTED_WOOD,
-    material: str = WHITE,
+    material: str = Material.WHITE_PLASTER,
 ) -> RoundWindow:
     """A round window around the spot, with a raised ring or without one.
 

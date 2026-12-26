@@ -8,6 +8,9 @@ two numbers of an outline mean here:
 | repair | dark mortar | grey | light grey | sunk, broken edge | lies on the paint | feathered |
 | faded | paint that was kept | mauve | a dusty film | scaled off, rough | sharp | worn |
 | stain | dirt in a hollow | thin cement that ran | white lime | sharp | sharp | soft |
+| writing | dark blue | grey blue | white | brushed | brushed | sprayed |
+
+Writing has to be an area to be painted like this. As a line it gets the material of the cracks.
 
 Paint mostly fades from one tone into the next without any border. That is no outline: `tint` lays
 such tones over a wall, as spots that run into each other.
@@ -88,7 +91,7 @@ WHITE = Paint(
     second=srgb(230, 230, 227),
     older=srgb(232, 229, 220),
     kept=srgb(206, 203, 196),
-    dust=srgb(226, 224, 217),
+    dust=srgb(214, 211, 202),
     traces=srgb(198, 194, 186),
     dirt=srgb(92, 82, 68),
     slurry=srgb(205, 203, 193),
@@ -141,6 +144,8 @@ CREAM = Paint(
     below=0.3,
     above=0.05,
 )
+# The letters beside the left tower and the word on the back wall are a dark blue.
+_WRITING = srgb(46, 43, 74), srgb(232, 230, 224)
 _MORTAR = srgb(126, 120, 117), srgb(156, 150, 144), srgb(180, 178, 174)  # dark, usual, light
 
 
@@ -311,7 +316,9 @@ class _Plaster(Patterns):
         n = self.n
         tone = n.attribute(f"{Mark.STAIN}_tone")
         share = self.inside(Mark.STAIN, (0.003, 0.012), (0.004, 0.035))
-        dirt = n.step(self.total(self.flecks, self.grain), -2.4, 0.6, 0.45, 0.95)
+        # On the grain of an old wall it holds here and there, and on new paint it is a film.
+        least = 0.8 - 0.35 * self.of.worn
+        dirt = n.step(self.total(self.flecks, self.grain), -2.4, 0.6, least, 0.95)
         dirt = self.times(dirt, n.step(tone, 0.05, 0.15, 1.0, 0.4))
         slurry = self.total(self.brush, self.bays, self.times(self.flecks, 0.7))
         slurry = self.times(n.step(slurry, -2.6, 2.2, 0.2, 0.95), n.step(tone, 0.8, 0.7))
@@ -330,6 +337,14 @@ class _Plaster(Patterns):
         lime = self.scale(self.of.lime, n.step(self.clouds(34, 36, 3, 0.55), -1.6, 1, dark, 1.0))
         thin = self.times(thin, n.step(n.attribute("stain_tone"), 0.75, 1.0, 0.45, 1.0))
         return n.mix(self.times(share, thin), colour, lime), share
+
+    def written(self, colour: Any) -> Any:
+        """Paint of another colour on top. It is thin where the brush ran dry."""
+        n = self.n
+        tone = n.attribute(f"{Mark.WRITING}_tone")
+        share = self.inside(Mark.WRITING, (0.0005, 0.002), (0.0015, 0.012))
+        thin = n.step(self.total(self.flecks, self.grain), -2.6, -0.6, 0.65, 0.97)
+        return n.mix(self.times(share, thin), colour, n.mix(tone, *_WRITING))
 
     def mortar(self) -> Any:
         """Each batch dried in soft clouds."""
@@ -466,6 +481,7 @@ def make(paint: Paint) -> Any:
     specks = s.clouds(75, 17, 1, 0.4)
     colour = s.scale(colour, n.step(specks, 2.6, 3.2, 1.0, 1 - 0.35 * paint.worn))
     colour, _ = s.limed(colour)
+    colour = s.written(colour)
     n.finish(colour, roughness=0.92, normal=normal, Specular_IOR_Level=0.2)
     return material
 
@@ -598,7 +614,8 @@ def crack(paint: Paint = RED) -> Any:
     result = bpy.data.materials.new(name)
     s = Patterns(result)
     n = s.n
-    left = n.step(s.clouds(35, 40, 5, 0.7), -1.0, 0.6, 0.15, 0.95)
+    least = 0.5 - 0.35 * paint.worn  # on an even wall the gaps in it would look like dashes
+    left = n.step(s.clouds(35, 40, 5, 0.7), -1.0, 0.6, least, 0.95)
     through = n.node("ShaderNodeBsdfTransparent", {"Color": (1, 1, 1)})
     dark = n.node("ShaderNodeBsdfTransparent", {"Color": paint.crack})
     n.node_output(n.node("ShaderNodeMixShader", {0: left, 1: through, 2: dark}))

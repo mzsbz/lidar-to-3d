@@ -44,6 +44,6 @@ def put_marks(
                 line=line, width=patch.width, tone=patch.tone, edge=patch.edge,
             )
         )  # fmt: skip
-    wall = Wall(f"the {stage.name} sample", side, tuple(outlines))
+    wall = Wall(f"the {paint.name} {stage.name} sample", side, tuple(outlines))
     for piece in marks.put(things, wall, 0.01, plaster.crack(paint)):
         stage.add(piece.thing, piece.name)

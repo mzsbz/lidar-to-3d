@@ -6,19 +6,8 @@ from typing import Any
 import bpy  # pyright: ignore[reportMissingImports]
 
 from rebuild.church.kit import Material, glass, ground, metals, paint, plaster, stone
-from rebuild.for_blender.nodes import Nodes, srgb
 from rebuild.for_blender.site import RefusedError
 from rebuild.tables import one_of
-
-# Stands for white plaster until the kit has it. It is no material of the church.
-WHITE = "plain white"
-
-
-def _plain_white() -> Any:
-    result = bpy.data.materials.new(WHITE)
-    Nodes(result).finish(srgb(222, 220, 214), 0.9)
-    return result
-
 
 # By the names of kit.Material.
 MAKERS: dict[str, Callable[[], Any]] = {
@@ -42,7 +31,6 @@ MAKERS: dict[str, Callable[[], Any]] = {
     Material.ASPHALT: ground.asphalt,
     Material.EARTH: ground.earth,
     Material.GRASS: ground.grass,
-    WHITE: _plain_white,
 }
 
 

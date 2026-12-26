@@ -180,14 +180,14 @@ SAMPLES = [
 ]
 ```
 
-`kit/plaster.py` makes painted plaster in any colours. Its first lines say what `tone` and `edge` of an outline mean on it. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
+`kit/plaster.py` makes painted plaster. The church has four: `RED_PLASTER`, `WHITE_PLASTER`, `BLUE_PLASTER` and `CREAM_PLASTER`, which is only on the two spires. Each comes from a `Paint`, which names its colours and says how worn it is, and another one is another `Paint`. The first lines of the file say what `tone` and `edge` of an outline mean on it. Writing has to be an area there, because as a line it gets the material of the cracks. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
 
 ```python
 lines = [plaster.Scored(((18.7, 2.14, 0.9), (23.8, 2.17, 0.4)))]  # y, z, how clear it is there
 stage.add(plaster.score([wall], Side.RIGHT, lines, "Lines of the wall"), "Lines of the wall")
 ```
 
-Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well.
+Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well. On another wall than the red one `score` and `crack` need its paint, such as `plaster.score([wall], Side.FRONT, lines, "Lines of the front", plaster.WHITE)`.
 
 Paint mostly fades from one tone into the next without a border. An outline would give it one, so such tones are spots that run into each other, and an outline is only for a border that the scan shows:
 
@@ -201,7 +201,7 @@ plaster.tint([wall], Side.RIGHT, spots)
 
 The tones are kept in the corners of the wall, so it has to be built of faces that are no longer than 0.2 m; `tint` refuses a coarser one. Lay them before `marks.put` too. A wall without them has the usual paint everywhere.
 
-The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time.
+The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time. Marks for one sample alone are each a `Patch` of `kit/sample_marks.py`, and stand in the file of the sample. `outlines/` holds only those of the church.
 
 ### Builders
 
@@ -262,7 +262,7 @@ def build(site: Site) -> None:
   for piece in marks.put(made.leaves, site.outlines("nave-right"), 0.01, paint.crack()):
       site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen)
   ```
-- Frames, rings and slabs are `plain white` until a region gives them a `material`. It stands in for the white plaster, which the kit does not have yet.
+- Frames, rings and slabs are of white plaster, unless a region gives them another `material`. The plaster is as clean as the builder's shapes: the lime along the lip of a cornice and the dirt below it are outlines too.
 - `kit/builder_samples.py` calls each builder with sizes that were measured in the scan. Begin with one of these calls.
 
 A new builder goes into `BUILDERS` in `kit/builders.py` and gets a sample. `tests/test_rebuild_kit.py` refuses one without a sample.

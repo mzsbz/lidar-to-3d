@@ -1,6 +1,6 @@
 """The samples of the builders, each at its place in the church and measured there.
 
-A plain white wall stands behind some of them, because a frame is seen by the shadow at its edge.
+A piece of their wall stands behind some of them, in its colour but without its own marks.
 All numbers are metres, from the scan's points. Runs in Blender only.
 """
 
@@ -24,7 +24,6 @@ from rebuild.church.kit.builders import (
     chords,
     diamonds,
 )
-from rebuild.church.kit.materials import WHITE
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, disc, relief
 from rebuild.church.kit.sample_marks import Patch, put_marks
@@ -98,7 +97,7 @@ _NAVE_SHOULDERS = (
 def front_window(stage: Any) -> None:
     """The middle one, with its balcony."""
     spot = Spot(Side.FRONT, (0.055, -0.017, 6.725))
-    _wall(stage, spot, (-1.05, -0.35, 1.05, 3.3), _arch(0.75, 3.0))
+    _wall(stage, spot, (-1.05, -0.35, 1.05, 3.3), _arch(0.75, 3.0), kit.Material.WHITE_PLASTER)
     bars = []
     for left, right in ((-0.60, -0.06), (0.06, 0.60)):
         bars += diamonds((left, 0.86), (right, 2.135), 0.487, 0.024)
@@ -205,7 +204,8 @@ def rear_window(stage: Any) -> None:
 def tower_window(stage: Any) -> None:
     """The front one of the left tower. It has no ring."""
     spot = Spot(Side.FRONT, (-9.484, -0.165, 9.233))
-    _wall(stage, spot, (-0.75, -0.75, 0.75, 0.75), disc((0, 0), 0.4415))
+    hole = disc((0, 0), 0.4415)
+    _wall(stage, spot, (-0.75, -0.75, 0.75, 0.75), hole, kit.Material.WHITE_PLASTER)
     bars = [Bar((x, -0.5), (x, 0.5), 0.03) for x in (-0.136, 0.148)]
     bars += [Bar((-0.5, z), (0.5, z), 0.03) for z in (-0.138, 0.162)]
     made_ = builders.round_window(spot, 0.883, 0.30, leaf_at=0.208, border=0.03, bars=bars)
@@ -329,12 +329,16 @@ def _box(left: float, front: float, right: float, back: float) -> list[Pair]:
 
 
 def _wall(
-    stage: Any, spot: Spot, box: tuple[float, float, float, float], hole: Sequence[Pair]
+    stage: Any,
+    spot: Spot,
+    box: tuple[float, float, float, float],
+    hole: Sequence[Pair],
+    material: str = kit.Material.RED_PLASTER,
 ) -> None:
     left, foot, right, top = box
     outline = [(left, foot), (right, foot), (right, top), (left, top)]
     shape = relief("Wall", [Layer(outline, 0.0), Layer(hole, None)], 0.3)
-    stage.add(made(shape, WHITE, spot), f"Wall behind the {stage.name}")
+    stage.add(made(shape, material, spot), f"Wall behind the {stage.name}")
 
 
 def _square(half: float, foot: float, top: float) -> list[Pair]:

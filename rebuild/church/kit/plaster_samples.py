@@ -5,6 +5,7 @@ Runs in Blender only.
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -111,6 +112,54 @@ _SPIRE_MARKS = (
     ),
 )  # fmt: skip
 
+# One mark of each kind, invented for a piece of wall that the church does not have.
+_HALF, _HIGH = 1.9, 1.7
+_EVERY_MARK = (
+    Patch(
+        Mark.REPAIR,
+        (
+            (0.16, 1.02), (0.30, 0.95), (0.47, 0.99), (0.62, 0.96), (0.78, 1.05), (0.75, 1.22),
+            (0.82, 1.36), (0.70, 1.50), (0.52, 1.47), (0.38, 1.53), (0.20, 1.46), (0.23, 1.28),
+        ),
+        tone=0.45, edge=0.2,
+    ),
+    Patch(
+        Mark.FADED,
+        (
+            (1.02, 1.08), (1.20, 1.02), (1.42, 1.06), (1.66, 1.01), (1.76, 1.16), (1.70, 1.34),
+            (1.74, 1.50), (1.50, 1.55), (1.30, 1.50), (1.08, 1.53), (1.00, 1.34),
+        ),
+        tone=0.85, edge=0.6,
+    ),
+    Patch(
+        Mark.STAIN,
+        (
+            (0.22, 0.84), (0.36, 0.86), (0.52, 0.83), (0.50, 0.62), (0.47, 0.40), (0.44, 0.20),
+            (0.40, 0.18), (0.38, 0.42), (0.34, 0.30), (0.29, 0.10), (0.25, 0.12), (0.27, 0.40),
+            (0.24, 0.60),
+        ),
+        tone=0.16, edge=0.9,
+    ),
+    Patch(
+        Mark.WRITING,
+        (
+            (0.74, 0.30), (0.80, 0.30), (0.80, 0.56), (0.97, 0.30), (1.04, 0.30), (1.04, 0.70),
+            (0.98, 0.70), (0.98, 0.44), (0.81, 0.70), (0.74, 0.70),
+        ),
+        tone=0.0, edge=0.3,
+    ),
+    Patch(
+        Mark.CRACK,
+        (
+            (1.27, 0.90), (1.285, 0.865), (1.28, 0.83), (1.30, 0.79), (1.325, 0.765), (1.32, 0.73),
+            (1.335, 0.70), (1.36, 0.665), (1.365, 0.62), (1.395, 0.59), (1.40, 0.55), (1.43, 0.515),
+            (1.47, 0.49), (1.48, 0.45), (1.51, 0.42), (1.515, 0.37), (1.55, 0.33), (1.56, 0.29),
+            (1.59, 0.26), (1.62, 0.21), (1.625, 0.17), (1.66, 0.13),
+        ),
+        width=0.004,
+    ),
+)  # fmt: skip
+
 
 def white_plaster(stage: Any) -> None:
     """The front wall, with its faint lines and the few smears that the scan shows."""
@@ -148,6 +197,22 @@ def cream_plaster(stage: Any) -> None:
     put_marks(stage, [top], Side.FRONT, _SPIRE_MARKS, Seen.SEEN, plaster.CREAM)
     stage.add(top, "Spire")
     stage.add(made(foot, Material.WHITE_PLASTER), "Foot of the spire")
+
+
+def every_mark(stage: Any) -> None:
+    """One mark of each kind on red and on white. All of them are invented, and so is the wall."""
+    for paint, material_, start in (
+        (plaster.RED, Material.RED_PLASTER, 0.0),
+        (plaster.WHITE, Material.WHITE_PLASTER, _HALF),
+    ):
+        wall = extruded("Wall", _rectangle(start, 0, start + _HALF, _HIGH), Axis.X, -0.2, 0.0)
+        thing = made(wall, material_)
+        patches = [
+            replace(mark, points=[(start + across, up) for across, up in mark.points])
+            for mark in _EVERY_MARK
+        ]
+        put_marks(stage, [thing], Side.RIGHT, patches, Seen.INVENTED, paint)
+        stage.add(thing, f"Wall in {paint.name}")
 
 
 def _rectangle(left: float, foot: float, right: float, top: float) -> list[Pair]:

@@ -44,6 +44,12 @@ def _of_a_plaster(
     return _sample(name, title, Side.FRONT, box, scale, position, target, 40, module=module)
 
 
+def _every_mark(stage: Any) -> None:
+    from rebuild.church.kit.plaster_samples import every_mark
+
+    every_mark(stage)
+
+
 def _roof_tile(stage: Any) -> None:
     from rebuild.church.kit.roofs import tiled_roof
 
@@ -77,6 +83,12 @@ SAMPLES: list[Sample] = [
     _of_a_plaster(
         "cream-plaster", "Cream plaster of a spire", (-10.65, 0.8, 21.4, -8.4, 2.2, 23.4), 400,
         (-7.9, -2.3, 22.0), (-9.5, 1.3, 22.4),
+    ),
+    Sample(
+        "every-mark",
+        "Every kind of mark, invented, on red and on white",
+        Camera("every-mark", (5.0, 1.1, 1.0), (0.0, 1.86, 0.84), 40, (1500, 750)),
+        _every_mark,
     ),
     _sample(
         "cement", "Cement", Side.FRONT, (6.6, -1.6, 0.05, 9.0, -1.0, 1.0), 400,

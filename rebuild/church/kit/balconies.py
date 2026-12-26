@@ -16,7 +16,6 @@ from typing import Any
 import numpy as np
 
 from rebuild.church.kit import Material
-from rebuild.church.kit.materials import WHITE
 from rebuild.church.kit.objects import Spot, below, joined, made
 from rebuild.for_blender.site import RefusedError
 from rebuild.shapes import swept, tube
@@ -77,7 +76,7 @@ def balcony(
     bars: int,
     bulge: Sequence[Pair],
     rings_at: float | None = None,
-    material: str = WHITE,
+    material: str = Material.WHITE_PLASTER,
     railing_material: str = Material.PAINTED_METAL,
 ) -> Balcony:
     """A balcony on the wall. The spot is the middle of the slab's foot, and all heights count from

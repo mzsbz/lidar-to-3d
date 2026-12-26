@@ -108,6 +108,17 @@ bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
 
+WRITING = """
+corners = ((0.5, 0.5), (1.5, 0.5), (1.5, 1.5), (0.5, 1.5))
+for name, y in (("red", 0), ("white", 3)):
+    wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
+    wall.data.materials.append(kit.material(f"{name} plaster"))
+    points = tuple((y + a, z) for a, z in corners)
+    mark = Outline(1, Mark.WRITING, 7, Seen.SEEN, points, tone=0.0, edge=0.2)
+    marks.put([wall], Wall(name, Side.RIGHT, (mark,)))
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
 COLOURS = """
 for name, y in (("white", 0), ("blue", 3), ("cream", 6), ("red", 9)):
     wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
@@ -209,3 +220,18 @@ def test_a_freshly_painted_wall_is_calm_and_keeps_its_hue(tmp_path: Path) -> Non
     assert max(unrest("white"), unrest("blue")) < 0.5 * unrest("red")
     # But no wall is as even as a sheet of paper.
     assert min(unrest("white"), unrest("blue"), unrest("cream")) > 0.01
+
+
+def test_writing_is_dark_paint_on_the_plaster(tmp_path: Path) -> None:
+    in_blender(tmp_path, WRITING)
+
+    for name, start in (("red", 0), ("white", 3)):
+        view = View(name, Side.RIGHT, Box.of([0.5, start, 0, 1.5, start + 2, 2]), 50)
+        path = tmp_path / f"{name}.png"
+        drawings.render(tmp_path / "walls.blend", [Shot(view, Light.OVERCAST, path)])
+        with Image.open(path) as picture:
+            colours = np.asarray(picture.convert("RGB"), float)
+        inside, beside = colours[35:65, 35:65], colours[35:65, 5:18]
+        assert np.median(inside) < 0.6 * np.median(beside), name
+        red, _, blue = np.median(inside.reshape(-1, 3), axis=0)
+        assert blue > red, name  # as both writings on the church are
