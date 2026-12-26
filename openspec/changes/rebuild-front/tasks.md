@@ -24,9 +24,9 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
   Verify: `nix develop --command uv run pytest tests/test_rebuild_outlines.py tests/test_vocabularies.py tests/test_rebuild_marks.py` fails on `runs`. The test on the entry passes at once, because it pins what the build does today; it fails when the mark is handed over without a parent.
 - [x] 1.5 Read `runs` in `rebuild/outlines.py` and store it on the mesh in `for_blender/marks.py` (design 5). The kit reads the value in group 6.
   Verify: the command of 1.4 passes, and `nix develop --command uv run python -m rebuild samples --only white-plaster --twice` finds no difference.
-- [ ] 1.6 Write tests for `check --region` in `tests/test_rebuild_checks.py`, one for each scenario of `rebuild-checks`.
+- [x] 1.6 Write tests for `check --region` in `tests/test_rebuild_checks.py`, one for each scenario of `rebuild-checks`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py -k region` fails, because the option does not exist.
-- [ ] 1.7 Write `check --region` (design 7). Compare it with the full check on the church as it is.
+- [x] 1.7 Write `check --region` (design 7). Compare it with the full check on the church as it is.
   Verify: the command of 1.6 passes. `nix develop --command uv run python -m rebuild check --region front --without-pictures` prints 6,318,851 points, a median of 1.9 cm and 52 % for the rough front, as the full check did while planning. Quote its time next to 7 min 7 s.
 - [ ] 1.8 Write tests for `film` in `tests/test_rebuild_film.py`: `--kelvin` with its names of files, refused with the overcast light and outside of 2000 to 10000; `--scan`, and its refusal without a blueprint; the framing, calculated from the volumes and the cameras as in the scenario of `rebuild-film`; the new values of the three cameras. Marked `blender`: a cooler sun is less red and throws its shadow to the same place; the scan of the small house from a film camera has its corner within 5 pixels.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py` fails on the new tests.

@@ -1,7 +1,7 @@
 """The scan's points at full detail, in the frame and sorted by place, on disk."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import cached_property, partial
 from pathlib import Path
@@ -52,17 +52,30 @@ class Points:
     def count(self) -> int:
         return int(self._cubes[2].sum())
 
-    def each_cube(self) -> Iterator[tuple[np.ndarray, np.ndarray]]:
-        """The positions and colours of the points, one cube after the other."""
+    def each_cube(
+        self, near: Sequence[Box] | None = None
+    ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+        """The positions and colours of the points, one cube after the other.
+
+        With `near` only the cubes that touch one of these boxes, each with all of its points.
+        """
         _, firsts, counts = self._cubes
-        for first, count in zip(firsts, counts, strict=True):
+        wanted = np.ones(len(firsts), dtype=bool)
+        if near is not None:
+            wanted = np.any([self._touched(box) for box in near], axis=0)
+        for first, count in zip(firsts[wanted], counts[wanted], strict=True):
             yield self._read(first, count)
+
+    def _touched(self, box: Box) -> np.ndarray:
+        """Which cubes share a place with a box."""
+        cubes = self._cubes[0]
+        lower = np.floor(np.array(box.lower) / CUBE)
+        return ((cubes >= lower) & (cubes * CUBE < np.array(box.upper))).all(axis=1)
 
     def in_box(self, box: Box) -> tuple[np.ndarray, np.ndarray]:
         """The positions and colours of the points inside a box."""
-        cubes, firsts, counts = self._cubes
-        lower = np.floor(np.array(box.lower) / CUBE)
-        touched = ((cubes >= lower) & (cubes * CUBE < np.array(box.upper))).all(axis=1)
+        _, firsts, counts = self._cubes
+        touched = self._touched(box)
         found = []
         for first, count in zip(firsts[touched], counts[touched], strict=True):
             places, colours = self._read(first, count)

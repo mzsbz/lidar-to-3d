@@ -20,7 +20,7 @@ from rebuild.parts import Check, Entry, Facing, PartsList, Reason, Region
 from rebuild.thin import THIN, Squares, ThinSurface
 from rebuild.volumes import Volumes
 
-REPORT = "checks.json"
+REPORT, REPORT_OF_ONE = "checks.json", "checks-{}.json"
 CHECK_IT = "python -m rebuild check"
 
 MEDIAN = 0.01  # metres: the largest median distance of a region
@@ -87,6 +87,7 @@ class Report:
     thin: list[ThinResult]
     not_needed: list[Reason]
     outside: int  # points in no region's zone, and not in the place of a left-out thing
+    only: Region | None = None  # the one region that was looked at. None: the whole building
 
     @property
     def open(self) -> int:
@@ -122,6 +123,7 @@ class Report:
             ],
             not_needed=[Reason(**row) for row in saved["not_needed"]],
             outside=saved["outside"],
+            only=Region(saved["only"]) if saved.get("only") else None,
         )
 
 
@@ -136,8 +138,15 @@ def examine(
     reasons: Sequence[Reason],
     church: Church,
     cubes: Iterable[np.ndarray],
+    only: Region | None = None,
 ) -> Report:
-    """Run every check but the pictures. `cubes` are the scan's points, some at a time."""
+    """Run every check but the pictures. `cubes` are the scan's points, some at a time.
+
+    With `only` the report is about one region, and `cubes` need no points but those near it. The
+    distance still goes to the whole church.
+    """
+    if only is not None:
+        reasons = [reason for reason in reasons if _is_about(reason, only, parts)]
     squares = Squares(church)
     distances = {region: np.zeros(_STEPS + 1, np.int64) for region in Region}
     near = dict.fromkeys(Region, 0)
@@ -194,7 +203,22 @@ def examine(
             state = State.OK
         thin.append(ThinResult(surface, state, reason))
     not_needed = [reason for subject, reason in why.items() if subject not in used]
-    return Report(entries, strays, regions, thin, not_needed, outside)
+    if only is not None:
+        numbers = {entry.number for entry in parts.entries if entry.region is only}
+        own = {part.name for part in church.parts if part.region == only}
+        entries = [entry for entry in entries if entry.number in numbers]
+        strays = [stray for stray in strays if stray.part in own]
+        regions = [found for found in regions if found.region is only]
+        thin = [found for found in thin if found.surface.region is only]
+        outside = 0  # nobody read the points far from the region
+    return Report(entries, strays, regions, thin, not_needed, outside, only)
+
+
+def _is_about(reason: Reason, region: Region, parts: PartsList) -> bool:
+    if reason.entry is None:
+        return reason.region is region
+    entry = parts.find(reason.entry)
+    return entry is not None and entry.region is region
 
 
 def _judge(
@@ -376,7 +400,13 @@ class Pictures:
 
 def summary(report: Report, parts: PartsList) -> list[str]:
     """The report in lines for a terminal: failures first said in full, the rest as counts."""
-    result = ["Regions, by the distance from the scan's points to the nearest surface:"]
+    result = []
+    if report.only is not None:
+        result += [
+            f"Only the region '{report.only}' was checked. Where it meets its neighbours, the count "
+            "of squares can differ a little from the check of the whole church, which decides."
+        ]
+    result.append("Regions, by the distance from the scan's points to the nearest surface:")
     for region in report.regions:
         measured = "no points of the scan"
         if region.median is not None and region.near is not None:

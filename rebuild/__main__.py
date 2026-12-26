@@ -200,13 +200,15 @@ def _check(options: argparse.Namespace) -> int:
     building, out = Building.read(options.building), _out(options)
     made = blueprint.read(building, out)
     parts, church = PartsList.read(building.parts), assembly.Church.read(out)
-    cubes = (places for places, _ in made.points.each_cube())
-    report = checks.examine(
-        parts, Volumes.read(building.volumes), read_reasons(building.reasons), church, cubes
-    )
-    report.write(out / checks.REPORT)
+    volumes, reasons = Volumes.read(building.volumes), read_reasons(building.reasons)
+    only = Region(options.region) if options.region else None
+    near = volumes.zones[only] if only else None
+    cubes = (places for places, _ in made.points.each_cube(near))
+    report = checks.examine(parts, volumes, reasons, church, cubes, only)
+    target = out / (checks.REPORT_OF_ONE.format(only) if only else checks.REPORT)
+    report.write(target)
     print("\n".join(checks.summary(report, parts)))
-    print(f"The report: {out / checks.REPORT}", flush=True)
+    print(f"The report: {target}", flush=True)
     if not options.without_pictures:
         checks.Pictures(out).draw(building, made)
         print(f"The pictures: {out / 'pictures'}")
@@ -349,6 +351,11 @@ def _parser() -> argparse.ArgumentParser:
 
     text = "compare the church with the parts list and the scan, and draw it from fixed cameras"
     command = add("check", _check, text)
+    command.add_argument(
+        "--region",
+        choices=[str(region) for region in Region],
+        help="check only this region, which is faster, and write a report of its own",
+    )
     command.add_argument(
         "--without-pictures", action="store_true", help="leave the pictures as they are"
     )
