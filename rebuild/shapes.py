@@ -47,8 +47,11 @@ def swept(
     return _along(name, points, ways, offsets, is_closed)
 
 
-def tube(name: str, path: Sequence[Place], radius: float, sides: int = 12) -> Shape:
-    """A round bar or pipe along any path. For a round bend, give more points."""
+def tube(name: str, path: Sequence[Place], radius: float, sides: int = 16) -> Shape:
+    """A round bar or pipe along any path. For a round bend, give more points.
+
+    With fewer sides it shows flat ones, because the kit shades them as edges from 28 degrees on.
+    """
     if radius <= 0:
         raise LidarTo3dError(f"the shape '{name}' has a radius of {radius:g}")
     points = np.array(path, float).reshape(-1, 3)

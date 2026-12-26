@@ -178,6 +178,14 @@ def test_a_tube_that_bends_out_of_its_plane() -> None:
         np.testing.assert_allclose(sideways, 0, atol=1e-9)
 
 
+def test_a_usual_tube_looks_round() -> None:
+    shape = tube("rail", [(0, 0, 0), (0, 0, 1)], 0.03)
+
+    around = [face for face in shape.faces if len(face) == 4]
+    # The kit shades faces as one round surface that meet at less than 28 degrees.
+    assert 360 / len(around) < 28
+
+
 def test_a_tube_along_an_arch() -> None:
     angle = np.linspace(0, np.pi, 25)
     path = np.column_stack([np.cos(angle), 0 * angle, np.sin(angle)]).tolist()

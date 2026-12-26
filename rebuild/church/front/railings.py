@@ -185,6 +185,7 @@ def build(site: Site) -> None:
         feet = made(joined("Feet", _mortar(it)), kit.Material.CEMENT)
         site.add(feet, f"Mortar at the {it.name} railing", parent=railing, seen="invented")
         mesh = made(joined("Mesh", _mesh(it)), _MATERIAL)
+        mesh.data.set_sharp_from_angle(angle=np.radians(70))  # six sides look round, ends flat
         site.add(mesh, f"Mesh of the {it.name} railing", entry=9, seen="partly seen")
         paint.freshen(railing, mesh)
 
@@ -222,7 +223,7 @@ def _handrail(it: _Railing) -> list[Shape]:
         share = (x - x0) / (x1 - x0)
         head = (x, y0 + share * (y1 - y0) + 0.004, z0 + share * (z1 - z0))
         way = [it.front.at((x, z)), (x, head[1] + 0.018, z), head]
-        shapes.append(_tube("Bracket", way, _BRACKET, [0.02], sides=8))
+        shapes.append(_tube("Bracket", way, _BRACKET, [0.02]))
     return shapes
 
 
@@ -339,7 +340,6 @@ def _tube(
     corners: Sequence[Place],
     radius: float,
     bends: Sequence[float] = (),
-    sides: int = 12,
 ) -> Shape:
     """A tube that is bent at its corners. `bends` has the radius of each, or 0 for a plain one."""
     points = np.array(corners, float)
@@ -359,4 +359,4 @@ def _tube(
             weights = np.sin((1 - share) * turn), np.sin(share * turn)
             way.append(middle + (weights[0] * start + weights[1] * end) / np.sin(turn))
     way.append(points[-1])
-    return tube(name, [tuple(place) for place in np.array(way).tolist()], radius, sides)
+    return tube(name, [tuple(place) for place in np.array(way).tolist()], radius)
