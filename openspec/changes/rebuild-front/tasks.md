@@ -37,7 +37,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 
 ## 2. Volumes and large shapes (`modeller`)
 
-- [ ] 2.1 Go over the front in close views, from the ground to the cross, and compare with entries 1 to 38. Name what the list does not have. A thing gets the next free number at the end with a note, a mark is kept for group 6 (design 1). Look at the foot of the gable at z 11.85 to 12.1, which stands forward by some 5 cm, and at the thin slab on the left platform.
+- [x] 2.1 Go over the front in close views, from the ground to the cross, and compare with entries 1 to 38. Name what the list does not have. A thing gets the next free number at the end with a note, a mark is kept for group 6 (design 1). Look at the foot of the gable at z 11.85 to 12.1, which stands forward by some 5 cm, and at the thin slab on the left platform.
   Verify: the report lists every find with a picture and what became of it, `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_parts.py` passes, and `git diff dfee269 -- rebuild/church/parts.toml` neither changes `reviewed` nor an old number.
 - [ ] 2.2 Measure the seams of design 2 in sections at both ends of the front, and correct and complete `rebuild/church/volumes.py`. The rough shapes follow. Adapt the tests that compare them, first.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py` passes, and the report has a table with the old and new value of each shared number and the section that it comes from.
