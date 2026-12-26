@@ -1,10 +1,13 @@
-"""The real church's parts list and rough shapes fit together. Needs neither scan nor Blender."""
+"""The real church's parts list, volumes and scripts fit together. Needs no scan."""
 
+from collections import Counter
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 import pytest
 
+from rebuild import assembly
 from rebuild.building import CHURCH, Building
 from rebuild.church.front.faces import WALL, Face
 from rebuild.parts import Entry, PartsList, Region
@@ -12,6 +15,9 @@ from rebuild.volumes import Volumes
 
 # What the user settled before the list was written: it is not built, but it is on the list.
 LEFT_OUT = ["car", "people", "poles", "signs", "scanned trees", "the main door"]
+
+# So that the whole church stays quick to build and to draw.
+MOST_TRIANGLES = {Region.FRONT: 500_000}
 
 
 @pytest.fixture(scope="module")
@@ -327,3 +333,20 @@ def test_the_ground_rises_towards_the_back(volumes: Volumes) -> None:
     back = ground.vertices[ground.vertices[:, 1] == ground.vertices[:, 1].max()]
 
     assert front[:, 2].max() < 0 < 1 < back[:, 2].max()
+
+
+@pytest.mark.blender
+def test_every_region_that_is_modelled_is_complete(parts: PartsList, tmp_path: Path) -> None:
+    church = assembly.build(Building.read(CHURCH), tmp_path / "out")
+
+    assert church.built == list(MOST_TRIANGLES)
+    for region, most in MOST_TRIANGLES.items():
+        numbers = [i for i, part in enumerate(church.parts) if part.region == region]
+        own = [church.parts[i] for i in numbers]
+        things = {(part.entry, part.thing) for part in own}
+        wanted = [entry for entry in parts.entries if entry.is_built and entry.region is region]
+        assert Counter(entry for entry, _ in things if entry is not None) == {
+            entry.number: entry.count for entry in wanted
+        }
+        assert [part.name for part in own if part.entry is not None and not part.materials] == []
+        assert np.isin(church.part_of, numbers).sum() <= most
