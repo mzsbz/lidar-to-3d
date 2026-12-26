@@ -217,7 +217,7 @@ def main_door_leaf(stage: Any) -> None:
     """The left leaf, swung inwards as it stands in the scan. The church has it closed.
 
     Its white comes from the user, since it stands in the shade in the scan. All its lines were
-    measured there. The tips of the diamonds lie up to 8 cm further out than in the first table.
+    measured there.
     """
     tall = ((0.547, 3.41), (0.19, 2.48), (0.547, 1.67), (0.912, 2.48))
     small = ((0.547, 1.22), (0.19, 0.85), (0.547, 0.49), (0.912, 0.85))

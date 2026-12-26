@@ -41,9 +41,9 @@ It is closed and white, with two leaves that are alike. The scan shows them swun
 | --- | --- |
 | The leaf, about 1.2 m wide | 1.15 to 4.86 m |
 | Upper panel | 2.72 to 4.66 m |
-| Tall diamond of thin raised strips in it, about 75 cm wide | 2.80 to 4.50 m |
+| Tall diamond of thin raised strips in it, about 75 cm wide | 2.80 to 4.58 m |
 | Lower panel, below a plain crossbar | 1.56 to 2.43 m |
-| Small diamond in it, about as wide | 1.66 to 2.36 m |
+| Small diamond in it, about as wide | 1.62 to 2.385 m |
 | Plain board at the foot | up to 1.37 m |
 
 A narrow raised strip runs along the free edge from top to bottom. The leaves are grey-brown in the scan because they stand in the shade; the white comes from the user. The dark red wood behind the opening belongs to an inner frame 2.4 m further in and is not built.
