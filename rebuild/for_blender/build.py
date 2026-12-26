@@ -7,6 +7,7 @@ with every triangle and church.json with every part. When the build is refused, 
 refused.txt with the reason and nothing else.
 """
 
+import hashlib
 import json
 import sys
 import traceback
@@ -19,7 +20,10 @@ ROOT = Path(__file__).parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from lidar_to_3d import LidarTo3dError  # noqa: E402
+from rebuild import outlines  # noqa: E402
+from rebuild.for_blender import attributes  # noqa: E402
 from rebuild.for_blender.site import RefusedError, Site  # noqa: E402
+from rebuild.outlines import Wall  # noqa: E402
 from rebuild.parts import PartsList, Region  # noqa: E402
 from rebuild.volumes import Volumes, load  # noqa: E402
 
@@ -35,11 +39,17 @@ NESTED = (
 )
 
 
-def build_region(region: Region, building: Path, volumes: Volumes, is_reviewed: bool) -> Site:
+def build_region(
+    region: Region,
+    building: Path,
+    volumes: Volumes,
+    walls: dict[str, Wall],
+    is_reviewed: bool,
+) -> Site:
     """Run a region's script, or put its rough shapes there when it builds nothing."""
     script = building / "regions" / f"{region}.py"
     before = set(bpy.data.objects)
-    site = Site(region, volumes.module)
+    site = Site(region, volumes.module, walls)
     try:
         load(script).build(site)
     except RefusedError:
@@ -101,7 +111,26 @@ def _part(site: Site, thing) -> dict:
         "thing": None,
         "rough": False,
         "materials": [slot.material.name for slot in thing.material_slots if slot.material],
+        "values": stored_values(thing),
     }
+
+
+def stored_values(thing) -> dict[str, str]:
+    """A hash of everything that is stored on a mesh after all modifiers, but the places."""
+    if thing.type not in WITH_FACES:
+        return {}
+    evaluated = thing.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.to_mesh()
+    if mesh is None:
+        return {}
+    result = {}
+    for attribute in mesh.attributes:
+        if not attribute.is_internal and attribute.name != "position":
+            what = f"{attribute.domain} {attribute.data_type} ".encode()
+            content = what + attributes.read(attribute).tobytes()
+            result[attribute.name] = hashlib.sha256(content).hexdigest()[:16]
+    evaluated.to_mesh_clear()
+    return dict(sorted(result.items()))
 
 
 def triangles(numbers: dict[str, int]) -> dict[str, np.ndarray]:
@@ -198,9 +227,9 @@ def build(building: Path, result: Path) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts = PartsList.read(building / "parts.toml")
     volumes = Volumes.read(building / "volumes.py")
-    sites = [
-        build_region(region, building, volumes, parts.reviewed is not None) for region in Region
-    ]
+    walls = outlines.read_all(building / "outlines", parts)
+    is_reviewed = parts.reviewed is not None
+    sites = [build_region(region, building, volumes, walls, is_reviewed) for region in Region]
     bpy.context.view_layer.update()
     described = describe_parts(sites)
     numbers = {part["name"]: i for i, part in enumerate(described)}

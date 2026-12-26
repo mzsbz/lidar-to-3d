@@ -32,13 +32,13 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 3. Outlines on a wall
 
-- [ ] 3.1 Write `tests/test_rebuild_marks.py`, marked `blender`, for the last three requirements of `rebuild-outlines`: the edge within 1 cm on a flat wall and on one that leans and is uneven by 3 cm; no corner moved; faces turned away untouched; one outline over a wall and the band at its foot; a wall without outlines; one part for each place with its entry and mark; a crack that follows the wall; a straight-on picture of a wall in one colour in which the border of a mark cannot be found.
+- [x] 3.1 Write `tests/test_rebuild_marks.py`, marked `blender`, for the last three requirements of `rebuild-outlines`: the edge within 1 cm on a flat wall and on one that leans and is uneven by 3 cm; no corner moved; faces turned away untouched; one outline over a wall and the band at its foot; a wall without outlines; one part for each place with its entry and mark; a crack that follows the wall; a straight-on picture of a wall in one colour in which the border of a mark cannot be found.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_marks.py` fails because `rebuild.for_blender.marks` does not exist.
-- [ ] 3.2 Add to `tests/test_rebuild_assembly.py`: a region gets outlines by name; an unknown wall names the region and the walls there are; a damaged file stops the build before the first region and leaves the earlier church; stored values that follow the clock are found and named; an image that a script draws itself is refused.
+- [x] 3.2 Add to `tests/test_rebuild_assembly.py`: a region gets outlines by name; an unknown wall names the region and the walls there are; a damaged file stops the build before the first region and leaves the earlier church; stored values that follow the clock are found and named; an image that a script draws itself is refused.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_assembly.py` fails on all but the last, which pins what the build does today.
-- [ ] 3.3 Write `for_blender/marks.py` and `site.outlines`, and put a hash of the values stored on each mesh into `church.json` and into `differences` (design 2 and 3).
+- [x] 3.3 Write `for_blender/marks.py` and `site.outlines`, and put a hash of the values stored on each mesh into `church.json` and into `differences` (design 2 and 3).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_marks.py tests/test_rebuild_assembly.py tests/test_rebuild_checks.py` passes.
-- [ ] 3.4 Reword the rules for region scripts in `rebuild/README.md` as in design 3, and describe the file of outlines and the two commands.
+- [x] 3.4 Reword the rules for region scripts in `rebuild/README.md` as in design 3, and describe the file of outlines and the two commands.
   Verify: `grep -n "loads no files" rebuild/README.md` prints nothing, and each command in the README runs with `--help`.
 
 ## 4. Lights, film cameras and samples

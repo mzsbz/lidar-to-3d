@@ -128,7 +128,8 @@ def nearest(
 
 def read_all(folder: Path, parts: PartsList) -> dict[str, Wall]:
     """The outlines of every wall by its name. A building without the folder has none."""
-    return {path.stem: read(path, parts) for path in sorted(folder.glob("*.toml"))}
+    files = {path.stem: path for path in folder.glob("*.toml")}
+    return {name: read(files[name], parts) for name in sorted(files)}
 
 
 def read(path: Path, parts: PartsList, is_proposal: bool = False) -> Wall:

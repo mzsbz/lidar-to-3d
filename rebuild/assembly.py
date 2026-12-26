@@ -3,7 +3,7 @@
 import ast
 import json
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from functools import cached_property
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -35,6 +35,8 @@ class Part:
     thing: str | None  # the topmost object of the thing that it belongs to
     rough: bool
     materials: list[str]
+    # A hash of what is stored on its mesh under each name, such as the outlines of repairs.
+    values: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -111,7 +113,10 @@ def _build_once(building: Building, folder: Path) -> Church:
 
 
 def differences(first: Church, second: Church) -> list[str]:
-    """What differs between two builds, one sentence each: parts, marks, triangles, materials."""
+    """What differs between two builds, one sentence each.
+
+    Parts, marks, triangles, the values stored on meshes, and materials.
+    """
     result = []
     numbers = [{part.name: i for i, part in enumerate(c.parts)} for c in (first, second)]
     for here, there, which in ((0, 1, "first"), (1, 0, "second")):
@@ -123,6 +128,7 @@ def differences(first: Church, second: Church) -> list[str]:
             continue
         one, two = (n[name] for n in numbers)
         old, new = asdict(first.parts[one]), asdict(second.parts[two])
+        stored = old.pop("values"), new.pop("values")
         for key in old:
             if old[key] != new[key]:
                 result.append(f"the part '{name}' has {key} {old[key]!r}, then {new[key]!r}")
@@ -131,6 +137,14 @@ def differences(first: Church, second: Church) -> list[str]:
             result.append(f"the part '{name}' has {len(before)} triangles, then {len(after)}")
         elif before.tobytes() != after.tobytes():  # bit for bit
             result.append(f"the part '{name}' has its corners in other places")
+        for value in sorted({*stored[0], *stored[1]}):
+            if value not in stored[0] or value not in stored[1]:
+                which = "first" if value in stored[0] else "second"
+                result.append(
+                    f"the part '{name}' has values stored as '{value}' only in the {which} build"
+                )
+            elif stored[0][value] != stored[1][value]:
+                result.append(f"the part '{name}' has other values stored as '{value}'")
     for name in sorted({*first.materials, *second.materials}):
         old, new = first.materials.get(name), second.materials.get(name)
         if old != new:

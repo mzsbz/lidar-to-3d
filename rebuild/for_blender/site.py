@@ -1,9 +1,11 @@
 """What a region's script gets from the build. Runs in Blender only."""
 
+from collections.abc import Mapping
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 
+from rebuild.outlines import Wall
 from rebuild.parts import Region, Seen
 from rebuild.tables import one_of
 from rebuild.volumes import Shape
@@ -19,8 +21,9 @@ class Site:
     The region makes its objects in any way it likes and hands each one over with :meth:`add`.
     """
 
-    def __init__(self, region: Region, volumes: Any) -> None:
+    def __init__(self, region: Region, volumes: Any, walls: Mapping[str, Wall]) -> None:
         self.region = region
+        self._walls = walls
         self.volumes = volumes  # the module, with the shared dimensions
         self.parts: list[Any] = []
         self._collection = bpy.data.collections.new(region.shown)
@@ -30,6 +33,16 @@ class Site:
         # What each part says itself. The rest comes from the part above it.
         self.entries: dict[str, int] = {}
         self._seen: dict[str, Seen] = {}
+
+    def outlines(self, wall: str) -> Wall:
+        """The marks of a wall, by the name of its file, for `marks.put`."""
+        if wall not in self._walls:
+            there_are = f"There are {', '.join(self._walls)}" if self._walls else "There are none"
+            raise RefusedError(
+                f"the region '{self.region}' asks for the outlines of the wall '{wall}'. "
+                f"{there_are}. Each wall has a file in outlines/"
+            )
+        return self._walls[wall]
 
     def add(
         self,

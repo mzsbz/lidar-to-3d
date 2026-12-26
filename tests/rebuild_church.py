@@ -27,6 +27,7 @@ class Made:
     parent: str | None = None
     rough: bool = False
     materials: list[str] = field(default_factory=list)
+    values: dict[str, str] = field(default_factory=dict)
 
 
 def church(parts: Sequence[Made], materials: dict[str, Any] | None = None) -> Church:
@@ -52,6 +53,7 @@ def church(parts: Sequence[Made], materials: dict[str, Any] | None = None) -> Ch
                 thing=None if made.rough else thing,
                 rough=made.rough,
                 materials=made.materials,
+                values=made.values,
             )
         )
         if made.shape is not None:
