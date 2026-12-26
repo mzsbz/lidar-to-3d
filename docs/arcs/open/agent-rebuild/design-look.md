@@ -97,6 +97,19 @@ These pictures are for judging the look. The cameras that compare the church wit
 | Writing on a wall | Copied, as the parts list names it |
 | The front looks orange in picture 1 | Judged in the overcast light before a colour is changed |
 
+## The kit is approved
+
+On 2026-12-26 the user saw the sheet of all samples and approved it, together with the changed entry 13 of the parts list. The day of the review was already that day. So these hold:
+
+- **The spires are cream.** In the scan they are warmer than the white foot below them in the same sun.
+- **The white stays as it is.** Its brightness is an estimate, because the sunlit white is burnt out in the scan. A photo of the front on a cloudy day would settle it.
+
+And these are left to the regions:
+
+- **The front in the late afternoon:** blue turns greyish purple and white turns beige. When the front stands, the user sees it in two or three warmths of light and chooses. Its smears run sideways in the scan; those of the sample run down.
+- **The towers:** the crumbled lime on the edge of the cornices is built as real shape, and some panes of the round windows are light.
+- **The rear wing:** the pale yellow patches at the foot of its right wall are marks and not a fifth colour of plaster.
+
 ## Left to other steps
 
 - **Trees, ground beyond the scan and what stands on the horizon:** the sitting on the surroundings. In the studies the church stood on a bare plain.

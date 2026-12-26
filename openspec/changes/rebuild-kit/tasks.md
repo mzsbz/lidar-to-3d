@@ -114,11 +114,11 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 11. The user judges the kit (parent session)
 
-- [ ] 11.1 Show the user the sheet, and the page of 1.3 with the one changed entry. Send corrections to `modeller` and show the result again until the user is content.
+- [x] 11.1 Show the user the sheet, and the page of 1.3 with the one changed entry. Send corrections to `modeller` and show the result again until the user is content.
   Verify: the user's answers are quoted in the session, every point is answered, and `nix develop --command uv run python -m rebuild samples --twice` finds no difference after the last correction.
-- [ ] 11.2 When the user has approved the changed list, set `reviewed` to that day, and commit it. Without an approval leave the day as it is and say so in the pull request.
+- [x] 11.2 When the user has approved the changed list, set `reviewed` to that day, and commit it. Without an approval leave the day as it is and say so in the pull request.
   Verify: `git diff b2b1822 -- rebuild/church/parts.toml` shows entry 13 and, if it was approved, the day of the approval, and nothing else.
-- [ ] 11.3 Copy `samples/`, `film/` and `outlines/` of the output folder to `out/church/` of the main checkout, because the worktree is returned after the merge.
+- [x] 11.3 Copy `samples/`, `film/` and `outlines/` of the output folder to `out/church/` of the main checkout, because the worktree is returned after the merge.
   Verify: `diff -rq` of each of the three folders in both places prints nothing.
 
 ## 12. Whole-change check
