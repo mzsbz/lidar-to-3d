@@ -1,0 +1,83 @@
+"""What every builder of the kit needs to turn a shape into an object. Runs in Blender only."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from math import radians
+from typing import Any
+
+import bmesh  # pyright: ignore[reportMissingImports]
+import numpy as np
+from mathutils import Matrix  # pyright: ignore[reportMissingImports]
+
+from rebuild.church.kit.materials import get
+from rebuild.for_blender.site import mesh_object
+from rebuild.views import Side
+from rebuild.volumes import Shape
+
+_CORNER = radians(28)  # faces that meet at less are one round surface
+
+
+@dataclass(frozen=True)
+class Spot:
+    """Where a builder puts its thing, and from which side that is seen.
+
+    Builders count from here: x to the right as seen from outside, y into the wall, z up.
+    """
+
+    side: Side
+    at: tuple[float, float, float]
+
+    @property
+    def matrix(self) -> Any:
+        axes = np.eye(4)
+        axes[:3, 0], axes[:3, 1], axes[:3, 2] = self.side.right, -self.side.outwards, self.side.up
+        axes[:3, 3] = self.at
+        return Matrix(axes.tolist())
+
+
+def made(shape: Shape, material: str, spot: Spot | None = None, soft: float = 0.0) -> Any:
+    """An object of one material. `soft` is the radius of its outer edges, in metres."""
+    thing = mesh_object(shape)
+    if soft:
+        _soften(thing.data, soft)
+    finish(thing, material)
+    if spot is not None:
+        thing.matrix_world = spot.matrix
+    return thing
+
+
+def finish(thing: Any, *materials: str) -> None:
+    """Its materials, and round surfaces that look round."""
+    for material in materials:
+        thing.data.materials.append(get(material))
+    thing.data.shade_smooth()
+    thing.data.set_sharp_from_angle(angle=_CORNER)
+
+
+def below(top: Any, *things: Any) -> None:
+    """Hang things below another one that has the same place."""
+    for thing in things:
+        thing.parent = top
+        thing.matrix_basis = Matrix.Identity(4)
+
+
+def joined(name: str, shapes: Sequence[Shape]) -> Shape:
+    """Several bodies as one shape."""
+    starts = np.cumsum([0, *(len(shape.vertices) for shape in shapes)])
+    faces = [
+        tuple(int(start) + corner for corner in face)
+        for start, shape in zip(starts, shapes, strict=False)
+        for face in shape.faces
+    ]
+    return Shape(name, np.concatenate([shape.vertices for shape in shapes]), faces)
+
+
+def _soften(mesh: Any, radius: float) -> None:
+    form = bmesh.new()
+    form.from_mesh(mesh)
+    edges = [e for e in form.edges if e.is_convex and e.calc_face_angle(0.0) > radians(40)]
+    bmesh.ops.bevel(
+        form, geom=edges, offset=radius, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True
+    )
+    form.to_mesh(mesh)
+    form.free()

@@ -5,13 +5,25 @@ from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 
-from rebuild.church.kit import Material, plaster
+from rebuild.church.kit import Material, glass, ground, metals, paint, plaster, stone
 from rebuild.for_blender.site import RefusedError
 from rebuild.tables import one_of
 
 # By the names of kit.Material.
 MAKERS: dict[str, Callable[[], Any]] = {
     Material.RED_PLASTER: lambda: plaster.make(plaster.RED),
+    Material.CEMENT: stone.cement,
+    Material.SANDSTONE: stone.sandstone,
+    Material.ROOF_TILE: stone.tile,
+    Material.PAINTED_WOOD: paint.wood,
+    Material.PAINTED_METAL: paint.metal,
+    Material.BARE_METAL: metals.bare,
+    Material.BRONZE: metals.bronze,
+    Material.CLEAR_GLASS: glass.clear,
+    Material.COLOURED_GLASS: glass.coloured,
+    Material.ASPHALT: ground.asphalt,
+    Material.EARTH: ground.earth,
+    Material.GRASS: ground.grass,
 }
 
 

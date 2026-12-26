@@ -22,9 +22,10 @@ import numpy as np
 from mathutils import Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
+from rebuild.church.kit.patterns import Patterns
 from rebuild.for_blender import attributes
 from rebuild.for_blender.marks import EDGE
-from rebuild.for_blender.nodes import Colour, Nodes, srgb
+from rebuild.for_blender.nodes import Colour, srgb
 from rebuild.outlines import Mark
 from rebuild.views import Side
 
@@ -55,61 +56,7 @@ _MORTAR = srgb(125, 119, 115), srgb(157, 151, 143), srgb(177, 172, 165)  # dark,
 _DIRT, _SLURRY, _LIME = srgb(74, 58, 50), srgb(166, 150, 140), srgb(222, 215, 203)
 
 
-class _Patterns:
-    """The nodes of one material, and what all patterns here are made of."""
-
-    def __init__(self, material: Any) -> None:
-        self.n = n = Nodes(material)
-        self.x, self.y, self.z = n.split(n.position)
-
-    def clouds(
-        self,
-        scale: float,
-        seed: float,
-        detail: float,
-        roughness: float,
-        stretch: tuple[float, float, float] = (1, 1, 1),
-        lift: float = 0.0,
-        warp: float = 0.0,
-        place: Any = None,
-    ) -> Any:
-        """Clouds about 1 / `scale` metres large, around 0. Two thirds lie between -1 and 1.
-
-        `stretch` makes them smaller along x, y and z, and `lift` shows those that are so much
-        higher up. `place` stands for both.
-        """
-        n = self.n
-        if place is None:
-            z = n.add(self.z, lift) if lift else self.z
-            place = n.vector(
-                *(self.times(a, s) for a, s in zip((self.x, self.y, z), stretch, strict=True))
-            )
-        values = {"Vector": place, "W": seed, "Scale": scale, "Detail": detail}
-        values |= {"Roughness": roughness, "Distortion": warp}
-        noise = n.node("ShaderNodeTexNoise", values, noise_dimensions="4D")
-        # The more octaves, the closer Blender's noise stays to its middle.
-        octaves = roughness ** np.arange(detail + 1)
-        spread = 0.125 * float(np.sqrt((octaves**2).sum()) / octaves.sum())
-        return n.math("MULTIPLY_ADD", noise, 1 / spread, -0.5 / spread)
-
-    def times(self, value: Any, factor: Any) -> Any:
-        return self.n.multiply(value, factor)
-
-    def total(self, *values: Any) -> Any:
-        result = values[0]
-        for value in values[1:]:
-            result = self.n.add(result, value)
-        return result
-
-    def between(self, share: Any, low: float, high: float) -> Any:
-        return self.n.math("MULTIPLY_ADD", share, high - low, low)
-
-    def scale(self, colour: Any, by: Any) -> Any:
-        """Lighter or darker, without another hue."""
-        return self.n.mix(1.0, colour, self.n.vector(by, by, by), "MULTIPLY")
-
-
-class _Plaster(_Patterns):
+class _Plaster(Patterns):
     """One plaster, step by step from the paint to what lies on it."""
 
     def __init__(self, material: Any) -> None:
@@ -424,7 +371,7 @@ def _scored() -> Any:
     if result is not None:
         return result
     result = bpy.data.materials.new("Scored line")
-    s = _Patterns(result)
+    s = Patterns(result)
     n = s.n
     clear = n.attribute("clear")
     fray = s.clouds(110, 31, 3, 0.6)
@@ -452,7 +399,7 @@ def crack() -> Any:
     if result is not None:
         return result
     result = bpy.data.materials.new("Crack in plaster")
-    s = _Patterns(result)
+    s = Patterns(result)
     n = s.n
     left = n.step(s.clouds(35, 40, 5, 0.7), -1.0, 0.6, 0.15, 0.95)
     through = n.node("ShaderNodeBsdfTransparent", {"Color": (1, 1, 1)})

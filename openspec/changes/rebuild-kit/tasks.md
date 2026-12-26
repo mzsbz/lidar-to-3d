@@ -89,7 +89,7 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 - [x] 8.1 Write `tests/test_rebuild_kit.py`, marked `blender` where it builds: each of the six builders to measure within 1 cm, facing outwards, with a material on every part; both runs of a moulding in one mitre; an impossible size refused by name; two callers share one material; every material and every builder has a sample.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py` fails because the builders do not exist.
-- [ ] 8.2 Write the materials of design 5 except the plasters, each with a sample beside the place in the scan that its colour comes from: cement, sandstone, roof tile, painted wood and metal, bare metal, bronze, clear and coloured glass, asphalt, earth, grass. Write down the place for each.
+- [x] 8.2 Write the materials of design 5 except the plasters, each with a sample beside the place in the scan that its colour comes from: cement, sandstone, roof tile, painted wood and metal, bare metal, bronze, clear and coloured glass, asphalt, earth, grass. Write down the place for each.
   Verify: `nix develop --command uv run python -m rebuild samples --twice` finds no difference. Look at each in both lights and say what is weak.
 - [ ] 8.3 Write window, round window and balcony, measured on the front and the nave with `view` and `section`. Samples: a front window with its balcony, a nave window, a lower window of the rear wing, a round one of a tower.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py -k "window or balcony"` passes. Look at each sample beside the scan and name what differs.

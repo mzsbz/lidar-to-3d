@@ -12,6 +12,18 @@ class Material(StrEnum):
     """The names of the materials. Each gets a maker in materials.py and a sample."""
 
     RED_PLASTER = "red plaster"
+    CEMENT = "cement"
+    SANDSTONE = "sandstone"
+    ROOF_TILE = "roof tile"
+    PAINTED_WOOD = "painted wood"
+    PAINTED_METAL = "painted metal"
+    BARE_METAL = "bare metal"
+    BRONZE = "bronze"
+    CLEAR_GLASS = "clear glass"
+    COLOURED_GLASS = "coloured glass"
+    ASPHALT = "asphalt"
+    EARTH = "earth"
+    GRASS = "grass"
 
 
 def material(name: str) -> Any:
