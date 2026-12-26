@@ -12,7 +12,9 @@ Where each colour comes from:
   197, 230. The front panes have 94, 100, 116 beside 237, 239, 241
 - coloured glass: the fan at the top of the same window
 
-The waves and the dust are invented.
+The waves and the dust are invented. No two panes of a window look alike: old ones differ in colour,
+and each hangs a little askew. What a window stores on its panes as `TONE`, from -1 to 1, moves a
+pane towards one of the two colours of its glass. Where it is missing, the glass is plain.
 """
 
 from typing import Any
@@ -21,6 +23,8 @@ import bpy  # pyright: ignore[reportMissingImports]
 
 from rebuild.church.kit.patterns import Patterns
 from rebuild.for_blender.nodes import Colour, srgb
+
+TONE = "pane"
 
 
 def clear() -> Any:
@@ -33,16 +37,26 @@ def dark() -> Any:
 
 
 def coloured() -> Any:
-    """Violet, as in the fans of the front."""
-    return _pane("Coloured glass", srgb(64, 53, 98), srgb(74, 66, 132), 421)
+    """Violet, as in the fans of the front. Over the main door most of it is a dull purple."""
+    return _pane("Coloured glass", srgb(64, 53, 98), srgb(74, 66, 132), 421, dull=srgb(66, 56, 78))
 
 
-def _pane(name: str, dark: Colour, light: Colour, seed: int, dusty: float = 0.22) -> Any:
+def _pane(
+    name: str,
+    dark: Colour,
+    light: Colour,
+    seed: int,
+    dusty: float = 0.22,
+    dull: Colour | None = None,  # at the tone -1, if that is no more of the dark colour
+) -> Any:
     result = bpy.data.materials.new(name)
     s = Patterns(result)
     n = s.n
     depth = s.total(s.clouds(1.6, seed, 4, 0.5), s.times(s.clouds(7, seed + 1, 4, 0.55), 0.4))
+    depth = n.add(depth, s.times(n.attribute(TONE), 1.4))
     colour = n.mix(n.step(depth, -1.8, 1.8), dark, light)
+    if dull is not None:
+        colour = n.mix(n.step(n.attribute(TONE), 0.0, -1.0), colour, dull)
     dust = s.total(s.clouds(3, seed + 2, 5, 0.55), s.times(s.clouds(60, seed + 3, 3, 0.6), 0.12))
     colour = s.veil(colour, srgb(150, 146, 138), dust, 0.0, 3.4, dusty)
     rough = n.step(dust, -1.0, 3.0, 0.06, 0.3)

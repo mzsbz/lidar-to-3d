@@ -21,12 +21,14 @@ _REACH = volumes.FRONT_REACH
 _PLACES = np.linspace(-_REACH, _REACH, 75).tolist()  # of the sections of what lies along the wall
 _GABLE_PLACES = np.linspace(*volumes.GABLE_REACH, 75).tolist()
 
-# The holes for the door and the windows. Their edges lie in the middle of the frames, which cover
-# them: 11 cm inside of a frame's outer edge.
+# The holes for the door and the windows. Their edges lie behind the flat outer part of the frames,
+# which cover them: 3 to 6 cm inside of the outer edge at the door, and 11 cm at the windows.
 _DOOR = (
-    (-1.43, 0.0), (1.42, 0.0), (1.42, 5.0), (1.40, 5.20), (1.31, 5.40), (1.11, 5.60), (0.83, 5.75),
-    (0.55, 5.85), (0.28, 5.92), (0.0, 5.945), (-0.27, 5.92), (-0.52, 5.85), (-0.80, 5.75),
-    (-1.10, 5.60), (-1.29, 5.40), (-1.385, 5.20), (-1.43, 5.0),
+    (-1.51, 0.0), (1.51, 0.0),
+    (1.52, 5.05), (1.50, 5.24), (1.42, 5.42), (1.29, 5.57), (1.14, 5.71), (0.95, 5.82),
+    (0.74, 5.91), (0.51, 5.97), (0.26, 6.01), (0.01, 6.03), (-0.23, 6.01), (-0.48, 5.97),
+    (-0.71, 5.91), (-0.92, 5.82), (-1.11, 5.71), (-1.26, 5.57), (-1.39, 5.42), (-1.47, 5.24),
+    (-1.50, 5.05),
 )  # fmt: skip
 _WINDOWS = (  # left, foot, right, where the arch begins, top
     (-4.335, 6.74, -3.035, 8.97, 9.62),
@@ -126,12 +128,12 @@ def _arched(left: float, foot: float, right: float, spring: float, top: float) -
 
 
 def _band_left() -> Shape:
-    outline = [(_BAND_LEFT[-1][0], 0.86), (-1.43, 0.86), (-1.43, 2.2), *_BAND_LEFT]
+    outline = [(_BAND_LEFT[-1][0], 0.86), (-1.50, 0.86), (-1.50, 2.2), *_BAND_LEFT]
     return slab("Band", outline, faces.BAND.at, 0.07, soft=0.004)
 
 
 def _band_right() -> Shape:
-    outline = [(1.42, 0.80), (_BAND_RIGHT[0][0], 0.80), *_BAND_RIGHT, (1.42, 2.165)]
+    outline = [(1.50, 0.80), (_BAND_RIGHT[0][0], 0.80), *_BAND_RIGHT, (1.50, 2.165)]
     return slab("Band", outline, faces.BAND.at, 0.06, soft=0.004)
 
 

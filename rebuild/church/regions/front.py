@@ -3,7 +3,7 @@
 Each file of front/ builds some of it. rebuild/README.md says what these scripts may do.
 """
 
-from rebuild.church.front import clock, cross, gable, moulding, steps, wall
+from rebuild.church.front import clock, cross, door, gable, moulding, steps, wall
 from rebuild.for_blender.site import Site
 
 
@@ -13,4 +13,5 @@ def build(site: Site) -> None:
     moulding.build(site)
     clock.build(site)
     cross.build(site)
+    door.build(site)
     steps.build(site)

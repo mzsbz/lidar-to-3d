@@ -59,7 +59,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 
 ## 4. Door and windows (`modeller`)
 
-- [ ] 4.1 Build the sandstone frame with band, keystone and sill, the posts, the board, the fan with purple, blue and grey panes, the year, and both closed leaves (10 to 17). The measures of the leaves are in `design-look.md`, their lines in the sample *main-door-leaf*.
+- [x] 4.1 Build the sandstone frame with band, keystone and sill, the posts, the board, the fan with purple, blue and grey panes, the year, and both closed leaves (10 to 17). The measures of the leaves are in `design-look.md`, their lines in the sample *main-door-leaf*. (Built without the posts: entry 14 is now left out, for the reason in its note.)
   Verify: `nix develop --command uv run python -m rebuild view --of rebuild` of the door beside the scan at 300 pixels for each metre, and of the year at 1500. The report says for each entry what is measured and what is invented.
 - [ ] 4.2 Build the three windows with frames, balconies, spouts and hooks (19 to 24), each measured on its own. Begin with the call of the sample *front-window*.
   Verify: the report has the measures of all three next to each other, and a view of each beside the scan, made with `nix develop --command uv run python -m rebuild view`.

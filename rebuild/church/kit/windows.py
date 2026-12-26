@@ -3,7 +3,8 @@
 All measures are in metres, from the foot and the middle of the thing: x to the right, z up.
 """
 
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from math import cos, radians, sin, sqrt
 from typing import Any
@@ -11,8 +12,19 @@ from typing import Any
 import numpy as np
 
 from rebuild.church.kit import Material
+from rebuild.church.kit.glass import TONE
 from rebuild.church.kit.objects import Spot, below, finish, made
-from rebuild.church.kit.relief import Layer, Pair, arc, bar, disc, rectangle, relief
+from rebuild.church.kit.relief import (
+    Layer,
+    Pair,
+    arc,
+    bar,
+    disc,
+    is_open,
+    rectangle,
+    relief,
+)
+from rebuild.for_blender import attributes
 from rebuild.for_blender.site import RefusedError, mesh_object
 
 WOOD = 0.035  # how thick a leaf is
@@ -133,12 +145,14 @@ def window(
     boards_to: float = 0.0,
     coloured_from: float | None = None,
     glass: str = Material.CLEAR_GLASS,
+    seed: int | None = None,
 ) -> Window:
     """A window whose frame is so wide and high, and reaches so deep from its face into the wall.
 
     `leaves_at` is how far behind the wall's face the leaves lie. They have a `border` all around
     and `bars` on top of it, which cover each other in their order. Up to the height `boards_to`
-    they are boards, above it `glass`, and from `coloured_from` on coloured glass.
+    they are boards, above it `glass`, and from `coloured_from` on coloured glass. With a `seed`
+    each pane has a tone of its own.
     """
     opening = opening_of("window", width, height, depth, frame, leaves_at)
     if 2 * border >= min(opening.width, opening.top - opening.foot):
@@ -154,7 +168,17 @@ def window(
     layers += [piece.layer(leaves_at) for piece in bars]
     top = frame_around(spot, width, height, depth, frame, opening)
     leaves = made(relief("Leaves", layers, leaves_at + WOOD), Material.PAINTED_WOOD)
-    dark = panes([Layer(opening.outline(0.004), leaves_at + GLASS)], coloured_from, glass)
+    sheet = Layer(opening.outline(0.004), leaves_at + GLASS)
+    if seed is None:
+        dark = panes([sheet], coloured_from, glass)
+    else:
+        tones = np.random.default_rng(seed)
+
+        def look(place: Pair) -> tuple[str, float]:
+            is_coloured = coloured_from is not None and place[1] > coloured_from
+            return Material.COLOURED_GLASS if is_coloured else glass, tones.uniform(-1, 1)
+
+        dark = single_panes(sheet, layers, look)
     below(top, leaves, dark)
     return Window(top, leaves, dark)
 
@@ -301,3 +325,52 @@ def panes(
     for face in thing.data.polygons:
         face.material_index = int(face.center.z > coloured_from)
     return thing
+
+
+def single_panes(
+    sheet: Layer, leaf: Sequence[Layer], look: Callable[[Pair], tuple[str, float]]
+) -> Any:
+    """Glass behind a leaf that is painted with these layers, each pane on its own.
+
+    `look` says for the middle of a pane which glass it is, and its tone from -1 to 1. The panes
+    come from the top to the foot, and from the left to the right.
+    """
+    front = sheet.front
+    if front is None:
+        raise RefusedError("glass needs a place behind its leaf")
+    lines = [Layer(layer.outline, front) for layer in leaf]
+    shape = relief("Panes", [sheet, *lines], front + 0.006)
+    corners = [shape.vertices[list(face)] for face in shape.faces]
+    middles = np.array([places.mean(axis=0)[[0, 2]] for places in corners])
+    is_front = np.array([np.ptp(p[:, 1]) == 0 and p[0, 1] == front for p in corners])
+    glazed = np.flatnonzero(is_front & is_open(leaf, middles))
+    pieces = _connected([shape.faces[i] for i in glazed])
+    thing = mesh_object(shape)
+    kinds: list[str] = []
+    tones = np.zeros(len(corners))
+    found = [(glazed[piece], middles[glazed[piece]].mean(axis=0)) for piece in pieces]
+    for faces, (x, z) in sorted(found, key=lambda one: (-round(one[1][1], 2), one[1][0])):
+        kind, tone = look((float(x), float(z)))
+        if kind not in kinds:
+            kinds.append(kind)
+        tones[faces] = tone
+        for face in faces.tolist():
+            thing.data.polygons[face].material_index = kinds.index(kind)
+    finish(thing, *kinds)
+    attributes.write(thing.data, TONE, "FLOAT", "FACE", tones)
+    return thing
+
+
+def _connected(faces: Sequence[Sequence[int]]) -> list[np.ndarray]:
+    """Which faces hang together by their edges."""
+    beside = defaultdict(list)
+    for i, face in enumerate(faces):
+        for a, b in zip(face, (*face[1:], face[0]), strict=True):
+            beside[min(a, b), max(a, b)].append(i)
+    piece = np.arange(len(faces))
+    while True:
+        before = piece.copy()
+        for pair in beside.values():
+            piece[pair] = piece[pair].min()
+        if (piece == before).all():
+            return [np.flatnonzero(piece == i) for i in np.unique(piece)]
