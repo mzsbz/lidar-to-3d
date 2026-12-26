@@ -102,13 +102,12 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 material = bpy.data.materials.new("plain")
 material.use_nodes = True
 shader = material.node_tree.nodes["Principled BSDF"]
-shade = float(sys.argv[-1])
-shader.inputs["Base Color"].default_value = (shade, shade, shade, 1)
+shader.inputs["Base Color"].default_value = (*map(float, sys.argv[-3:]), 1)
 shader.inputs["Roughness"].default_value = 1
 shader.inputs["Specular IOR Level"].default_value = 0
 bpy.ops.mesh.primitive_cube_add(size=4, location=(0, 0, 2))
 bpy.context.object.data.materials.append(material)
-bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2])
+bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-4])
 """
 
 SIDES = {
@@ -120,11 +119,12 @@ CORNER = Camera("corner", (9, -9, 2), (0, 0, 2), 35, (320, 180))
 
 @pytest.fixture(scope="module")
 def plain(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A white house and a grey one."""
+    """A white house, a grey one, and one in the red of the church's plaster."""
     folder = tmp_path_factory.mktemp("plain")
     (folder / "house.py").write_text(PLAIN_HOUSE)
-    for name, shade in (("white", 0.8), ("grey", 0.18)):
-        run_script(folder / "house.py", str(folder / f"{name}.blend"), str(shade))
+    colours = {"white": (0.8,) * 3, "grey": (0.18,) * 3, "red": (0.42, 0.20, 0.13)}
+    for name, colour in colours.items():
+        run_script(folder / "house.py", str(folder / f"{name}.blend"), *map(str, colour))
     return folder
 
 
@@ -155,6 +155,24 @@ def test_the_right_side_is_lit_in_the_late_afternoon(plain: Path, tmp_path: Path
     assert right.mean() > left.mean() + 40
     # A white wall is 1.11 times as red, measured by its share to blue.
     assert right[0] / right[2] > 1.08 * overcast[0] / overcast[2]
+
+
+@pytest.mark.blender
+def test_the_late_afternoon_does_not_bleach(plain: Path, tmp_path: Path) -> None:
+    """Too much light turns a red wall into salmon, and too little a white one into grey."""
+    lit = {}
+    for house in ("red", "white"):
+        shots = [
+            Shot(SIDES[Side.RIGHT], light, tmp_path / f"{house}-{light}.png")
+            for light in (Light.AFTERNOON, Light.OVERCAST)
+        ]
+        drawings.render(plain / f"{house}.blend", shots)
+        lit[house] = [middle(shot.path) for shot in shots]
+    afternoon, overcast = lit["red"]
+
+    assert afternoon.mean() < 1.05 * overcast.mean()
+    assert afternoon[0] - afternoon[2] > 1.4 * (overcast[0] - overcast[2])
+    assert lit["white"][0].mean() > 190
 
 
 @pytest.mark.blender

@@ -34,6 +34,10 @@ FILM_SAMPLES = 160  # the rest of the grain is removed
 # How the church stands: x to the right of one who faces the front, y to the back.
 AFTERNOON_SUN = (1, -0.42)  # where it stands, as x and y
 AFTERNOON_HEIGHT = math.radians(13)
+# AgX bleaches what is bright. In stops: any lighter turns red plaster into salmon. The strong
+# contrast keeps white plaster white with it.
+AFTERNOON_EXPOSURE = -0.7
+AFTERNOON_LOOK = "AgX - High Contrast"
 OVERCAST_SUN = (0.3, -0.8, 1.5)
 
 
@@ -63,7 +67,6 @@ def prepare(scene):
     scene.render.use_sequencer = False
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
-    scene.view_settings.exposure = 0
     scene.view_settings.gamma = 1
 
     sky = bpy.data.worlds.new("sky")
@@ -100,10 +103,13 @@ def shine(sun, towards, energy: float, angle: float, colour=(1, 1, 1)) -> None:
     sun.matrix_world = towards.to_track_quat("Z", "Y").to_matrix().to_4x4()
 
 
-def use_view(scene, is_film: bool, transform: str = "Standard", look: str = "None") -> None:
+def use_view(
+    scene, is_film: bool, transform: str = "Standard", look: str = "None", exposure: float = 0
+) -> None:
     """How light becomes a colour. With *Standard* the scan's colours come out as they are."""
     scene.view_settings.view_transform = transform
     scene.view_settings.look = look
+    scene.view_settings.exposure = exposure
     scene.render.film_transparent = not is_film
     scene.cycles.use_denoising = is_film
 
@@ -115,7 +121,7 @@ def light_for_film(scene, light: str, sun, sky, afternoon) -> None:
         scene.world = afternoon
         x, y = Vector(AFTERNOON_SUN).normalized() * math.cos(AFTERNOON_HEIGHT)
         shine(sun, Vector((x, y, math.sin(AFTERNOON_HEIGHT))), 5.2, 0.01, (1, 0.6, 0.32))
-        use_view(scene, True, "AgX", "AgX - Medium High Contrast")
+        use_view(scene, True, "AgX", AFTERNOON_LOOK, AFTERNOON_EXPOSURE)
     else:
         scene.world = sky
         shade(sky, 0.9)

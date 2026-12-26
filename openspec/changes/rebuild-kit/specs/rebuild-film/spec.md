@@ -24,6 +24,10 @@ Film pictures SHALL be drawn in the light of a late afternoon: a low, warm sun f
 - **WHEN** a plain white house is drawn in this light
 - **THEN** its right side is brighter than its left one and redder than in the overcast light
 
+#### Scenario: A red wall and a white one
+- **WHEN** a house of red plaster and a white one are drawn in this light
+- **THEN** the lit red wall is deeper in colour than in the overcast light and hardly brighter, and the white wall stays light
+
 ### Requirement: Overcast light
 Film pictures and samples SHALL also be drawn in an overcast light that does not tint, so that colours can be judged.
 
