@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from rebuild.building import CHURCH, Building
+from rebuild.church.front.faces import WALL, Face
 from rebuild.parts import Entry, PartsList, Region
 from rebuild.volumes import Volumes
 
@@ -275,6 +276,22 @@ def test_a_tower_has_its_shared_dimensions(volumes: Volumes, side: str) -> None:
 
     np.testing.assert_allclose([*lower[:2], *upper[:2]], tower.shaft)
     assert corners(volumes, Region.TOWERS, f"Rough {side} spire")[1][2] == pytest.approx(tower.tip)
+
+
+def test_an_uneven_face_goes_through_its_measured_places() -> None:
+    face = Face(-1.0, 2.0, (0.5, 1.0), ((0, 30, 0), (10, 20, 60)))
+
+    assert face.at(-0.5, 3.0) == pytest.approx(0.030)
+    assert face.at(0.0, 2.0) == pytest.approx(0.060)
+    np.testing.assert_allclose(face.at(np.array([-1.0, -0.5]), 2.0), [0.010, 0.020])
+    assert face.at(5.0, 0.0) == pytest.approx(0.060)  # beyond its places as at the last one
+
+
+def test_an_uneven_face_has_no_bend_at_its_places() -> None:
+    near = np.array([-0.001, 0.001])
+    slopes = np.diff(WALL.at(0.4 + near[:, None] + [-0.001, 0.001], 6.0), axis=1) / 0.002
+
+    assert slopes[0] == pytest.approx(slopes[1], abs=1e-3)
 
 
 def test_the_right_tower_is_lower_than_the_left(volumes: Volumes) -> None:

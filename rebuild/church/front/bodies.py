@@ -1,0 +1,101 @@
+"""Bodies of the front whose faces are uneven. Runs in Blender only."""
+
+from collections.abc import Callable, Sequence
+from math import radians
+from typing import Any
+
+import bmesh  # pyright: ignore[reportMissingImports]
+import numpy as np
+
+from rebuild.church.kit.objects import made
+from rebuild.church.kit.relief import Layer, Pair, rectangle, relief
+from rebuild.shapes import lofted
+from rebuild.volumes import Shape
+
+type At = Callable[[np.ndarray, np.ndarray], np.ndarray]  # y at places of x and z
+
+# A quarter circle in four pieces: how far from the edge, and how far back, as shares of the radius.
+_ROUND = tuple((1 - np.cos(a), 1 - np.sin(a)) for a in np.radians((0, 22.5, 45, 67.5, 90)))
+
+
+def slab(
+    name: str,
+    outline: Sequence[Pair],
+    face: At,
+    back: float,
+    holes: Sequence[Sequence[Pair]] = (),
+    cell: float = 0.1,
+    soft: float = 0.0,
+) -> Shape:
+    """An upright body with an outline in x and z, whose face follows `face`.
+
+    The face is made of squares of the size `cell`, so that its bends and the marks on it are
+    smooth. `soft` is the radius of its outer edges.
+    """
+    # A flat narrow strip behind the round edge keeps the round shading from the large squares.
+    rings = [_inset(outline, soft * out) for out in (*(a for a, _ in _ROUND[1:]), 2.5) if soft]
+    layers = [Layer(outline, 0.0), *(Layer(ring, 0.0) for ring in rings)]
+    layers += [Layer(strip, 0.0) for strip in _strips(outline, cell)]
+    layers += [Layer(hole, None) for hole in holes]
+    flat = relief(name, layers, 1.0)
+    x, y, z = flat.vertices.T
+    drop = np.zeros(len(x))
+    if soft:
+        away = np.minimum(_distance(outline, x, z), soft)
+        drop = soft - np.sqrt(soft**2 - (soft - away) ** 2)
+    y = np.where(y < 0.5, face(x, z) + drop, back)
+    return Shape(name, np.stack([x, y, z], axis=1), flat.faces)
+
+
+def along(name: str, places: Sequence[float], outline: Callable[[float], Sequence[Pair]]) -> Shape:
+    """A body along x. `outline` says for a place what its section is there, in y and z."""
+    return lofted(name, [np.insert(np.array(outline(x), float), 0, x, axis=1) for x in places])
+
+
+def plain(shape: Shape, material: str) -> Any:
+    """An object of it, whose flat back is not divided more than it has to be."""
+    thing = made(shape, material)
+    form = bmesh.new()
+    form.from_mesh(thing.data)
+    last = max(corner.co.y for corner in form.verts)
+    behind = {corner for corner in form.verts if corner.co.y > last - 1e-6}
+    edges = [edge for edge in form.edges if set(edge.verts) <= behind]
+    bmesh.ops.dissolve_limit(form, angle_limit=radians(0.05), verts=list(behind), edges=edges)
+    form.to_mesh(thing.data)
+    form.free()
+    return thing
+
+
+def _strips(outline: Sequence[Pair], cell: float) -> list[list[Pair]]:
+    """Every other row and column of squares. Their borders are the lines of all."""
+    (x0, z0), (x1, z1) = np.min(outline, axis=0), np.max(outline, axis=0)
+    columns = np.linspace(x0, x1, 2 * max(1, round((x1 - x0) / cell / 2)) + 1)
+    rows = np.linspace(z0, z1, 2 * max(1, round((z1 - z0) / cell / 2)) + 1)
+    return [
+        *(rectangle(a, z0, b, z1) for a, b in zip(columns[::2], columns[1::2], strict=False)),
+        *(rectangle(x0, a, x1, b) for a, b in zip(rows[::2], rows[1::2], strict=False)),
+    ]
+
+
+def _inset(outline: Sequence[Pair], by: float) -> list[Pair]:
+    """The same outline, given against the clock, moved inwards."""
+    corners = np.array(outline, float)
+    runs = np.roll(corners, -1, axis=0) - corners
+    runs /= np.linalg.norm(runs, axis=1)[:, None]
+    inwards = np.stack([-runs[:, 1], runs[:, 0]], axis=1)
+    before = np.roll(inwards, 1, axis=0)
+    middle = before + inwards
+    middle /= (middle * inwards).sum(axis=1)[:, None]
+    return [(float(x), float(z)) for x, z in corners + by * middle]
+
+
+def _distance(outline: Sequence[Pair], x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """How far each place is from the line."""
+    places = np.stack([x, z], axis=1)
+    nearest = np.full(len(x), np.inf)
+    corners = np.array(outline, float)
+    for a, b in zip(corners, np.roll(corners, -1, axis=0), strict=True):
+        way = b - a
+        share = np.clip((places - a) @ way / (way @ way), 0, 1)
+        nearest = np.minimum(nearest, np.linalg.norm(places - a - share[:, None] * way, axis=1))
+    return nearest
