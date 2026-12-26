@@ -32,6 +32,17 @@ A builder SHALL take its sizes from the region that calls it and SHALL return pa
 - **WHEN** a window is asked for that is narrower than its own frame
 - **THEN** the build stops, and the message names the width
 
+### Requirement: The caller says how worn a part is
+A builder SHALL make its parts whole and clean unless the region that calls it chooses a worn material. What the scan shows at one place SHALL come from the outlines of that place, and no other part of the same kind SHALL get it.
+
+#### Scenario: One door with peeled paint
+- **WHEN** two doors are built and the outline of a peeled place is put on the left leaf of the first one
+- **THEN** that leaf shows it there, and neither its right leaf nor the other door shows a mark
+
+#### Scenario: A rusty railing
+- **WHEN** a balcony is asked for with the rusty metal for its railing, and another one without it
+- **THEN** the first railing is rusty, and the second one has the usual white paint
+
 ### Requirement: Everything in the kit has a sample
 Each material and each builder of the kit SHALL be shown by at least one sample.
 

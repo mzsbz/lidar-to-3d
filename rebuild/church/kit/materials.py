@@ -27,6 +27,7 @@ MAKERS: dict[str, Callable[[], Any]] = {
     Material.SANDSTONE: stone.sandstone,
     Material.ROOF_TILE: stone.tile,
     Material.PAINTED_WOOD: paint.wood,
+    Material.FLAKED_WOOD: paint.flaked_wood,
     Material.PAINTED_METAL: paint.metal,
     Material.BLUE_METAL: paint.blue_metal,
     Material.RUSTY_METAL: paint.rusty_metal,

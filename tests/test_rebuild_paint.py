@@ -1,4 +1,4 @@
-"""The painted metals and the glass of the kit, in the light for judging colours."""
+"""The painted wood and metal of the kit: worn only where the caller says so, and in his colours."""
 
 from pathlib import Path
 
@@ -21,6 +21,10 @@ import sys
 sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
 import bpy
 from rebuild.church import kit
+from rebuild.for_blender import marks
+from rebuild.outlines import Mark, Outline, Wall
+from rebuild.parts import Seen
+from rebuild.views import Side
 
 out = sys.argv[sys.argv.index("--") + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -35,11 +39,21 @@ def sheet(y, material):
     return thing
 
 
+def square(number, kind, y, z, size, **more):
+    corners = ((y, z), (y + size, z), (y + size, z + size), (y, z + size))
+    return Outline(number, kind, 7, Seen.SEEN, corners, **more)
+
+
 places = {{
-    6: "PAINTED_METAL", 9: "BLUE_METAL", 12: "RUSTY_METAL", 15: "CLEAR_GLASS", 18: "DARK_GLASS",
+    0: "PAINTED_WOOD", 3: "PAINTED_WOOD", 6: "PAINTED_METAL", 9: "BLUE_METAL", 12: "RUSTY_METAL",
+    15: "CLEAR_GLASS", 18: "DARK_GLASS", 21: "FLAKED_WOOD",
 }}
-for y, name in places.items():
-    sheet(y, kit.Material[name])
+sheets = {{y: sheet(y, kit.Material[name]) for y, name in places.items()}}
+worn = (
+    square(1, Mark.FADED, 3.5, 1.2, 0.4, edge=0),
+    square(2, Mark.STAIN, 3.5, 0.3, 0.4, tone=1, edge=0),
+)
+assert len(marks.put([sheets[3]], Wall("right", Side.RIGHT, worn))) == 2
 bpy.ops.wm.save_as_mainfile(filepath=f"{{out}}/sheets.blend")
 """
 
@@ -59,6 +73,30 @@ def colours(folder: Path, name: str, y: float, z: float, size: float) -> np.ndar
     drawings.render(folder / "sheets.blend", [Shot(view, Light.OVERCAST, path)])
     with Image.open(path) as picture:
         return np.asarray(picture.convert("RGB"), float)
+
+
+def test_painted_wood_is_worn_only_where_the_caller_says(drawn: Path) -> None:
+    plain = colours(drawn, "plain", 0.1, 0.1, 1.8)
+    usual = np.median(plain, axis=(0, 1))
+    # Neither a flake nor a crack nor dust that nobody asked for.
+    assert (plain.mean(axis=2) > 0.93 * usual.mean()).all()
+
+    peeled = np.median(colours(drawn, "peeled", 3.55, 1.25, 0.3), axis=(0, 1))
+    dusty = np.median(colours(drawn, "dusty", 3.55, 0.35, 0.3), axis=(0, 1))
+    beside = colours(drawn, "beside", 4.0, 0.1, 0.9)
+    assert peeled.mean() < 0.8 * usual.mean()
+    assert peeled[0] / peeled[2] > 1.2
+    assert dusty.mean() < 0.95 * usual.mean()
+    assert dusty[0] / dusty[2] > 1.1
+    assert np.allclose(np.median(beside, axis=(0, 1)), usual, atol=4)
+
+
+def test_flaked_wood_has_flakes_of_its_own(drawn: Path) -> None:
+    flaked = colours(drawn, "flaked", 21.1, 0.1, 1.8).mean(axis=2)
+
+    is_off = flaked < 0.8 * np.median(flaked)
+    assert is_off.any()  # a few, and painted wood has none, as the test above shows
+    assert is_off.mean() < 0.05
 
 
 def test_each_metal_has_its_colour(drawn: Path) -> None:

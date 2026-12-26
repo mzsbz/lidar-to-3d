@@ -1,6 +1,9 @@
 """Doors: a frame, a fan of glass above, and leaves with panels. Runs in Blender only.
 
 All measures are in metres. Those of a leaf count from its hinge and its foot.
+
+The paint is whole and clean. What the scan shows on one door, such as peeled paint or dust at its
+foot, the caller puts on its leaves with `marks.put`; `paint.py` says what the marks mean on wood.
 """
 
 from collections.abc import Sequence
@@ -9,8 +12,8 @@ from typing import Any
 
 import numpy as np
 
-from rebuild.church.kit import Material, paint
-from rebuild.church.kit.objects import Spot, below, finish, made
+from rebuild.church.kit import Material
+from rebuild.church.kit.objects import Spot, below, made
 from rebuild.church.kit.relief import Layer, Pair, relief
 from rebuild.church.kit.windows import (
     GLASS,
@@ -22,8 +25,7 @@ from rebuild.church.kit.windows import (
     opening_of,
     panes,
 )
-from rebuild.for_blender import attributes
-from rebuild.for_blender.site import RefusedError, mesh_object
+from rebuild.for_blender.site import RefusedError
 from rebuild.volumes import Shape
 
 _THICK = 0.045  # a leaf of a door
@@ -88,15 +90,11 @@ class Panel:
 
 @dataclass(frozen=True)
 class Leaf:
-    """What a leaf looks like: panels, then strips and pieces on its face, in this order.
-
-    Rain and dust from the ground have worn the paint of a worn one near its foot.
-    """
+    """What a leaf looks like: panels, then strips and pieces on its face, in this order."""
 
     panels: Sequence[Panel] = ()
     strips: Sequence[Strip] = ()
     pieces: Sequence[Piece] = ()
-    is_worn: bool = False
 
 
 @dataclass(frozen=True)
@@ -144,7 +142,7 @@ def door(
     ]
     top = frame_around(spot, width, height, depth, frame, opening)
     window = made(relief("Fan", layers, leaves_at + WOOD), Material.PAINTED_WOOD)
-    leaves = [_painted(shape, leaf.is_worn) for shape in shapes]
+    leaves = [made(shape, Material.PAINTED_WOOD) for shape in shapes]
     dark = panes(glass)
     below(top, window, dark, *leaves)
     for side, thing in zip((-1, 1), leaves, strict=True):
@@ -156,17 +154,7 @@ def leaf(
     spot: Spot, width: float, height: float, thick: float, leaf: Leaf, is_right: bool = False
 ) -> Any:
     """One leaf that hangs at its outer edge and ends at the spot. A right one is its mirror."""
-    thing = _painted(_leaf(width, height, thick, leaf, is_right), leaf.is_worn)
-    thing.matrix_world = spot.matrix
-    return thing
-
-
-def _painted(shape: Shape, is_worn: bool) -> Any:
-    thing = mesh_object(shape)
-    if is_worn:
-        attributes.write(thing.data, paint.FOOT, "FLOAT", "POINT", 1 - shape.vertices[:, 2])
-    finish(thing, Material.PAINTED_WOOD)
-    return thing
+    return made(_leaf(width, height, thick, leaf, is_right), Material.PAINTED_WOOD, spot)
 
 
 def _leaf(

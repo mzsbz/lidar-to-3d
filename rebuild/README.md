@@ -254,6 +254,14 @@ def build(site: Site) -> None:
 - `Bar`, `Disc`, `Plate`, `Strip` and `Panel` are painted on a frame or a leaf one after the other: a later one covers an earlier one, and all of it is one body. `out` is how far a piece stands out, and a negative one is a groove.
 - The path of a moulding runs against the clock as seen from above, and its profile is given outwards and up, as for `swept`. The outline of a slope begins with the left and the right end of its eaves, as seen from outside.
 - What cannot be built is refused, and the message names the size, for example of a frame that leaves nothing of its opening.
+- What a builder makes is whole and clean, because every place of the church has its own wear. How worn a thing is as a whole follows from its material, which the caller chooses: `Frame(material=kit.Material.FLAKED_WOOD)`, `railing_material=kit.Material.RUSTY_METAL` for a balcony, `glass=kit.Material.DARK_GLASS` for a window.
+- What the scan shows at one place, such as peeled paint at the foot of one door, is an outline of its wall like any other. `kit/paint.py` says what the marks mean on wood:
+
+  ```python
+  made = door(spot, 1.70, 3.90, 0.30, frame, leaves_at=0.185, leaf=leaf, leaves_to=3.01)
+  for piece in marks.put(made.leaves, site.outlines("nave-right"), 0.01, paint.crack()):
+      site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen)
+  ```
 - Frames, rings and slabs are `plain white` until a region gives them a `material`. It stands in for the white plaster, which the kit does not have yet.
 - `kit/builder_samples.py` calls each builder with sizes that were measured in the scan. Begin with one of these calls.
 

@@ -50,6 +50,7 @@ def test_materials_of_the_kit() -> None:
         "sandstone",
         "roof tile",
         "painted wood",
+        "flaked wood",
         "painted metal",
         "blue metal",
         "rusty metal",

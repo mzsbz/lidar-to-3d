@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 
 from rebuild.church import kit
-from rebuild.church.kit import builders
+from rebuild.church.kit import builders, paint
 from rebuild.church.kit.builders import (
     Bar,
     Disc,
@@ -27,6 +27,7 @@ from rebuild.church.kit.builders import (
 from rebuild.church.kit.materials import WHITE
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, disc, relief
+from rebuild.for_blender import marks
 from rebuild.views import Axis, Side
 from rebuild.volumes import extruded
 
@@ -158,7 +159,7 @@ def rear_window(stage: Any) -> None:
         spot, 1.638, 2.75, 0.25,
         Frame(
             side=0.215, top=0.24, foot=0.195, proud=0.01, pieces=joints,
-            material=kit.Material.PAINTED_WOOD,
+            material=kit.Material.FLAKED_WOOD,
         ),
         leaves_at=0.09, border=0.085, bars=bars,
     )  # fmt: skip
@@ -188,14 +189,13 @@ def nave_round_window(stage: Any) -> None:
 
 
 def side_door(stage: Any) -> None:
-    """The rear one on the right side."""
+    """The rear one on the right side, with the marks that the scan shows on its leaves."""
     spot = Spot(Side.RIGHT, (10.83, 27.057, 1.375))
     _wall(stage, spot, (-1.1, 0.0, 1.1, 4.25), _arch(0.75, 3.8))
     leaf = Leaf(
-        panels=[Panel((0.10, 0.155), (0.508, 2.887), sunk=0.011)],
+        panels=[Panel((0.10, 0.145), (0.508, 2.887), sunk=0.011)],
         # A wide groove between its two boards, which ends below the top.
-        pieces=[Bar((0.304, 0.155), (0.304, 2.755), 0.024, out=-0.018)],
-        is_worn=True,
+        pieces=[Bar((0.304, 0.145), (0.304, 2.755), 0.024, out=-0.018)],
     )
     fan = [
         Bar((0, 3.17), (-0.36, 3.615), 0.03),
@@ -214,6 +214,8 @@ def side_door(stage: Any) -> None:
         spot, 1.70, 3.905, 0.30, frame, leaves_at=0.185, leaf=leaf, leaves_to=3.01, fan=fan
     )
     stage.add(door.frame, "Side door")
+    for piece in marks.put(door.leaves, stage.outlines("nave-right"), 0.01, paint.crack()):
+        stage.add(piece.thing, piece.name)
 
 
 def main_door_leaf(stage: Any) -> None:

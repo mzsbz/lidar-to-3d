@@ -16,6 +16,7 @@ class Material(StrEnum):
     SANDSTONE = "sandstone"
     ROOF_TILE = "roof tile"
     PAINTED_WOOD = "painted wood"
+    FLAKED_WOOD = "flaked wood"
     PAINTED_METAL = "painted metal"
     BLUE_METAL = "blue metal"
     RUSTY_METAL = "rusty metal"

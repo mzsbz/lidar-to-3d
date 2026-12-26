@@ -303,7 +303,7 @@ made = builders.door(
     Spot(Side.FRONT, (0, 0, 0)), 1.7, 3.9, 0.3,
     Frame(side=0.2, proud=0.01, is_arched=True, arch_from=2.9, arch_out=0.03, blocks=[block]),
     leaves_at=0.2, leaves_to=2.95,
-    leaf=Leaf(panels=[Panel((0.1, 0.2), (0.5, 1.7), sunk=0.01, edge=0.08)], is_worn=True),
+    leaf=Leaf(panels=[Panel((0.1, 0.2), (0.5, 1.7), sunk=0.01, edge=0.08)]),
 )
 result["parts"] = {name: measured(getattr(made, name)) for name in ("frame", "fan", "panes")}
 result["leaves"] = [measured(leaf) for leaf in made.leaves]
@@ -311,8 +311,6 @@ at = lambda x, z: seen_from(Side.FRONT, x, 0, z)[1]
 result["frame"] = [at(0.75, 2), at(0, 3.8), at(-0.75, 0.3), at(0.62, 0.3)]
 # On the leaf, in the groove around its panel, and in the panel.
 result["leaf"] = [at(0.6, 1), at(0.5, 1), at(0.35, 1)]
-foot = [value.value for value in made.leaves[0].data.attributes["foot"].data]
-result["foot"] = [min(foot), max(foot)]
 """
     )
     first, second = seen["leaves"]
@@ -321,8 +319,40 @@ result["foot"] = [min(foot), max(foot)]
     assert seen["frame"] == pytest.approx([0.01, 0.04, 0.01, 0.055], abs=1e-3)
     # The groove is deeper than the panel.
     assert seen["leaf"] == pytest.approx([-0.2, -0.216, -0.21], abs=1e-3)
-    # The paint knows how high it is above the foot, up to the end of the leaf.
-    assert seen["foot"] == close([1 - 2.95, 1])
+
+
+def test_what_one_door_shows_is_put_on_its_leaves(kit: Kit) -> None:
+    seen = kit(
+        """
+from rebuild.for_blender import marks
+from rebuild.outlines import Mark, Outline, Wall
+from rebuild.parts import Seen
+
+def a_door(y):
+    return builders.door(
+        Spot(Side.RIGHT, (10.865, y, 1.3)), 1.7, 3.9, 0.3, Frame(side=0.2), leaves_at=0.2,
+        leaf=Leaf(panels=[Panel((0.1, 0.2), (0.5, 1.7))]), leaves_to=2.95,
+    )
+
+worn, other = a_door(27.0), a_door(30.0)
+square = ((26.4, 1.4), (26.7, 1.4), (26.7, 1.8), (26.4, 1.8))
+peeled = Outline(1, Mark.FADED, 97, Seen.SEEN, square)
+pieces = marks.put(worn.leaves, Wall("right", Side.RIGHT, (peeled,)), 0.01)
+result["pieces"] = [measured(piece.thing) for piece in pieces]
+result["leaf"] = measured(other.leaves[0])
+result["marked"] = [
+    max((value.value for value in leaf.data.attributes["faded"].data), default=0) > 0.1
+    if "faded" in leaf.data.attributes else False
+    for leaf in (*worn.leaves, *other.leaves)
+]
+"""
+    )
+
+    (piece,) = seen["pieces"]
+    assert [piece["box"][i] for i in (1, 2, 4, 5)] == close([26.4, 1.4, 26.7, 1.8])
+    assert piece["materials"] == seen["leaf"]["materials"] == ["painted wood"]
+    # The leaf keeps the edge of the hole, and neither its mirror nor another door has a mark.
+    assert seen["marked"][1:] == [False, False, False]
 
 
 def test_a_single_leaf_with_a_diamond(kit: Kit) -> None:
