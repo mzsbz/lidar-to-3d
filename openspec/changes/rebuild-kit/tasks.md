@@ -123,9 +123,9 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 12. Whole-change check
 
-- [ ] 12.1 Go through every scenario of this change's specs and name the test that asserts it.
+- [x] 12.1 Go through every scenario of this change's specs and name the test that asserts it.
   Verify: the report lists each line that `grep -rn "#### Scenario" openspec/changes/rebuild-kit/specs` prints, with its test.
-- [ ] 12.2 If 11.2 changed the day of the review, adapt the test of 1.1 to it. Run the full local gates and the CI variant after everything is committed.
+- [x] 12.2 If 11.2 changed the day of the review, adapt the test of 1.1 to it. Run the full local gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped, `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, and `git diff --stat b2b1822 -- src pyproject.toml uv.lock` prints nothing.
 
 ## Workflow follow-up
