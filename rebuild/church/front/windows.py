@@ -5,9 +5,10 @@ Entries 19 to 24 of the parts list. In Blender only.
 The three are of one kind, but each was made by hand, so each has its own measures here. The left
 one leans to the right by 3 cm for each metre, the others hardly. All three follow the turned wall.
 
-What nobody sees from below is a guess: the foot of the leaves behind the slab, and how thick the
-irons are. Of the hooks the scan has a dark spot and a few points up to
-3 cm in front of the frame. That they are hooks, and their shape, is a guess as well.
+What nobody sees from below is a guess: the foot of the leaves behind the slab, and the back edge
+and the upper side of the handrails. The irons are 1 cm thick, because the points of one bar lie
+within 2 to 6 mm of its middle line. Of the hooks the scan has a faint dark spot and a few points up
+to 3 cm in front of the frame. That they are hooks, and their shape, is a guess as well.
 """
 
 from collections.abc import Callable, Sequence
@@ -18,7 +19,7 @@ from typing import Any
 import numpy as np
 
 from rebuild.church import kit
-from rebuild.church.kit import builders
+from rebuild.church.kit import builders, paint
 from rebuild.church.kit.builders import Bar, Disc, Frame
 from rebuild.church.kit.objects import Spot, joined, made
 from rebuild.for_blender.site import Site
@@ -143,7 +144,8 @@ _FLOOR = (
 )  # fmt: skip
 _IN_WALL = 0.040  # how far the slabs reach into it, so that none gapes where the wall is turned
 # The railings are alike: how high, the way of a bar before its handrail, and the band of rings.
-_HIGH, _RINGS = 1.213, 0.695
+_HIGH, _RINGS = 1.215, 0.695
+_HANDRAIL = (0.056, 0.028)  # how deep and how high, from sections of all three along their bows
 _BULGE = (
     (-0.045, 1.193), (-0.055, 1.050), (-0.040, 0.873), (0.015, 0.670), (0.055, 0.535),
     (0.070, 0.455), (0.070, 0.375), (0.056, 0.320), (0.018, 0.250), (-0.020, 0.212),
@@ -163,7 +165,7 @@ def build(site: Site) -> None:
         floor = made(_floor(window), kit.Material.WHITE_PLASTER)
         site.add(floor, f"Floor of the {window.name} balcony", parent=slab)
     for i, (x, z, y) in enumerate(_HOOKS, start=1):
-        hook = made(_hook(), kit.Material.BARE_METAL, Spot(Side.FRONT, (x, y, z)))
+        hook = made(_hook(), kit.Material.RUSTY_METAL, Spot(Side.FRONT, (x, y, z)))
         site.add(hook, f"Hook {i} beside the front windows", entry=24, seen="partly seen")
 
 
@@ -210,6 +212,7 @@ def _window(site: Site, it: _Window) -> None:
         return np.stack([x + it.leans * up, y + face + _PROUD, z], axis=1)
 
     moulding = made(_moulding(it, half), kit.Material.PAINTED_WOOD, spot)
+    paint.freshen(thing.leaves, moulding)
     for part in (thing.frame, thing.leaves, thing.panes, moulding):
         _move(part, standing)
     site.add(thing.frame, f"Frame of the {it.name} window", entry=19, seen="seen")
@@ -274,6 +277,7 @@ def _balcony(site: Site, it: _Balcony, name: str) -> Any:
         bulge=_BULGE,
         rings_at=_RINGS,
         spout_material=kit.Material.PAINTED_METAL,
+        handrail=_HANDRAIL,
     )
 
     def hanging(at: np.ndarray) -> np.ndarray:
@@ -283,6 +287,7 @@ def _balcony(site: Site, it: _Balcony, name: str) -> Any:
 
     _move(thing.slab, hanging)
     _move(thing.railing, lambda at: at + np.array([it.rail_x - it.x, 0, 0]))
+    paint.freshen(thing.railing, thing.spout)
     site.add(thing.slab, f"Balcony slab of the {name} window", entry=21, seen="seen")
     site.add(thing.spout, f"Spout of the {name} balcony", entry=22, seen="partly seen")
     site.add(thing.railing, f"Railing of the {name} balcony", entry=23, seen="seen")

@@ -273,6 +273,31 @@ result["parts"] = {name: measured(getattr(made, name)) for name in ("slab", "spo
     assert spout[3] > 11.07
 
 
+def test_a_handrail_can_be_heavier(kit: Kit) -> None:
+    seen = kit(
+        """
+def rail(**more):
+    '''In the middle between both bars: its front and back edge, its foot and its top.'''
+    railing = builders.balcony(
+        Spot(Side.FRONT, (0, 0, 0)), width=1.6, out=0.23, height=1.2,
+        slab=((0.05, 0.0), (0.0, 0.2)), shoulder=0.08, bow=1.1, rail_width=1.28, rail_out=0.25,
+        bars=2, bulge=((-0.03, 1.0), (-0.03, 0.2)), **more,
+    ).railing
+    places = [v.co for v in railing.data.vertices if abs(v.co.x) < 0.01 and v.co.z > 1.1]
+    _, y, z = zip(*places, strict=True)
+    return [min(y), max(y), min(z), max(z)], measured(railing)["faults"]
+
+result["rails"] = [rail(), rail(handrail=(0.056, 0.028))]
+"""
+    )
+    (usual, _), (heavy, faults) = seen["rails"]
+
+    assert usual == close([-0.25, -0.21, 1.188, 1.2])
+    # It grows towards the wall and down. Its front edge and its top stay.
+    assert heavy == close([-0.25, -0.194, 1.172, 1.2])
+    assert faults == []
+
+
 def test_the_caller_says_how_worn_a_railing_is_and_how_dark_a_pane(kit: Kit) -> None:
     seen = kit(
         """

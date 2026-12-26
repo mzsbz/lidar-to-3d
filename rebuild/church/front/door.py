@@ -17,7 +17,7 @@ import numpy as np
 from mathutils import Matrix  # pyright: ignore[reportMissingImports]
 
 from rebuild.church import kit
-from rebuild.church.kit import builders
+from rebuild.church.kit import builders, paint
 from rebuild.church.kit.builders import Bar, Leaf, Panel, Strip
 from rebuild.church.kit.objects import Spot, joined, made
 from rebuild.church.kit.relief import Layer, arc, bar, rectangle, relief
@@ -283,6 +283,7 @@ def _leaves(site: Site) -> None:
         low = _LEAF[0] - 3
         x = _MEETING + side * 0.002 + _LEAN[0] * low
         thing.location = (x, _LEAVES_AT + _LEAN[1] * low, _LEAF[0])
+        paint.freshen(thing)
         site.add(thing, f"Leaf of the main door, {name}", entry=13, seen="partly seen")
 
 
@@ -327,6 +328,7 @@ def _fan(site: Site) -> None:
     layers += [Layer(_curved(*size, _ARC_MIDDLE, foot - 1), 0.0) for size in _ARCS]
     layers += [Layer(bar(a, b, _BAR), 0.0) for a, b in (*_RAYS, *_AROUND_PANE)]
     fan = made(_standing(relief("Fan", layers, 0.04)), kit.Material.PAINTED_WOOD)
+    paint.freshen(fan)
     site.add(fan, "Fan over the main door", entry=15, seen="seen")
     places = np.array(_VIOLET)
     tones = np.random.default_rng(15)
@@ -350,6 +352,7 @@ def _board(site: Site) -> None:
     layers += [Layer(rectangle(left - 1, start, right + 1, end), None)]
     layers += [Layer(rectangle(x - _BAR / 2, start, x + _BAR / 2, end), 0.0) for x in _UPRIGHTS]
     board = made(_standing(relief("Board", layers, 0.10)), kit.Material.PAINTED_WOOD)
+    paint.freshen(board)
     site.add(board, "Board over the main door", entry=16, seen="seen")
     boards = [Layer(rectangle(left, start - 0.02, right, end + 0.02), _SUNK)]
     grey = made(_standing(relief("Boards", boards, 0.06)), kit.Material.PAINTED_WOOD)
@@ -371,6 +374,7 @@ def _year(site: Site) -> None:
     plate = made(
         _standing(relief("Plate", [Layer(outline, -0.002)], 0.03)), kit.Material.PAINTED_WOOD
     )
+    paint.freshen(plate)
     site.add(plate, "Plate with the year", entry=17, seen="seen")
     around = rectangle(left, _BOARD[1], right, _BOARD[2])
     layers = [Layer(around, None), *(Layer(line, 0.0) for line in _numerals())]

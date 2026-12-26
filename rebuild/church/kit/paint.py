@@ -11,6 +11,8 @@ painted wood:
 
 A crack, or a joint with dirt in it, is a line, for which `crack` is the material.
 
+Wood and white metal that were painted not long ago are made lighter and cleaner with `freshen`.
+
 Where each colour comes from:
 
 - painted wood: the side door near the right tower, y 7.95 to 8.95 and z 2.55 to 4.1. It is in the
@@ -18,6 +20,8 @@ Where each colour comes from:
   The main door has the same paint, as the user decided. The places without paint and the dust:
   the foot of the rear side door on the right
 - flaked wood: the frames of the lower windows of the rear wing. Its flakes and cracks are invented
+- fresh paint: the front windows in the same sun as a wall of 246. Their boards have 232 to 245,
+  and the bars and the handrails of their balconies 220 to 248 without a tint
 - painted metal: the railing of the ramp beside the right tower, and those on the steps in the sun
 - blue metal: the post of the handrail on the left stairs, 59, 62, 146 beside steps of 222, 217,
   225 in the same light, and the bar of the cross on the gable, 88, 92, 168
@@ -32,11 +36,22 @@ from dataclasses import dataclass
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
+import numpy as np
 
 from rebuild.church.kit.patterns import Patterns
+from rebuild.for_blender import attributes
 from rebuild.for_blender.marks import EDGE
 from rebuild.for_blender.nodes import Colour, srgb
 from rebuild.outlines import Mark
+
+_FRESH = "fresh"
+
+
+def freshen(*things: Any, share: float = 1.0) -> None:
+    """Nearly as white as the walls, and hardly dirty. A smaller share is nearer to old paint."""
+    for thing in things:
+        values = np.full(len(thing.data.vertices), share, float)
+        attributes.write(thing.data, _FRESH, "FLOAT", "POINT", values)
 
 
 def wood() -> Any:
@@ -57,9 +72,13 @@ def _wood(name: str, is_flaked: bool) -> Any:
     mottle = s.clouds(19, 203, 6, 0.64)
     fibre = s.clouds(1, 204, 4, 0.6, (120, 120, 3.5))  # the wood shows through the paint
     drift = s.total(s.clouds(0.5, 201, 3, 0.5), s.times(patch, 0.6))
-    colour = n.mix(n.step(drift, -2.0, 2.0), srgb(229, 227, 220), srgb(216, 214, 208))
+    fresh = n.attribute(_FRESH)
+    old = n.mix(n.step(drift, -2.0, 2.0), srgb(229, 227, 220), srgb(216, 214, 208))
+    new = n.mix(n.step(drift, -2.0, 2.0), srgb(238, 237, 233), srgb(231, 230, 225))
+    colour = n.mix(fresh, old, new)
     run = s.total(s.clouds(1, 205, 6, 0.6, (11, 11, 0.6)), s.times(patch, 0.5))
-    colour = s.veil(colour, srgb(194, 188, 178), run, 0.4, 3.2, 0.3)
+    grimy = s.times(n.subtract(1, s.times(fresh, 0.7)), 0.3)
+    colour = s.veil(colour, srgb(194, 188, 178), run, 0.4, 3.2, grimy)
     colour = _dirty(s, colour, s.total(s.times(patch, 0.05), s.times(mottle, 0.02)))
     colour = s.shaken(colour, s.times(mottle, 0.008), s.times(fibre, 0.006))
     off = _peeled(s)
@@ -146,6 +165,7 @@ class _Coat:
     rust_run: Colour  # what the rust stains around it
     chipped: float  # above this many spreads of the clouds it is off: 3 hardly anywhere, 0 half
     grimy: float  # the largest share of the grime
+    fresh: Colour | None = None  # painted not long ago, for those that `freshen` can change
 
 
 def metal() -> Any:
@@ -157,6 +177,7 @@ def metal() -> Any:
         srgb(170, 138, 115),
         2.8,
         0.55,
+        srgb(236, 235, 232),
     )
     return _metal("Painted metal", white)
 
@@ -187,8 +208,14 @@ def _metal(name: str, coat: _Coat) -> Any:
     drift = s.total(s.clouds(0.9, 221, 3, 0.5), s.times(patch, 0.7))
     colour = n.mix(n.step(drift, -2.0, 2.0), coat.usual, coat.faded)
     grime = s.total(s.clouds(9, 225, 7, 0.64), s.times(patch, 0.5))
-    colour = s.veil(colour, coat.grime, grime, 0.2, 2.8, coat.grimy)
     chip = s.total(s.clouds(30, 226, 5, 0.62, warp=0.3), s.times(patch, 0.8))
+    grimy = coat.grimy
+    if coat.fresh is not None:
+        fresh = n.attribute(_FRESH)
+        colour = n.mix(fresh, colour, coat.fresh)
+        grimy = s.times(n.subtract(1, s.times(fresh, 0.8)), grimy)
+        chip = n.subtract(chip, s.times(fresh, 0.5))
+    colour = s.veil(colour, coat.grime, grime, 0.2, 2.8, grimy)
     # Rust runs a little out of every chip.
     colour = s.veil(colour, coat.rust_run, chip, coat.chipped - 1.2, coat.chipped + 0.4, 0.4)
     off = n.step(chip, coat.chipped, coat.chipped + 0.35)
