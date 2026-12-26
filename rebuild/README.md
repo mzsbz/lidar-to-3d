@@ -191,6 +191,62 @@ Score the wall before `marks.put` cuts it, and let the lines run over the repair
 
 The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time.
 
+### Builders
+
+`kit/builders.py` holds what regions build again and again. All sizes are metres, and each builder gives back its things with their materials, hung below one another. A region gives the topmost one to `hand_over` with its entry, and everything below it comes along.
+
+| Builder | What it makes | The topmost thing |
+| --- | --- | --- |
+| `window` | a square or an arched window: a frame, leaves with bars and boards, and panes | `frame` |
+| `round_window` | a round one with a raised ring, or without one in a round hole | `ring`, or `leaf` if it has no ring |
+| `balcony` | a slab with rounded shoulders and a spout, and a railing with bulging bars | `slab` |
+| `door` | a frame, a fan of glass, and two leaves of which one is the mirror of the other | `frame` |
+| `leaf` | one leaf alone, for a door whose frame belongs to the region | the leaf |
+| `moulding` | a profile along a path, with one mitre at each corner | the moulding |
+| `tiled_roof` | slopes of tiles of any flat outline, and a ridge with mortar | each of `slopes`; the ridge hangs below the first |
+
+This region is the right wall of the small house in the tests, with its five windows:
+
+```python
+from rebuild.church import kit
+from rebuild.church.kit.builders import Bar, Frame, Spot, hand_over, window
+from rebuild.church.kit.objects import made
+from rebuild.church.kit.relief import Layer, relief
+from rebuild.for_blender.site import Site
+from rebuild.views import Side
+
+FRAME = Frame(side=0.10, top=0.14, foot=0.08, proud=0.03)
+CROSS = [Bar((0, 0), (0, 1.2), 0.06), Bar((-0.4, 0.8), (0.4, 0.8), 0.04, out=0.004)]
+
+
+def build(site: Site) -> None:
+    v = site.volumes
+    places = [1.4, 2.8, 4.2, 5.6, 7.0]  # the middle of each window
+    outline = [(v.FRONT_BACK, 0), (v.NAVE_BACK, 0), (v.NAVE_BACK, 3.9), (v.FRONT_BACK, 3.9)]
+    layers = [Layer(outline, 0)]
+    for y in places:
+        # A hole is a little smaller than its frame, which covers its sides.
+        left, right = y - 0.38, y + 0.38
+        layers.append(Layer([(left, 1.42), (right, 1.42), (right, 2.58), (left, 2.58)], None))
+    shape = relief("Wall", layers, 0.4)
+    wall = made(shape, kit.Material.CEMENT, Spot(Side.RIGHT, (v.HALF, 0, 0)))
+    site.add(wall, "Right wall", entry=7, seen="seen")
+    for i, y in enumerate(places, 1):
+        spot = Spot(Side.RIGHT, (v.HALF, y, 1.4))
+        thing = window(spot, 0.8, 1.2, 0.3, FRAME, leaves_at=0.12, border=0.04, bars=CROSS)
+        hand_over(site, thing.frame, f"Window {i}", entry=4, seen="seen")
+```
+
+- `hand_over` names what is below a thing, such as `Window 3, panes`. `details` marks what the scan shows less clearly: `details={"panes": "invented"}`.
+- A `Spot` is a place in the church and the side from which it is seen. From there a builder counts x to the right, y into the wall and z up, so on the left side of the church x runs towards the front. A window, a door and a balcony begin at the middle of their foot, a round window at its middle, and a `leaf` ends at it, with its hinge on the left, or on the right with `is_right`. `moulding` and `tiled_roof` take places in the church instead.
+- `Bar`, `Disc`, `Plate`, `Strip` and `Panel` are painted on a frame or a leaf one after the other: a later one covers an earlier one, and all of it is one body. `out` is how far a piece stands out, and a negative one is a groove.
+- The path of a moulding runs against the clock as seen from above, and its profile is given outwards and up, as for `swept`. The outline of a slope begins with the left and the right end of its eaves, as seen from outside.
+- What cannot be built is refused, and the message names the size, for example of a frame that leaves nothing of its opening.
+- Frames, rings and slabs are `plain white` until a region gives them a `material`. It stands in for the white plaster, which the kit does not have yet.
+- `kit/builder_samples.py` calls each builder with sizes that were measured in the scan. Begin with one of these calls.
+
+A new builder goes into `BUILDERS` in `kit/builders.py` and gets a sample. `tests/test_rebuild_kit.py` refuses one without a sample.
+
 ## The two lights
 
 | Light | What it is for |

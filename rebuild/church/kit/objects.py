@@ -1,6 +1,6 @@
 """What every builder of the kit needs to turn a shape into an object. Runs in Blender only."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import radians
 from typing import Any
@@ -10,7 +10,7 @@ import numpy as np
 from mathutils import Matrix  # pyright: ignore[reportMissingImports]
 
 from rebuild.church.kit.materials import get
-from rebuild.for_blender.site import mesh_object
+from rebuild.for_blender.site import RefusedError, Site, mesh_object
 from rebuild.views import Side
 from rebuild.volumes import Shape
 
@@ -59,6 +59,38 @@ def below(top: Any, *things: Any) -> None:
     for thing in things:
         thing.parent = top
         thing.matrix_basis = Matrix.Identity(4)
+
+
+def hand_over(
+    site: Site,
+    thing: Any,
+    name: str,
+    entry: int,
+    seen: str,
+    details: Mapping[str, str] | None = None,
+) -> Any:
+    """Give a region's thing and everything below it to the build, and get it back.
+
+    What is below is named after the thing, such as 'Window 3, panes', or 'Door, leaf 1' and
+    'Door, leaf 2' if there are several. `details` says what the scan shows less clearly, by the
+    last part of that name: `{"panes": "invented"}`.
+    """
+    parts = thing.children_recursive
+    kinds = [part.name.split(".")[0].lower() for part in parts]
+    names = [
+        f"{kind} {kinds[: i + 1].count(kind)}" if kinds.count(kind) > 1 else kind
+        for i, kind in enumerate(kinds)
+    ]
+    marks = dict(details or {})
+    for unknown in marks.keys() - set(names):
+        raise RefusedError(
+            f"'{name}' has no '{unknown}' below it. It has {', '.join(names) or 'nothing'}"
+        )
+    above = {part: part.parent for part in parts}
+    site.add(thing, name, entry=entry, seen=seen)
+    for part, kind in zip(parts, names, strict=True):
+        site.add(part, f"{name}, {kind}", seen=marks.get(kind), parent=above[part])
+    return thing
 
 
 def joined(name: str, shapes: Sequence[Shape]) -> Shape:

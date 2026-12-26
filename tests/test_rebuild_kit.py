@@ -1,13 +1,18 @@
 """The builders of the kit: to measure, closed, facing outwards, and refusing what cannot be."""
 
+import json
 import re
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
+import rebuild_scene as scene
 from in_blender import look_at
+
+from rebuild.__main__ import main
 
 pytestmark = pytest.mark.blender
 
@@ -462,6 +467,47 @@ result["left"] = [thing.name for thing in bpy.data.objects]
 # --- what is shared
 
 
+def test_a_region_hands_over_a_thing_with_all_its_details(kit: Kit) -> None:
+    seen = kit(
+        """
+from rebuild.for_blender.site import Site
+from rebuild.parts import Region
+
+site = Site(Region.NAVE, None, {})
+spot = Spot(Side.FRONT, (0, 0, 0))
+door = builders.door(
+    spot, 1.7, 3.9, 0.3, Frame(side=0.2, is_arched=True), leaves_at=0.2, leaf=Leaf(), leaves_to=2.95
+)
+details = {"panes": "invented", "leaf 2": "partly seen"}
+builders.hand_over(site, door.frame, "Door", entry=13, seen="seen", details=details)
+single = builders.leaf(Spot(Side.FRONT, (5, 0, 0)), 1.2, 3.7, 0.05, Leaf())
+builders.hand_over(site, single, "Single leaf", entry=14, seen="seen")
+result["marks"] = {thing.name: site.mark(thing) for thing in site.parts}
+result["left"] = [thing.name for thing in bpy.data.objects if thing not in [site.top, *site.parts]]
+result["parts"] = [measured(thing) for thing in site.parts]
+try:
+    other = builders.leaf(spot, 1.2, 3.7, 0.05, Leaf())
+    builders.hand_over(site, other, "Other", entry=14, seen="seen", details={"pane": "invented"})
+except Exception as error:
+    result["message"] = str(error)
+"""
+    )
+
+    assert seen["marks"] == {
+        "Door": [13, "seen", "Door"],
+        "Door, fan": [13, "seen", "Door"],
+        "Door, leaf 1": [13, "seen", "Door"],
+        "Door, leaf 2": [13, "partly seen", "Door"],
+        "Door, panes": [13, "invented", "Door"],
+        "Single leaf": [14, "seen", "Single leaf"],
+    }
+    assert seen["left"] == []
+    # Everything is still in its place.
+    size = [-0.85, -0.02, 0, 5, 0.28, 3.9]
+    assert together({str(i): part for i, part in enumerate(seen["parts"])}) == close(size)
+    assert re.search("'Other'.*no 'pane'", seen["message"])
+
+
 def test_two_callers_share_one_material(kit: Kit) -> None:
     seen = kit(
         """
@@ -520,3 +566,21 @@ result["there are"] = names
     assert len(seen["there are"]) == 6
     assert seen["builders"] == [], "these builders have no sample"
     assert seen["materials"] == [], "these materials have no sample"
+
+
+def test_the_example_in_the_readme_is_a_region(tmp_path: Path) -> None:
+    text = (ROOT / "rebuild" / "README.md").read_text(encoding="utf-8")
+    example = re.search(r"\n### Builders\n.*?```python\n(.*?)```", text, re.DOTALL)
+    assert example is not None
+    house, out = tmp_path / "house", tmp_path / "out"
+    shutil.copytree(scene.FOLDER, house)
+    (house / "regions" / "nave.py").write_text(example[1], encoding="utf-8")
+
+    assert main(["build", "--building", str(house), "--out", str(out)]) == 0
+
+    parts = json.loads((out / "church.json").read_text(encoding="utf-8"))["parts"]
+    nave = [part for part in parts if part["region"] == "nave" and part["entry"] is not None]
+    things = {part["thing"]: part["entry"] for part in nave}
+    assert things == {"Right wall": 7} | {f"Window {number}": 4 for number in range(1, 6)}
+    # The leaves and the panes come along with their frames.
+    assert len(nave) == 1 + 5 * 3

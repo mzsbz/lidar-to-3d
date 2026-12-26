@@ -95,7 +95,7 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py -k "window or balcony"` passes. Look at each sample beside the scan and name what differs.
 - [x] 8.4 Write door, moulding and tiled roof. Samples: a side door, one leaf of the main door after the table in `design-look.md`, a cornice around a corner, a piece of roof with ridge and mortar.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py` passes. Look at each sample beside the scan and name what differs.
-- [ ] 8.5 Describe the builders in `rebuild/README.md`, with one example. Commit and report.
+- [x] 8.5 Describe the builders in `rebuild/README.md`, with one example. Commit and report.
   Verify: the example runs as a region of the small house in a throwaway copy with `nix develop --command uv run python -m rebuild build --building <copy>`, and `git status --short` is empty.
 
 ## 9. White, blue and cream plaster (`modeller`, only after the user accepted the red wall)
