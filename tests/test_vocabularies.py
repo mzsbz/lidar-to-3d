@@ -44,7 +44,7 @@ def test_lights() -> None:
 
 def test_materials_of_the_kit() -> None:
     """A name joins this list together with its material and its sample."""
-    assert [str(member) for member in Material] == []
+    assert [str(member) for member in Material] == ["red plaster"]
 
 
 def test_kinds_of_marks_on_a_wall() -> None:

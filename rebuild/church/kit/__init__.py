@@ -11,6 +11,8 @@ from typing import Any
 class Material(StrEnum):
     """The names of the materials. Each gets a maker in materials.py and a sample."""
 
+    RED_PLASTER = "red plaster"
+
 
 def material(name: str) -> Any:
     """The material of this name. The first call in a file makes it, the next ones return it."""

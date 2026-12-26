@@ -5,11 +5,14 @@ from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 
+from rebuild.church.kit import Material, plaster
 from rebuild.for_blender.site import RefusedError
 from rebuild.tables import one_of
 
 # By the names of kit.Material.
-MAKERS: dict[str, Callable[[], Any]] = {}
+MAKERS: dict[str, Callable[[], Any]] = {
+    Material.RED_PLASTER: lambda: plaster.make(plaster.RED),
+}
 
 
 def get(name: str) -> Any:

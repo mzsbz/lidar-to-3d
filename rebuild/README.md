@@ -132,6 +132,8 @@ for piece in marks.put([wall, foot], site.outlines("nave-right")):
 
 `put` gets everything that an outline can run over, with its materials and without modifiers. The mesh then carries the values that `for_blender/marks.py` describes, and a material reads them with the node *Attribute*: `repair` is 0.10 on the edge, more inside and 0 far away. So that a border shows no seam, the material has to take its patterns from the place in the world.
 
+Build a wall that gets outlines from faces that are about as long as they are high, such as squares of 10 cm. `put` halves the sides of a face until they are short, so that a face of 5 m by 10 cm ends as thousands of splinters: the red wall of the kit had 3.1 million triangles that way, and 0.44 million from squares. Outlines narrower than 2 cm need `cell` 0.01.
+
 ## The kit
 
 `church/kit/` makes what more than one region needs, so that it is judged once and looks the same everywhere. It runs in Blender, and it reads no region.
@@ -166,6 +168,15 @@ SAMPLES = [
     ),
 ]
 ```
+
+`kit/plaster.py` makes painted plaster in any colours. Its first lines say what `tone` and `edge` of an outline mean on it. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
+
+```python
+lines = [plaster.Scored(((18.7, 2.14, 0.9), (23.8, 2.17, 0.4)))]  # y, z, how clear it is there
+stage.add(plaster.score([wall], Side.RIGHT, lines, "Lines of the wall"), "Lines of the wall")
+```
+
+Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well.
 
 The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time.
 
