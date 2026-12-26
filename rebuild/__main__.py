@@ -52,10 +52,22 @@ def _view(options: argparse.Namespace) -> int:
     from rebuild import blueprint, drawings
     from rebuild.drawings import Light, Shot
 
+    is_scan = options.of == "scan"
+    if options.points and not is_scan:
+        raise InputError("only the scan has points. Leave out --points, or --of rebuild")
+    if options.points and options.grey:
+        raise InputError("points have no light of their own. Leave out --points or --grey")
     building, out = Building.read(options.building), _out(options)
     box = Box.of(options.box)
     view = View("view", Side(options.side), box, options.scale or _fitting(options.side, box))
-    is_scan = options.of == "scan"
+    width, height = view.size
+    if options.points:
+        made = blueprint.read(building, out)
+        target = options.to or _drawing(out, f"points-{options.side}", box)
+        count = drawings.draw_points(view, made.points, target)
+        size = f"{width} x {height} pixels, {view.scale:g} for each metre"
+        print(f"{target}: {size}, {count:,} points. Magenta: no point")
+        return 0
     file = blueprint.read(building, out).scan_file if is_scan else out / assembly.FILE
     if not file.is_file():
         raise LidarTo3dError(f"{file} does not exist. Make it with: {assembly.BUILD_IT}")
@@ -63,7 +75,6 @@ def _view(options: argparse.Namespace) -> int:
     kind = "-grey" if options.grey else ""
     target = options.to or _drawing(out, f"{options.of}-{options.side}{kind}", box)
     drawings.render(file, [Shot(view, light, target)])
-    width, height = view.size
     print(f"{target}: {width} x {height} pixels, {view.scale:g} for each metre")
     return 0
 
@@ -317,6 +328,12 @@ def _parser() -> argparse.ArgumentParser:
     command = add("view", _view, "draw a straight-on view of any box")
     command.add_argument("--side", choices=[str(side) for side in Side], required=True)
     command.add_argument("--grey", action="store_true", help="plain grey shapes, no colours")
+    command.add_argument(
+        "--points",
+        action="store_true",
+        help="draw the scan's own points instead of its mesh, which has no thin wires; a place "
+        "without a point is magenta",
+    )
     add_box(command)
     add_choice(command, ["scan", "rebuild"])
 

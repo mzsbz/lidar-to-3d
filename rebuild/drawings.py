@@ -20,6 +20,8 @@ from rebuild.views import Camera, Section, View
 FOR_BLENDER = Path(__file__).with_name("for_blender")
 
 NEAR_THE_CUT = 0.005  # metres on each side in which the scan's points are drawn
+POINT = 0.006  # metres: how wide a point is in a view of the points
+NO_POINT = (255, 0, 255)  # magenta, which no wall has. A white gap would look like a white wire
 _LARGEST = 12_000  # pixels along one side
 
 _WHITE, _BLACK, _RED = (255, 255, 255), (0, 0, 0), (225, 0, 0)
@@ -99,6 +101,40 @@ def render(file: Path, shots: Sequence[Shot]) -> str:
             raise LidarTo3dError(f"Blender did not write {shot.path}. It printed:\n{printed}")
     (device,) = (line.split()[1] for line in printed.splitlines() if line.startswith("DEVICE "))
     return device
+
+
+def draw_points(view: View, points: Points, target: Path) -> int:
+    """A view of the scan's points themselves, the nearest in front. Returns how many it holds.
+
+    Each is a square in its own colour. Where the scan has none, the picture has `NO_POINT`.
+    """
+    check_size(view)
+    width, height = view.size
+    pixels = np.full((height * width, 3), NO_POINT, np.uint8)
+    nearest = np.full(height * width, -np.inf, np.float32)
+    wide = max(1, round(POINT * view.scale))  # pixels
+    count = 0
+    for places, colours in points.each_cube([view.box]):
+        inside = view.box.holds(places)
+        places, colours = places[inside], colours[inside]
+        count += len(places)
+        near = (places @ view.side.outwards).astype(np.float32)
+        # The nearest last, because of several values for one pixel the last one stays.
+        order = np.argsort(near, kind="stable")
+        near, colours = near[order], colours[order]
+        left_top = np.floor(view.pixels(places[order]) - (wide - 1) / 2).astype(np.int64)
+        for across, down in np.ndindex(wide, wide):
+            column, row = (left_top + np.array([across, down])).T
+            seen = (column >= 0) & (column < width) & (row >= 0) & (row < height)
+            pixel = (row * width + column)[seen]
+            is_nearer = near[seen] > nearest[pixel]
+            pixel = pixel[is_nearer]
+            nearest[pixel] = near[seen][is_nearer]
+            pixels[pixel] = colours[seen][is_nearer]
+    with explained(f"{target} could not be written"):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(pixels.reshape(height, width, 3)).save(target)
+    return count
 
 
 def draw_section(
