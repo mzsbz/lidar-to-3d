@@ -44,6 +44,7 @@ class Shot:
     light: Light
     path: Path
     collection: str | None = None  # draw only this one of the file
+    kelvin: int | None = None  # another temperature of the afternoon's sun than the recorded one
 
 
 def check_size(view: View) -> None:
@@ -84,6 +85,7 @@ def render(file: Path, shots: Sequence[Shot]) -> str:
                 "light": str(shot.light),
                 "camera": shot.camera.for_blender(),
                 "collection": shot.collection,
+                "kelvin": shot.kelvin,
             }
             for shot in shots
         ],

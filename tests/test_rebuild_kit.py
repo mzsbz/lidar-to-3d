@@ -11,8 +11,13 @@ import numpy as np
 import pytest
 import rebuild_scene as scene
 from in_blender import look_at
+from PIL import Image
 
+from rebuild import drawings
 from rebuild.__main__ import main
+from rebuild.box import Box
+from rebuild.drawings import Light, Shot
+from rebuild.views import Side, View
 
 pytestmark = pytest.mark.blender
 
@@ -273,23 +278,84 @@ result["parts"] = {name: measured(getattr(made, name)) for name in ("slab", "spo
     assert spout[3] > 11.07
 
 
+def test_a_handrail_can_be_heavier(kit: Kit) -> None:
+    seen = kit(
+        """
+def rail(**more):
+    '''In the middle between both bars: its front and back edge, its foot and its top.'''
+    railing = builders.balcony(
+        Spot(Side.FRONT, (0, 0, 0)), width=1.6, out=0.23, height=1.2,
+        slab=((0.05, 0.0), (0.0, 0.2)), shoulder=0.08, bow=1.1, rail_width=1.28, rail_out=0.25,
+        bars=2, bulge=((-0.03, 1.0), (-0.03, 0.2)), **more,
+    ).railing
+    places = [v.co for v in railing.data.vertices if abs(v.co.x) < 0.01 and v.co.z > 1.1]
+    _, y, z = zip(*places, strict=True)
+    return [min(y), max(y), min(z), max(z)], measured(railing)["faults"]
+
+result["rails"] = [rail(), rail(handrail=(0.056, 0.028))]
+"""
+    )
+    (usual, _), (heavy, faults) = seen["rails"]
+
+    assert usual == close([-0.25, -0.21, 1.188, 1.2])
+    # It grows towards the wall and down. Its front edge and its top stay.
+    assert heavy == close([-0.25, -0.194, 1.172, 1.2])
+    assert faults == []
+
+
 def test_the_caller_says_how_worn_a_railing_is_and_how_dark_a_pane(kit: Kit) -> None:
     seen = kit(
         """
 railed = builders.balcony(
     Spot(Side.FRONT, (0, 0, 0)), width=1.6, out=0.23, height=1.2, slab=((0.05, 0.0), (0.0, 0.2)),
     shoulder=0.08, bow=1.1, rail_width=1.28, rail_out=0.25, bars=3, bulge=((0.0, 1.0), (0.0, 0.2)),
-    railing_material=kit.Material.RUSTY_METAL,
+    railing_material=kit.Material.RUSTY_METAL, spout_material=kit.Material.PAINTED_METAL,
 )
 glazed = builders.window(
     Spot(Side.FRONT, (3, 0, 0)), 1.2, 2, 0.3, Frame(side=0.2), leaves_at=0.2, border=0.05,
     glass=kit.Material.DARK_GLASS,
 )
-result["materials"] = [measured(thing)["materials"] for thing in (railed.railing, glazed.panes)]
+things = railed.railing, railed.spout, glazed.panes
+result["materials"] = [measured(thing)["materials"] for thing in things]
 """
     )
 
-    assert seen["materials"] == [["rusty metal"], ["dark glass"]]
+    assert seen["materials"] == [["rusty metal"], ["painted metal"], ["dark glass"]]
+
+
+def test_no_two_panes_of_a_window_with_a_seed_look_alike(kit: Kit) -> None:
+    seen = kit(
+        """
+def glazed(seed):
+    '''The box and the faults of the panes, and which glass and which tone each of them has.'''
+    panes = builders.window(
+        Spot(Side.FRONT, (0, 0, 0)), 1.2, 2.2, 0.3, Frame(side=0.2), leaves_at=0.2, border=0.05,
+        bars=[Bar((0, 0), (0, 2.2), 0.1), Bar((-1, 1.5), (1, 1.5), 0.1)], coloured_from=1.5,
+        seed=seed,
+    ).panes
+    kinds = [material.name for material in panes.data.materials]
+    tones = panes.data.attributes.get("pane")
+    if tones is None:
+        return measured(panes), None
+    of_faces = zip(panes.data.polygons, tones.data, strict=True)
+    looks = {(kinds[face.material_index], tone.value) for face, tone in of_faces if tone.value}
+    return measured(panes), sorted(looks)
+
+result["windows"] = [glazed(seed) for seed in (7, 7, 8, None)]
+"""
+    )
+    windows, looks = zip(*seen["windows"], strict=True)
+
+    # Two of clear glass, and above the bar two of coloured glass, whose tones differ less.
+    assert [kind for kind, _ in looks[0]] == ["clear glass"] * 2 + ["coloured glass"] * 2
+    assert len({tone for _, tone in looks[0]}) == 4
+    assert all(abs(tone) <= 0.4 for _, tone in looks[0][2:])
+    assert looks[0] == looks[1] != looks[2]
+    # Without a seed the panes are one sheet of each glass, and just as large.
+    assert looks[3] is None
+    for window in windows:
+        assert window["faults"] == []
+        assert window["box"] == close(windows[3]["box"])
 
 
 # --- doors
@@ -612,6 +678,62 @@ def test_two_regions_share_one_material(tmp_path: Path) -> None:
     used = {part["name"]: part["materials"] for part in church["parts"] if part["materials"]}
     assert used == {"Front wall": ["red plaster"], "Side walls": ["red plaster"]}
     assert list(church["materials"]) == ["red plaster"]
+
+
+# One slab of a metre for each mark, one after the other along y, and the last one without any.
+CEMENT = """
+from rebuild.church.kit import cracks, stone
+from rebuild.church.kit.objects import made
+from rebuild.outlines import Mark, Outline, Wall
+from rebuild.parts import Seen
+from rebuild.volumes import box
+
+square = ((0.3, 0.3), (0.7, 0.3), (0.7, 0.7), (0.3, 0.7))
+each = {
+    "dirt": (Mark.STAIN, 0.0), "growth": (Mark.STAIN, 0.75), "lime": (Mark.STAIN, 1.0),
+    "broken": (Mark.FADED, 0.5), "repair": (Mark.REPAIR, 0.0), "crack": (Mark.CRACK, 0.5),
+    "nothing": None,
+}
+for i, (name, what) in enumerate(each.items()):
+    slab = made(box(name, (0, 2 * i, 0, 1, 2 * i + 1, 1)), kit.Material.CEMENT)
+    if what is None:
+        continue
+    kind, tone = what
+    if kind is Mark.CRACK:
+        line = ((2 * i + 0.5, 0.2), (2 * i + 0.5, 0.8))
+        mark = Outline(1, kind, 5, Seen.SEEN, line=line, width=0.04)
+    else:
+        points = tuple((2 * i + y, z) for y, z in square)
+        mark = Outline(1, kind, 5, Seen.SEEN, points, tone=tone, edge=0.4)
+    cracks.put([slab], Wall(name, Side.RIGHT, (mark,)), 0.01, stone.crack())
+bpy.ops.wm.save_as_mainfile(filepath=f"{path}/slabs.blend")
+result["names"] = list(each)
+"""
+
+
+def test_cement_shows_every_mark_it_knows_and_none_without_outlines(
+    kit: Kit, tmp_path: Path
+) -> None:
+    against = {}
+    for i, name in enumerate(kit(CEMENT)["names"]):
+        view = View(name, Side.RIGHT, Box.of([0.5, 2 * i, 0, 1.5, 2 * i + 1, 1]), 100)
+        shown = tmp_path / f"{name}.png"
+        drawings.render(tmp_path / "slabs.blend", [Shot(view, Light.OVERCAST, shown)])
+        with Image.open(shown) as picture:
+            colours = np.asarray(picture.convert("RGB"), float)
+        middle = colours[40:60, 49:51] if name == "crack" else colours[36:64, 36:64]
+        beside = np.concatenate([colours[10:90, 5:20], colours[10:90, 80:95]], axis=1)
+        against[name] = np.median(middle, axis=(0, 1)) / np.median(beside, axis=(0, 1))
+
+    assert against["nothing"] == pytest.approx(1, abs=0.04)
+    assert against["dirt"].max() < 0.75
+    assert against["lime"].min() > 1.05
+    # Both are yellower than the cement, and the growth is greener than what lies below the skin.
+    growth, broken = against["growth"], against["broken"]
+    assert growth[1] > 1.2 * growth[2] and broken[1] > 1.1 * broken[2]
+    assert growth[1] / growth[0] > 1.03 * broken[1] / broken[0]
+    assert against["repair"].max() < 0.93
+    assert against["crack"].max() < 0.85  # it is closed in places, so not dark all along
 
 
 def test_two_callers_share_one_material(kit: Kit) -> None:

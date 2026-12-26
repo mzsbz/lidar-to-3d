@@ -5,7 +5,8 @@ and bow, the flat handrail, how the bars bulge, the pointed irons between them a
 foot, and the band of rings with a boss on each bar.
 
 Invented: how thick the irons are, 1 cm for a bar and less for the rest, since the scan's points
-only say that they are thin. How the railing is held: here the handrail ends in the wall.
+only say that a bar is no thicker. The handrail's upper side and its back edge, which nobody sees
+from below. How the railing is held: here the handrail ends in the wall.
 """
 
 from collections.abc import Sequence
@@ -25,6 +26,7 @@ type Pair = tuple[float, float]
 
 _IN_WALL = 0.006
 _BAR, _THIN = 0.005, 0.0035  # radius
+_FLAT = (0.04, 0.012)  # a plain handrail: how deep and how high
 # From one bar to the middle between two, and from the rail to the tip.
 _POINTED = ((0.1, 0.0), (0.5, 0.33), (0.86, 0.68), (1.0, 1.0))
 _HANGING, _STANDING = 0.16, 0.12  # how long the pointed irons are
@@ -78,6 +80,8 @@ def balcony(
     rings_at: float | None = None,
     material: str = Material.WHITE_PLASTER,
     railing_material: str = Material.PAINTED_METAL,
+    spout_material: str = Material.BARE_METAL,
+    handrail: Pair | None = None,
 ) -> Balcony:
     """A balcony on the wall. The spot is the middle of the slab's foot, and all heights count from
     there. `height` goes to the top of the handrail.
@@ -89,6 +93,9 @@ def balcony(
 
     `bulge` is the way of a bar from the top to the foot: how far in front of the handrail's outer
     edge it is, and the height. `rings_at` is the height of the band of rings.
+
+    `handrail` is for a heavy one with round edges: how deep and how high it is. Without it the
+    handrail is a flat iron.
     """
     if bow >= width:
         raise RefusedError(f"the bow of a balcony is {bow:g} m wide, and its slab only {width:g} m")
@@ -111,8 +118,8 @@ def balcony(
     top = made(_slab(width, out, slab, shoulders, bow), material, spot)
     neck = max(max(slab[1:-1] or slab)[1], 0.05)  # where the slab is slimmest, above its foot
     bead = out - min(inset for inset, z in slab if z < neck)
-    spout = made(_spout(bead, neck), Material.BARE_METAL)
-    irons = _railing(height, rail_width, rail_out, bars, np.array(bulge, float), rings_at)
+    spout = made(_spout(bead, neck), spout_material)
+    irons = _railing(height, rail_width, rail_out, bars, np.array(bulge, float), rings_at, handrail)
     railing = made(joined("Railing", irons), railing_material)
     below(top, spout, railing)
     return Balcony(top, spout, railing)
@@ -155,13 +162,16 @@ def _railing(
     count: int,
     bulge: np.ndarray,
     rings_at: float | None,
+    handrail: Pair | None,
 ) -> list[Shape]:
     rail = _Bow.over(width, 0.0, out)
+    deep, high = handrail or _FLAT
+    top = _iron(deep, high) if handrail is None else _rounded(deep, high)
     # The last bars stand where they touch the wall.
     reach = rail.reach(0.004, float(bulge[:, 0].min()))
     angles = np.linspace(-reach, reach, count)
     foot = float(bulge[-1, 1])
-    under = height - 0.012
+    under = height - high
 
     def along(angle: Any, z: Any) -> np.ndarray:
         """On the surface that the bars make."""
@@ -172,8 +182,10 @@ def _railing(
     # Smooth between the measured points.
     heights = np.linspace(under, foot, 25)
     shapes = [
-        _flat("Handrail", rail, rail.reach(-_IN_WALL, -0.02), -0.02, height - 0.012, 0.04, 0.012),
-        _flat("Foot rail", rail, reach + 0.01, float(bulge[-1, 0]), foot - 0.004, 0.016, 0.008),
+        _flat("Handrail", rail, rail.reach(-_IN_WALL, -deep / 2), -deep / 2, under, top),
+        _flat(
+            "Foot rail", rail, reach + 0.01, float(bulge[-1, 0]), foot - 0.004, _iron(0.016, 0.008)
+        ),
     ]
     shapes += [_line("Bar", along(angle, heights), _BAR, 8) for angle in angles]
     share, down = np.array(_POINTED).T
@@ -189,13 +201,29 @@ def _railing(
 
 
 def _flat(
-    name: str, rail: _Bow, reach: float, grown: float, foot: float, wide: float, thick: float
+    name: str, rail: _Bow, reach: float, grown: float, foot: float, profile: Sequence[Pair]
 ) -> Shape:
-    """A flat iron along the rail, as far to both sides as `reach`."""
+    """An iron along the rail, as far to both sides as `reach`."""
     path = [(*place.tolist(), foot) for place in rail.at(np.linspace(-reach, reach, 49), grown)]
-    a = wide / 2
-    profile = [(-a, 0), (a, 0), (a, thick * 0.7), (a - 0.004, thick), (0.004 - a, thick)]
     return swept(name, profile, path)
+
+
+def _iron(wide: float, thick: float) -> list[Pair]:
+    """The profile of a flat iron."""
+    a = wide / 2
+    return [(-a, 0), (a, 0), (a, thick * 0.7), (a - 0.004, thick), (0.004 - a, thick)]
+
+
+def _rounded(wide: float, thick: float) -> list[Pair]:
+    """The profile of a handrail whose edges are round, below more than above."""
+    a, low, high = wide / 2, thick * 0.55, thick * 0.35
+    turn = np.radians(np.linspace(0, 90, 5))
+    edge = [
+        *zip(a - low + low * np.sin(turn), low - low * np.cos(turn), strict=True),
+        *zip(a - high + high * np.cos(turn), thick - high + high * np.sin(turn), strict=True),
+    ]
+    edge = [(float(x), float(z)) for x, z in edge]
+    return [*edge, *((-x, z) for x, z in reversed(edge))]
 
 
 def _rings(rail: _Bow, angles: np.ndarray, along: Any, at: float) -> list[Shape]:

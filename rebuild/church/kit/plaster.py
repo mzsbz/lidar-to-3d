@@ -8,6 +8,7 @@ two numbers of an outline mean here:
 | repair | dark mortar | grey | light grey | sunk, broken edge | lies on the paint | feathered |
 | faded | paint that was kept | mauve | a dusty film | scaled off, rough | sharp | worn |
 | stain | dirt in a hollow | thin cement that ran | white lime | sharp | sharp | soft |
+| stain that runs across | dirt | a film | nothing | sharp | sharp | soft |
 | writing | dark blue | grey blue | white | brushed | brushed | sprayed |
 
 Writing has to be an area to be painted like this. As a line it gets the material of the cracks.
@@ -21,6 +22,7 @@ patterns come from the place in the world, so they run on from one part to the n
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
@@ -28,9 +30,10 @@ import numpy as np
 from mathutils import Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
-from rebuild.church.kit.patterns import Patterns
+from rebuild.church.kit import cracks
+from rebuild.church.kit.patterns import Marked, Patterns
 from rebuild.for_blender import attributes
-from rebuild.for_blender.marks import EDGE, FACING, seen_at
+from rebuild.for_blender.marks import FACING, seen_at
 from rebuild.for_blender.nodes import Colour, srgb
 from rebuild.for_blender.site import RefusedError
 from rebuild.outlines import Mark
@@ -55,6 +58,8 @@ class Paint:
     lip: Colour  # the dust on the lower lip of such a line
     crack: Colour  # how much light a crack leaves
     worn: float  # 1 as the red wall, with ledges, torn films and holes; 0 without any
+    stir: float  # how much its tones vary, 1 as those of the red wall
+    uneven: float  # what the float left of waves, 1 as on the red wall
     # How much darker is what looks down, and how much lighter what looks up and carries dust.
     below: float
     above: float
@@ -79,12 +84,16 @@ RED = Paint(
     lip=srgb(220, 188, 168),
     crack=srgb(152, 116, 108),
     worn=1.0,
+    stir=1.0,
+    uneven=1.0,
     below=0.34,
     above=0.5,
 )
 # The front and the towers were painted not long ago. In the sun the scan's white is burnt out, so
 # its lightness is that of a new lime paint and was not measured. Its hue was read under the slab of
-# a front balcony and under the large cornice, against the blue in the same shade.
+# a front balcony and under the large cornice, against the blue in the same shade. Its waves were
+# measured on the wall between the towers: from one place to the next one 4, 8 and 16 cm away it
+# goes in or out by 0.3, 0.5 and 0.7 mm, which only a low sun shows.
 WHITE = Paint(
     name="white",
     main=srgb(234, 233, 229),
@@ -96,16 +105,19 @@ WHITE = Paint(
     dirt=srgb(92, 82, 68),
     slurry=srgb(205, 203, 193),
     lime=srgb(241, 239, 234),
-    line=srgb(220, 218, 213),
+    line=srgb(211, 209, 204),
     lip=srgb(238, 236, 230),
-    crack=srgb(150, 144, 136),
+    crack=srgb(176, 171, 164),
     worn=0.2,
+    stir=0.22,
+    uneven=1.1,
     below=0.14,
     above=0.03,
 )
 # In the shade of the large cornice the blue field has 0.28, 0.27 and 0.50 times the red, green and
 # blue light of the white one beside it. In the sun the towers allow no more than 0.42, 0.48, 0.74,
-# and there the hue is the same on both of them.
+# and there the hue is the same on both of them. The dark run at x 2.44 leaves 0.73, 0.73 and
+# 0.82 times the light beside it, so dirt on this paint looks violet.
 BLUE = Paint(
     name="blue",
     main=srgb(146, 154, 189),
@@ -114,13 +126,15 @@ BLUE = Paint(
     kept=srgb(120, 126, 165),
     dust=srgb(168, 175, 199),
     traces=srgb(152, 153, 170),
-    dirt=srgb(78, 74, 78),
-    slurry=srgb(156, 156, 162),
+    dirt=srgb(78, 67, 100),
+    slurry=srgb(144, 141, 168),
     lime=srgb(229, 227, 221),
     line=srgb(172, 172, 184),
     lip=srgb(188, 192, 214),
-    crack=srgb(140, 138, 146),
+    crack=srgb(164, 162, 170),
     worn=0.25,
+    stir=0.95,
+    uneven=1.0,
     below=0.2,
     above=0.12,
 )
@@ -139,8 +153,10 @@ CREAM = Paint(
     lime=srgb(233, 227, 216),
     line=srgb(198, 190, 178),
     lip=srgb(230, 222, 209),
-    crack=srgb(150, 140, 128),
+    crack=srgb(174, 165, 154),
     worn=0.5,
+    stir=0.68,
+    uneven=1.0,
     below=0.3,
     above=0.05,
 )
@@ -206,13 +222,13 @@ def tint(walls: Sequence[Any], side: Side, tints: Sequence[Tint]) -> None:
             attributes.write(wall.data, f"tint_{key}", "FLOAT", "POINT", found[:, i])
 
 
-class _Plaster(Patterns):
+class _Plaster(Marked):
     """One plaster, step by step from the paint to what lies on it."""
 
     def __init__(self, material: Any, paint: Paint) -> None:
         super().__init__(material)
         self.of = paint
-        self.stir = 0.35 + 0.65 * paint.worn  # how much the tones vary
+        self.stir = paint.stir
         self.skin = 0.15 + 0.85 * paint.worn  # new paint has filled the finest grain
         n = self.n
         # Blender's noise lies in rows along the axes. Turned, they are not seen.
@@ -225,6 +241,7 @@ class _Plaster(Patterns):
         self.mottle = self.clouds(26, 3, 5, 0.6)  # centimetres
         self.grain = self.clouds(190, 4, 3, 0.6)  # millimetres
         self.brush = self.clouds(1, 5, 5, 0.55, (11, 11, 1.0))  # washed downwards
+        self.flow = self.streaks(self.brush, self.clouds(1, 5, 5, 0.55, (0.7, 0.7, 13)))
         self.fine_brush = self.clouds(1, 15, 4, 0.6, (60, 60, 2.6))
         self.flecks = self.clouds(27, 47, 6, 0.66)
         self.crumbs = n.step(self.clouds(42, 16, 3, 0.55), -1.2, 1.0, 0.25, 1.0)
@@ -234,30 +251,6 @@ class _Plaster(Patterns):
         if not args and "place" not in more:
             more["place"] = self.turned
         return super().clouds(scale, seed, detail, roughness, *args, **more)
-
-    def depth(self, kind: Mark) -> Any:
-        """How far inside a mark, in metres. Outside it is below 0, down to -0.1."""
-        return self.n.subtract(self.n.attribute(kind), EDGE)
-
-    def inside(
-        self,
-        kind: Mark,
-        wander: tuple[float, float],
-        soft: tuple[float, float],
-        inwards: float = 0.0,
-    ) -> Any:
-        """Where a mark is, 0 to 1. Both pairs are in metres, for a sharp and for a soft edge."""
-        n = self.n
-        edge = n.attribute(f"{kind}_edge")
-        depth = n.subtract(self.depth(kind), inwards)
-        away = n.add(depth, self.times(self.fray, self.between(edge, *wander)))
-        width = self.between(edge, *soft)
-        found = n.step(away, self.times(width, -1), width)
-        return self.times(found, n.step(depth, -0.098, -0.07))  # nothing far away from every mark
-
-    def blend(self, share: Any, first: Any, second: Any) -> Any:
-        """A number between two others."""
-        return self.n.add(first, self.times(share, self.n.subtract(second, first)))
 
     # --- colours
 
@@ -313,6 +306,11 @@ class _Plaster(Patterns):
         """From 0 at the start to 1 at the end, evenly. A mix cuts off what lies beyond."""
         return self.between(value, -start / (end - start), (1 - start) / (end - start))
 
+    @cached_property
+    def smeared(self) -> Any:
+        """1 on a stain that was dragged sideways. That is only ever a film, thinner by its tone."""
+        return self.n.attribute(f"{Mark.STAIN}_across")
+
     def stained(self, colour: Any) -> Any:
         """Dirt, and thin cement that ran down."""
         n = self.n
@@ -322,8 +320,11 @@ class _Plaster(Patterns):
         least = 0.8 - 0.35 * self.of.worn
         dirt = n.step(self.total(self.flecks, self.grain), -2.4, 0.6, least, 0.95)
         dirt = self.times(dirt, n.step(tone, 0.05, 0.15, 1.0, 0.4))
-        slurry = self.total(self.brush, self.bays, self.times(self.flecks, 0.7))
-        slurry = self.times(n.step(slurry, -2.6, 2.2, 0.2, 0.95), n.step(tone, 0.8, 0.7))
+        slurry = self.total(self.flow, self.bays, self.times(self.flecks, 0.7))
+        # What ran down did so in drops, and what was dragged sideways is one soft film.
+        thin = self.between(self.smeared, 0.2, 0.6)
+        film = self.blend(self.smeared, n.step(tone, 0.8, 0.7), n.step(tone, 1.0, 0.35))
+        slurry = self.times(n.step(slurry, -2.6, 2.2, thin, 0.95), film)
         cover = self.blend(n.step(tone, 0.2, 0.3), dirt, slurry)
         dried = n.mix(n.step(tone, 0.0, 0.5), self.of.dirt, self.of.slurry)
         return n.mix(self.times(share, cover), colour, dried)
@@ -333,7 +334,8 @@ class _Plaster(Patterns):
         n = self.n
         away = self.total(self.depth(Mark.STAIN), self.times(self.mottle, 0.0012))
         share = self.times(n.step(away, -0.001, 0.006), n.step(n.attribute("stain_tone"), 0.7, 0.8))
-        thin = n.step(self.total(self.times(self.grain, 0.5), self.brush), -1.8, 0.6, 0.35, 0.95)
+        share = self.times(share, n.subtract(1, self.smeared))
+        thin = n.step(self.total(self.times(self.grain, 0.5), self.flow), -1.8, 0.6, 0.35, 0.95)
         # In the hollows between the crumbs lies what the wall has lost.
         dark = 1 - 0.5 * self.of.worn
         lime = self.scale(self.of.lime, n.step(self.clouds(34, 36, 3, 0.55), -1.6, 1, dark, 1.0))
@@ -398,9 +400,9 @@ class _Plaster(Patterns):
     def wall(self) -> Any:
         """What the float left: hardly anything in most places, and a little in some."""
         n, worn = self.n, self.of.worn
-        height = self.times(self.clouds(1.9, 20, 2, 0.45), 0.0008)
+        height = self.times(self.clouds(1.9, 20, 2, 0.45), 0.0008 * self.of.uneven)
         where = n.step(self.clouds(1.6, 26, 3, 0.5), 0.0, 1.6)
-        height = n.add(height, self.times(self.clouds(9, 27, 5, 0.55), 0.00025))
+        height = n.add(height, self.times(self.clouds(9, 27, 5, 0.55), 0.00025 * self.of.uneven))
         height = n.add(height, self.times(self.ledges(4.5, 21, 0.0020 * worn, 0.7), where))
         lumps = n.step(self.clouds(38, 23, 2, 0.5), 1.7, 2.8)
         return n.add(height, self.times(lumps, self.between(where, 0.0002, 0.0018 * worn)))
@@ -591,7 +593,7 @@ def _scored(paint: Paint) -> Any:
     # A faint line is also a blurred one.
     blurred = n.add(width, n.step(clear, 0.9, 0.3, 0.0, 0.14))
     if paint.worn < 1:  # and new paint has half filled it
-        blurred = n.add(blurred, 0.25 * (1 - paint.worn))
+        blurred = n.add(blurred, 0.55 * (1 - paint.worn))
     dark = s.times(n.step(n.math("ABSOLUTE", across), blurred, 0.02), left)
     # A line that is hardly there is also hardly dark.
     dark = s.times(dark, n.math("POWER", clear, 2.3))
@@ -607,17 +609,5 @@ def _scored(paint: Paint) -> Any:
 
 
 def crack(paint: Paint = RED) -> Any:
-    """For the lines of `marks.put`: dark, and closed in places."""
-    name = f"Crack in {paint.name} plaster"
-    result = bpy.data.materials.get(name)
-    if result is not None:
-        return result
-    result = bpy.data.materials.new(name)
-    s = Patterns(result)
-    n = s.n
-    least = 0.5 - 0.35 * paint.worn  # on an even wall the gaps in it would look like dashes
-    left = n.step(s.clouds(35, 40, 5, 0.7), -1.0, 0.6, least, 0.95)
-    through = n.node("ShaderNodeBsdfTransparent", {"Color": (1, 1, 1)})
-    dark = n.node("ShaderNodeBsdfTransparent", {"Color": paint.crack})
-    n.node_output(n.node("ShaderNodeMixShader", {0: left, 1: through, 2: dark}))
-    return result
+    """For the lines of `cracks.put` in plaster of these colours."""
+    return cracks.material(f"Crack in {paint.name} plaster", paint.crack)

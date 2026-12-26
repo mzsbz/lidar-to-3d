@@ -15,12 +15,117 @@ from rebuild.volumes import Shape, box, extruded
 
 Outline = Sequence[tuple[float, float]]
 
+
+class Ends(NamedTuple):
+    """One measure of the front at its left and at its right end, beside the towers."""
+
+    left: float
+    right: float
+
+
+class Leaning(NamedTuple):
+    """Where a face that leans lies along y: at two heights, at its left and at its right end."""
+
+    heights: tuple[float, float]
+    left: tuple[float, float]
+    right: tuple[float, float]
+
+
 # --- shared dimensions
 
-FRONT = 0.01  # the wall between the towers. It leans forward: 0.04 at the foot, -0.02 at the top
-FRONT_EDGE = 7.2  # half its width, where the shafts of the towers begin
-GABLE_FACE = 0.33  # the wall of the curved gable
+# The wall between the towers. It is uneven, and only its ends are shared: front/wall.py has the
+# rest. The inner side of the left shaft is between -7.20 and -7.23. The right shaft leans away from
+# the wall: its side is at 7.20 at 3 m and at 7.36 below the cornice.
+FRONT = Leaning((2.3, 11.0), left=(0.061, -0.003), right=(0.021, -0.012))
+FRONT_EDGE = 7.2  # half its width
+FRONT_REACH = 7.45  # what belongs to the front ends here, inside the towers
+BAND_TOP = Ends(2.235, 2.078)  # the upper edge of the blue band, 20 cm before the plinths
+PLINTH_SIDE = Ends(-7.025, 7.01)  # the inner sides of the towers' plinths, where it ends
+
+# The narrow moulding and the large cornice run on over the towers with the same profile: how far
+# it stands out from the wall, and how high it is above its lower edge. Then the height of that
+# edge over the front, as x and z. The left tower has the cornice's at 11.140 all along. On the
+# right one it falls on, from 11.001 at x 7.5 to 10.939 at 11.7. The narrow moulding is at 10.401
+# there, and falls from 10.259 to 10.200.
+STRING_PROFILE = (
+    (0.0, 0.0), (0.010, 0.008), (0.020, 0.012), (0.024, 0.022), (0.025, 0.034), (0.045, 0.042),
+    (0.060, 0.052), (0.072, 0.068), (0.078, 0.088), (0.078, 0.105),
+)  # fmt: skip
+STRING_RUN = (
+    (-7.2, 10.428), (-5.4, 10.413), (-3.6, 10.380), (-1.2, 10.358), (0.6, 10.336), (3.0, 10.323),
+    (5.4, 10.309), (7.2, 10.284),
+)  # fmt: skip
+CORNICE_PROFILE = (
+    (0.0, 0.0), (0.008, 0.007), (0.012, 0.017), (0.018, 0.027), (0.024, 0.037), (0.027, 0.055),
+    (0.033, 0.072), (0.045, 0.085), (0.062, 0.095), (0.070, 0.103), (0.100, 0.105),
+    (0.125, 0.117), (0.140, 0.131), (0.150, 0.150), (0.155, 0.170), (0.156, 0.193),
+    (0.182, 0.195), (0.186, 0.205), (0.190, 0.222), (0.205, 0.234), (0.250, 0.232),
+    (0.275, 0.228), (0.297, 0.221), (0.305, 0.225), (0.307, 0.235), (0.306, 0.335),
+    (0.318, 0.342), (0.325, 0.357), (0.345, 0.367), (0.365, 0.380), (0.382, 0.403),
+    (0.395, 0.423), (0.410, 0.429), (0.455, 0.434), (0.460, 0.440), (0.462, 0.475),
+)  # fmt: skip
+CORNICE_RUN = (
+    (-7.2, 11.135), (-4.8, 11.117), (0.0, 11.077), (3.0, 11.056), (5.4, 11.030), (7.2, 11.020),
+)  # fmt: skip
+
+# The curved gable, beside the bell chambers. It has two faces: inside and outside of the arch.
+GABLE_INSIDE = Ends(0.305, 0.287)  # below the moulding
+GABLE_OUTSIDE = Ends(0.455, 0.434)  # above it, from 13.2 m on
+GABLE_FOOT = Ends(0.225, 0.208)  # the low band at its foot
+GABLE_FOOT_TOP = Ends(12.13, 12.03)
+GABLE_MOULDING = Ends(12.89, 12.80)  # the upper edge of the moulding's nose
+GABLE_BACK = 0.87  # the roof of the nave begins behind it. Half of its few points: 0.85 to 0.90
 GABLE_TOP = 17.84  # under the cross
+GABLE_REACH = Ends(-7.65, 7.80)  # it ends here, inside the bell chambers
+
+PLATFORM = (-13.09, -1.36, 13.00, 4.70)  # x0, y0, x1, y1. All its sides lean in by some 3 cm
+# The height of its top in millimetres, in front of the wall and the towers: at each x for each y.
+_PLATFORM_X = (
+    -12.9, -12, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    12, 12.9,
+)  # fmt: skip
+_PLATFORM_FRONT = {
+    -1.28: (919, 921, 923, 923, 918, 910, 910, 904, 895, 891, 888, 883, 885, 876, 868, 858, 847,
+            846, 834, 822, 813, 798, 779, 769, 758, 749, 745),
+    -0.80: (934, 931, 930, 929, 921, 918, 911, 912, 904, 899, 898, 900, 901, 891, 881, 865, 855,
+            854, 841, 834, 830, 812, 789, 773, 764, 755, 750),
+    -0.30: (946, 941, 939, 940, 930, 928, 933, 931, 917, 910, 909, 914, 915, 907, 891, 874, 870,
+            866, 853, 851, 851, 833, 803, 785, 779, 767, 761),
+    -0.03: (956, 951, 949, 950, 940, 940, 948, 943, 924, 917, 922, 926, 927, 919, 904, 884, 873,
+            871, 863, 861, 869, 848, 813, 795, 789, 777, 771),
+}  # fmt: skip
+# Beside the towers, along y: at x -12.9 and -12.05, and at 12.05 and 12.85. On the left the strip
+# lies a step of 9 cm higher than in front of the tower.
+PLATFORM_STEP = -0.22  # where that step is
+_PLATFORM_LEFT = (
+    (-0.22, 1029, 1038), (0.45, 1041, 1051), (0.95, 1047, 1064), (1.45, 1053, 1072),
+    (1.95, 1056, 1072), (2.45, 1064, 1077), (2.95, 1072, 1080), (3.45, 1077, 1087),
+    (3.95, 1086, 1098), (4.45, 1097, 1107), (4.70, 1099, 1113),
+)  # fmt: skip
+_PLATFORM_RIGHT = (
+    (-0.30, 767, 761), (0.20, 757, 747), (0.70, 739, 730), (1.20, 724, 716), (1.70, 735, 715),
+    (2.20, 741, 720), (2.45, 755, 749), (2.70, 780, 775), (3.20, 824, 819), (3.70, 869, 865),
+    (4.20, 916, 911), (4.45, 941, 939), (4.70, 950, 946),
+)  # fmt: skip
+
+
+def platform_top(x: float, y: float) -> float:
+    """How high the platform is there. Below the church it is the height in front of it."""
+    if x < -11.7 and y > PLATFORM_STEP:
+        return _beside(_PLATFORM_LEFT, (-12.9, -12.05), x, y)
+    if x > 11.7 and y > -0.30:
+        return _beside(_PLATFORM_RIGHT, (12.05, 12.85), x, y)
+    rows = [np.interp(x, _PLATFORM_X, row) for row in _PLATFORM_FRONT.values()]
+    return float(np.interp(y, list(_PLATFORM_FRONT), rows)) / 1000
+
+
+def _beside(
+    rows: Sequence[tuple[float, float, float]], at: tuple[float, float], x: float, y: float
+) -> float:
+    along, first, second = np.array(rows).T
+    ends = [np.interp(y, along, first), np.interp(y, along, second)]
+    return float(np.interp(x, at, ends)) / 1000
+
 
 NAVE_LEFT = -10.86  # both long walls bow: 4 cm further out at the ends, 3 cm further in at y 18
 NAVE_RIGHT = 10.83  # at the foot
@@ -60,7 +165,7 @@ LEFT_TOWER = Tower(
     axis=(-9.51, 1.96),
     plinth=2.20,
     cornice=11.68,
-    belfry=(-11.44, 0.08, -7.50, 4.06),
+    belfry=(-11.44, 0.08, -7.555, 4.06),
     string=17.05,
     eaves=17.65,
     gable=19.15,
@@ -75,7 +180,7 @@ RIGHT_TOWER = Tower(
     axis=(9.79, 1.97),
     plinth=2.03,
     cornice=11.50,
-    belfry=(7.64, 0.07, 11.61, 4.01),
+    belfry=(7.705, 0.07, 11.61, 4.01),
     string=16.80,
     eaves=17.40,
     gable=18.90,
@@ -169,7 +274,8 @@ def rough() -> dict[str, list[Shape]]:
 
 # The gable's top, from left to right.
 _GABLE = [
-    (-7.55, 13.70), (-6.00, 13.70), (-5.65, 13.93), (-5.10, 14.03), (-4.86, 14.30), (-4.95, 14.72),
+    (GABLE_REACH.left, 13.65),
+    (-6.00, 13.70), (-5.65, 13.93), (-5.10, 14.03), (-4.86, 14.30), (-4.95, 14.72),
     (-4.40, 14.95), (-3.90, 15.42), (-3.62, 15.95), (-3.58, 16.30), (-3.00, 16.15), (-2.50, 16.27),
     (-2.10, 16.60), (-1.95, 16.95), (-1.75, 17.20), (-1.45, 17.22), (-1.15, 17.02), (-0.90, 16.90),
     (-0.65, 16.93), (-0.50, 17.15), (-0.47, 17.38), (-0.20, 17.45), (0.00, 17.62),
@@ -177,45 +283,54 @@ _GABLE = [
     (0.25, 17.62), (0.45, 17.45), (0.78, 17.40), (0.77, 17.15), (0.95, 16.92), (1.25, 16.88),
     (1.60, 17.10), (1.90, 17.18), (2.15, 17.05), (2.15, 16.75), (2.40, 16.38), (2.75, 16.12),
     (3.20, 16.05), (3.70, 16.22), (3.78, 15.90), (4.05, 15.40), (4.45, 14.98), (5.10, 14.65),
-    (5.00, 14.35), (5.10, 14.02), (5.40, 13.90), (5.75, 13.90), (6.00, 13.66), (7.70, 13.60),
+    (5.00, 14.35), (5.10, 14.02), (5.40, 13.90), (5.75, 13.90), (6.00, 13.66),
+    (GABLE_REACH.right, 13.59),
 ]  # fmt: skip
 
 
 def _front() -> list[Shape]:
-    edge = FRONT_EDGE
-    # In y and z, from the wall out along the cornice. It falls to the right by 10 cm.
-    cornice = [
-        (0.4, 11.15),
-        (0.0, 11.15),
-        (-0.40, 11.40),
-        (-0.54, 11.58),
-        (-0.54, 11.65),
-        (0.4, 11.67),
-    ]
-    # The platform falls to the front, and to the right by 18 cm. It and the steps end just below
-    # the ground, or the front camera would see what is buried.
+    def wall(ends: tuple[float, float]) -> Outline:
+        """In y and z, on to where nobody sees it."""
+        low, high = FRONT.heights
+        rise = (ends[1] - ends[0]) / (high - low)
+        return [(0.9, 0.5), (0.9, 11.2)] + [(ends[0] + (z - low) * rise, z) for z in (11.2, 0.5)]
+
+    def cornice(x: float, z: float) -> Outline:
+        face = float(np.interp(x, (-FRONT_EDGE, FRONT_EDGE), (FRONT.left[1], FRONT.right[1])))
+        top = z + CORNICE_PROFILE[-1][1]
+        return [(0.4, z), *((face - out, z + up) for out, up in CORNICE_PROFILE), (0.4, top)]
+
+    # The platform and the steps end just below the ground, or the front camera would see what is
+    # buried.
+    x0, y0, x1, y1 = PLATFORM
+    step = (PLATFORM_STEP - 0.005, PLATFORM_STEP + 0.005)
+    along = (y1, 3.7, 2.7, 1.7, 0.7, *reversed(step), -0.8, y0)
     platform = [
-        (-13.10, [(-1.36, -0.1), (4.70, -0.1), (4.70, 1.10), (-1.36, 0.93)]),
-        (0.00, [(-1.36, -0.1), (4.70, -0.1), (4.70, 1.05), (-1.36, 0.89)]),
-        (7.00, [(-1.36, -0.1), (4.70, -0.1), (4.70, 0.90), (-1.36, 0.82)]),
-        (13.00, [(-1.36, -0.1), (4.70, -0.1), (4.70, 0.74), (-1.36, 0.74)]),
+        (x, [(y0, -0.1), (y1, -0.1), *((y, platform_top(x, y)) for y in along)])
+        for x in (x0, -12.05, -11.75, -11.65, -7.0, -3.0, 0.0, 3.0, 7.0, 10.0, 11.65, 11.75, x1)
     ]
     steps = [
-        (-4.95, -4.00, 4.90, 0.18),
-        (-4.60, -3.65, 4.52, 0.33),
-        (-4.25, -3.30, 4.15, 0.47),
-        (-3.90, -2.95, 3.78, 0.60),
-        (-3.55, -2.60, 3.40, 0.74),
-        (-3.18, -2.23, 3.05, 0.87),
+        (-4.95, -4.00, 4.90, 0.15),
+        (-4.60, -3.65, 4.52, 0.29),
+        (-4.25, -3.30, 4.17, 0.44),
+        (-3.90, -2.95, 3.81, 0.58),
+        (-3.54, -2.60, 3.46, 0.73),
+        (-3.19, -2.25, 3.10, 0.86),
     ]
     return [
-        box("Rough front wall", (-edge - 0.1, FRONT, 0.5, edge + 0.1, 0.9, 11.5)),
         loft(
-            "Rough cornice of the front",
+            "Rough front wall",
             Axis.X,
-            [(-edge, cornice), (edge, [(y, z - 0.10) for y, z in cornice])],
+            [(-FRONT_REACH, wall(FRONT.left)), (FRONT_REACH, wall(FRONT.right))],
         ),
-        extruded("Rough gable", [(7.7, 11.0), (-7.55, 11.0), *_GABLE], Axis.Y, GABLE_FACE, 0.92),
+        loft("Rough cornice of the front", Axis.X, [(x, cornice(x, z)) for x, z in CORNICE_RUN]),
+        extruded(
+            "Rough gable",
+            [(GABLE_REACH.right, 11.0), (GABLE_REACH.left, 11.0), *_GABLE],
+            Axis.Y,
+            min(GABLE_INSIDE),
+            GABLE_BACK,
+        ),
         loft("Rough platform", Axis.X, platform),
         *(
             box(f"Rough step {i}", (x0, y0, -0.1, x1, -1.3, top))
@@ -236,22 +351,28 @@ def _tower(side: str, tower: Tower) -> list[Shape]:
     x0, y0, x1, y1 = tower.shaft
     a0, b0, a1, b1 = tower.belfry
     axis, middle = tower.axis, ((a0 + a1) / 2, (b0 + b1) / 2)
-    outer, inner = (0.41, 0.0) if side == "left" else (0.0, 0.54)  # not over the front wall
+    # How far the large cornice stands out at both ends. It returns over the front.
+    ends = (0.41, 0.40) if side == "left" else (0.31, 0.54)
     eaves = (a0 - 0.24, b0 - 0.30, a1 + 0.24, b1 + 0.20)
     gables = [(-1.13, tower.eaves), (1.13, tower.eaves), (0.0, tower.gable)]
     wide = [[(centre + offset, z) for offset, z in gables] for centre in middle]
     name = f"Rough {side}"
+    left, right = x0 - 0.13, x1 + 0.13
+    if side == "left":
+        right = PLINTH_SIDE.left
+    else:
+        left = PLINTH_SIDE.right
     return [
-        box(f"{name} plinth", (x0 - 0.13, y0 - 0.12, 0.6, x1 + 0.13, y1 + 0.2, tower.plinth)),
+        box(f"{name} plinth", (left, y0 - 0.12, 0.6, right, y1 + 0.2, tower.plinth)),
         box(f"{name} shaft", (x0, y0, 0.6, x1, y1, tower.cornice - 0.1)),
         loft(
             f"{name} cornice",
             Axis.Z,
             [
                 (tower.cornice - 0.55, _square((x0, y0, x1, y1))),
-                (tower.cornice - 0.30, _square(_wider(tower.shaft, outer, inner, 0.7))),
-                (tower.cornice - 0.08, _square(_wider(tower.shaft, outer, inner, 1.0))),
-                (tower.cornice, _square(_wider(tower.shaft, outer, inner, 1.0))),
+                (tower.cornice - 0.30, _square(_wider(tower.shaft, ends, 0.7))),
+                (tower.cornice - 0.08, _square(_wider(tower.shaft, ends, 1.0))),
+                (tower.cornice, _square(_wider(tower.shaft, ends, 1.0))),
             ],
         ),
         box(f"{name} belfry", (a0, b0, tower.cornice - 0.2, a1, b1, tower.eaves - 0.1)),
@@ -290,11 +411,11 @@ def _tower(side: str, tower: Tower) -> list[Shape]:
 
 
 def _wider(
-    shaft: tuple[float, float, float, float], outer: float, inner: float, share: float
+    shaft: tuple[float, float, float, float], ends: tuple[float, float], share: float
 ) -> tuple[float, float, float, float]:
     """The outline of the large cornice, of which this share stands out from the shaft."""
     x0, y0, x1, y1 = shaft
-    return (x0 - outer * share, y0 - 0.51 * share, x1 + inner * share, y1 + 0.43 * share)
+    return (x0 - ends[0] * share, y0 - 0.51 * share, x1 + ends[1] * share, y1 + 0.43 * share)
 
 
 def _square(ends: tuple[float, float, float, float]) -> Outline:
@@ -344,7 +465,7 @@ def _nave() -> list[Shape]:
         loft(
             "Rough nave roof between the towers",
             Axis.Y,
-            [(y, _nave_roof(y, -7.45, 7.6)) for y in (0.9, 3.0, start + 0.1)],
+            [(y, _nave_roof(y, -7.45, 7.6)) for y in (GABLE_BACK - 0.03, 3.0, start + 0.1)],
         ),
         loft(
             "Rough nave roof",

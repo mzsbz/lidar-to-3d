@@ -449,6 +449,97 @@ def test_a_reason_for_a_thin_surface_lets_the_command_succeed(
     assert "1 Ledge on the front, facing up: failed, with the reason: Leaves lie on it" in printed
 
 
+# --- one region
+
+
+def checked(
+    house: Path, tmp_path: Path, files: tuple[Path, Path], parts: list[Made]
+) -> tuple[Path, list[str]]:
+    """The output folder with a blueprint and this church, and the options of the command."""
+    out = tmp_path / "out"
+    blueprint.make(Building.read(house), *files, out, with_pictures=False)
+    churches.write(churches.church(parts), out)
+    return out, ["check", "--building", str(house), "--out", str(out), "--without-pictures"]
+
+
+def test_a_region_alone_is_measured_as_in_the_whole_check(
+    house: Path, tmp_path: Path, files: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    ledge = scene.slab((*scene.LEDGE[:5], scene.LEDGE[5] + 0.05), cells=1)
+    out, options = checked(house, tmp_path, files, changed(built_house(), "Ledge", shape=ledge))
+    assert main(options) == 1
+    before = (out / "checks.json").read_bytes()
+    whole = Report.read(out / "checks.json")
+    capsys.readouterr()
+
+    assert main([*options, "--region", "front"]) == 1
+
+    assert (out / "checks.json").read_bytes() == before
+    alone = Report.read(out / "checks-front.json")
+    assert (whole.only, alone.only) == (None, Region.FRONT)
+    assert alone.regions == [region(whole, "front")]
+    assert alone.regions[0].points > 1000
+    numbers = [each.number for each in PARTS.entries if each.region is Region.FRONT]
+    assert alone.entries == [entry(whole, number) for number in numbers]
+    surfaces = [thin for thin in whole.thin if thin.surface.region is Region.FRONT]
+    assert alone.thin == surfaces and any(thin.state is State.FAILED for thin in surfaces)
+    printed = capsys.readouterr().out
+    assert printed.startswith("Only the region 'front' was checked, ")
+    assert "checks-front.json" in printed
+    assert "nave" not in printed
+
+
+def test_a_region_alone_ignores_a_failure_in_another_region(
+    house: Path, tmp_path: Path, files: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    broken = [made for made in built_house() if made.name != "Bell 1"]
+    stray = Made("Vane", "towers", scene.slab((0, 4, 5, 0.1, 4.1, 5.1), cells=1), 99)
+    _, options = checked(house, tmp_path, files, [*broken, stray])
+
+    assert main(options) == 1
+    assert main([*options, "--region", "towers"]) == 1
+    printed = capsys.readouterr().out
+    assert "2 Bells: failed" in printed
+    assert "'Vane': failed" in printed
+
+    assert main([*options, "--region", "front"]) == 0
+    printed = capsys.readouterr().out
+    assert "failed" not in printed
+    assert "Nothing is left open." in printed
+
+
+def test_a_region_alone_uses_only_its_own_reasons(
+    house: Path, tmp_path: Path, files: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    broken = [made for made in built_house() if made.name not in ("Bell 1", "Door handle")]
+    _, options = checked(house, tmp_path, files, broken)
+    (house / "reasons.toml").write_text(
+        '[[reason]]\ncheck = "parts list"\nentry = 2\nwhy = "It was sold"\n'
+        '[[reason]]\ncheck = "distance"\nregion = "nave"\nwhy = "A tree hides it"\n'
+        '[[reason]]\ncheck = "parts list"\nentry = 10\nwhy = "It fell off"\n'
+    )
+
+    assert main([*options, "--region", "front"]) == 0
+
+    printed = capsys.readouterr().out
+    assert "with the reason: It fell off" in printed
+    # That of the towers is needed, and only the whole check can tell for the nave.
+    assert "can be removed" not in printed
+
+
+def test_a_region_that_does_not_exist(
+    house: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    options = ["check", "--building", str(house), "--out", str(tmp_path / "out")]
+    with pytest.raises(SystemExit) as caught:
+        main([*options, "--region", "roof"])
+
+    assert caught.value.code == 2
+    message = capsys.readouterr().err
+    assert "'roof'" in message
+    assert all(str(each) in message for each in Region)
+
+
 def test_the_check_refuses_a_blueprint_of_another_frame(
     house: Path, tmp_path: Path, files: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:

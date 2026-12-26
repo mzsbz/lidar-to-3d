@@ -14,7 +14,7 @@ from rebuild import blueprint, drawings, outlines, tracing
 from rebuild.__main__ import main
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building
-from rebuild.outlines import Mark, Outline, Wall
+from rebuild.outlines import Mark, Outline, Runs, Wall
 from rebuild.parts import PartsList, Seen
 from rebuild.views import Side, View
 
@@ -89,6 +89,35 @@ def test_a_stroke_of_writing_may_be_a_line(tmp_path: Path, parts: PartsList) -> 
 
     assert read(tmp_path, parts, stroke).outlines[0].width == 0.02
     assert read(tmp_path, parts, REPAIR.replace("repair", "writing")).outlines[0].points
+
+
+def test_a_stain_runs_down_unless_the_file_says_across(tmp_path: Path, parts: PartsList) -> None:
+    stain = REPAIR.replace("repair", "stain")
+
+    def runs(line: str) -> Runs:
+        return read(tmp_path, parts, stain + line).outlines[0].runs
+
+    assert runs("") is Runs.DOWN
+    assert runs('runs = "down"\n') is Runs.DOWN
+    assert runs('runs = "across"\n') is Runs.ACROSS
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (REPAIR.replace("repair", "stain") + 'runs = "up"\n',
+         "outline 1: 'runs' is 'up', and it has to be 'down' or 'across'"),
+        (CRACK + 'runs = "across"\n', "outline 2: only a stain has 'runs', and this is a crack"),
+        (REPAIR + 'runs = "down"\n', "outline 1: only a stain has 'runs', and this is a repair"),
+    ],
+)  # fmt: skip
+def test_a_direction_that_makes_no_sense(
+    tmp_path: Path, parts: PartsList, text: str, message: str
+) -> None:
+    with pytest.raises(LidarTo3dError) as caught:
+        read(tmp_path, parts, text)
+
+    assert message in str(caught.value)
 
 
 @pytest.mark.parametrize(

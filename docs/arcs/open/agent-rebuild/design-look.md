@@ -24,7 +24,7 @@ They belong to the kit, and every region takes them from there. The leaves and b
 1. **Each repair, large stain, crack and piece of writing is copied where it is.** Its outline is traced from the scan and filled with new material.
 2. **An outline is a list of measured points**, like every other size of the church. No part of the scan's picture is stored or used, so decision 8 of the map holds.
 3. **A program may propose outlines, and the modeller decides.** In the study it found most repairs, but missed several large ones and took some shadows for repairs. Each outline is looked at beside the scan.
-4. **Light in the scan is not condition.** Shadows, glare, leaves and pictures of people are not copied. A mark is copied only if it cannot be one of those. In doubt the user is asked.
+4. **Light in the scan is not condition.** Shadows, glare, leaves and pictures of people are not copied. A mark is copied only if it cannot be one of those. In doubt it is not copied as something that it may not be: `modeller` decides, records it as *partly seen* or *invented* or leaves it out, and lists it in the report. (Changed on 2026-12-26: before, the user decided in doubt.)
 5. **Fine grain, small dirt and the frayed edge of a repair are invented.** They are too small for the scan. Larger marks are never invented where the scan shows the wall: the first study had random cracks, which was wrong.
 6. **Repairs differ from each other** in tone, roughness and edge, and the wall between them has many tones. The study failed here: its repairs were too even, its edges too clean, and its wall had too few colours.
 
@@ -39,7 +39,7 @@ It is closed and white, with two leaves that are alike. The scan shows them swun
 
 | On each leaf | Heights above the forecourt |
 | --- | --- |
-| The leaf, about 1.2 m wide | 1.15 to 4.86 m |
+| The leaf, about 1.33 m wide with its strip | 1.15 to 4.86 m |
 | Upper panel | 2.72 to 4.66 m |
 | Tall diamond of thin raised strips in it, about 75 cm wide | 2.80 to 4.58 m |
 | Lower panel, below a plain crossbar | 1.56 to 2.43 m |
@@ -47,6 +47,8 @@ It is closed and white, with two leaves that are alike. The scan shows them swun
 | Plain board at the foot | up to 1.37 m |
 
 A narrow raised strip runs along the free edge from top to bottom. The leaves are grey-brown in the scan because they stand in the shade; the white comes from the user. The dark red wood behind the opening belongs to an inner frame 2.4 m further in and is not built.
+
+**2026-12-27: the leaf is wider than written here before.** It said about 1.2 m. With the thick strip on its free edge the left leaf measures 1.33 m, and two of them fill the opening of 2.65 m. The numbers to build from are in entry 13 of the parts list, which differ from the table by up to 6 cm at the foot and 4 cm in the width of the diamonds.
 
 **The parts list was wrong here.** Entry 13 called the leaves *invented*. The change that built the kit corrected it to *partly seen*.
 
@@ -61,14 +63,16 @@ Midday, which is nearest to the scan, was the third choice. It is flatter and lo
 
 | Picture | Stands at | Looks at | Lens |
 | --- | --- | --- | --- |
-| 1. Main shot: front and right side | 29, -31, 1.5 | 1, 5, 11.2 | 28 mm |
-| 2. Straight on | 0, -70, 4 | 0, 0, 13 | 52 mm |
+| 1. Main shot: front and right side | 29, -31, 1.5 | 1, 5, 12.8 | 25 mm |
+| 2. Straight on | 0, -70, 4 | 0, 0, 13 | 50 mm |
 | 3. Right side with the patched wall | 26, 34, 2.8 | 9.5, 13, 7 | 24 mm |
-| 4. Door and steps | 3.8, -12.5, 1.2 | -0.4, 0, 5 | 28 mm |
+| 4. Door and steps | 3.8, -12.5, 1.2 | -0.4, 0, 4.4 | 23 mm |
 | 5. Belfry | -4, -19, 19 | -9.3, 2, 17.5 | 52 mm |
 | 6. From the air | -34, -36, 32 | 0, 17, 7 | 32 mm |
 
-Places are in metres of the church frame, lenses for a sensor 36 mm wide, and pictures are 16 to 9. The six cameras are fixed, their framing is not: in the study the right spire touches the upper edge of picture 1. It is adjusted when the front stands.
+Places are in metres of the church frame, lenses for a sensor 36 mm wide, and pictures are 16 to 9. The six cameras are fixed, their framing is not.
+
+**2026-12-26: pictures 1, 2 and 4 are framed anew**, from the same places. The right spire was cut off in picture 1, which looked at 1, 5, 11.2 with 28 mm, and the lower steps in picture 4, which looked at -0.4, 0, 5 with 28 mm. Picture 2 had 52 mm and little room above the spires. Now the front is whole in 1 and 2, from the lowest step to the tips of both towers, and in 4 from the lowest step to the tops of the front windows. A test holds this.
 
 **Pictures 4 and 5 are the closest, so they decide how fine the detail has to be.** Things that no picture shows closely may be simpler.
 
@@ -93,7 +97,7 @@ These pictures are for judging the look. The cameras that compare the church wit
 | A repair goes on behind a window's balcony | Its outline is closed behind the balcony, where nobody sees it |
 | A repair runs from the wall over the band at its foot | One outline for both, so that it does not break at the edge |
 | The upper left wall is burnt out to white | Red plaster with invented repairs, marked *invented* |
-| A dark spot may be a stain or a leaf's shadow | The user is asked, with a picture |
+| A dark spot may be a stain or a leaf's shadow | Not copied as something that it may not be. `modeller` decides, records it as *partly seen* or *invented* or leaves it out, and lists it in the report (changed on 2026-12-26) |
 | Writing on a wall | Copied, as the parts list names it |
 | The front looks orange in picture 1 | Judged in the overcast light before a colour is changed |
 
@@ -106,9 +110,25 @@ On 2026-12-26 the user saw the sheet of all samples and approved it, together wi
 
 And these are left to the regions:
 
-- **The front in the late afternoon:** blue turns greyish purple and white turns beige. When the front stands, the user sees it in two or three warmths of light and chooses. Its smears run sideways in the scan; those of the sample run down.
+- **The front in the late afternoon:** blue turns greyish purple and white turns beige. When the front stands, the user sees it in two or three warmths of light and chooses. Its smears run sideways in the scan; those of the sample ran down, until the front taught the kit to do both (2026-12-27).
 - **The towers:** the crumbled lime on the edge of the cornices is built as real shape, and some panes of the round windows are light.
 - **The rear wing:** the pale yellow patches at the foot of its right wall are marks and not a fifth colour of plaster.
+
+## The warmth of the afternoon
+
+**2026-12-27: three candidates, drawn on the finished front.** Only the temperature of the sun changes. Its direction, its strength and the sky stay. Values are red, green and blue of 255 in the picture *main*, for the front of the right tower, the front wall and the right wall of the nave. For this the towers and the nave, which are still rough shapes, had the kit's plasters on them.
+
+| Sun | Blue plaster | White plaster | Red plaster |
+| --- | --- | --- | --- |
+| overcast, for comparison | 137, 143, 173 | 208, 206, 202 | 161, 120, 102 |
+| 3700 K, as recorded | 115, 109, 125 | 184, 169, 158 | 196, 125, 86 |
+| 4300 K | 116, 116, 136 | 184, 175, 167 | 196, 132, 99 |
+| 5000 K | 117, 122, 147 | 184, 179, 175 | 195, 139, 112 |
+
+- **4300 K is the recommendation.** At 3700 K the blue has only 10 more blue than red, against 36 in the overcast light, and it turns purple while the white turns beige. At 4300 K it is 20, and the white still looks like evening. At 5000 K it is 30, but then the white is almost as neutral as in the overcast light, and the picture loses the evening.
+- **The red wall is not what decides.** It is deeper than in the overcast light in all three: red minus blue is 110, 97 and 83, against 59.
+- **The front's own blue behaves the same.** On the fields under the large cornice, seen straight on, blue minus red is 7, 18 and 28, against 37.
+- **The user chooses after the towers are built,** from the same pictures drawn again. Until then 3700 K stays recorded, as one number in `rebuild/for_blender/pictures.py`.
 
 ## Left to other steps
 

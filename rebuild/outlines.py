@@ -33,6 +33,13 @@ class Mark(StrEnum):
     CRACK = "crack"
 
 
+class Runs(StrEnum):
+    """Which way the streaks of a stain run on an upright wall. Its values are used in the files."""
+
+    DOWN = "down"
+    ACROSS = "across"
+
+
 @dataclass(frozen=True)
 class Outline:
     """One mark: an area with holes, or a line with a width.
@@ -51,6 +58,7 @@ class Outline:
     place: int | None = None  # which place of the entry, from 1
     tone: float = 0.5  # 0 dark to 1 light
     edge: float = 0.5  # 0 sharp to 1 soft
+    runs: Runs = Runs.DOWN  # only a stain has another
 
     @cached_property
     def _edges(self) -> tuple[np.ndarray, np.ndarray]:
@@ -173,6 +181,11 @@ def _outline(table: Table, path: Path, parts: PartsList, is_proposal: bool) -> O
     # Without a tone two neighbours still differ: the golden section spreads the numbers evenly.
     tone = _share(table, "tone", number * 0.618034 % 1)
     edge = _share(table, "edge", 0.5)
+    runs = Runs.DOWN
+    if table.has("runs"):
+        if kind is not Mark.STAIN:
+            raise table.refuse(f"only a stain has 'runs', and this is a {kind}. Leave it out")
+        runs = table.word("runs", Runs)
     points: Loop = ()
     holes: list[Loop] = []
     line: Loop = ()
@@ -202,6 +215,7 @@ def _outline(table: Table, path: Path, parts: PartsList, is_proposal: bool) -> O
         place=place,
         tone=tone,
         edge=edge,
+        runs=runs,
     )
     size = float(np.ptp(np.array(points or line), axis=0).max())
     if size < SMALLEST:

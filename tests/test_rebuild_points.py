@@ -97,6 +97,18 @@ def test_each_cube_holds_the_points_of_one_place(
     assert len(np.unique(np.concatenate(seen), axis=0)) == len(seen)
 
 
+def test_only_the_cubes_that_touch_a_box_are_read(
+    cloud: tuple[Points, np.ndarray, np.ndarray],
+) -> None:
+    boxes = [Box.of([-3.3, -1, -4.9, -2.1, 0.5, -4.1]), Box.of([-2.5, -1, -4.5, 0, 0, -4])]
+
+    found = cloud[0].each_cube(boxes)
+
+    cubes = [tuple(np.floor(places[0] / CUBE).astype(int).tolist()) for places, _ in found]
+    # The second box ends at 0 and at -4 and holds no place on the border.
+    assert sorted(cubes) == [(-2, -1, -3), (-2, 0, -3), (-1, -1, -3)]
+
+
 def test_colours_in_16_bits_and_none(tmp_path: Path) -> None:
     places = np.array([[0.5, 0.5, 0.5]])
     deep = np.array([[65535, 0, 32896]])

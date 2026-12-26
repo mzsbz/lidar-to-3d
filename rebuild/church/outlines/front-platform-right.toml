@@ -1,0 +1,30 @@
+# The crack at the right end of the platform, as y and z in metres of the building.
+#
+# It is a joint between two pieces. The scan shows it down to z 0.50 and again at its foot. Everything else on this side is shade
+# of the trees, and the yellow and the brown ones of its colours come from there.
+side = "right"
+
+[[outline]]  # upright crack
+number = 1
+kind = "crack"
+entry = 5
+place = 3
+seen = "seen"
+width = 0.008
+line = [[-0.403, 0.742], [-0.408, 0.700], [-0.414, 0.655], [-0.404, 0.625], [-0.392, 0.600], [-0.394, 0.560], [-0.388, 0.525], [-0.392, 0.495]]
+
+[[outline]]  # its fine lower part; the scan shows only its foot
+number = 2
+kind = "crack"
+entry = 4
+seen = "partly seen"
+width = 0.003
+line = [[-0.392, 0.495], [-0.384, 0.430], [-0.376, 0.360], [-0.372, 0.290], [-0.364, 0.215], [-0.384, 0.180], [-0.404, 0.160]]
+
+[[outline]]  # broken place at its foot
+number = 3
+kind = "crack"
+entry = 4
+seen = "seen"
+width = 0.034
+line = [[-0.372, 0.232], [-0.364, 0.212], [-0.368, 0.190]]

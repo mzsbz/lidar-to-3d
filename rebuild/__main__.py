@@ -157,17 +157,24 @@ def _build(options: argparse.Namespace) -> int:
 
 
 def _film(options: argparse.Namespace) -> int:
-    from rebuild import drawings, film
+    from rebuild import blueprint, drawings, film
     from rebuild.drawings import Light
 
     building, out = Building.read(options.building), _out(options)
-    light = Light(options.light) if options.light else None
-    shots = film.shots(building, out, options.only or (), light)
-    if not (out / assembly.FILE).is_file():
-        raise LidarTo3dError(
-            f"{out / assembly.FILE} does not exist. Make it with: {assembly.BUILD_IT}"
-        )
-    drawings.render(out / assembly.FILE, shots)
+    only, light = options.only or (), Light(options.light) if options.light else None
+    if options.scan:
+        if light or options.kelvin:
+            raise InputError(
+                "the scan is drawn without any light. Leave out --light and --kelvin, or --scan"
+            )
+        shots = film.shots_of_scan(building, out, only)
+        file = blueprint.read(building, out).scan_file
+    else:
+        shots = film.shots(building, out, only, light, options.kelvin or ())
+        file = out / assembly.FILE
+        if not file.is_file():
+            raise LidarTo3dError(f"{file} does not exist. Make it with: {assembly.BUILD_IT}")
+    drawings.render(file, shots)
     for shot in shots:
         print(shot.path)
     return 0
@@ -200,13 +207,15 @@ def _check(options: argparse.Namespace) -> int:
     building, out = Building.read(options.building), _out(options)
     made = blueprint.read(building, out)
     parts, church = PartsList.read(building.parts), assembly.Church.read(out)
-    cubes = (places for places, _ in made.points.each_cube())
-    report = checks.examine(
-        parts, Volumes.read(building.volumes), read_reasons(building.reasons), church, cubes
-    )
-    report.write(out / checks.REPORT)
+    volumes, reasons = Volumes.read(building.volumes), read_reasons(building.reasons)
+    only = Region(options.region) if options.region else None
+    near = volumes.zones[only] if only else None
+    cubes = (places for places, _ in made.points.each_cube(near))
+    report = checks.examine(parts, volumes, reasons, church, cubes, only)
+    target = out / (checks.REPORT_OF_ONE.format(only) if only else checks.REPORT)
+    report.write(target)
     print("\n".join(checks.summary(report, parts)))
-    print(f"The report: {out / checks.REPORT}", flush=True)
+    print(f"The report: {target}", flush=True)
     if not options.without_pictures:
         checks.Pictures(out).draw(building, made)
         print(f"The pictures: {out / 'pictures'}")
@@ -339,6 +348,19 @@ def _parser() -> argparse.ArgumentParser:
     command = add("film", _film, text)
     command.add_argument("--only", nargs="+", metavar="NAME", help="only these cameras")
     command.add_argument("--light", choices=["afternoon", "overcast"], help="only this light")
+    command.add_argument(
+        "--kelvin",
+        nargs="+",
+        type=int,
+        metavar="K",
+        help="try the late afternoon with these temperatures of the sun, a picture for each; "
+        "a lower one is warmer",
+    )
+    command.add_argument(
+        "--scan",
+        action="store_true",
+        help="draw the scan from these cameras instead, in its own colours; needs no church",
+    )
 
     text = "build the samples of the kit without any region, and draw them in both lights"
     command = add("samples", _samples, text)
@@ -349,6 +371,11 @@ def _parser() -> argparse.ArgumentParser:
 
     text = "compare the church with the parts list and the scan, and draw it from fixed cameras"
     command = add("check", _check, text)
+    command.add_argument(
+        "--region",
+        choices=[str(region) for region in Region],
+        help="check only this region, which is faster, and write a report of its own",
+    )
     command.add_argument(
         "--without-pictures", action="store_true", help="leave the pictures as they are"
     )

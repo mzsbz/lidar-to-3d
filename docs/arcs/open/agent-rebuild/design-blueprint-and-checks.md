@@ -86,3 +86,27 @@ Measured on 2026-12-25 on the towers of [the tower test](2026-12-25-tower-test.m
 - **The page shows one step at a time.** The first one was a single long document, in which the user could not find their way.
 - **It asks and keeps the answers.** An entry can have a question with a recommendation, and entries, regions and the whole list can be judged on the page. Before, the user was to leave comments on the artifact.
 - **After a correction it begins with what changed**, so that the user does not go through the whole list again.
+
+**2026-12-27, after the front was built: the limits stay.** The plan of the front allowed a change only if a correct surface failed a limit, or if one of four faults that were built in on purpose passed the check. Neither happened.
+
+The full check of the church with the finished front took 8 min 35 s and 5.2 GB of memory. The front has 6,300,280 points:
+
+| Points of the front | Median | Within 2 cm |
+| --- | --- | --- |
+| All of them (limits: 1 cm, 85 %) | 0.10 cm | 96.0 % |
+| Outside the place of entry 1, the wall: 3.3 million | 0.19 cm | 93.8 % |
+| In the place of the wall: 3.0 million | 0.06 cm | 98.3 % |
+
+So the wall, which has half of the points, does not hide a bad rest. All 36 entries are in the right place: the middle of a thing is at most 9.3 cm off (steps) and mostly under 5 cm.
+
+| Fault built in | What failed |
+| --- | --- |
+| The wall flat at y 0.01 | The region: 82.1 % within 2 cm. Also the side faces of the window frames (19), 51 of 89 squares |
+| The top of the cornice 5 cm too high | Entry 29: its height on the list, and its upper side with 185 of 189 squares. The region still had 96 % |
+| The middle window 15 cm to the side | Entries 19 and 20: 15 cm too far to the right. The region still had 96 % |
+| One hook left out | Entry 24: nothing at one of five places. The region still had 96 % |
+
+- **The flat wall fails by 3 points only, and its median of 0.4 cm passes.** The share of 85 % catches it and must not be loosened. The limit for the median catches nothing here that the share does not.
+- **Small faults are found by the parts list and the thin surfaces, never by the distance of a region.** That is why the check has all of them.
+- **110 thin surfaces of five squares or more were judged, and 100 pass.** Ten fail, all of them hidden: backs, edges inside frames, and faces inside the masonry. Their reasons are in `reasons.toml`. A measurement of the points that are off and three sections agree with them: the points lie inside the masonry, in the open door or on the roof of the nave. No limit can tell such points from a wrong surface, so a written reason is the right answer and not a looser limit.
+- **The closest that pass** have 48, 46 and 44 % of their squares off (215 facing back, 16 up, 30 front). They are partly hidden as well. The limit is 50 %.

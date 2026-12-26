@@ -41,6 +41,14 @@ def relief(name: str, layers: Sequence[Layer], back: float) -> Shape:
     return _body(name, corners, triangles[level >= 0], level[level >= 0], np.array(fronts))
 
 
+def is_open(layers: Sequence[Layer], places: np.ndarray) -> np.ndarray:
+    """Whether a relief of these layers has a hole at each place, given as x and z."""
+    result = np.zeros(len(places), bool)
+    for layer in layers:
+        result[_inside(layer.outline, places)] = layer.front is None
+    return result
+
+
 def bar(start: Pair, end: Pair, width: float) -> list[Pair]:
     """The outline of a straight piece."""
     a, b = np.array(start, float), np.array(end, float)

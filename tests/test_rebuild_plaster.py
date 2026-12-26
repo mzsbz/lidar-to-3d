@@ -25,7 +25,7 @@ from rebuild.church import kit
 from rebuild.church.kit import plaster
 from rebuild.for_blender import marks
 from rebuild.for_blender.site import RefusedError
-from rebuild.outlines import Mark, Outline, Wall
+from rebuild.outlines import Mark, Outline, Runs, Wall
 from rebuild.parts import Seen
 from rebuild.views import Side
 
@@ -119,6 +119,27 @@ for name, y in (("red", 0), ("white", 3)):
     points = tuple((y + a, z) for a, z in corners)
     mark = Outline(1, Mark.WRITING, 7, Seen.SEEN, points, tone=0.0, edge=0.2)
     marks.put([wall], Wall(name, Side.RIGHT, (mark,)))
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
+STREAKS = """
+for name, y, more in (("down", 0, {}), ("across", 3, {"runs": Runs.ACROSS})):
+    wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
+    wall.data.materials.append(kit.material(kit.Material.WHITE_PLASTER))
+    points = ((y + 0.4, 0.4), (y + 1.6, 0.4), (y + 1.6, 1.6), (y + 0.4, 1.6))
+    mark = Outline(1, Mark.STAIN, 7, Seen.SEEN, points, tone=0.5, edge=0.5, **more)
+    marks.put([wall], Wall(name, Side.RIGHT, (mark,)))
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
+SMEARS = """
+for i, tone in enumerate((0.5, 0.75, 0.9)):
+    y = 3 * i
+    wall = sheet(f"smear {i}", [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
+    wall.data.materials.append(kit.material(kit.Material.WHITE_PLASTER))
+    points = ((y + 0.4, 0.4), (y + 1.6, 0.4), (y + 1.6, 1.6), (y + 0.4, 1.6))
+    mark = Outline(1, Mark.STAIN, 7, Seen.SEEN, points, tone=tone, edge=0.7, runs=Runs.ACROSS)
+    marks.put([wall], Wall("smear", Side.RIGHT, (mark,)))
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
@@ -240,3 +261,33 @@ def test_writing_is_dark_paint_on_the_plaster(tmp_path: Path) -> None:
         assert np.median(inside) < 0.6 * np.median(beside), name
         red, _, blue = np.median(inside.reshape(-1, 3), axis=0)
         assert blue > red, name  # as both writings on the church are
+
+
+def test_the_streaks_of_a_stain_run_down_or_across(tmp_path: Path) -> None:
+    in_blender(tmp_path, STREAKS)
+    lean = {}
+    for name, start in (("down", 0), ("across", 3)):
+        view = View(name, Side.RIGHT, Box.of([0.5, start + 0.5, 0.5, 1.5, start + 1.5, 1.5]), 100)
+        path = tmp_path / f"{name}.png"
+        drawings.render(tmp_path / "walls.blend", [Shot(view, Light.OVERCAST, path)])
+        with Image.open(path) as picture:
+            green = np.asarray(picture.convert("RGB"), float)[..., 1]
+        # Upright streaks make the columns differ from each other, and level ones the rows.
+        lean[name] = green.mean(axis=0).std() / green.mean(axis=1).std()
+
+    assert lean["down"] > 1.5
+    assert lean["across"] < 1 / 1.5
+
+
+def test_a_smear_is_a_film_that_gets_thinner_and_never_lime(tmp_path: Path) -> None:
+    in_blender(tmp_path, SMEARS)
+    darker = []
+    for i in range(3):
+        view = View(f"smear {i}", Side.RIGHT, Box.of([0.5, 3 * i, 0, 1.5, 3 * i + 2, 2]), 50)
+        path = tmp_path / f"{i}.png"
+        drawings.render(tmp_path / "walls.blend", [Shot(view, Light.OVERCAST, path)])
+        with Image.open(path) as picture:
+            green = np.asarray(picture.convert("RGB"), float)[..., 1]
+        darker.append(1 - np.median(green[35:65, 35:65]) / np.median(green[35:65, 3:12]))
+
+    assert darker[0] > 1.5 * darker[1] > 1.5 * 1.5 * darker[2] > 0

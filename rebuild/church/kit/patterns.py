@@ -8,7 +8,9 @@ from typing import Any
 
 import numpy as np
 
+from rebuild.for_blender.marks import EDGE
 from rebuild.for_blender.nodes import Nodes
+from rebuild.outlines import Mark
 
 
 class Patterns:
@@ -77,3 +79,40 @@ class Patterns:
     def shaken(self, colour: Any, *by: Any) -> Any:
         """A little lighter and darker, by the sum of some clouds."""
         return self.scale(colour, self.n.add(1, self.total(*by)))
+
+
+class Marked(Patterns):
+    """For a material that shows the outlines which `marks.put` has put on a mesh.
+
+    It has to say how the edge of a mark wanders, as `fray`: clouds around 0.
+    """
+
+    fray: Any
+
+    def depth(self, kind: Mark) -> Any:
+        """How far inside a mark, in metres. Outside it is below 0, down to -0.1."""
+        return self.n.subtract(self.n.attribute(kind), EDGE)
+
+    def inside(
+        self,
+        kind: Mark,
+        wander: tuple[float, float],
+        soft: tuple[float, float],
+        inwards: float = 0.0,
+    ) -> Any:
+        """Where a mark is, 0 to 1. Both pairs are in metres, for a sharp and for a soft edge."""
+        n = self.n
+        edge = n.attribute(f"{kind}_edge")
+        depth = n.subtract(self.depth(kind), inwards)
+        away = n.add(depth, self.times(self.fray, self.between(edge, *wander)))
+        width = self.between(edge, *soft)
+        found = n.step(away, self.times(width, -1), width)
+        return self.times(found, n.step(depth, -0.098, -0.07))  # nothing far away from every mark
+
+    def blend(self, share: Any, first: Any, second: Any) -> Any:
+        """A number between two others."""
+        return self.n.add(first, self.times(share, self.n.subtract(second, first)))
+
+    def streaks(self, down: Any, across: Any) -> Any:
+        """The clouds of a stain: those that run down, or those that run across if it does."""
+        return self.blend(self.n.attribute(f"{Mark.STAIN}_across"), down, across)

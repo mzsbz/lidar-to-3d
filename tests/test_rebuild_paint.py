@@ -21,6 +21,7 @@ import sys
 sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
 import bpy
 from rebuild.church import kit
+from rebuild.church.kit import paint
 from rebuild.for_blender import marks
 from rebuild.outlines import Mark, Outline, Wall
 from rebuild.parts import Seen
@@ -46,7 +47,8 @@ def square(number, kind, y, z, size, **more):
 
 places = {{
     0: "PAINTED_WOOD", 3: "PAINTED_WOOD", 6: "PAINTED_METAL", 9: "BLUE_METAL", 12: "RUSTY_METAL",
-    15: "CLEAR_GLASS", 18: "DARK_GLASS", 21: "FLAKED_WOOD",
+    15: "CLEAR_GLASS", 18: "DARK_GLASS", 21: "FLAKED_WOOD", 24: "PAINTED_WOOD",
+    27: "PAINTED_METAL",
 }}
 sheets = {{y: sheet(y, kit.Material[name]) for y, name in places.items()}}
 worn = (
@@ -54,6 +56,7 @@ worn = (
     square(2, Mark.STAIN, 3.5, 0.3, 0.4, tone=1, edge=0),
 )
 assert len(marks.put([sheets[3]], Wall("right", Side.RIGHT, worn))) == 2
+paint.freshen(sheets[24], sheets[27])
 bpy.ops.wm.save_as_mainfile(filepath=f"{{out}}/sheets.blend")
 """
 
@@ -89,6 +92,16 @@ def test_painted_wood_is_worn_only_where_the_caller_says(drawn: Path) -> None:
     assert dusty.mean() < 0.95 * usual.mean()
     assert dusty[0] / dusty[2] > 1.1
     assert np.allclose(np.median(beside, axis=(0, 1)), usual, atol=4)
+
+
+@pytest.mark.parametrize(("old", "new"), [(0, 24), (6, 27)], ids=["wood", "metal"])
+def test_fresh_paint_is_lighter_and_calmer(drawn: Path, old: int, new: int) -> None:
+    usual, fresh = (
+        colours(drawn, f"sheet-{y}", y + 0.1, 0.1, 1.8).mean(axis=2) for y in (old, new)
+    )
+
+    assert np.median(fresh) > np.median(usual) + 6
+    assert fresh.std() < 0.7 * usual.std()
 
 
 def test_flaked_wood_has_flakes_of_its_own(drawn: Path) -> None:

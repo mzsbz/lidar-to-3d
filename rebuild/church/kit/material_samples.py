@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from rebuild.church.kit import Material
+from rebuild.church.kit import Material, cracks, stone
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.kit.relief import Pair, disc, rectangle
 from rebuild.shapes import lofted, tube
@@ -20,6 +20,12 @@ from rebuild.volumes import Shape, box, extruded
 _PLATFORM = (
     (-1.0, 0.0), (-1.40, 0.0), (-1.39, 0.16), (-1.36, 0.19), (-1.357, 0.25), (-1.37, 0.70),
     (-1.368, 0.745), (-1.36, 0.775), (-1.345, 0.793), (-1.32, 0.80), (-1.0, 0.82),
+)  # fmt: skip
+# The same at its left end, 1 m from the corner.
+_WORN = (
+    (-1.0, 0.03), (-1.309, 0.03), (-1.312, 0.10), (-1.323, 0.30), (-1.335, 0.50), (-1.352, 0.70),
+    (-1.360, 0.88), (-1.358, 0.905), (-1.352, 0.918), (-1.342, 0.925), (-1.32, 0.928),
+    (-1.0, 0.935),
 )  # fmt: skip
 # The left side of the frame of the main door, as x and y.
 _JAMB = (
@@ -54,6 +60,14 @@ _ARMS = (((-1, 0), 0.36, 0.285), ((1, 0), 0.365, 0.29), ((0, 1), 0.362, 0.292))
 def cement(stage: Any) -> None:
     shape = extruded("Platform", _PLATFORM, Axis.X, 6.6, 9.0)
     stage.add(made(shape, Material.CEMENT), "Piece of the platform")
+
+
+def worn_cement(stage: Any) -> None:
+    """The marks are those of the church, from outlines/front-platform.toml."""
+    platform = made(extruded("Platform", _WORN, Axis.X, -13.06, -9.4), Material.CEMENT)
+    for piece in cracks.put([platform], stage.outlines("front-platform"), 0.01, stone.crack()):
+        stage.add(piece.thing, piece.name)
+    stage.add(platform, "Left end of the platform")
 
 
 def sandstone(stage: Any) -> None:

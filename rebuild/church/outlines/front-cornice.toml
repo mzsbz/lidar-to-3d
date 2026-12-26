@@ -1,0 +1,163 @@
+# The marks on the front of the large cornice, as x and z in metres of the building.
+#
+# The two cracks were read off pictures with 1500 pixels for each metre. They are plain to see there
+# as dark lines, but only 3 mm wide, so no 20 cm of them has more than 14 points. The lip is white
+# along its whole length because the sun lies on it, so that is no lime. Left out are also: white
+# patches that hang from the lip, at x 0.2 to 0.4, 0.8 and 6.9, where a few single points stand in
+# the air; the olive line below the lip, which is shade; faint dark uprights at x -5.5, -5.25, -4.2,
+# 4.2 and 4.7, which can hardly be told from the noise; and the borders of the photos at x -6.8,
+# -5.7 and 7.0.
+side = "front"
+
+[[outline]]  # left crack
+number = 1
+kind = "crack"
+entry = 28
+place = 1
+seen = "partly seen"
+width = 0.0035
+line = [[-4.512, 11.585], [-4.514, 11.571], [-4.519, 11.557], [-4.526, 11.545], [-4.532, 11.534], [-4.536, 11.524], [-4.541, 11.512], [-4.547, 11.498], [-4.551, 11.483], [-4.559, 11.469], [-4.569, 11.460], [-4.579, 11.451], [-4.589, 11.441], [-4.596, 11.430], [-4.603, 11.419], [-4.609, 11.407], [-4.614, 11.396], [-4.625, 11.381], [-4.634, 11.368]]
+
+[[outline]]  # dirt around it
+number = 2
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.28
+edge = 1
+points = [[-4.520, 11.501], [-4.516, 11.529], [-4.529, 11.540], [-4.536, 11.542], [-4.556, 11.518], [-4.563, 11.488], [-4.563, 11.471], [-4.554, 11.458], [-4.534, 11.474]]
+
+[[outline]]  # dirt around it
+number = 3
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.18
+edge = 0.9
+points = [[-4.542, 11.457], [-4.545, 11.475], [-4.570, 11.476], [-4.584, 11.468], [-4.586, 11.454], [-4.569, 11.441], [-4.548, 11.444]]
+
+[[outline]]  # dirt around it
+number = 4
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.28
+edge = 1
+points = [[-4.603, 11.389], [-4.606, 11.401], [-4.628, 11.402], [-4.639, 11.397], [-4.637, 11.378], [-4.625, 11.370], [-4.604, 11.373]]
+
+[[outline]]  # right crack
+number = 5
+kind = "crack"
+entry = 28
+place = 2
+seen = "partly seen"
+width = 0.003
+line = [[4.800, 11.476], [4.808, 11.465], [4.816, 11.454], [4.825, 11.443], [4.834, 11.432], [4.842, 11.420], [4.850, 11.410], [4.859, 11.401], [4.867, 11.393], [4.874, 11.384], [4.880, 11.373], [4.885, 11.362], [4.889, 11.350], [4.894, 11.335], [4.899, 11.318], [4.904, 11.304], [4.909, 11.290], [4.911, 11.278]]
+
+[[outline]]  # dirt around it
+number = 6
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.3
+edge = 1
+points = [[4.855, 11.425], [4.843, 11.439], [4.824, 11.456], [4.818, 11.446], [4.812, 11.430], [4.825, 11.413], [4.845, 11.397], [4.854, 11.401], [4.861, 11.410]]
+
+[[outline]]  # dirt around it
+number = 7
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.25
+edge = 1
+points = [[4.893, 11.389], [4.882, 11.404], [4.866, 11.404], [4.857, 11.396], [4.856, 11.382], [4.871, 11.372], [4.881, 11.373]]
+
+[[outline]]  # thin dark run
+number = 8
+kind = "stain"
+entry = 27
+seen = "partly seen"
+tone = 0.52
+edge = 1
+points = [[-3.117, 11.490], [-3.083, 11.486], [-3.086, 11.410], [-3.090, 11.330], [-3.110, 11.334], [-3.115, 11.410]]
+
+[[outline]]  # thin dark run
+number = 9
+kind = "stain"
+entry = 27
+seen = "partly seen"
+tone = 0.52
+edge = 1
+points = [[-3.062, 11.500], [-3.028, 11.496], [-3.031, 11.410], [-3.035, 11.320], [-3.055, 11.324], [-3.060, 11.410]]
+
+[[outline]]  # thin dark run
+number = 10
+kind = "stain"
+entry = 27
+seen = "partly seen"
+tone = 0.52
+edge = 1
+points = [[-1.629, 11.520], [-1.595, 11.516], [-1.598, 11.425], [-1.602, 11.330], [-1.622, 11.334], [-1.627, 11.425]]
+
+[[outline]]  # thin dark run
+number = 11
+kind = "stain"
+entry = 27
+seen = "partly seen"
+tone = 0.52
+edge = 1
+points = [[-1.542, 11.520], [-1.508, 11.516], [-1.511, 11.470], [-1.515, 11.420], [-1.535, 11.424], [-1.540, 11.470]]
+
+[[outline]]  # thin dark run
+number = 12
+kind = "stain"
+entry = 27
+seen = "partly seen"
+tone = 0.52
+edge = 1
+points = [[5.553, 11.400], [5.587, 11.396], [5.584, 11.335], [5.580, 11.270], [5.560, 11.274], [5.555, 11.335]]
+
+[[outline]]  # thin dark run
+number = 13
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.5
+edge = 1
+points = [[-1.462, 11.520], [-1.428, 11.516], [-1.431, 11.420], [-1.435, 11.320], [-1.455, 11.324], [-1.460, 11.420]]
+
+[[outline]]  # thin dark run
+number = 14
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.5
+edge = 1
+points = [[5.919, 11.470], [5.951, 11.466], [5.948, 11.365], [5.945, 11.260], [5.925, 11.264], [5.921, 11.365]]
+
+[[outline]]  # brown spot
+number = 15
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.15
+edge = 0.9
+points = [[-6.410, 11.331], [-6.420, 11.343], [-6.433, 11.348], [-6.449, 11.346], [-6.469, 11.336], [-6.461, 11.327], [-6.453, 11.313], [-6.437, 11.315], [-6.422, 11.320]]
+
+[[outline]]  # brown spot
+number = 16
+kind = "stain"
+entry = 27
+seen = "seen"
+tone = 0.2
+edge = 0.9
+points = [[5.964, 11.212], [5.952, 11.222], [5.939, 11.230], [5.923, 11.219], [5.920, 11.204], [5.932, 11.199], [5.957, 11.200]]
+
+[[outline]]  # faint brown spot
+number = 17
+kind = "stain"
+entry = 27
+seen = "partly seen"
+tone = 0.3
+edge = 1
+points = [[-5.908, 11.142], [-5.913, 11.151], [-5.934, 11.152], [-5.947, 11.147], [-5.951, 11.135], [-5.935, 11.128], [-5.915, 11.126]]

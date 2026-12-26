@@ -1,0 +1,29 @@
+# The marks on the wall of the curved gable, as x and z in metres of the building.
+#
+# They were read off a picture of the scan whose soft differences were made nine times as strong. The
+# scored lines are no outlines; they stand in front/lines.py. So do the darker places on them, such as
+# those at (1.1, 15.54) and (-1.7, 13.40).
+#
+# Left out are: bluish patches in steps along the left of the arch and above the ring, which are what
+# is left of shadows; and white patches on the moulding of the arch, at (0.3, 16.29), (1.7, 16.07),
+# (3.7, 14.65) and (-2.2, 15.8). Those are no peeled paint: there a few white points hang 5 to 15 cm in
+# front of the moulding, and its own points behind them are as blue as beside them.
+side = "front"
+
+[[outline]]  # yellowish dirt at the foot
+number = 1
+kind = "stain"
+entry = 30
+seen = "partly seen"
+tone = 0.45
+edge = 1
+points = [[2.937, 12.120], [2.926, 12.140], [2.896, 12.143], [2.821, 12.137], [2.789, 12.131], [2.799, 12.113], [2.840, 12.098], [2.880, 12.100], [2.931, 12.106]]
+
+[[outline]]  # yellowish dirt at the foot
+number = 2
+kind = "stain"
+entry = 30
+seen = "partly seen"
+tone = 0.5
+edge = 1
+points = [[3.925, 12.128], [3.914, 12.141], [3.872, 12.147], [3.852, 12.147], [3.817, 12.136], [3.824, 12.122], [3.837, 12.114], [3.870, 12.108], [3.909, 12.116]]

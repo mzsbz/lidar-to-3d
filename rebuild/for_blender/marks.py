@@ -6,6 +6,7 @@ get values that a material reads with the node Attribute. For each kind of mark,
 - `repair`: how far inside the nearest outline, in metres, and 0.10 more; 0.10 is the edge, and 0
   is far outside. A mesh without the value gives 0 as well, so it shows no mark.
 - `repair_tone` and `repair_edge`: the two numbers of that outline, from 0 to 1
+- `stain_across`, for stains alone: 1 if that outline runs across, and 0 if it runs down
 
 What lies inside becomes a part of its own. Its border shows no seam as long as the material takes
 its patterns from the place in the world (the node Geometry, Position) and not from the object.
@@ -23,7 +24,7 @@ from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 from rebuild import outlines
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import RefusedError
-from rebuild.outlines import Mark, Outline, Wall
+from rebuild.outlines import Mark, Outline, Runs, Wall
 from rebuild.parts import Seen
 from rebuild.views import Side
 
@@ -440,6 +441,9 @@ def _store(faces: _Faces, places: np.ndarray, areas: Sequence[Outline], side: Si
             f"{kind}_tone": np.where(is_near, np.array([o.tone for o in own])[which], 0),
             f"{kind}_edge": np.where(is_near, np.array([o.edge for o in own])[which], 0),
         }
+        if kind is Mark.STAIN:
+            is_across = np.array([o.runs is Runs.ACROSS for o in own])
+            found["stain_across"] = np.where(is_near, is_across[which], 0)
         for name, at_points in found.items():
             values = np.zeros((*faces.triangles.shape, 1))
             values[is_facing] = at_points[corners.reshape(-1, 3)][..., None]
