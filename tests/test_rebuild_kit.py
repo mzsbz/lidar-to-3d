@@ -52,8 +52,10 @@ def look(path):
                     edge += [e.other_vert(corner) for e in corner.link_edges]
             left -= body
             volume = 0.0
+            # From a corner of the body, because a thin bar is lost in the rounding from afar.
+            near = next(iter(body)).co.copy()
             for face in {{f for v in body for f in v.link_faces}}:
-                a, *others = [v.co for v in face.verts]
+                a, *others = [v.co - near for v in face.verts]
                 volume += sum(a.dot(b.cross(c)) for b, c in zip(others, others[1:])) / 6
             if volume <= 0:
                 faults.append("facing inwards")

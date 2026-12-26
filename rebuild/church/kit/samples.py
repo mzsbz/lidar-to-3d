@@ -1,6 +1,6 @@
 """The samples on which the user judges the kit. rebuild/samples.py says what one is."""
 
-from collections.abc import Callable
+from importlib import import_module
 from typing import Any
 
 from rebuild.box import Box
@@ -11,7 +11,7 @@ from rebuild.views import Camera, Side, View
 type Place = tuple[float, float, float]
 
 
-def _of_a_material(
+def _sample(
     name: str,
     title: str,
     side: Side,
@@ -20,17 +20,21 @@ def _of_a_material(
     position: Place,
     target: Place,
     lens: float = 50,
+    module: str = "material_samples",
+    size: tuple[int, int] = (1200, 900),
 ) -> Sample:
-    """The function in material_samples.py with the same name builds it."""
+    """The function with the same name in that module of the kit builds it."""
 
     def build(stage: Any) -> None:
-        from rebuild.church.kit import material_samples
-
-        maker: Callable[[Any], None] = getattr(material_samples, name.replace("-", "_"))
+        maker = getattr(import_module(f"rebuild.church.kit.{module}"), name.replace("-", "_"))
         maker(stage)
 
-    camera = Camera(name, position, target, lens, (1200, 900))
+    camera = Camera(name, position, target, lens, size)
     return Sample(name, title, camera, build, View(name, side, Box.of(list(box)), scale))
+
+
+def _of_a_builder(*args: Any, **more: Any) -> Sample:
+    return _sample(*args, module="builder_samples", **more)
 
 
 def _roof_tile(stage: Any) -> None:
@@ -55,11 +59,11 @@ SAMPLES: list[Sample] = [
             300,
         ),
     ),
-    _of_a_material(
+    _sample(
         "cement", "Cement", Side.FRONT, (6.6, -1.6, 0.05, 9.0, -1.0, 1.0), 400,
         (6.9, -3.2, 1.45), (7.9, -1.35, 0.55),
     ),
-    _of_a_material(
+    _sample(
         "sandstone", "Sandstone", Side.FRONT, (-1.72, -0.2, 1.6, -1.2, 0.35, 3.2), 500,
         (-0.55, -1.5, 2.65), (-1.46, 0.0, 2.35),
     ),
@@ -70,40 +74,60 @@ SAMPLES: list[Sample] = [
         _roof_tile,
         View("roof-tile", Side.TOP, Box.of([3.0, 13.0, 10, 4.6, 14.2, 17]), 500),
     ),
-    _of_a_material(
+    _sample(
         "painted-wood", "Painted wood", Side.RIGHT, (10.5, 7.95, 2.55, 11.0, 8.95, 4.1), 500,
         (12.1, 7.6, 3.5), (10.66, 8.4, 3.3),
     ),
-    _of_a_material(
+    _sample(
         "painted-metal", "Painted metal", Side.RIGHT, (12.7, 3.5, 0.95, 13.1, 7.0, 2.0), 300,
         (14.1, 4.7, 2.0), (12.9, 4.35, 1.6),
     ),
-    _of_a_material(
-        "bare-metal", "Bare metal", Side.RIGHT, (10.4, 17.2, 4.3, 11.0, 18.35, 5.5), 500,
-        (11.7, 17.4, 4.95), (10.72, 17.77, 4.9),
+    _of_a_builder(
+        "nave-round-window", "Bare metal: the irons of the nave's round window", Side.RIGHT,
+        (10.4, 16.95, 4.1, 11.0, 18.6, 5.7), 400, (13.3, 16.2, 4.7), (10.85, 17.77, 4.9),
     ),
-    _of_a_material(
+    _sample(
         "bronze", "Bronze", Side.FRONT, (-9.9, 0.6, 14.9, -9.05, 1.6, 15.65), 600,
         (-9.0, -0.3, 15.5), (-9.49, 1.05, 15.27),
     ),
-    _of_a_material(
+    _sample(
         "clear-glass", "Clear glass", Side.FRONT, (-0.42, 0.0, 7.6, 0.55, 0.3, 8.8), 500,
         (0.9, -1.8, 8.0), (0.06, 0.19, 8.2),
     ),
-    _of_a_material(
+    _sample(
         "coloured-glass", "Coloured glass", Side.FRONT, (-0.55, 0.0, 9.0, 0.68, 0.3, 9.6), 500,
         (0.6, -1.4, 9.0), (0.06, 0.19, 9.27),
     ),
-    _of_a_material(
+    _sample(
         "asphalt", "Asphalt", Side.TOP, (5, -8.5, -1, 8, -6.5, 1), 300,
         (5.6, -10.0, 1.4), (6.4, -7.7, -0.17),
     ),
-    _of_a_material(
+    _sample(
         "earth", "Earth", Side.TOP, (14.8, 41.6, 0.8, 16.8, 43.2, 2.4), 400,
         (15.4, 40.3, 3.2), (15.8, 42.3, 1.73),
     ),
-    _of_a_material(
+    _sample(
         "grass", "Grass", Side.TOP, (15.0, 36.5, 0.8, 17.5, 39.0, 2.4), 400,
         (15.9, 34.8, 3.2), (16.2, 37.6, 1.57),
+    ),
+    _of_a_builder(
+        "front-window", "Front window with its balcony", Side.FRONT,
+        (-1.0, -0.45, 6.35, 1.11, 0.3, 9.95), 300, (1.75, -4.6, 7.7), (0.055, 0.0, 8.1),
+        40, size=(900, 1200),
+    ),
+    _of_a_builder(
+        "nave-window", "Nave window with its balcony", Side.RIGHT,
+        (10.4, 16.8, 6.5, 11.3, 18.7, 9.45), 300, (14.8, 16.2, 7.6), (10.9, 17.75, 7.95),
+        40, size=(900, 1200),
+    ),
+    _of_a_builder(
+        "rear-window", "Lower window of the rear wing", Side.LEFT,
+        (-9.7, 33.7, 2.35, -9.1, 35.7, 5.4), 300, (-13.0, 36.0, 3.6), (-9.35, 34.7, 3.85),
+        40, size=(900, 1200),
+    ),
+    _of_a_builder(
+        "tower-window", "Round window of a tower", Side.FRONT,
+        (-10.1, -0.3, 8.6, -8.85, 0.2, 9.85), 400, (-8.7, -2.4, 9.0), (-9.484, -0.1, 9.233),
+        50,
     ),
 ]  # fmt: skip

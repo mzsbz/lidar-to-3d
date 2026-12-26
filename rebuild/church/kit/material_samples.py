@@ -11,7 +11,7 @@ import numpy as np
 
 from rebuild.church.kit import Material
 from rebuild.church.kit.objects import joined, made
-from rebuild.shapes import swept, tube
+from rebuild.shapes import tube
 from rebuild.views import Axis
 from rebuild.volumes import Shape, box, extruded
 
@@ -76,26 +76,6 @@ def painted_metal(stage: Any) -> None:
     pipes = [_pipe(line, 0.0165) for line in _RAILS]
     pipes += [_pipe(((y, 0.9), (y, 1.84)), 0.0135) for y in (4.35, 6.222)]
     stage.add(made(joined("Railing", pipes), Material.PAINTED_METAL), "Railing of the ramp")
-
-
-def bare_metal(stage: Any) -> None:
-    middle, reach, apart = np.array([17.772, 4.892]), 0.515, 0.2586
-    bars = []
-    for sign in (-1, 1):
-        way, across = np.array([1, sign]) / 2**0.5, np.array([-sign, 1]) / 2**0.5
-        for i in (-1, 0, 1):
-            half = (reach**2 - (i * apart) ** 2) ** 0.5
-            ends = [middle + i * apart * across + side * half * way for side in (-1, 1)]
-            outline = [(10.72 + 0.004 * sign, *point.tolist()) for point in ends]
-            flat = (
-                (-0.004 * sign, -0.009),
-                (-0.004 * sign, 0.009),
-                (0.004, 0.009),
-                (0.004, -0.009),
-            )
-            flat = ((-0.009, -0.004), (0.009, -0.004), (0.009, 0.004), (-0.009, 0.004))
-            bars.append(swept("Bar", flat, outline, (1, 0, 0)))
-    stage.add(made(joined("Bars", bars), Material.BARE_METAL), "Bars of the round window")
 
 
 def bronze(stage: Any) -> None:

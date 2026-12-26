@@ -75,6 +75,10 @@ def joined(name: str, shapes: Sequence[Shape]) -> Shape:
 def _soften(mesh: Any, radius: float) -> None:
     form = bmesh.new()
     form.from_mesh(mesh)
+    # Flat surfaces in one piece, because an edge gives way to the smallest face beside it.
+    bmesh.ops.dissolve_limit(
+        form, angle_limit=radians(0.05), verts=form.verts[:], edges=form.edges[:]
+    )
     edges = [e for e in form.edges if e.is_convex and e.calc_face_angle(0.0) > radians(40)]
     bmesh.ops.bevel(
         form, geom=edges, offset=radius, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True

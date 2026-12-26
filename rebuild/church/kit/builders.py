@@ -1,0 +1,43 @@
+"""All builders of the kit in one place, as a region calls them. Runs in Blender only.
+
+A builder returns objects in a hierarchy of their own. The region hands over the topmost one, or
+each of them, with its entry and its mark.
+"""
+
+from rebuild.church.kit.balconies import balcony
+from rebuild.church.kit.doors import Leaf, Panel, Strip, door, leaf
+from rebuild.church.kit.mouldings import moulding
+from rebuild.church.kit.objects import Spot
+from rebuild.church.kit.roofs import tiled_roof
+from rebuild.church.kit.windows import (
+    Bar,
+    Disc,
+    Frame,
+    chords,
+    diamonds,
+    round_window,
+    window,
+)
+
+# Each one needs a sample.
+BUILDERS = (window, round_window, balcony, door, moulding, tiled_roof)
+
+__all__ = [
+    "BUILDERS",
+    "Bar",
+    "Disc",
+    "Frame",
+    "Leaf",
+    "Panel",
+    "Spot",
+    "Strip",
+    "balcony",
+    "chords",
+    "diamonds",
+    "door",
+    "leaf",
+    "moulding",
+    "round_window",
+    "tiled_roof",
+    "window",
+]

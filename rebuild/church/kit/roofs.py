@@ -29,6 +29,7 @@ WIDE, LONG = 0.20, 0.37  # what is seen of one tile
 _STEP = 0.016  # from one course up to the next
 _ROLL = 0.040
 _THICK = 0.05  # of everything below the tiles
+_BACK = 0.008  # the first course steps back, because its end leans out over the eaves
 # Across one tile, from 0 to 1, and how high it is there: first the roll, then the hollow.
 _ACROSS = np.array([0, 0.03, 0.08, 0.16, 0.25, 0.34, 0.43, 0.52, 0.6, 0.65, 0.68, 0.76, 0.86, 0.95])
 _WAVE = np.where(
@@ -131,6 +132,7 @@ def _tiles(width: float, height: float, seed: int) -> tuple[Shape, np.ndarray, n
     z = wave + lift[:, :1] * (1 - t) + lift[:, 1:] * t + _STEP * (0.5 - t) - _MIDDLE
     rows = np.stack([np.broadcast_to(x * width / columns, y.shape), y, z], axis=-1)
     rows = rows.reshape(-1, len(x), 3)
+    rows[0, :, 1] += _BACK
     floor = rows[[-1, 0]].copy()
     floor[:, :, 2] = -_THICK
     # Around the body: up over the tiles, and back below them.
