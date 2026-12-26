@@ -2450,5 +2450,5 @@ name = "Foot of the curved gable"
 region = "front"
 action = "build"
 seen = "partly seen"
-places = [[-7.5, 0.2, 11.65, 7.65, 0.31, 12.14]]
+places = [[-7.5, 0.2, 11.5, 7.65, 0.31, 12.14]]
 note = "A low band that stands about 8 cm in front of the gable wall, as at the bell chambers (50). Its upper 20 cm are seen from the forecourt. The large cornice hides the rest, and its top is seen from nowhere"

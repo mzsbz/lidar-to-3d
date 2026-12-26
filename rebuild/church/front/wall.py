@@ -208,7 +208,8 @@ def _gable_foot(x: float) -> list[Pair]:
     edge = volumes.FRONT_EDGE
     top = float(np.interp(x, (-edge, edge), volumes.GABLE_FOOT_TOP))
     face = float(np.interp(x, np.linspace(-edge, edge, len(_FOOT)), _FOOT)) / 1000
-    start = float(np.interp(x, *_columns(volumes.CORNICE_RUN))) + 0.535
+    # It begins inside the cornice. At the right that of the tower beside it lies 5 cm lower.
+    start = float(np.interp(x, *_columns(volumes.CORNICE_RUN))) + 0.44
     # Its upper edge is worn round, and its top slopes up to the gable.
     edge_points = [(0.0, -0.030), (0.003, -0.016), (0.010, -0.006), (0.022, 0.0), (0.05, 0.004)]
     return [

@@ -54,7 +54,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
   Verify: `nix develop --command uv run python -m rebuild view --of rebuild --side front --box -7.6 -0.9 11.9 7.8 1.0 19.3 --scale 140` beside `blueprint/views/front-gable-colour.png`: no part of the outline is more than 3 cm off, measured at ten places that the report lists.
 - [x] 3.2 Build ring, plate, dial, numerals, hands, both holes and the cross (34 to 38). The dark shape below the hands is their shadow and is not built. (Built without the holes: entry 37 is now left out, for the reason in its note.)
   Verify: a view of 500 pixels for each metre of the clock beside the scan, with `nix develop --command uv run python -m rebuild view`: all twelve numerals and the time are the same.
-- [ ] 3.3 Check, look from *main* and *straight-on* and from the air, where the back of the gable and the roof behind it are seen, and go through the table of design 13. Commit and report.
+- [x] 3.3 Check, look from *main* and *straight-on* and from the air, where the back of the gable and the roof behind it are seen, and go through the table of design 13. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region front` lists entries 30 to 38 as ok, with every thin surface of theirs ok or explained.
 
 ## 4. Door and windows (`modeller`)

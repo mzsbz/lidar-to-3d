@@ -64,7 +64,7 @@ BLEACHED = plaster.Tint(0, 0, 40, 40, hue=1, light=-1)
 # along it is for each metre behind it.
 _LEFT_END = (-7.46, 1.05)
 _RIGHT_END = (7.60, -1.25)
-_LEDGE_ENDS = (-7.548, 7.704)  # where its nose meets the towers
+_LEDGE_ENDS = (-7.556, 7.705)  # where its nose meets the towers
 
 # From here to the right a gap runs along it, as x and the heights of its upper and lower edge. What
 # hangs below is loose. The scan has no point in the gap, so how deep it is is a guess: to the wall.
@@ -223,18 +223,35 @@ def _ledge(line: _Line) -> list[Shape]:
             (back - 0.012, rise + 0.022 + 0.025 * level),
             (back + 0.03, rise + 0.04 + level / 20),
         ]
-        front = [(border[i], rise - 0.012), (border[i] + 0.012, rise - 0.001)]
-        hidden = [(at, rise - 0.021) for at in np.linspace(back + 0.03, border[i] + 0.05, 5)]
+        # Its front edge and all of its underside lie in the moulding.
+        front = [
+            (border[i], min(rise - 0.012, 0.186)),
+            (border[i] + 0.012, min(rise - 0.001, 0.200)),
+        ]
+        low = min(rise - 0.021, 0.175)
+        hidden = [(at, low) for at in np.linspace(back + 0.03, border[i] + 0.05, 5)]
         rings.append(line.section(i, [*front, *flat, *fill, *hidden]))
-    # It covers the short pieces that turn back as well, and ends at the towers.
+    # It covers the short pieces that turn back as well. Its level parts end at the towers, and
+    # behind their front inside them.
     left, right = rings[0].copy(), rings[-1].copy()
-    left[:, 0], right[:, 0] = _LEDGE_ENDS
+    left[:, 0] = _LEDGE_ENDS[0] - np.clip(left[:, 1] - 0.13, 0, 0.05)
+    right[:, 0] = _LEDGE_ENDS[1] + np.clip(right[:, 1] - 0.13, 0, 0.05)
     first, *others, last = [rings[part] for part in stretches(wide > 0.1)]
     first, last = (
-        [*reversed(_between(rings[0], left)), *first],
-        [*last, *_between(rings[-1], right)],
+        [*reversed(_between(rings[0], left)), *first[:-1], _into_arch(first[-1], 1)],
+        [_into_arch(last[0], -1), *last[1:], *_between(rings[-1], right)],
     )
     return [layer("Ledge", part) for part in (first, *others, last)]
+
+
+def _into_arch(corner: np.ndarray, way: int) -> np.ndarray:
+    """The end of a level part: the section at the corner, cut square inside the arch's side.
+
+    That side leans, so what is higher goes further. `way` is 1 to the right and -1 to the left.
+    """
+    end = corner.copy()
+    end[:, 0] = way * (np.max(way * corner[:, 0]) + 0.3 * (corner[:, 2] - corner[:, 2].min()))
+    return end
 
 
 def _loose(line: _Line) -> Shape:
