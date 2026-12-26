@@ -169,15 +169,103 @@ def test_the_rear_wing_has_the_shared_dimensions(volumes: Volumes) -> None:
     assert roof[2] == pytest.approx(shared.WING_RIDGE)
 
 
-def test_the_front_wall_is_at_the_front(volumes: Volumes) -> None:
-    lower, upper = corners(volumes, Region.FRONT, "Rough front wall")
+def at_end(volumes: Volumes, name: str, end: float) -> np.ndarray:
+    """The corners of a rough shape of the front that lie at one of its ends."""
+    (shape,) = [shape for shape in volumes.rough[Region.FRONT] if shape.name == name]
+    return shape.vertices[np.isclose(shape.vertices[:, 0], end)]
 
-    assert lower[1] == pytest.approx(volumes.module.FRONT)
-    assert abs(volumes.module.FRONT) < 0.05  # the frame puts it at zero
-    assert corners(volumes, Region.FRONT, "Rough gable")[1][2] == pytest.approx(
-        volumes.module.GABLE_TOP
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_the_front_wall_leans_as_measured(volumes: Volumes, side: str) -> None:
+    shared = volumes.module
+    end = shared.FRONT_REACH * (-1 if side == "left" else 1)
+    face = np.array(sorted({(z, y) for _, y, z in at_end(volumes, "Rough front wall", end)}))
+    front = [face[face[:, 0] == z, 1].min() for z in sorted(set(face[:, 0]))]
+
+    assert np.interp(shared.FRONT.heights, sorted(set(face[:, 0])), front) == pytest.approx(
+        getattr(shared.FRONT, side)
     )
-    assert upper[2] < volumes.module.GABLE_TOP
+    assert all(abs(y) < 0.07 for y in getattr(shared.FRONT, side))  # the frame puts it at zero
+    assert front[0] > front[-1]  # it leans forward
+
+
+@pytest.mark.parametrize(("end", "x"), [(0, -7.2), (-1, 7.2)])
+def test_the_large_cornice_has_its_shared_profile(volumes: Volumes, end: int, x: float) -> None:
+    """The towers continue it, so its profile and its height at both ends are shared."""
+    shared = volumes.module
+    out, up = np.array(shared.CORNICE_PROFILE).T
+    foot = shared.CORNICE_RUN[end]
+    corners_ = at_end(volumes, "Rough cornice of the front", x)
+
+    assert foot[0] == x
+    assert corners_[:, 2].min() == pytest.approx(foot[1])
+    assert corners_[:, 2].max() == pytest.approx(foot[1] + up.max())
+    wall = shared.FRONT.left[1] if end == 0 else shared.FRONT.right[1]
+    assert corners_[:, 1].min() == pytest.approx(wall - out.max())
+
+
+@pytest.mark.parametrize("name", ["CORNICE_PROFILE", "STRING_PROFILE"])
+def test_a_profile_leaves_the_wall_and_rises(volumes: Volumes, name: str) -> None:
+    profile = np.array(getattr(volumes.module, name))
+
+    assert profile[0].tolist() == [0, 0]
+    assert profile[:, 0].argmax() >= len(profile) - 2  # its nose is on top
+    assert profile[:, 1].argmax() == len(profile) - 1
+    assert np.diff(profile[:, 1]).min() > -0.01  # only a drip falls back
+
+
+def test_the_whole_front_falls_to_the_right(volumes: Volumes) -> None:
+    shared = volumes.module
+    falls = {
+        name: getattr(shared, name).left - getattr(shared, name).right
+        for name in ("BAND_TOP", "GABLE_FOOT_TOP", "GABLE_MOULDING")
+    }
+    falls |= {
+        name: getattr(shared, name)[0][1] - getattr(shared, name)[-1][1]
+        for name in ("STRING_RUN", "CORNICE_RUN")
+    }
+    falls["platform"] = shared.platform_top(-7.2, -0.5) - shared.platform_top(7.2, -0.5)
+
+    assert {name: fall for name, fall in falls.items() if not 0.07 < fall < 0.17} == {}
+
+
+def test_the_gable_stands_behind_the_wall(volumes: Volumes) -> None:
+    shared = volumes.module
+    lower, upper = corners(volumes, Region.FRONT, "Rough gable")
+
+    assert upper[1:].tolist() == pytest.approx([shared.GABLE_BACK, shared.GABLE_TOP])
+    assert lower[1] == pytest.approx(min(shared.GABLE_INSIDE))
+    for side in ("left", "right"):
+        inside, outside = (
+            getattr(face, side) for face in (shared.GABLE_INSIDE, shared.GABLE_OUTSIDE)
+        )
+        assert getattr(shared.GABLE_FOOT, side) < inside < outside < shared.GABLE_BACK
+
+
+def test_the_platform_has_its_shared_heights(volumes: Volumes) -> None:
+    """Both towers stand on it."""
+    shared = volumes.module
+    lower, upper = corners(volumes, Region.FRONT, "Rough platform")
+    x0, y0, x1, y1 = shared.PLATFORM
+
+    assert [*lower[:2], *upper[:2]] == pytest.approx([x0, y0, x1, y1])
+    assert upper[2] == pytest.approx(shared.platform_top(x0 + 1.1, y1), abs=0.02)
+    # The strip beside the left tower lies a step higher than the one in front of it.
+    assert 0.07 < shared.platform_top(-12.5, 0.0) - shared.platform_top(-12.5, -0.4) < 0.11
+    # Beside the right one it dips and rises again towards the ramp.
+    right = [shared.platform_top(12.5, y) for y in (-0.3, 1.5, 4.7)]
+    assert right[0] - right[1] > 0.03 and right[2] - right[1] > 0.2
+
+
+def test_the_cornices_of_the_towers_return_over_the_front(volumes: Volumes) -> None:
+    """They stand 16 cm further out than the front, so their inner ends are seen beside it."""
+    lip = max(out for out, _ in volumes.module.CORNICE_PROFILE)
+    left = corners(volumes, Region.TOWERS, "Rough left cornice")[1][0]
+    right = corners(volumes, Region.TOWERS, "Rough right cornice")[0][0]
+
+    # Not closer, because the shafts lean and the numbers of a tower are those at half its height.
+    assert left == pytest.approx(volumes.module.LEFT_TOWER.shaft[2] + lip, abs=0.16)
+    assert right == pytest.approx(volumes.module.RIGHT_TOWER.shaft[0] - lip, abs=0.16)
 
 
 @pytest.mark.parametrize("side", ["left", "right"])
