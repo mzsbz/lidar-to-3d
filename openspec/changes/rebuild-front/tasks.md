@@ -92,11 +92,11 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 
 ## 7. Rounds (`modeller`)
 
-- [ ] 7.1 Draw *main*, *straight-on* and *door* overcast and at 4300 K, look at each in full size and beside the scan from the same camera, and work in rounds as in design 13. Keep the pictures of each round in `out/church/rounds/`.
+- [x] 7.1 Draw *main*, *straight-on* and *door* overcast and at 4300 K, look at each in full size and beside the scan from the same camera, and work in rounds as in design 13. Keep the pictures of each round in `out/church/rounds/`.
   Verify: `nix develop --command uv run python -m rebuild film --only main straight-on door --light overcast` and `--kelvin 4300` after each round. The report has a table with the rounds: the three worst faults, what was changed, and what is left. It answers for each row of design 13 what was found.
-- [ ] 7.2 Look at *right-side*, *belfry* and *air* as well: nothing of the front floats, gapes or shows a hollow there.
+- [x] 7.2 Look at *right-side*, *belfry* and *air* as well: nothing of the front floats, gapes or shows a hollow there.
   Verify: `nix develop --command uv run python -m rebuild film --only right-side belfry air`, and the report says what is seen of the front in each.
-- [ ] 7.3 Say in one sentence for each of the three pictures whether it would be taken for a photo at first sight, and if not, what exactly prevents it and which later step brings it. List what is invented, what was in doubt and what was decided. Commit and report.
+- [x] 7.3 Say in one sentence for each of the three pictures whether it would be taken for a photo at first sight, and if not, what exactly prevents it and which later step brings it. List what is invented, what was in doubt and what was decided. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region front` still ends with 0, `build --twice` finds no difference, the front has at most 500,000 triangles, and `git status --short` is empty.
 
 ## 8. Limits, candidates of light, whole-change check (`apply`)
