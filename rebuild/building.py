@@ -103,6 +103,11 @@ class Building:
         return self.folder / "regions"
 
     @property
+    def outlines(self) -> Path:
+        """One file for each wall with marks on it."""
+        return self.folder / "outlines"
+
+    @property
     def frame(self) -> Frame:
         """The recorded frame. Raises when there is none yet."""
         if self.recorded is None:

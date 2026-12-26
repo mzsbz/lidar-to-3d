@@ -2,6 +2,7 @@
 
 from lidar_to_3d.export import ModelFormat
 from lidar_to_3d.pipeline import Stage
+from rebuild.outlines import Mark
 from rebuild.parts import Action, Check, Facing, Region, Seen
 from rebuild.views import Axis, Side
 
@@ -33,6 +34,10 @@ def test_words_of_the_reasons() -> None:
     assert [str(member) for member in Check] == ["parts list", "distance", "thin surface"]
     # The order stands for the axes: x, y, z, and for each the direction against it first.
     assert [str(member) for member in Facing] == ["left", "right", "front", "back", "down", "up"]
+
+
+def test_kinds_of_marks_on_a_wall() -> None:
+    assert [str(member) for member in Mark] == ["repair", "faded", "stain", "writing", "crack"]
 
 
 def test_words_for_views_and_sections() -> None:

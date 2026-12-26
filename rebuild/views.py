@@ -34,6 +34,22 @@ class Side(StrEnum):
         """What points up in the picture."""
         return np.array(_AXES[self][2], dtype=float)
 
+    @property
+    def shown(self) -> list[int]:
+        """The two axes of the building that it shows, in the order x, y, z."""
+        return np.flatnonzero(self.outwards == 0).tolist()
+
+    def flat(self, places: np.ndarray) -> np.ndarray:
+        """Only these two coordinates of places in the building."""
+        return np.asarray(places, dtype=float)[..., self.shown]
+
+    def deep(self, points: np.ndarray) -> np.ndarray:
+        """Places in the building again, with 0 for the coordinate that it does not show."""
+        points = np.asarray(points, dtype=float)
+        places = np.zeros((*points.shape[:-1], 3))
+        places[..., self.shown] = points
+        return places
+
 
 _AXES = {
     Side.FRONT: ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
@@ -94,6 +110,13 @@ class View:
         across, up = places @ self.side.right, places @ self.side.up
         left, top = self._left_top
         return np.stack([across - left, top - up], axis=-1) * self.scale
+
+    def places(self, pixels: np.ndarray) -> np.ndarray:
+        """The way back: the two coordinates that the side shows, for each place in the picture."""
+        across, down = np.moveaxis(np.asarray(pixels, dtype=float) / self.scale, -1, 0)
+        left, top = self._left_top
+        places = np.multiply.outer(across + left, self.side.right)
+        return self.side.flat(places + np.multiply.outer(top - down, self.side.up))
 
     def record(self) -> dict[str, Any]:
         """For JSON: what the picture shows, and how a pixel gets its place."""

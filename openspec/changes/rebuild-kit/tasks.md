@@ -21,13 +21,13 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 2. Outlines as text, and looking at them
 
-- [ ] 2.1 Write `tests/test_rebuild_outlines.py` for the format: every key and every refusal of `rebuild-outlines` (unknown kind, two points, an unknown and a left-out entry, a place that the entry does not have, two marks of `seen` in one place, smaller than 3 cm, a crack without a width, a key for a colour), holes, and the distance to an outline, positive inside, compared with a plain calculation. Pin the kinds in `tests/test_vocabularies.py`.
+- [x] 2.1 Write `tests/test_rebuild_outlines.py` for the format: every key and every refusal of `rebuild-outlines` (unknown kind, two points, an unknown and a left-out entry, a place that the entry does not have, two marks of `seen` in one place, smaller than 3 cm, a crack without a width, a key for a colour), holes, and the distance to an outline, positive inside, compared with a plain calculation. Pin the kinds in `tests/test_vocabularies.py`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_outlines.py tests/test_vocabularies.py` fails because `rebuild.outlines` does not exist.
-- [ ] 2.2 Write `rebuild/outlines.py` (design 1 and 2), the path in `building.py`, and `tests/small_house/outlines/` with one wall.
+- [x] 2.2 Write `rebuild/outlines.py` (design 1 and 2), the path in `building.py`, and `tests/small_house/outlines/` with one wall.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_outlines.py tests/test_vocabularies.py` passes. The distance for 185,000 places and 9,000 edges, about a long wall of the nave, takes under 20 s; quote the time next to the 142 s of design, Context.
-- [ ] 2.3 Add tests for proposing on generated pictures: a grey band on a red wall whose tone changes slowly, found within 1 cm; a place that is only darker, not proposed; a hole; the way from a pixel to a place and back for all five sides; a recorded file that stays unchanged. For looking: a corner within 2 pixels, and the scan alone beside it.
+- [x] 2.3 Add tests for proposing on generated pictures: a grey band on a red wall whose tone changes slowly, found within 1 cm; a place that is only darker, not proposed; a hole; the way from a pixel to a place and back for all five sides; a recorded file that stays unchanged. For looking: a corner within 2 pixels, and the scan alone beside it.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_outlines.py` fails because nothing can be proposed yet.
-- [ ] 2.4 Write proposing and drawing, and the commands `trace` and `outlines` (design 4).
+- [x] 2.4 Write proposing and drawing, and the commands `trace` and `outlines` (design 4).
   Verify: the command of 2.3 passes. Run `nix develop --command uv run python -m rebuild trace --side right --box 10.4 18.71 2.04 12.4 23.80 6.61` on the church, look at the picture, and say what it found, missed and took for a repair, next to `out/look-sitting/traced.png` of the main checkout.
 
 ## 3. Outlines on a wall

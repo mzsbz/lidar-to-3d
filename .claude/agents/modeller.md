@@ -39,7 +39,7 @@ Run them in the worktree with `nix develop --command`. Each explains itself with
 | `uv run python -m rebuild blueprint` | the scan's points by place, and the standard views and sections |
 | `uv run python -m rebuild view` | a straight-on picture of any part, as close as you like |
 | `uv run python -m rebuild section` | a cut through the scan and the church, to measure in |
-| `uv run python -m rebuild trace` | outlines of repairs and faded areas, proposed from the scan's colours |
+| `uv run python -m rebuild trace` | outlines of grey repairs on a coloured wall, proposed from the scan's colours |
 | `uv run python -m rebuild outlines` | recorded or proposed outlines with their numbers, beside the scan |
 | `uv run python -m rebuild build` | the church from its scripts; `--twice` proves that it is always the same |
 | `uv run python -m rebuild samples` | the materials and builders of the kit in both lights, beside the scan, and the sheet |
