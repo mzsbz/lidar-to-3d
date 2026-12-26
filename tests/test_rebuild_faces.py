@@ -1,9 +1,9 @@
-"""Curves through a table of measured places, which the front builds its mouldings on."""
+"""Curves through a table of measured places, which regions build their mouldings on."""
 
 import numpy as np
 import pytest
 
-from rebuild.church.front import faces
+from rebuild.church.kit import faces
 
 PLACES = np.array([0.0, 1.0, 1.5, 4.0])
 

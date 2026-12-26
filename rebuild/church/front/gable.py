@@ -10,8 +10,10 @@ from collections.abc import Sequence
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import clock, faces, lines, moulding, traced
-from rebuild.church.front.bodies import along, fade, layer, plain, slab, stretches, wander
+from rebuild.church.front import clock, faces, lines, moulding
+from rebuild.church.kit import traced
+from rebuild.church.kit.bodies import along, fade, layer, plain, slab, stretches, wander
+from rebuild.church.kit.faces import curve
 from rebuild.church.kit.objects import joined, made
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted
@@ -215,7 +217,7 @@ def _sections() -> list[np.ndarray]:
         lengths = np.linalg.norm(np.diff((run[:, :2] + run[:, 2:]) / 2, axis=0), axis=1)
         along = np.insert(np.cumsum(lengths), 0, 0)
         at = np.linspace(0, along[-1], int(np.ceil(along[-1] / _COVER_STEP)) + 1)
-        result.append(faces.curve(at, along, run))
+        result.append(curve(at, along, run))
     return result
 
 

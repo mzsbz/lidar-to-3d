@@ -9,9 +9,9 @@ from collections.abc import Sequence
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import faces, lines, traced
-from rebuild.church.front.bodies import along, plain, slab
-from rebuild.church.kit import plaster, stone
+from rebuild.church.front import faces, lines
+from rebuild.church.kit import plaster, stone, traced
+from rebuild.church.kit.bodies import along, plain, slab
 from rebuild.church.kit.objects import made
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site

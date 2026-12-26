@@ -10,8 +10,9 @@ import numpy as np
 
 from rebuild.church import kit
 from rebuild.church.front import faces
-from rebuild.church.front.bodies import fade, layer, stretches, wander, worn
 from rebuild.church.kit import stone
+from rebuild.church.kit.bodies import fade, layer, stretches, wander, worn
+from rebuild.church.kit.faces import curve
 from rebuild.church.kit.objects import made
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
@@ -169,7 +170,7 @@ def _line() -> _Line:
     angle, away, deep = np.array(_ARCH[::-1]).T
     # The sections beside the two corners keep so far away that the mitres have room.
     turns = np.array([angle[-1], *np.linspace(174.9, 3.7, 108), angle[0]])
-    away, deep = faces.curve(turns, angle, np.stack([away, deep], axis=1)).T
+    away, deep = curve(turns, angle, np.stack([away, deep], axis=1)).T
     arch = np.stack(
         [x0 + away * np.cos(np.radians(turns)), z0 + away * np.sin(np.radians(turns)), deep]
     )

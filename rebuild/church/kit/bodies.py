@@ -1,4 +1,7 @@
-"""Bodies of the front whose faces are uneven. Runs in Blender only."""
+"""Bodies whose faces are uneven, as old walls and steps are. Runs in Blender only.
+
+Those with a face follow a function that says where it lies, such as `Face.at` of `kit/faces.py`.
+"""
 
 from collections.abc import Callable, Sequence
 from math import radians
@@ -7,8 +10,7 @@ from typing import Any
 import bmesh  # pyright: ignore[reportMissingImports]
 import numpy as np
 
-from rebuild.church.front import faces
-from rebuild.church.kit import plaster
+from rebuild.church.kit import faces, plaster
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, rectangle, relief
 from rebuild.shapes import lofted

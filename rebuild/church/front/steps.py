@@ -9,10 +9,9 @@ from typing import Any, NamedTuple
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import traced
-from rebuild.church.front.bodies import At, along, floor, inset, nearest, plain
-from rebuild.church.front.faces import Face, curve
-from rebuild.church.kit import stone
+from rebuild.church.kit import stone, traced
+from rebuild.church.kit.bodies import At, along, floor, inset, nearest, plain
+from rebuild.church.kit.faces import Face, curve
 from rebuild.church.kit.objects import made
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site

@@ -17,8 +17,7 @@ import numpy as np
 from mathutils import Matrix  # pyright: ignore[reportMissingImports]
 
 from rebuild.church import kit
-from rebuild.church.front import traced
-from rebuild.church.kit import builders, paint
+from rebuild.church.kit import builders, paint, traced
 from rebuild.church.kit.builders import Bar, Leaf, Panel, Strip
 from rebuild.church.kit.objects import Spot, joined, made
 from rebuild.church.kit.relief import Layer, arc, bar, rectangle, relief

@@ -1,4 +1,4 @@
-"""The marks that were traced from the scan, on the things of the front. Runs in Blender only."""
+"""The marks that were traced from the scan, on the things of a region. Runs in Blender only."""
 
 from collections.abc import Mapping, Sequence
 from typing import Any

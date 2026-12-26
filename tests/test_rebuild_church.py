@@ -9,7 +9,8 @@ import pytest
 
 from rebuild import assembly
 from rebuild.building import CHURCH, Building
-from rebuild.church.front.faces import WALL, Face
+from rebuild.church.front.faces import WALL
+from rebuild.church.kit.faces import Face
 from rebuild.parts import Entry, PartsList, Region
 from rebuild.volumes import Volumes
 

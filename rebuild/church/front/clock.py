@@ -11,8 +11,8 @@ from collections.abc import Callable, Sequence
 import numpy as np
 
 from rebuild.church import kit
-from rebuild.church.front.bodies import slab
 from rebuild.church.kit import plaster
+from rebuild.church.kit.bodies import slab
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.kit.relief import Layer, disc, rectangle, relief
 from rebuild.for_blender.site import Site

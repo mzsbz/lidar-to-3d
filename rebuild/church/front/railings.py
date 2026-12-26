@@ -21,8 +21,8 @@ from typing import Any
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front.bodies import along
 from rebuild.church.kit import paint
+from rebuild.church.kit.bodies import along
 from rebuild.church.kit.objects import joined, made
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted, tube
