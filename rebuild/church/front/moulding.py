@@ -11,7 +11,9 @@ import numpy as np
 from rebuild.church import kit
 from rebuild.church.front import faces
 from rebuild.church.front.bodies import fade, layer, stretches, wander, worn
+from rebuild.church.kit import stone
 from rebuild.church.kit.objects import made
+from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted
 from rebuild.volumes import Shape
@@ -64,10 +66,11 @@ _RIGHT_END = (7.60, -1.25)
 _LEDGE_ENDS = (-7.556, 7.705)  # where its nose meets the towers
 
 # From here to the right a gap runs along it, as x and the heights of its upper and lower edge. What
-# hangs below is loose. The scan has no point in the gap, so how deep it is is a guess: to the wall.
+# hangs below is loose. The scan has no point in the gap and only shows that it is dark, so what is
+# behind it is a guess: the rough brown core of the moulding, a hand's width behind its front.
 _BREAK = 5.95
 _GAP = (
-    (5.960, 12.573, 12.495), (5.985, 12.575, 12.530), (6.010, 12.577, 12.555),
+    (5.956, 12.573, 12.495), (5.985, 12.575, 12.530), (6.010, 12.577, 12.555),
     (6.070, 12.578, 12.563), (6.130, 12.577, 12.565), (6.180, 12.574, 12.551),
     (6.205, 12.573, 12.557), (6.270, 12.572, 12.562), (6.330, 12.575, 12.562),
     (6.400, 12.567, 12.557), (6.490, 12.562, 12.542), (6.550, 12.568, 12.543),
@@ -79,6 +82,14 @@ _GAP = (
 )  # fmt: skip
 
 _LOOSE_DEEP = 0.24  # from the face to the wall, on which it still hangs
+# The crack at its left end, from the gap down: at which height it strays how far to the right. That
+# it is ragged is seen, and how is a guess.
+_CRACK = (
+    (12.445, 0.004), (12.455, 0.009), (12.468, -0.001), (12.480, 0.005), (12.492, -0.007),
+    (12.505, -0.002), (12.520, -0.011), (12.535, -0.004), (12.550, -0.013), (12.565, -0.006),
+    (12.578, 0.0),
+)  # fmt: skip
+_CORE = (0.055, 0.014)  # how far behind the front it lies, and how far that strays
 _RIGHT_FOOT = -0.178  # on the right level part the foot ends 2 cm higher than elsewhere
 _STEP = 0.12  # between two sections
 _PIECES = 4  # from the last of them to a tower
@@ -127,6 +138,10 @@ def build(site: Site) -> None:
             site.add(dust, "Dust on the ledge at the left", parent=main)
     loose = made(_loose(line), kit.Material.BLUE_PLASTER)
     site.add(loose, "Loose edge of the gable moulding", entry=32, seen="partly seen")
+    core = made(_core(line), kit.Material.CEMENT)
+    earth = np.ones(len(core.data.vertices))
+    attributes.write(core.data, stone.DUST, "FLOAT", "POINT", earth)
+    site.add(core, "Core of the moulding behind the gap", parent=loose, seen="invented")
 
 
 def bleached(level: np.ndarray, pace: float) -> np.ndarray:
@@ -196,8 +211,16 @@ def _moulding(line: _Line) -> Shape:
             front = np.interp(foot, points[:16, 1], points[:16, 0])
             points[gone, 0] = np.linspace(points[0, 0], front, gone.sum())
             points[gone, 1] = foot
-        rings.append(line.section(i, [*points, (_DEEP, 0.1905), (_DEEP, foot)]))
+        ring = line.section(i, [*points, (_DEEP, 0.1905), (_DEEP, foot)])
+        rings.append(_ragged(ring) if abs(line.x[i] - _BREAK) < 0.005 else ring)
     return lofted("Moulding", _turned_back(line, rings))
+
+
+def _ragged(ring: np.ndarray) -> np.ndarray:
+    """A section beside the crack, which follows it."""
+    ring = ring.copy()
+    ring[:, 0] += np.interp(ring[:, 2], *np.array(_CRACK).T, right=0)
+    return ring
 
 
 def _ledge(line: _Line) -> list[tuple[list[np.ndarray], list[np.ndarray]]]:
@@ -283,9 +306,27 @@ def _loose(line: _Line) -> Shape:
         ]
         points.append((_LOOSE_DEEP, high - 0.004))
         rings.append(line.section(int(i), points))
+    rings[0] = _ragged(rings[0])
     return lofted(
         "Loose edge", [*rings, *_return(rings[-1], line.y[-1], 7.55, _RIGHT_END[1], wall=0.3)]
     )
+
+
+def _core(line: _Line) -> Shape:
+    """What is seen in the gap: rough mortar, which ends inside the two parts above and below."""
+    rng = np.random.default_rng(33)
+    behind, strays = _CORE
+    knots = np.linspace(line.x[line.x > _BREAK][0], 7.36, 70)
+    rings = []
+    for x in knots:
+        i = int(np.argmin(np.abs(line.x - x)))
+        front = line.profile(i)[1:16]
+        up = np.linspace(line.foot[i] + 0.03, -0.025, 9)
+        deep = np.interp(up, front[:, 1], front[:, 0]) + behind + rng.uniform(-strays, strays, 9)
+        ring = line.section(i, [(0.3, up[0]), *zip(deep, up, strict=True), (0.3, up[-1])])
+        ring[:, 0] = x
+        rings.append(ring)
+    return lofted("Core", rings)
 
 
 def _turned_back(line: _Line, rings: list[np.ndarray]) -> list[np.ndarray]:
