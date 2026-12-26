@@ -16,14 +16,15 @@ from rebuild.blueprint import Blueprint
 from rebuild.box import Box
 from rebuild.building import Building
 from rebuild.drawings import Light, Shot
-from rebuild.parts import Check, Entry, Facing, PartsList, Reason, Region
+from rebuild.parts import Check, Entry, Facing, PartsList, Reason, Region, Seen
 from rebuild.thin import THIN, Squares, ThinSurface
 from rebuild.volumes import Volumes
 
 REPORT, REPORT_OF_ONE = "checks.json", "checks-{}.json"
 CHECK_IT = "python -m rebuild check"
 
-MEDIAN = 0.01  # metres: the largest median distance of a region
+MEDIAN = 0.01  # metres: the largest median distance of a region, and of each thing
+JUDGED_FROM = 100  # points of its own from which on a thing is judged
 NEAR, SHARE = 0.02, 0.85  # at least this share of its points has to be this near
 PLACE = 0.10  # metres by which a thing may be off along each axis
 LENGTH = 0.10  # the share of a side's length by which it may differ, if that is more
@@ -41,6 +42,8 @@ class State(StrEnum):
     OK = "ok"
     FAILED = "failed"
     SMALL = "small"  # a thin surface that is listed and not judged
+    FEW = "few points"  # a thing that is listed and not judged
+    INVENTED = "invented"  # the same
     ROUGH = "rough"  # in a region that shows its rough shapes
     NOT_BUILT = "not built yet"
     LEFT_OUT = "left out"
@@ -73,6 +76,19 @@ class RegionResult:
 
 
 @dataclass(frozen=True)
+class ThingResult:
+    """The distance of one built thing of an entry, over the points that are nearest to it."""
+
+    entry: int
+    thing: str
+    state: State
+    points: int
+    median: float | None  # metres
+    near: float | None  # the share of the points within 2 cm. It is shown and not judged
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
 class ThinResult:
     surface: ThinSurface
     state: State
@@ -85,6 +101,7 @@ class Report:
     strays: list[StrayPart]
     regions: list[RegionResult]
     thin: list[ThinResult]
+    things: list[ThingResult]
     not_needed: list[Reason]
     outside: int  # points in no region's zone, and not in the place of a left-out thing
     only: Region | None = None  # the one region that was looked at. None: the whole building
@@ -92,7 +109,7 @@ class Report:
     @property
     def open(self) -> int:
         """How many failures have no reason."""
-        results = [*self.entries, *self.regions, *self.thin]
+        results = [*self.entries, *self.regions, *self.thin, *self.things]
         failed = [r for r in results if r.state is State.FAILED and r.reason is None]
         return len(failed) + len(self.strays)
 
@@ -106,6 +123,8 @@ class Report:
             raise LidarTo3dError(f"{path} does not exist. Make it with: {CHECK_IT}")
         with explained(f"{path} could not be read"):
             saved: dict[str, Any] = json.loads(path.read_text())
+        if "things" not in saved:
+            raise LidarTo3dError(f"{path} is from an earlier version. Make it with: {CHECK_IT}")
 
         def made(kind: type, values: dict[str, Any]) -> Any:
             return kind(**values | {"state": State(values["state"])})
@@ -121,6 +140,7 @@ class Report:
                 made(ThinResult, row | {"surface": _thin_surface(row["surface"])})
                 for row in saved["thin"]
             ],
+            things=[made(ThingResult, row) for row in saved["things"]],
             not_needed=[Reason(**row) for row in saved["not_needed"]],
             outside=saved["outside"],
             only=Region(saved["only"]) if saved.get("only") else None,
@@ -150,6 +170,7 @@ def examine(
     squares = Squares(church)
     distances = {region: np.zeros(_STEPS + 1, np.int64) for region in Region}
     near = dict.fromkeys(Region, 0)
+    things = _Things(parts, church)
     outside = 0
     for points in cubes:
         counts = np.ones(len(points), dtype=bool)
@@ -167,6 +188,7 @@ def examine(
         found = squares.solid.nearest(points)
         squares.add(points, found)
         steps = np.minimum(found[2] / _STEP, _STEPS).astype(np.int64)
+        things.add(church.part_of[found[1]], steps, found[2] <= NEAR)
         for region, inside in in_region.items():
             inside = inside[in_any]
             distances[region] += np.bincount(steps[inside], minlength=_STEPS + 1)
@@ -202,6 +224,7 @@ def examine(
         else:
             state = State.OK
         thin.append(ThinResult(surface, state, reason))
+    of_things = things.results(explain)
     not_needed = [reason for subject, reason in why.items() if subject not in used]
     if only is not None:
         numbers = {entry.number for entry in parts.entries if entry.region is only}
@@ -210,8 +233,9 @@ def examine(
         strays = [stray for stray in strays if stray.part in own]
         regions = [found for found in regions if found.region is only]
         thin = [found for found in thin if found.surface.region is only]
+        of_things = [found for found in of_things if found.entry in numbers]
         outside = 0  # nobody read the points far from the region
-    return Report(entries, strays, regions, thin, not_needed, outside, only)
+    return Report(entries, strays, regions, thin, of_things, not_needed, outside, only)
 
 
 def _is_about(reason: Reason, region: Region, parts: PartsList) -> bool:
@@ -225,16 +249,72 @@ def _judge(
     is_rough: bool, distances: np.ndarray, near: int
 ) -> tuple[State, float | None, float | None]:
     """The state of a region, its median distance and the share of its points that are near."""
-    count = int(distances.sum())
-    if not count:
+    median, share = _measured(distances, near)
+    if median is None or share is None:
         # Nothing to compare a region with is no success.
         return State.ROUGH if is_rough else State.FAILED, None, None
-    step = int(np.searchsorted(np.cumsum(distances), (count + 1) // 2))
-    median, share = (step + 0.5) * _STEP, near / count
     if is_rough:
         return State.ROUGH, median, share
     is_good = median <= MEDIAN and share >= SHARE
     return State.OK if is_good else State.FAILED, median, share
+
+
+def _measured(distances: np.ndarray, near: int) -> tuple[float | None, float | None]:
+    """The median and the share of near points, from how many points there are at each step."""
+    count = int(distances.sum())
+    if not count:
+        return None, None
+    step = int(np.searchsorted(np.cumsum(distances), (count + 1) // 2))
+    return (step + 0.5) * _STEP, near / count
+
+
+class _Things:
+    """Counts, for each built thing on the list, the points to which it is nearest.
+
+    The points of a region are too many for a small thing to show among them. A left-out thing that
+    was built and a number that the list does not know fail in the parts list already.
+    """
+
+    def __init__(self, parts: PartsList, church: Church) -> None:
+        listed = {entry.number: entry for entry in parts.entries if entry.is_built}
+        names = [
+            (part.entry, part.thing)
+            if part.entry is not None and part.entry in listed and part.thing is not None
+            else None
+            for part in church.parts
+        ]
+        self._names = sorted({name for name in names if name is not None})
+        self._entries = [listed[number] for number, _ in self._names]
+        rows = {name: i for i, name in enumerate(self._names)}
+        # For each part the row of its thing, or -1.
+        self._row = np.array([-1 if name is None else rows[name] for name in names])
+        self._distances = np.zeros((len(self._names), _STEPS + 1), np.int64)
+        self._near = np.zeros(len(self._names), np.int64)
+
+    def add(self, part: np.ndarray, steps: np.ndarray, is_near: np.ndarray) -> None:
+        """For each point the part that is nearest, how far away it is, and whether that is near."""
+        row = self._row[part]
+        is_listed = row >= 0
+        np.add.at(self._distances, (row[is_listed], steps[is_listed]), 1)
+        np.add.at(self._near, row[is_listed & is_near], 1)
+
+    def results(self, explain: Any) -> list[ThingResult]:
+        result = []
+        for i, ((number, thing), entry) in enumerate(zip(self._names, self._entries, strict=True)):
+            points = int(self._distances[i].sum())
+            median, share = _measured(self._distances[i], int(self._near[i]))
+            reason = None
+            if entry.seen is Seen.INVENTED:
+                state = State.INVENTED
+            elif median is None or points < JUDGED_FROM:
+                state = State.FEW
+            elif median <= MEDIAN:
+                state = State.OK
+            else:
+                state = State.FAILED
+                reason = explain(Check.DISTANCE, number, None, None)
+            result.append(ThingResult(number, thing, state, points, median, share, reason))
+        return result
 
 
 # --- the parts list
@@ -415,6 +495,17 @@ def summary(report: Report, parts: PartsList) -> list[str]:
                 f"{region.points:,} points"
             )
         result.append(f"  {region.region}: {_said(region.state, region.reason)}: {measured}")
+    result.append("Things, by the same distance from the points that are nearest to each:")
+    for state in (State.OK, State.FEW, State.INVENTED):
+        count = sum(thing.state is state for thing in report.things)
+        result.append(f"  {state}: {count}")
+    for thing in report.things:
+        if thing.state is State.FAILED and thing.median is not None and thing.near is not None:
+            result.append(
+                f"  {_named(parts, thing.entry)}, '{thing.thing}': "
+                f"{_said(thing.state, thing.reason)}: median {thing.median * 100:.2f} cm, "
+                f"{thing.near:.0%} within 2 cm, {thing.points:,} points"
+            )
     result.append("Parts list:")
     for state in (State.OK, State.NOT_BUILT, State.LEFT_OUT):
         count = sum(entry.state is state for entry in report.entries)

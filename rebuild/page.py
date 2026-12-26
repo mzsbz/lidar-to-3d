@@ -14,7 +14,7 @@ from rebuild.blueprint import Blueprint, replacing
 from rebuild.box import Box
 from rebuild.building import Building
 from rebuild.changes import Change, What, compare, digest, fingerprint
-from rebuild.checks import CHECK_IT, NEAR, Pictures, Report, State
+from rebuild.checks import CHECK_IT, JUDGED_FROM, NEAR, Pictures, Report, State, ThingResult
 from rebuild.parts import Entry, PartsList, Region, Seen
 from rebuild.surface import Solid, Surface
 from rebuild.thin import JUDGED, ThinSurface
@@ -939,6 +939,7 @@ def _checks(parts: PartsList, report: Report) -> str:
         [
             _short(report),
             _distances(report),
+            _things(parts, report),
             _failed_entries(parts, report),
             _thin(parts, report),
             _not_needed(report),
@@ -979,6 +980,43 @@ def _distances(report: Report) -> str:
 <p>From each point of the scan to the nearest surface of the rebuild. A region passes with a median
 of at most 1 cm and at least 85% of its points within {NEAR * 100:g} cm.{rough}</p>
 {_folded("Every region", _table(columns, rows))}"""
+
+
+def _things(parts: PartsList, report: Report) -> str:
+    columns = ["Entry", "Thing", "Result", "Median distance", "Within 2 cm", "Points", "Reason"]
+
+    def table(things: Sequence[ThingResult], shown: Sequence[str]) -> str:
+        rows = []
+        for thing in things:
+            cells = [
+                _entry_link(parts, thing.entry),
+                escape(thing.thing),
+                _state(thing.state),
+                "-" if thing.median is None else f"{thing.median * 100:.2f} cm",
+                "-" if thing.near is None else f"{thing.near:.0%}",
+                f"{thing.points:,}",
+                _because(thing.reason),
+            ]
+            rows.append(_row(shown, cells[: len(shown)]))
+        return _table(shown, rows)
+
+    failed = [thing for thing in report.things if thing.state is State.FAILED]
+    right = [thing for thing in report.things if thing.state is State.OK]
+    others = [thing for thing in report.things if thing not in failed and thing not in right]
+    text = f"""<h3>Distance of each thing</h3>
+<p>The same distance, over the points that are nearest to one thing. It passes with a median of at
+most 1 cm. The share within {NEAR * 100:g} cm is shown and not judged. Right: {len(right)}.
+Failed: {len(failed)}.</p>
+"""
+    if failed:
+        text += _folded(f"Failed: {len(failed)}", table(failed, columns))
+    for title, found in (
+        ("Right", right),
+        (f"Invented or with fewer than {JUDGED_FROM} points, not judged", others),
+    ):
+        if found:
+            text += "\n" + _folded(f"{title}: {len(found)}", table(found, columns[:-1]))
+    return text
 
 
 def _folded(title: str, table: str) -> str:

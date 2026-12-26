@@ -36,6 +36,7 @@ The surface is divided into squares of 20 cm, and the points of the scan at full
 | What | Limit |
 | --- | --- |
 | Each region | Median distance at most 1 cm, and at least 85 % of the points within 2 cm |
+| Each built thing that is *seen* or *partly seen*, from 100 points on | Median distance at most 1 cm, over the points that are nearest to it |
 | Each thin surface of five squares or more | At most half of its squares more than 3 cm off |
 | Each entry of the parts list to be built | It is there, in the right place, as often as the list says |
 
@@ -110,3 +111,20 @@ So the wall, which has half of the points, does not hide a bad rest. All 36 entr
 - **Small faults are found by the parts list and the thin surfaces, never by the distance of a region.** That is why the check has all of them.
 - **110 thin surfaces of five squares or more were judged, and 100 pass.** Ten fail, all of them hidden: backs, edges inside frames, and faces inside the masonry. Their reasons are in `reasons.toml`. A measurement of the points that are off and three sections agree with them: the points lie inside the masonry, in the open door or on the roof of the nave. No limit can tell such points from a wrong surface, so a written reason is the right answer and not a looser limit.
 - **The closest that pass** have 48, 46 and 44 % of their squares off (215 facing back, 16 up, 30 front). They are partly hidden as well. The limit is 50 %.
+
+**2026-12-27, from planning the towers and making their tools: every thing has its own distance.** The limits of a region are measured over millions of points, and both spires together have 0.8 % of the towers' points. Turned, too low or copied from the other tower, a spire would cost the region less than one point of its 85 %, and the parts list allows 10 cm. Such a fault passes and must not, which is the case in which the plan of the front allows a new limit.
+
+Tried while planning, on the scan's points of the spires against eight planes, which is what a correct model would have:
+
+| Spire | Median, left and right tower | Share within 2 cm |
+| --- | --- | --- |
+| correct | 0.64 and 0.60 cm | 79 and 81 % |
+| 5 cm too low | 1.36 and 1.42 cm | 70 and 72 % |
+| 10 cm too low | 2.51 and 2.52 cm | 25 and 27 % |
+| turned by 22.5 degrees | 2.64 and 2.53 cm | 39 and 41 % |
+| the left one copied to the right | 1.29 cm | 63 % |
+
+- **The limit is a median of 1 cm**, as for a region, over the points for which the thing is the nearest surface. It holds for each *seen* or *partly seen* thing with at least 100 points. One with fewer is listed and not judged, and so is an invented one.
+- **The share within 2 cm is shown and not judged.** A correct spire has 79 %, which a limit of 85 % would refuse.
+- **On the finished front** it finds one of 62 things, the left leaf of the main door with 1.35 cm. The leaf stood open and is built closed, so entry 13 has a reason. The next highest are the loose edge of the gable's moulding (32) with 0.71 cm and the plate with the year (17) with 0.69 cm. Nine things have too few points: the three spouts, the five hooks and one crack.
+- **What has hardly any points of its own**, such as a lightning conductor, is still found only by the parts list.

@@ -65,3 +65,8 @@ check = "thin surface"
 entry = 215
 facing = "up"
 why = "Mortar slopes up from the edge of the band to the gable, as the sections show. The points are single ones inside the band, 3 to 5 cm behind its face and some 10 cm below that slope."
+
+[[reason]]
+check = "distance"
+entry = 13
+why = "The door stood open when it was scanned, and it is built closed. Four of five points that are nearest to the left leaf lie at its hinge, x -1.35 to -1.29, on the side of the opening that the closed leaf covers. The scan has next to nothing where its face is."

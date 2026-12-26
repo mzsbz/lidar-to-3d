@@ -19,7 +19,7 @@ from rebuild import checks, drawings, page
 from rebuild.__main__ import main
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building
-from rebuild.checks import RegionResult, Report, State, ThinResult
+from rebuild.checks import RegionResult, Report, State, ThingResult, ThinResult
 from rebuild.page import LARGE, SMALL, Label, Layout, Mark
 from rebuild.parts import Action, Entry, Facing, Region, Seen
 from rebuild.surface import Solid, Surface
@@ -604,6 +604,33 @@ def test_failures_with_and_without_a_reason(made: Path) -> None:
     short = shown.step("checks")
     short = short[: short.index("<h3>")]
     assert "without a reason: 3." in short and "Nave: failed, median 1.2 cm" in short
+
+
+def test_a_failed_thing_is_shown_with_its_median(made: Path) -> None:
+    file, report = saved(made)
+    report.things[:] = [
+        ThingResult(4, "Window <1>", State.FAILED, 1500, 0.0135, 0.61, "it stood open"),
+        ThingResult(2, "Bell 1", State.FAILED, 120, 0.021, 0.4),
+        ThingResult(1, "Ledge on the front", State.OK, 9000, 0.002, 0.97),
+        ThingResult(3, "Conductor", State.FEW, 7, 0.031, 0.1),
+        ThingResult(10, "Door handle", State.INVENTED, 0, None, None),
+    ]
+    report.write(file)
+
+    shown = write(made)
+
+    things = shown.part("<h3>Distance of each thing</h3>", "<h3>Parts list</h3>")
+    first, failed, right, others = things.split("<details>")
+    assert "of at\nmost 1 cm" in first and "Failed: 2" in first and "<table>" not in first
+    window = failed[: failed.index("Bell 1")]
+    for text in ("Windows on the right side", "Window &lt;1&gt;", "1.35 cm", "61%", "1,500"):
+        assert text in window
+    assert "it stood open" in window and "Open: no reason yet" not in window
+    assert "2.10 cm" in failed and failed.count("Open: no reason yet") == 1
+    assert "Ledge on the front" in right and "0.20 cm" in right
+    assert "not judged: 2" in others and "3.10 cm" in others and "Few points" in others
+    assert "Door handle" in others and "Invented" in others
+    assert "Failures in the checks without a reason: 1." in shown.text
 
 
 def test_a_small_thin_surface_is_listed_apart(made: Path) -> None:

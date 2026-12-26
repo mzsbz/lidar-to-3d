@@ -20,7 +20,7 @@ from rebuild.__main__ import main
 from rebuild.blueprint import Blueprint
 from rebuild.box import Box
 from rebuild.building import Building
-from rebuild.checks import EntryResult, Pictures, RegionResult, Report, State
+from rebuild.checks import EntryResult, Pictures, RegionResult, Report, State, ThingResult
 from rebuild.parts import Action, Check, Entry, PartsList, Reason, Region, Seen
 from rebuild.volumes import Volumes
 
@@ -308,6 +308,175 @@ def test_a_region_is_the_same_with_and_without_the_tree() -> None:
     assert not_listed.state is State.FAILED
 
 
+# --- the distance of each thing
+
+SIGNS = {"First sign": 3.0, "Second sign": 7.0}  # where they stand along x
+PARTS_OF_SIGNS = PartsList(
+    [
+        Entry(
+            1, "Plate", Region.FRONT, Action.BUILD, Seen.PARTLY, [Box.of([0, 0, -1, 10, 10, 0])]
+        ),
+        Entry(
+            2, "Signs", Region.FRONT, Action.BUILD, Seen.SEEN,
+            [Box.of([x, 4, 1, x + 0.2, 5, 2]) for x in SIGNS.values()],
+        ),
+    ],
+    [],
+    None,
+)  # fmt: skip
+
+
+def signs(
+    off: dict[str, float] | None = None,
+    counts: tuple[int, int] = (100, 100),
+    seen: Seen = Seen.SEEN,
+    reasons: tuple[Reason, ...] = (),
+    far: float = 0.0,
+    rough: bool = False,
+) -> Report:
+    """A large plate as entry 1, and on it two upright signs as entry 2, which face to the left.
+
+    `off` says how far a sign was built too far to the right. The scan has `counts` points on
+    their faces, of which a share `far` lies 5 cm in front of them.
+    """
+    generator = np.random.default_rng(3)
+    level = np.column_stack([generator.uniform(0.5, 9.5, (9_800, 2)), np.zeros(9_800)])
+    clouds = [level]
+    made = [
+        Made("Plate", "front", scene.slab((0, 0, -1, 10, 10, 0), cells=1), None if rough else 1)
+    ]
+    for (name, x), count in zip(SIGNS.items(), counts, strict=True):
+        face = np.column_stack(
+            [np.full(count, x), *generator.uniform((4.1, 1.1), (4.9, 1.9), (count, 2)).T]
+        )
+        face[: round(far * count), 0] -= 0.05
+        clouds.append(face)
+        shape = scene.slab((x, 4, 1, x + 0.2, 5, 2), cells=1)
+        shape = moved(shape, x=(off or {}).get(name, 0.0))
+        made.append(Made(name, "front", shape, None if rough else 2, str(seen)))
+    if rough:
+        made = [replace(part, rough=True) for part in made]
+    zones = {name: [Box.of([100 * i, 0, -2, 100 * i + 10, 10, 5])] for i, name in enumerate(Region)}
+    plate, both = PARTS_OF_SIGNS.entries
+    return checks.examine(
+        replace(PARTS_OF_SIGNS, entries=[plate, replace(both, seen=seen)]),
+        Volumes(ModuleType("volumes"), zones, {}),
+        reasons,
+        churches.church(made),
+        [np.concatenate(clouds).astype(np.float32)],
+    )
+
+
+def thing(report: Report, name: str) -> ThingResult:
+    (found,) = [result for result in report.things if result.thing == name]
+    return found
+
+
+@pytest.mark.parametrize("seen", [Seen.SEEN, Seen.PARTLY])
+def test_a_small_thing_in_a_large_region_fails_alone(seen: Seen) -> None:
+    report = signs({"First sign": 0.03}, seen=seen)
+
+    front = region(report, "front")
+    assert front.state is State.OK and front.points == 10_000
+    found = thing(report, "First sign")
+    assert (found.entry, found.points, found.state) == (2, 100, State.FAILED)
+    assert found.median == pytest.approx(0.03, abs=0.0002)
+    assert found.near == 0
+    assert report.open == signs(seen=seen).open + 1
+    (line,) = [line for line in checks.summary(report, PARTS_OF_SIGNS) if "'First sign'" in line]
+    assert line.startswith("  2 Signs, 'First sign': failed: median 3.00 cm, 0% within 2 cm, 100 ")
+
+
+def test_only_the_thing_that_is_off_fails() -> None:
+    report = signs({"Second sign": 0.03})
+
+    assert thing(report, "First sign").state is State.OK
+    assert thing(report, "Second sign").state is State.FAILED
+    assert thing(report, "Plate").state is State.OK
+
+
+@pytest.mark.parametrize(("off", "state"), [(0.0098, State.OK), (0.0102, State.FAILED)])
+def test_the_limit_of_a_thing(off: float, state: State) -> None:
+    assert thing(signs({"First sign": off}), "First sign").state is state
+
+
+@pytest.mark.parametrize(("count", "state"), [(0, State.FEW), (99, State.FEW), (100, State.FAILED)])
+def test_a_thing_with_few_points_is_listed(count: int, state: State) -> None:
+    report = signs({"First sign": 0.03}, counts=(count, 100))
+
+    found = thing(report, "First sign")
+    assert (found.points, found.state) == (count, state)
+    assert (found.median is None) == (count == 0)
+    fails = [result.thing for result in report.things if result.state is State.FAILED]
+    assert fails == (["First sign"] if state is State.FAILED else [])
+
+
+def test_an_invented_thing_is_not_judged() -> None:
+    report = signs({"First sign": 0.03}, seen=Seen.INVENTED)
+
+    found = thing(report, "First sign")
+    assert (found.state, found.points) == (State.INVENTED, 100)
+    assert report.open == signs(seen=Seen.PARTLY).open == 4  # the regions without points
+
+
+def test_a_rough_region_has_no_thing_to_judge() -> None:
+    report = signs({"First sign": 0.03}, rough=True)
+
+    assert region(report, "front").state is State.ROUGH
+    assert report.things == []
+    assert report.open == signs(seen=Seen.PARTLY).open == 4  # the regions without points
+
+
+def test_the_share_of_a_thing_is_shown_and_not_judged() -> None:
+    found = thing(signs(far=0.4), "First sign")
+
+    assert found.state is State.OK
+    assert found.near == pytest.approx(0.6)
+
+
+def test_a_detail_counts_for_its_thing() -> None:
+    """The points on a bar in front of the window are those of the window."""
+    bar = Made(
+        "Bar", "nave", scene.slab((3.06, 1.0, 1.4, 3.1, 1.8, 2.6), cells=1), parent="Window 1"
+    )
+    face = np.random.default_rng(1).uniform((3.1, 1.05, 1.45), (3.1, 1.75, 2.55), (500, 3))
+
+    before = examine(built_house())
+    after = examine([*built_house(), bar], points=np.concatenate([scene.points(), face]))
+
+    assert [found.thing for found in after.things] == [found.thing for found in before.things]
+    assert thing(after, "Window 1").points >= 500
+
+
+DOOR = "It stood open in the scan and is built closed"
+
+
+def test_the_distance_of_a_thing_can_have_a_reason() -> None:
+    report = signs(
+        {"First sign": 0.03, "Second sign": 0.02}, reasons=(Reason(Check.DISTANCE, DOOR, entry=2),)
+    )
+
+    # One reason is for all things of its entry.
+    for name in SIGNS:
+        assert (thing(report, name).state, thing(report, name).reason) == (State.FAILED, DOOR)
+    assert not [
+        found for found in report.things if found.state is State.FAILED and not found.reason
+    ]
+    assert report.not_needed == []
+    lines = "\n".join(checks.summary(report, PARTS_OF_SIGNS))
+    assert f"'First sign': failed, with the reason: {DOOR}: median 3.00 cm" in lines
+
+
+def test_a_reason_that_no_thing_needs() -> None:
+    reason = Reason(Check.DISTANCE, DOOR, entry=2)
+
+    report = signs(reasons=(reason,))
+
+    assert report.not_needed == [reason]
+    line = "The reason for 'distance, 2' can be removed: nothing fails there."
+    assert line in checks.summary(report, PARTS_OF_SIGNS)
+
+
 # --- rough regions and reasons
 
 
@@ -447,6 +616,44 @@ def test_a_reason_for_a_thin_surface_lets_the_command_succeed(
     assert main(options) == 0
     printed = capsys.readouterr().out
     assert "1 Ledge on the front, facing up: failed, with the reason: Leaves lie on it" in printed
+
+
+def test_a_thing_that_is_off_and_the_command(
+    house: Path, tmp_path: Path, files: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    bell = moved(scene.ball(scene.BELLS[0], scene.BELL_RADIUS), y=0.04)
+    out, options = checked(house, tmp_path, files, changed(built_house(), "Bell 1", shape=bell))
+
+    assert main(options) == 1
+    assert "  2 Bells, 'Bell 1': failed: median " in capsys.readouterr().out
+
+    (house / "reasons.toml").write_text(
+        '[[reason]]\ncheck = "distance"\nentry = 2\nwhy = "The wind moved it"\n'
+    )
+    assert main(options) == 0
+    printed = capsys.readouterr().out
+    assert "'Bell 1': failed, with the reason: The wind moved it: median " in printed
+    saved = Report.read(out / "checks.json")
+    assert thing(saved, "Bell 1").reason == "The wind moved it"
+    assert thing(saved, "Bell 2").state is State.OK
+
+    assert main([*options, "--region", "towers"]) == 0
+    alone = Report.read(out / "checks-towers.json")
+    assert [found.thing for found in alone.things] == ["Bell 1", "Bell 2"]
+    assert main([*options, "--region", "front"]) == 0
+    assert "Bell 1" not in capsys.readouterr().out.split("Only the region 'front'")[1]
+
+
+def test_a_report_without_the_things_is_refused(tmp_path: Path) -> None:
+    """One that an earlier version wrote."""
+    file = tmp_path / "checks.json"
+    examine(built_house()).write(file)
+    saved = json.loads(file.read_text())
+    del saved["things"]
+    file.write_text(json.dumps(saved))
+
+    with pytest.raises(LidarTo3dError, match=r"earlier version.*python -m rebuild check"):
+        Report.read(file)
 
 
 # --- one region
