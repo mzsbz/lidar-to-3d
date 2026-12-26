@@ -138,7 +138,11 @@ def kept(path: Path) -> dict[str, Kept]:
         }
 
 
-SHAPES = """
+SLABS = (("squares", 40, 30), ("flat strips", 1, 30), ("upright strips", 40, 1), ("one", 1, 1))
+
+SHAPES = (
+    f"SLABS = {SLABS!r}"
+    + """
 hole = outline(holes=(HOLE,), tone=0.3, edge=0.8)
 for case, shape, steps, smooth in (("flat", lambda y, z: 0 * y + 1, 1, False),
                                    ("uneven", uneven, 60, True)):
@@ -162,11 +166,37 @@ body = mesh_object(box("body", (0, 0, 0, 1, 4, 3)))
 (piece,) = marks.put([body], wall(outline()))
 keep("box", body=body, piece=piece.thing)
 
+# The same closed slab, whose front consists of one face, of long strips either way, or of squares.
+def slab(name, across, up):
+    ys, zs = np.linspace(0, 4, across + 1).tolist(), np.linspace(0, 3, up + 1).tolist()
+    rim = [(y, 0) for y in ys[:-1]] + [(4, z) for z in zs[:-1]]
+    rim += [(y, 3) for y in ys[:0:-1]] + [(0, z) for z in zs[:0:-1]]
+    vertices = [(1, y, z) for y in ys for z in zs] + [(0.8, y, z) for y, z in rim]
+    n, front = up + 1, (across + 1) * (up + 1)
+    faces = [(i * n + j, i * n + n + j, i * n + n + j + 1, i * n + j + 1)
+             for i in range(across) for j in range(up)]
+    ahead = [vertices.index((1, y, z)) for y, z in rim]
+    k = len(rim)
+    faces += [(front + i, front + (i + 1) % k, ahead[(i + 1) % k], ahead[i]) for i in range(k)]
+    faces.append(tuple(front + i for i in range(k - 1, -1, -1)))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
+    thing = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(thing)
+    return thing
+
+
+for case, across, up in SLABS:
+    thing = slab("wall", across, up)
+    (piece,) = marks.put([thing], wall(hole))
+    keep(case, wall=thing, piece=piece.thing)
+
 # A crack on the uneven wall.
 thing = grid("wall", uneven, steps=60, smooth=True)
 (piece,) = marks.put([thing], wall(outline((), kind=Mark.CRACK, line=LINE, width=0.004)))
 keep("crack", wall=thing, piece=piece.thing)
 """
+)
 
 
 @pytest.fixture(scope="module")
@@ -287,6 +317,48 @@ def test_it_is_fine_only_near_the_outline(shapes: Path) -> None:
     assert sides[is_crossed].max() <= 0.02 + 1e-6
     assert sides.max() > 0.2
     assert len(both.places) < 20_000
+
+
+def smallest_angles(places: np.ndarray) -> np.ndarray:
+    """Of each triangle, in degrees."""
+    ahead = np.roll(places, -1, axis=1) - places
+    back = np.roll(places, 1, axis=1) - places
+    cosine = (
+        (ahead * back).sum(axis=2) / np.linalg.norm(ahead, axis=2) / np.linalg.norm(back, axis=2)
+    )
+    return np.degrees(np.arccos(np.clip(cosine, -1, 1))).min(axis=1)
+
+
+@pytest.mark.parametrize("case", [name for name, _, _ in SLABS])
+def test_the_faces_before_hardly_matter(shapes: Path, case: str) -> None:
+    """A long, narrow face does not become thousands of splinters."""
+    squares, own = (kept(shapes / f"{name}.npz") for name in ("squares", case))
+    expected = len(squares["wall"].places) + len(squares["piece"].places)
+    both = joined(own["wall"], own["piece"])
+
+    assert len(both.places) < 1.5 * expected
+    # Where the mark is, nearly all are well shaped.
+    is_near = (both.repair > 0.05).any(axis=1)
+    assert (smallest_angles(both.places[is_near]) < 10).mean() < 0.02
+
+
+@pytest.mark.parametrize("case", [name for name, _, _ in SLABS])
+def test_a_solid_stays_closed(shapes: Path, case: str) -> None:
+    things = kept(shapes / f"{case}.npz")
+    both = joined(things["wall"], things["piece"])
+
+    _, numbers = np.unique(both.places.reshape(-1, 3), axis=0, return_inverse=True)
+    corners = numbers.reshape(-1, 3)
+    sides = np.stack([corners, np.roll(corners, -1, axis=1)], axis=2).reshape(-1, 2)
+    there, back = (set(map(tuple, ends.tolist())) for ends in (sides, sides[:, ::-1]))
+    assert len(there) == len(sides)  # none twice in one direction
+    assert there == back  # and each with a neighbour that runs the other way
+    a, b, c = np.moveaxis(both.places, 1, 0)
+    assert (np.cross(a, b) * c).sum() / 6 == pytest.approx(4 * 3 * 0.2, rel=1e-6)
+    assert_on_the_line(both, recorded())
+    sizes = np.linalg.norm(both.places - np.roll(both.places, 1, axis=1), axis=2).max(axis=1)
+    is_crossed = (both.repair > 0.1).any(axis=1) & (both.repair < 0.1).any(axis=1)
+    assert sizes[is_crossed].max() <= 0.02 + 1e-6
 
 
 def test_across_a_ledge(shapes: Path) -> None:

@@ -47,11 +47,15 @@ A command SHALL draw recorded or proposed outlines with their numbers over the s
 - **THEN** the corner is on the pixel that the view gives for that place, within 2 pixels
 
 ### Requirement: Outlines lie on the wall where they were measured
-Put on a wall, the edge of an outline SHALL be within 1 cm of its recorded line, on flat and on uneven walls. The shape of the wall SHALL stay the same. Only faces that look towards the side from which the outline was recorded SHALL get it.
+Put on a wall, the edge of an outline SHALL be within 1 cm of its recorded line, on flat and on uneven walls. The shape of the wall SHALL stay the same. Only faces that look towards the side from which the outline was recorded SHALL get it. How the wall was divided into faces before SHALL make little difference to the number of its triangles afterwards.
 
 #### Scenario: On an uneven wall
 - **WHEN** a repair is put on a wall that leans and is uneven by 3 cm
 - **THEN** seen straight on, its edge is within 1 cm of the recorded outline, and no point of the wall has moved
+
+#### Scenario: A wall of long, narrow faces
+- **WHEN** the same outline is put on a closed slab of squares of 10 cm, and on one of strips as long as the wall and 10 cm wide
+- **THEN** the second one has less than one and a half times as many triangles as the first, and both stay closed
 
 #### Scenario: Across a ledge
 - **WHEN** one outline runs over a wall and over the band at its foot, which are two parts

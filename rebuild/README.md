@@ -88,6 +88,17 @@ def build(site: Site) -> None:
 
 `uv run python -m rebuild build --twice` finds a missing seed and names the part that differs. It compares the parts, every triangle, the values stored on the meshes and the materials. Blender's own operators are not all alike each time: `primitive_uv_sphere_add` begins its faces at another corner in every run, and `primitive_ico_sphere_add` does not.
 
+`rebuild/shapes.py` makes bodies along a path: `swept` runs a profile along it, with a mitre at each corner, and `tube` makes a rail or a pipe. `mesh_object` turns both into objects:
+
+```python
+from rebuild.shapes import swept, tube
+
+# Outwards and up. Against the clock from above, outwards is away from the building.
+profile = [(0, 0), (0.1, 0), (0.2, 0.1), (0, 0.1)]
+cornice = swept("cornice", profile, [(-3, 0, 6), (3, 0, 6), (3, 8, 6)])
+rail = tube("rail", [(0, 0, 1), (0, -0.4, 1), (1, -0.4, 1)], 0.015)
+```
+
 ## Marks on the walls
 
 Repairs, faded areas, stains, writing and cracks are copied where the scan shows them, as measured outlines. A wall has one file, such as `church/outlines/nave-right.toml`:
@@ -132,7 +143,7 @@ for piece in marks.put([wall, foot], site.outlines("nave-right")):
 
 `put` gets everything that an outline can run over, with its materials and without modifiers. The mesh then carries the values that `for_blender/marks.py` describes, and a material reads them with the node *Attribute*: `repair` is 0.10 on the edge, more inside and 0 far away. So that a border shows no seam, the material has to take its patterns from the place in the world.
 
-Build a wall that gets outlines from faces that are about as long as they are high, such as squares of 10 cm. `put` halves the sides of a face until they are short, so that a face of 5 m by 10 cm ends as thousands of splinters: the red wall of the kit had 3.1 million triangles that way, and 0.44 million from squares. Outlines narrower than 2 cm need `cell` 0.01.
+The faces of the wall may have any shape. `put` cuts them finely near the outlines, and it hardly matters whether the wall was one face, long strips or squares before. Outlines narrower than 2 cm need `cell` 0.01.
 
 ## The kit
 

@@ -254,11 +254,17 @@ def _faces_side(places: np.ndarray, triangles: np.ndarray, side: Side) -> np.nda
 def _refined(
     faces: _Faces, world: np.ndarray, areas: Sequence[Outline], side: Side, cell: float
 ) -> _Faces:
-    """The same surface, cut finely where an outline crosses a face that looks towards its side."""
+    """The same surface, cut finely where an outline crosses a face that looks towards its side.
+
+    Halving all sides of a long, narrow face would give thousands of long, narrow ones. So only its
+    long sides are cut, those of the old face before the ones inside it, and after each round the
+    sides inside an old face are laid anew where that gives better shapes (Delaunay).
+    """
     vertices, triangles = faces.vertices, faces.triangles
     origin = np.arange(len(triangles))
     # What each corner consists of: the shares of the three corners of the triangle it came from.
     shares = np.broadcast_to(np.eye(3), (len(triangles), 3, 3)).copy()
+    flat = _laid_flat(_moved(vertices, world)[triangles])
     while True:
         places = _moved(vertices, world)
         corners = places[triangles]
@@ -267,17 +273,19 @@ def _refined(
         rows = rows[_is_near(side.flat(corners[rows]), areas)]
         if not len(rows):
             break
+        chosen = _chosen(length[rows], shares[rows], cell)
         # Side i goes from corner i to the next. Both triangles at a side cut it, so that no gap
         # opens between them.
         ends = np.sort(np.stack([triangles, np.roll(triangles, -1, axis=1)], axis=2), axis=2)
         names = ends[..., 0].astype(np.int64) * len(vertices) + ends[..., 1]
-        cut = np.unique(names[rows][length[rows] > cell])
+        cut = np.unique(names[rows][chosen])
         is_cut = np.isin(names, cut)
         middle = np.searchsorted(cut, names) + len(vertices)
         added = (vertices[cut // len(vertices)] + vertices[cut % len(vertices)]) / 2
         # As exact as the mesh will hold them, so that all parts get the same places.
         vertices = np.concatenate([vertices, added.astype(np.float32)])
         triangles, shares, origin = _split(triangles, shares, origin, is_cut, middle)
+        _turn_sides(triangles, shares, origin, flat, len(vertices))
     dominant = shares.argmax(axis=2)
     values = {}
     for name, (kind, value) in faces.values.items():
@@ -290,6 +298,74 @@ def _refined(
     return _Faces(
         vertices, triangles, normals, faces.is_smooth[origin], faces.material[origin], values
     )
+
+
+def _chosen(length: np.ndarray, shares: np.ndarray, cell: float) -> np.ndarray:
+    """Which sides of triangles to cut: the long ones on the rim of the old face, else inside."""
+    is_long = length > np.maximum(cell, length.max(axis=1, keepdims=True) / 2)
+    # On the rim, one of the old face's three corners has no share at either end.
+    is_rim = ((shares == 0) & (np.roll(shares, -1, axis=1) == 0)).any(axis=2)
+    on_rim = is_long & is_rim
+    return np.where(on_rim.any(axis=1, keepdims=True), on_rim, is_long)
+
+
+def _laid_flat(corners: np.ndarray) -> np.ndarray:
+    """The three corners of each triangle in its own plane, as n x 3 x 2."""
+    along, other = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+    length = np.maximum(np.linalg.norm(along, axis=1), 1e-30)
+    result = np.zeros((len(corners), 3, 2))
+    result[:, 1, 0] = length
+    result[:, 2, 0] = (along * other).sum(axis=1) / length
+    result[:, 2, 1] = np.linalg.norm(np.cross(along, other), axis=1) / length
+    return result
+
+
+def _turn_sides(
+    triangles: np.ndarray, shares: np.ndarray, origin: np.ndarray, flat: np.ndarray, count: int
+) -> None:
+    """Replace the side between two triangles of one old face by the other diagonal, in place,
+    wherever the two angles opposite it are more than 180 degrees together."""
+    rows = np.arange(len(triangles))
+    while len(rows):
+        corners = np.einsum("nij,njk->nik", shares[rows], flat[origin[rows]])
+        # Side i goes from corner i to the next, and the third corner is opposite.
+        one = corners - np.roll(corners, 1, axis=1)
+        two = np.roll(corners, -1, axis=1) - np.roll(corners, 1, axis=1)
+        area = np.abs(one[..., 0] * two[..., 1] - one[..., 1] * two[..., 0])
+        cotangent = (one * two).sum(axis=2) / np.maximum(area, 1e-30)
+        own = triangles[rows]
+        ends = np.sort(np.stack([own, np.roll(own, -1, axis=1)], axis=2), axis=2)
+        names = (ends[..., 0].astype(np.int64) * count + ends[..., 1]).ravel()
+        order = np.lexsort((np.repeat(origin[rows], 3), names))
+        first, second = order[:-1], order[1:]
+        is_inside = names[first] == names[second]
+        is_inside &= origin[rows[first // 3]] == origin[rows[second // 3]]
+        first, second = first[is_inside], second[is_inside]
+        badness = -(cotangent.ravel()[first] + cotangent.ravel()[second])
+        is_bad = badness > 1e-9
+        first, second, badness = first[is_bad], second[is_bad], badness[is_bad]
+        # The worst first, and each triangle in one turn at most.
+        worst = np.argsort(-badness, kind="stable")
+        first, second = first[worst], second[worst]
+        rank = np.arange(len(first))
+        best = np.full(len(rows), len(first))
+        np.minimum.at(best, first // 3, rank)
+        np.minimum.at(best, second // 3, rank)
+        is_free = (best[first // 3] == rank) & (best[second // 3] == rank)
+        first, second = first[is_free], second[is_free]
+        if not len(first):
+            break
+        here, there = rows[first // 3], rows[second // 3]
+        i, j = first % 3, second % 3
+        for values in (triangles, shares):
+            a, b, c = (values[here, (i + step) % 3] for step in range(3))
+            d = values[there, (j + 2) % 3]
+            values[here] = np.stack([a, d, c], axis=1)
+            values[there] = np.stack([d, b, c], axis=1)
+        # Only where something was turned can another side have become bad.
+        is_touched = np.zeros(len(flat), bool)
+        is_touched[origin[here]] = True
+        rows = rows[is_touched[origin[rows]]]
 
 
 def _is_near(corners: np.ndarray, areas: Sequence[Outline]) -> np.ndarray:
