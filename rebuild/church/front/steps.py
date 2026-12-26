@@ -150,7 +150,9 @@ def build(site: Site) -> None:
     files = ["front-platform-right", "front-platform"]
     traced.put(site, [platform], files, {4: [platform]}, stone.crack(), _CELL)
     files = ["front-steps-top", "front-steps"]
-    traced.put(site, [*steps, landing], files, {4: [landing], 6: [first]}, stone.crack(), _CELL)
+    traced.put(
+        site, [*steps, landing], files, {4: [landing], 6: [first]}, stone.crack(), _CELL, [7]
+    )
 
 
 def _platform() -> Shape:

@@ -15,7 +15,7 @@ from rebuild.church.kit import plaster, stone
 from rebuild.church.kit.objects import made
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
-from rebuild.volumes import Shape, box
+from rebuild.volumes import Shape
 
 type Pair = tuple[float, float]
 
@@ -93,8 +93,6 @@ _FOOT = (
 def build(site: Site) -> None:
     wall = plain(_wall(), kit.Material.WHITE_PLASTER)
     site.add(wall, "Front wall", entry=1, seen="seen")
-    core = plain(_core(), kit.Material.WHITE_PLASTER)
-    site.add(core, "Front wall behind the gable", seen="invented", parent=wall)
     lines.tone(wall)
     lines.on_the_wall(site, wall)
     bands = [plain(shape, kit.Material.BLUE_PLASTER) for shape in (_band_left(), _band_right())]
@@ -130,11 +128,6 @@ def _wall() -> Shape:
     return slab(
         "Front wall", outline, face, 0.35, [_DOOR, *(_arched(*window) for window in _WINDOWS)]
     )
-
-
-def _core() -> Shape:
-    """Above the cornice the wall goes on behind the foot of the gable, where nobody sees it."""
-    return box("Core", (-_REACH, 0.26, 11.4, _REACH, 0.34, 11.97))
 
 
 def _arched(left: float, foot: float, right: float, spring: float, top: float) -> list[Pair]:
@@ -230,13 +223,19 @@ def _gable_foot(x: float) -> list[Pair]:
     face = float(np.interp(x, np.linspace(-edge, edge, len(_FOOT)), _FOOT)) / 1000
     # It begins inside the cornice. At the right that of the tower beside it lies 5 cm lower.
     start = float(np.interp(x, *_columns(volumes.CORNICE_RUN))) + 0.44
-    # Its upper edge is worn round, and its top slopes up to the gable.
-    edge_points = [(0.0, -0.030), (0.003, -0.016), (0.010, -0.006), (0.022, 0.0), (0.05, 0.004)]
+    # Its upper edge is worn round, and mortar slopes up from it to the gable, 8 cm behind its face.
+    # Below that height the scan has no points on the gable.
+    high = float(np.interp(x, (-6.6, -4.8), (0.076, 0.064)))
+    edge_points = [
+        (0.0, -0.030), (0.003, -0.016), (0.010, -0.006), (0.022, 0.004), (0.038, 0.016),
+        (0.058, 0.6 * high), (0.079, high),
+    ]  # fmt: skip
+    # It ends just inside the gable, which goes on behind it.
     return [
-        (0.36, start),
+        (face + 0.086, start),
         (face, start),
         *((face + back, top + up) for back, up in edge_points),
-        (0.36, top + 0.006),
+        (face + 0.086, top + high),
     ]
 
 

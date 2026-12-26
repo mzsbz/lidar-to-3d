@@ -16,14 +16,15 @@ def put(
     walls: Mapping[int, Sequence[Any]],
     lines: Any = None,
     cell: float = marks.CELL,
+    whole: Sequence[int] = (),
 ) -> None:
     """Put the outlines of some files on the things. `lines` is the material of cracks, and `cell`
     how long the faces at an edge may be, in metres.
 
     A mark without an entry of its own has that of the wall it lies on, and hangs below it: `walls`
-    says which things have that number. Marks of several files with the same number of their own are
-    one thing. The areas of a thing can be put on only once, so a file that has only lines comes
-    first.
+    says which things have that number. `whole` has the numbers whose marks are one thing although
+    several files have them. The areas of a thing can be put on only once, so a file that has only
+    lines comes first.
     """
     own: dict[int, Any] = {}
     for name in files:
@@ -32,7 +33,8 @@ def put(
                 parent = min(walls[piece.entry], key=lambda wall: _away(piece.thing, wall))
             else:
                 parent = own.get(piece.entry)
-                own.setdefault(piece.entry, piece.thing)
+                if piece.entry in whole:
+                    own.setdefault(piece.entry, piece.thing)
             site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen, parent=parent)
 
 

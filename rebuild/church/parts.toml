@@ -10,8 +10,8 @@ name = "Front wall between the towers"
 region = "front"
 action = "build"
 seen = "seen"
-places = [[-7.2, -0.05, 0.95, 7.25, 0.35, 12.0]]
-note = "White, with scored lines that imitate blocks of stone"
+places = [[-7.2, -0.05, 0.95, 7.25, 0.35, 11.45]]
+note = "White, with scored lines that imitate blocks of stone. It ends inside the large cornice, and from there on the gable stands on it"
 
 [[part]]
 number = 2
@@ -286,7 +286,7 @@ number = 28
 name = "Cracks in the large cornice of the front"
 region = "front"
 action = "build"
-seen = "seen"
+seen = "partly seen"
 places = [[-4.64, -0.46, 11.37, -4.51, -0.31, 11.59], [4.8, -0.47, 11.28, 4.91, -0.32, 11.48]]
 note = "Thin and slanted. Built as the scan shows them"
 
@@ -305,8 +305,8 @@ name = "Curved gable wall"
 region = "front"
 action = "build"
 seen = "seen"
-places = [[-7.5, 0.28, 11.6, 7.65, 0.87, 17.65]]
-note = "Its top is a line of scrolls"
+places = [[-7.5, 0.28, 11.6, 7.65, 1.06, 17.65]]
+note = "Its top is a line of scrolls. Its bare back lies between 0.78 and 0.90, and an upright rib at x 0.95 stands out from it as far as 1.06"
 
 [[part]]
 number = 31
@@ -332,8 +332,8 @@ name = "Blue cover of the scrolled gable"
 region = "front"
 action = "build"
 seen = "seen"
-places = [[-7.45, 0.38, 13.45, 7.5, 0.95, 17.85]]
-note = "Slabs along the edge of the gable"
+places = [[-7.45, 0.38, 13.4, 7.5, 1.16, 17.85]]
+note = "Slabs along the edge of the gable. Behind their level ends, left of x -5.6 and right of 5.7, a ledge of bare cement falls to the back as far as 1.16"
 
 [[part]]
 number = 34
@@ -2451,5 +2451,5 @@ name = "Foot of the curved gable"
 region = "front"
 action = "build"
 seen = "partly seen"
-places = [[-7.5, 0.2, 11.5, 7.65, 0.31, 12.14]]
-note = "A low band that stands about 8 cm in front of the gable wall, as at the bell chambers (50). Its upper 20 cm are seen from the forecourt. The large cornice hides the rest, and its top is seen from nowhere"
+places = [[-7.5, 0.2, 11.5, 7.65, 0.31, 12.2]]
+note = "A low band that stands about 8 cm in front of the gable wall, as at the bell chambers (50). Its upper 20 cm are seen from the forecourt. The large cornice hides the rest. From its worn edge mortar slopes up to the gable by 6 cm"

@@ -1,10 +1,12 @@
 # The marks on the front of the large cornice, as x and z in metres of the building.
 #
-# The two cracks were read off pictures with 1500 pixels for each metre. The lip is white along its
-# whole length because the sun lies on it, so that is no lime. Left out are also: white patches that
-# hang from the lip, at x 0.2 to 0.4, 0.8 and 6.9, where a few single points stand in the air; the
-# olive line below the lip, which is shade; faint dark uprights at x -5.5, -5.25, -4.2, 4.2 and 4.7,
-# which can hardly be told from the noise; and the borders of the photos at x -6.8, -5.7 and 7.0.
+# The two cracks were read off pictures with 1500 pixels for each metre. They are plain to see there
+# as dark lines, but only 3 mm wide, so no 20 cm of them has more than 14 points. The lip is white
+# along its whole length because the sun lies on it, so that is no lime. Left out are also: white
+# patches that hang from the lip, at x 0.2 to 0.4, 0.8 and 6.9, where a few single points stand in
+# the air; the olive line below the lip, which is shade; faint dark uprights at x -5.5, -5.25, -4.2,
+# 4.2 and 4.7, which can hardly be told from the noise; and the borders of the photos at x -6.8,
+# -5.7 and 7.0.
 side = "front"
 
 [[outline]]  # left crack
@@ -12,7 +14,7 @@ number = 1
 kind = "crack"
 entry = 28
 place = 1
-seen = "seen"
+seen = "partly seen"
 width = 0.0035
 line = [[-4.512, 11.585], [-4.514, 11.571], [-4.519, 11.557], [-4.526, 11.545], [-4.532, 11.534], [-4.536, 11.524], [-4.541, 11.512], [-4.547, 11.498], [-4.551, 11.483], [-4.559, 11.469], [-4.569, 11.460], [-4.579, 11.451], [-4.589, 11.441], [-4.596, 11.430], [-4.603, 11.419], [-4.609, 11.407], [-4.614, 11.396], [-4.625, 11.381], [-4.634, 11.368]]
 
@@ -48,7 +50,7 @@ number = 5
 kind = "crack"
 entry = 28
 place = 2
-seen = "seen"
+seen = "partly seen"
 width = 0.003
 line = [[4.800, 11.476], [4.808, 11.465], [4.816, 11.454], [4.825, 11.443], [4.834, 11.432], [4.842, 11.420], [4.850, 11.410], [4.859, 11.401], [4.867, 11.393], [4.874, 11.384], [4.880, 11.373], [4.885, 11.362], [4.889, 11.350], [4.894, 11.335], [4.899, 11.318], [4.904, 11.304], [4.909, 11.290], [4.911, 11.278]]
 

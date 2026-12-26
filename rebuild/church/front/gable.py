@@ -11,16 +11,22 @@ import numpy as np
 
 from rebuild.church import kit, volumes
 from rebuild.church.front import clock, faces, lines, moulding, traced
-from rebuild.church.front.bodies import fade, layer, plain, slab, stretches, wander
+from rebuild.church.front.bodies import along, fade, layer, plain, slab, stretches, wander
 from rebuild.church.kit.objects import joined, made
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted
-from rebuild.volumes import Shape
+from rebuild.volumes import Axis, Shape, extruded
 
 type Pair = tuple[float, float]
 
 _REACH = volumes.GABLE_REACH
 _FOOT = 11.45  # in the cornice, behind the band at its foot
+_CORE = 0.75  # behind this place the wall is bare masonry
+# An upright strip that stands out from its back and grows thicker downwards, as y and z.
+_RIB = (
+    (0.80, 15.30), (1.06, 15.30), (1.03, 15.80), (0.98, 16.20), (0.95, 16.45), (0.905, 16.75),
+    (0.80, 16.75),
+)  # fmt: skip
 _COVER_STEP = 0.05  # between two sections of the cover
 
 # The front of the blue cover, from left to right: x and z of its upper and of its lower edge. The
@@ -115,6 +121,19 @@ _COVER_MORTAR = (  # its middle x and z, how far it reaches, and how much higher
     (5.40, 13.87, 0.25, 0.015),
 )  # fmt: skip
 
+# Behind its two level ends a ledge of bare cement falls from the back of the cover, as grey as the
+# back of the wall, so that the rain drips clear of it. From where to where it reaches, and between
+# which places its height goes from the first to the last list: at five places along y. How thick it
+# is is a guess. A light line on it is left out: the sun, or a joint, the scan does not tell.
+_LEDGE_AT = (0.92, 0.96, 1.04, 1.10, 1.16)
+_LEDGES = (
+    ("left", (-7.30, -5.56), (-7.0, -6.5), (13.615, 13.630, 13.622, 13.605, 13.590),
+     (13.625, 13.638, 13.603, 13.575, 13.555)),
+    ("right", (5.66, 7.46), (5.7, 6.15), (13.590, 13.588, 13.553, 13.510, 13.470),
+     (13.525, 13.530, 13.522, 13.482, 13.436)),
+)  # fmt: skip
+_LEDGE_THICK = 0.04
+
 
 def build(site: Site) -> None:
     shape = joined("Curved gable", [_inside(), _outside()])
@@ -123,6 +142,9 @@ def build(site: Site) -> None:
     # Its back was never painted: in the scan it is a dark grey.
     back = plain(_back(), kit.Material.CEMENT)
     site.add(back, "Back of the curved gable", seen="partly seen", parent=wall)
+    rib = extruded("Rib", _RIB, Axis.X, 0.80, 1.10)
+    rib = made(rib, kit.Material.CEMENT, soft=0.015)
+    site.add(rib, "Rib behind the curved gable", seen="partly seen", parent=wall)
     lines.on_the_gable(site, wall)
     traced.put(site, [wall], ["front-gable"], {30: [wall]})
     sections = _sections()
@@ -135,17 +157,23 @@ def build(site: Site) -> None:
         fade(top, rings, bleached)
         name = f"Top {i} of the cover of the curved gable"
         site.add(top, name, seen="partly seen", parent=cover)
+    for side, ends, places, first, last in _LEDGES:
+        ledge = made(_ledge(ends, places, first, last), kit.Material.CEMENT)
+        name = f"Ledge behind the cover of the curved gable, {side}"
+        site.add(ledge, name, seen="partly seen", parent=cover)
 
 
 def _outside() -> Shape:
-    return slab("Outside", _outline(), faces.GABLE_OUTSIDE.at, volumes.GABLE_BACK - 0.02)
+    return slab("Outside", _outline(), faces.GABLE_OUTSIDE.at, _CORE)
 
 
 def _back() -> Shape:
-    inside = volumes.GABLE_BACK - 0.05
-    return slab(
-        "Back", _outline(), lambda x, z: np.full(len(x), inside), volumes.GABLE_BACK, cell=4
+    """Built as if seen from behind, and then turned round."""
+    turned = [(-x, z) for x, z in reversed(_outline())]
+    shape = slab(
+        "Back", turned, lambda x, z: -faces.GABLE_BEHIND.at(-x, z), 0.02 - _CORE, cell=0.25
     )
+    return Shape(shape.name, shape.vertices * (-1, -1, 1), shape.faces)
 
 
 def _outline() -> list[Pair]:
@@ -170,7 +198,7 @@ def _inside() -> Shape:
         *reversed(top),
         (_REACH.left, top[0][1]),
     ]
-    return slab("Inside", outline, faces.GABLE_INSIDE.at, 0.6, holes=[clock.HOLE])
+    return slab("Inside", outline, faces.GABLE_INSIDE.at, 0.49, holes=[clock.HOLE])
 
 
 def _sections() -> list[np.ndarray]:
@@ -238,6 +266,15 @@ def _cover_top(runs: Sequence[np.ndarray]) -> list[tuple[list[np.ndarray], list[
         shares = [np.array([0, 0, 0.7, *[1] * 6]) * max(0, w - 0.1) / 0.9 for w in wide]
         result += [(rings[part], shares[part]) for part in stretches(wide > 0.1)]
     return result
+
+
+def _ledge(ends: Pair, places: Pair, first: Sequence[float], last: Sequence[float]) -> Shape:
+    def section(x: float) -> list[Pair]:
+        share = float(np.interp(x, places, (0, 1)))
+        rows = [(y, a + share * (b - a)) for y, a, b in zip(_LEDGE_AT, first, last, strict=True)]
+        return [*rows, *((y, z - _LEDGE_THICK) for y, z in reversed(rows))]
+
+    return along("Ledge", np.linspace(*ends, 8).tolist(), section)
 
 
 def _across(row: np.ndarray, high: Sequence[float], y: Sequence[float]) -> np.ndarray:
