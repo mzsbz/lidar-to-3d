@@ -2,6 +2,9 @@
 
 from lidar_to_3d.export import ModelFormat
 from lidar_to_3d.pipeline import Stage
+from rebuild.church.kit import Material
+from rebuild.drawings import Light
+from rebuild.outlines import Mark
 from rebuild.parts import Action, Check, Facing, Region, Seen
 from rebuild.views import Axis, Side
 
@@ -33,6 +36,40 @@ def test_words_of_the_reasons() -> None:
     assert [str(member) for member in Check] == ["parts list", "distance", "thin surface"]
     # The order stands for the axes: x, y, z, and for each the direction against it first.
     assert [str(member) for member in Facing] == ["left", "right", "front", "back", "down", "up"]
+
+
+def test_lights() -> None:
+    assert [str(member) for member in Light] == ["none", "soft", "grey", "afternoon", "overcast"]
+
+
+def test_materials_of_the_kit() -> None:
+    """A name joins this list together with its material and its sample."""
+    assert [str(member) for member in Material] == [
+        "red plaster",
+        "white plaster",
+        "blue plaster",
+        "cream plaster",
+        "cement",
+        "sandstone",
+        "roof tile",
+        "painted wood",
+        "flaked wood",
+        "painted metal",
+        "blue metal",
+        "rusty metal",
+        "bare metal",
+        "bronze",
+        "clear glass",
+        "dark glass",
+        "coloured glass",
+        "asphalt",
+        "earth",
+        "grass",
+    ]
+
+
+def test_kinds_of_marks_on_a_wall() -> None:
+    assert [str(member) for member in Mark] == ["repair", "faded", "stain", "writing", "crack"]
 
 
 def test_words_for_views_and_sections() -> None:

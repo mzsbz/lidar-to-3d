@@ -7,7 +7,7 @@ amendments: 0
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. No region is modelled yet, and there are no materials.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. No region is modelled yet, so none uses the kit.
 
 ## What the user decided
 
@@ -50,6 +50,11 @@ The same day, with the design of the look:
 - Repairs, large stains, cracks and writing are traced from the scan and filled with new material. What the left wall hides is invented to match the right one.
 - The main door is white, with a tall diamond on each leaf. The user pointed out that the scan shows the leaves, swung inwards.
 
+The same day, with the kit:
+
+- The red wall is accepted in its second version. The sheet of samples and the changed entry 13 are approved, with cream spires and the white as it is. The details are in [design-look.md](design-look.md).
+- **How the rest of the arc runs:** the user looks only at the finished front, with a choice between two or three warmths of light, and at the finished church. The session decides details from the scan and the agreed design and writes them down here in the arc, and it merges the arc's pull requests without asking once all checks on GitHub are green.
+
 ## Progress
 
 - [x] Exploration written down
@@ -59,7 +64,7 @@ The same day, with the design of the look:
 - [x] Map
 - [x] Skeleton: blueprint, parts list, volumes, assembly, checks (`rebuild-skeleton`, #49). The list has 214 entries, 193 to build and 21 left out, and the user approved it on 2026-12-26. The church is rough shapes with 3,372 triangles
 - [x] Design sitting on the look: [design-look.md](design-look.md)
-- [ ] Kit
+- [x] Kit: outlines of marks, 20 materials, six builders, samples, and film pictures in two lights (`rebuild-kit`, #54). The user approved it on 2026-12-26
 - [ ] Front and towers, judged by the user
 - [ ] Nave
 - [ ] Rear wing
@@ -68,8 +73,7 @@ The same day, with the design of the look:
 
 ## Next step
 
-1. **The kit**, built from [design-look.md](design-look.md). It begins with a piece of the red wall, which the user has to accept before a large wall is built. The kit also corrects entry 13 of the parts list, the leaves of the main door.
-2. **The front**, which the user judges before the rest is built. The limits of the checks are looked at again then.
+**The front**, built with the kit. The user judges it before the rest is built, and chooses between two or three warmths of light. The limits of the checks are looked at again then. Entries 3, 5 and 28 of the parts list are marks, and the two leaves of the main door come from the kit's door. What the kit leaves to each region is at the end of [design-look.md](design-look.md).
 
 How the tools are used is in [rebuild/README.md](../../../../rebuild/README.md), and their rules are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md). The close views of the scan do not show very thin things, such as a lightning conductor; until #50 is done, look for those in sections, which hold the scan's own points.
 

@@ -41,14 +41,14 @@ It is closed and white, with two leaves that are alike. The scan shows them swun
 | --- | --- |
 | The leaf, about 1.2 m wide | 1.15 to 4.86 m |
 | Upper panel | 2.72 to 4.66 m |
-| Tall diamond of thin raised strips in it, about 75 cm wide | 2.80 to 4.50 m |
+| Tall diamond of thin raised strips in it, about 75 cm wide | 2.80 to 4.58 m |
 | Lower panel, below a plain crossbar | 1.56 to 2.43 m |
-| Small diamond in it, about as wide | 1.66 to 2.36 m |
+| Small diamond in it, about as wide | 1.62 to 2.385 m |
 | Plain board at the foot | up to 1.37 m |
 
 A narrow raised strip runs along the free edge from top to bottom. The leaves are grey-brown in the scan because they stand in the shade; the white comes from the user. The dark red wood behind the opening belongs to an inner frame 2.4 m further in and is not built.
 
-**The parts list is wrong here.** Entry 13 calls the leaves *invented*. The change that builds the kit corrects it to *partly seen*.
+**The parts list was wrong here.** Entry 13 called the leaves *invented*. The change that built the kit corrected it to *partly seen*.
 
 ## Light
 
@@ -78,6 +78,13 @@ These pictures are for judging the look. The cameras that compare the church wit
 
 **The kit proves the red wall first.** The same piece of the right wall is made again with the kit's material and shown beside the scan. No large wall is built before the user has accepted it.
 
+**Accepted on 2026-12-26, in its second version.** Asked whether they accept this red wall as the way to build the large walls, including the colour matching and with the flaking area improved later, the user answered: "Yes let's move on". So these hold:
+
+- **Colour matching:** soft spots of colour are placed by hand, and a script may measure how far each place is from the scan. No picture of the scan is used on a wall.
+- **Large walls get fewer and larger spots.** The density of the sample, about 180 on 5 by 4.6 m, is only for places that a film camera sees closely.
+- **The flaking area is improved with the right wall of the nave.** Its ledges look like crumpled paper from close up; the scan shows longer, slanting ones.
+- **The late afternoon pictures are darker and richer in contrast than in the study,** because the first settings bleached the red. The sun has not changed.
+
 ## Played through
 
 | Case | Result |
@@ -89,6 +96,19 @@ These pictures are for judging the look. The cameras that compare the church wit
 | A dark spot may be a stain or a leaf's shadow | The user is asked, with a picture |
 | Writing on a wall | Copied, as the parts list names it |
 | The front looks orange in picture 1 | Judged in the overcast light before a colour is changed |
+
+## The kit is approved
+
+On 2026-12-26 the user saw the sheet of all samples and approved it, together with the changed entry 13 of the parts list. The day of the review was already that day. So these hold:
+
+- **The spires are cream.** In the scan they are warmer than the white foot below them in the same sun.
+- **The white stays as it is.** Its brightness is an estimate, because the sunlit white is burnt out in the scan. A photo of the front on a cloudy day would settle it.
+
+And these are left to the regions:
+
+- **The front in the late afternoon:** blue turns greyish purple and white turns beige. When the front stands, the user sees it in two or three warmths of light and chooses. Its smears run sideways in the scan; those of the sample run down.
+- **The towers:** the crumbled lime on the edge of the cornices is built as real shape, and some panes of the round windows are light.
+- **The rear wing:** the pale yellow patches at the foot of its right wall are marks and not a fifth colour of plaster.
 
 ## Left to other steps
 

@@ -80,7 +80,8 @@ class Building:
     recorded: Frame | None
     views: list[View]
     sections: list[Section]
-    cameras: list[View | Camera]
+    cameras: list[View | Camera]  # for comparing the scan and the rebuild
+    film: list[Camera]  # for judging the look
 
     @property
     def file(self) -> Path:
@@ -101,6 +102,11 @@ class Building:
     @property
     def regions(self) -> Path:
         return self.folder / "regions"
+
+    @property
+    def outlines(self) -> Path:
+        """One file for each wall with marks on it."""
+        return self.folder / "outlines"
 
     @property
     def frame(self) -> Frame:
@@ -130,11 +136,14 @@ class Building:
             recorded=_frame(table.table("frame")) if table.has("frame") else None,
             views=[_view(row, may_be_close=True) for row in table.tables("view")],
             sections=[_section(row) for row in table.tables("section")],
-            cameras=[_camera(row) for row in table.tables("camera")],
+            cameras=[
+                _view(row) if row.has("side") else _camera(row) for row in table.tables("camera")
+            ],
+            film=[_camera(row) for row in table.tables("film")],
         )
         for used in (credit, measure, table):
             used.end()
-        for kind in (result.views, result.sections, result.cameras):
+        for kind in (result.views, result.sections, result.cameras, result.film):
             names = [shown.name for shown in kind]
             for name in names:
                 if names.count(name) > 1:
@@ -195,10 +204,8 @@ def _section(table: Table) -> Section:
     return result
 
 
-def _camera(table: Table) -> View | Camera:
-    """A straight-on one, or one that stands somewhere and looks at something."""
-    if table.has("side"):
-        return _view(table)
+def _camera(table: Table) -> Camera:
+    """One that stands somewhere and looks at something."""
     name = _name(table)
     x, y, z = table.numbers("position", 3)
     to_x, to_y, to_z = table.numbers("target", 3)

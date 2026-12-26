@@ -1,5 +1,7 @@
 """The real church's parts list and rough shapes fit together. Needs neither scan nor Blender."""
 
+from datetime import date
+
 import numpy as np
 import pytest
 
@@ -66,6 +68,18 @@ def test_an_invented_or_doubtful_entry_on_the_list_says_why(parts: PartsList) ->
         return entry.is_built and entry.seen != "seen" and not entry.note
 
     assert [entry.number for entry in parts.entries if is_unexplained(entry)] == []
+
+
+def test_the_leaves_of_the_main_door_are_partly_seen(parts: PartsList) -> None:
+    """The scan shows them swung inwards. The user approved the corrected entry on the day that the
+    list has, so that day did not move."""
+    entry = parts.find(13)
+
+    assert entry is not None
+    assert (entry.name, entry.seen) == ("Leaves of the main door", "partly seen")
+    for said in ("left one", "right one", "tall diamond", "small diamond", "white", "closed"):
+        assert said in entry.note.lower()
+    assert parts.reviewed == date(2026, 12, 26)
 
 
 def test_what_is_built_lies_in_the_zone_of_its_region(parts: PartsList, volumes: Volumes) -> None:

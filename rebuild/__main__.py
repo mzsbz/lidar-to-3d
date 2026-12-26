@@ -3,14 +3,19 @@
 import argparse
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
 
-from lidar_to_3d import InputError, LidarTo3dError, interrupts
-from rebuild import assembly
+from lidar_to_3d import InputError, LidarTo3dError, explained, interrupts
+from rebuild import assembly, outlines
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building
 from rebuild.parts import PartsList, Region, read_reasons
 from rebuild.views import Axis, Section, Side, View
 from rebuild.volumes import Volumes
+
+if TYPE_CHECKING:
+    from PIL import Image
 
 _LONGER_SIDE = 1600  # pixels
 
@@ -79,6 +84,66 @@ def _section(options: argparse.Namespace) -> int:
     return 0
 
 
+def _trace(options: argparse.Namespace) -> int:
+    from rebuild import tracing
+
+    building, out = Building.read(options.building), _out(options)
+    box = Box.of(options.box)
+    view = View("trace", Side(options.side), box, options.scale or _fitting(options.side, box))
+    scan = _scan_of(building, out, view)
+    proposals = tracing.propose(scan, view)
+    target = _drawing(out, options.side, box, "outlines").with_suffix(".toml")
+    tracing.write(target, view.side, proposals)
+    for number, found in enumerate(proposals, 1):
+        width, height = found.size
+        print(
+            f"{number}. {found.kind}, {width:.2f} x {height:.2f} m, {len(found.points)} points, "
+            f"colour {found.inside}, around it {found.around}"
+        )
+    wall = outlines.read(target, PartsList.read(building.parts), is_proposal=True)
+    _save(tracing.draw(scan, view, wall.outlines), target.with_suffix(".png"))
+    print(f"{len(proposals)} outlines were proposed, and nobody has looked at them: {target}")
+    print(f"Beside the scan: {target.with_suffix('.png')}")
+    return 0
+
+
+def _outlines(options: argparse.Namespace) -> int:
+    from rebuild import tracing
+
+    building, out = Building.read(options.building), _out(options)
+    parts = PartsList.read(building.parts)
+    is_recorded = options.file.resolve().parent == building.outlines.resolve()
+    wall = outlines.read(options.file, parts, is_proposal=not is_recorded)
+    box = Box.of(options.box) if options.box else tracing.box_around(wall, parts)
+    view = View("outlines", wall.side, box, options.scale or _fitting(wall.side, box))
+    name = _drawing(out, wall.name, box, "outlines") if options.box and is_recorded else None
+    target = options.to or name or out / "outlines" / f"{wall.name}.png"
+    _save(tracing.draw(_scan_of(building, out, view), view, wall.outlines), target)
+    print(f"{target}: {len(wall.outlines)} outlines, {view.scale:g} pixels for each metre")
+    return 0
+
+
+def _scan_of(building: Building, out: Path, view: View) -> "Image.Image":
+    """A view of the scan in its own colours."""
+    from PIL import Image
+
+    from rebuild import blueprint, drawings
+    from rebuild.drawings import Light, Shot
+
+    file = blueprint.read(building, out).scan_file
+    with TemporaryDirectory(prefix="rebuild-") as folder:
+        path = Path(folder) / "scan.png"
+        drawings.render(file, [Shot(view, Light.NONE, path)])
+        with Image.open(path) as picture:
+            return picture.copy()
+
+
+def _save(picture: "Image.Image", target: Path) -> None:
+    with explained(f"{target} could not be written"):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        picture.save(target)
+
+
 def _build(options: argparse.Namespace) -> int:
     building, out = Building.read(options.building), _out(options)
     church = assembly.build(building, out, options.twice)
@@ -88,6 +153,44 @@ def _build(options: argparse.Namespace) -> int:
     print(f"Built regions: {built}. Rough: {', '.join(r for r in Region if r in church.rough)}.")
     count = len(church.surface.triangles)
     print(f"The church is ready: {out / assembly.FILE}, {count:,} triangles")
+    return 0
+
+
+def _film(options: argparse.Namespace) -> int:
+    from rebuild import drawings, film
+    from rebuild.drawings import Light
+
+    building, out = Building.read(options.building), _out(options)
+    light = Light(options.light) if options.light else None
+    shots = film.shots(building, out, options.only or (), light)
+    if not (out / assembly.FILE).is_file():
+        raise LidarTo3dError(
+            f"{out / assembly.FILE} does not exist. Make it with: {assembly.BUILD_IT}"
+        )
+    drawings.render(out / assembly.FILE, shots)
+    for shot in shots:
+        print(shot.path)
+    return 0
+
+
+def _samples(options: argparse.Namespace) -> int:
+    from rebuild import blueprint, samples
+
+    building, out = Building.read(options.building), _out(options)
+    listed = samples.read(building)
+    drawn = samples.chosen(listed, options.only or ())
+    if not drawn:
+        raise LidarTo3dError(f"{building.folder / 'kit' / 'samples.py'} has no sample yet")
+    is_copy = any(sample.place for sample in drawn)
+    scan_file = blueprint.read(building, out).scan_file if is_copy else None
+    samples.build(building, out, options.twice)
+    if options.twice:
+        print("The second build shows no difference.")
+    samples.draw(drawn, out, scan_file)
+    for sample in drawn:
+        for kind in sample.pictures:
+            print(samples.path(out / samples.FOLDER, sample, kind))
+    print(f"The sheet: {samples.write_sheet(listed, out)}")
     return 0
 
 
@@ -130,9 +233,9 @@ def _fitting(side: str, box: Box) -> float:
     return round(_LONGER_SIDE / max(View("", Side(side), box, 1).metres), 2)
 
 
-def _drawing(out: Path, name: str, box: Box) -> Path:
+def _drawing(out: Path, name: str, box: Box, folder: str = "drawings") -> Path:
     """A name of its own for each place, so that no picture replaces another."""
-    return out / "drawings" / f"{name}_{'_'.join(f'{number:g}' for number in box.numbers)}.png"
+    return out / folder / f"{name}_{'_'.join(f'{number:g}' for number in box.numbers)}.png"
 
 
 def _add_files(parser: argparse.ArgumentParser) -> None:
@@ -168,14 +271,16 @@ def _parser() -> argparse.ArgumentParser:
             )
         return command
 
-    def add_box(command: argparse.ArgumentParser, choices: list[str]) -> None:
+    def add_box(
+        command: argparse.ArgumentParser, is_required: bool = True, usual: str = ""
+    ) -> None:
         command.add_argument(
             "--box",
             nargs=6,
             type=float,
-            required=True,
+            required=is_required,
             metavar=("X0", "Y0", "Z0", "X1", "Y1", "Z1"),
-            help="what to show, in metres in the building's frame",
+            help=f"what to show, in metres in the building's frame{usual}",
         )
         command.add_argument(
             "--scale",
@@ -183,8 +288,13 @@ def _parser() -> argparse.ArgumentParser:
             metavar="PIXELS",
             help=f"pixels for each metre; by default the longer side gets {_LONGER_SIDE}",
         )
-        command.add_argument("--of", choices=choices, default="scan", help="by default the scan")
+
+    def add_target(command: argparse.ArgumentParser) -> None:
         command.add_argument("--to", type=Path, metavar="FILE", help="the PNG to write")
+
+    def add_choice(command: argparse.ArgumentParser, choices: list[str]) -> None:
+        command.add_argument("--of", choices=choices, default="scan", help="by default the scan")
+        add_target(command)
 
     command = add(
         "frame", _frame, "measure the building's frame and compare it with the record", False
@@ -198,18 +308,43 @@ def _parser() -> argparse.ArgumentParser:
     command = add("view", _view, "draw a straight-on view of any box")
     command.add_argument("--side", choices=[str(side) for side in Side], required=True)
     command.add_argument("--grey", action="store_true", help="plain grey shapes, no colours")
-    add_box(command, ["scan", "rebuild"])
+    add_box(command)
+    add_choice(command, ["scan", "rebuild"])
 
     command = add("section", _section, "draw a section through any box")
     command.add_argument(
         "--axis", choices=[str(axis) for axis in Axis], required=True, help="z gives a level one"
     )
     command.add_argument("--at", type=float, required=True, help="where, in metres on this axis")
-    add_box(command, ["scan", "rebuild", "both"])
+    add_box(command)
+    add_choice(command, ["scan", "rebuild", "both"])
+
+    text = "propose outlines of repairs from the colours of the scan, for you to correct"
+    command = add("trace", _trace, text)
+    command.add_argument("--side", choices=[str(side) for side in Side], required=True)
+    add_box(command)
+
+    text = "draw recorded or proposed outlines with their numbers, beside the scan"
+    command = add("outlines", _outlines, text)
+    command.add_argument("file", type=Path, metavar="FILE", help="the TOML file with the outlines")
+    add_box(command, is_required=False, usual="; by default around all of the file's outlines")
+    add_target(command)
 
     command = add("build", _build, "build the church file from the scripts")
     command.add_argument(
         "--twice", action="store_true", help="build it a second time and refuse any difference"
+    )
+
+    text = "draw the church from the film cameras, in the late afternoon and the overcast light"
+    command = add("film", _film, text)
+    command.add_argument("--only", nargs="+", metavar="NAME", help="only these cameras")
+    command.add_argument("--light", choices=["afternoon", "overcast"], help="only this light")
+
+    text = "build the samples of the kit without any region, and draw them in both lights"
+    command = add("samples", _samples, text)
+    command.add_argument("--only", nargs="+", metavar="NAME", help="draw only these again")
+    command.add_argument(
+        "--twice", action="store_true", help="build them a second time and refuse any difference"
     )
 
     text = "compare the church with the parts list and the scan, and draw it from fixed cameras"

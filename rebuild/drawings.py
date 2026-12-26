@@ -32,6 +32,8 @@ class Light(StrEnum):
     NONE = "none"
     SOFT = "soft"
     GREY = "grey"
+    AFTERNOON = "afternoon"
+    OVERCAST = "overcast"
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,7 @@ class Shot:
     camera: View | Camera
     light: Light
     path: Path
+    collection: str | None = None  # draw only this one of the file
 
 
 def check_size(view: View) -> None:
@@ -80,6 +83,7 @@ def render(file: Path, shots: Sequence[Shot]) -> str:
                 "path": str(shot.path.resolve()),
                 "light": str(shot.light),
                 "camera": shot.camera.for_blender(),
+                "collection": shot.collection,
             }
             for shot in shots
         ],

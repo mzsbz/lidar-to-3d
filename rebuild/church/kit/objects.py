@@ -1,0 +1,135 @@
+"""What every builder of the kit needs to turn a shape into an object. Runs in Blender only."""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from math import radians
+from typing import Any
+
+import bmesh  # pyright: ignore[reportMissingImports]
+import bpy  # pyright: ignore[reportMissingImports]
+import numpy as np
+from mathutils import Matrix  # pyright: ignore[reportMissingImports]
+
+from rebuild.church.kit.materials import get
+from rebuild.for_blender.site import RefusedError, Site, mesh_object
+from rebuild.views import Side
+from rebuild.volumes import Shape
+
+_CORNER = radians(28)  # faces that meet at less are one round surface
+
+
+@dataclass(frozen=True)
+class Spot:
+    """Where a builder puts its thing, and from which side that is seen.
+
+    Builders count from here: x to the right as seen from outside, y into the wall, z up.
+    """
+
+    side: Side
+    at: tuple[float, float, float]
+
+    @property
+    def matrix(self) -> Any:
+        axes = np.eye(4)
+        axes[:3, 0], axes[:3, 1], axes[:3, 2] = self.side.right, -self.side.outwards, self.side.up
+        axes[:3, 3] = self.at
+        return Matrix(axes.tolist())
+
+
+def made(shape: Shape, material: str, spot: Spot | None = None, soft: float = 0.0) -> Any:
+    """An object of one material. `soft` is the radius of its outer edges, in metres."""
+    thing = mesh_object(shape)
+    if soft:
+        _soften(thing.data, soft)
+    finish(thing, material)
+    if soft:
+        _straighten(thing)
+    if spot is not None:
+        thing.matrix_world = spot.matrix
+    return thing
+
+
+def finish(thing: Any, *materials: str) -> None:
+    """Its materials, and round surfaces that look round."""
+    for material in materials:
+        thing.data.materials.append(get(material))
+    thing.data.shade_smooth()
+    thing.data.set_sharp_from_angle(angle=_CORNER)
+
+
+def below(top: Any, *things: Any) -> None:
+    """Hang things below another one that has the same place."""
+    for thing in things:
+        thing.parent = top
+        thing.matrix_basis = Matrix.Identity(4)
+
+
+def hand_over(
+    site: Site,
+    thing: Any,
+    name: str,
+    entry: int,
+    seen: str,
+    details: Mapping[str, str] | None = None,
+) -> Any:
+    """Give a region's thing and everything below it to the build, and get it back.
+
+    What is below is named after the thing, such as 'Window 3, panes', or 'Door, leaf 1' and
+    'Door, leaf 2' if there are several. `details` says what the scan shows less clearly, by the
+    last part of that name: `{"panes": "invented"}`.
+    """
+    parts = thing.children_recursive
+    kinds = [part.name.split(".")[0].lower() for part in parts]
+    names = [
+        f"{kind} {kinds[: i + 1].count(kind)}" if kinds.count(kind) > 1 else kind
+        for i, kind in enumerate(kinds)
+    ]
+    marks = dict(details or {})
+    for unknown in marks.keys() - set(names):
+        raise RefusedError(
+            f"'{name}' has no '{unknown}' below it. It has {', '.join(names) or 'nothing'}"
+        )
+    above = {part: part.parent for part in parts}
+    site.add(thing, name, entry=entry, seen=seen)
+    for part, kind in zip(parts, names, strict=True):
+        site.add(part, f"{name}, {kind}", seen=marks.get(kind), parent=above[part])
+    return thing
+
+
+def joined(name: str, shapes: Sequence[Shape]) -> Shape:
+    """Several bodies as one shape."""
+    starts = np.cumsum([0, *(len(shape.vertices) for shape in shapes)])
+    faces = [
+        tuple(int(start) + corner for corner in face)
+        for start, shape in zip(starts, shapes, strict=False)
+        for face in shape.faces
+    ]
+    return Shape(name, np.concatenate([shape.vertices for shape in shapes]), faces)
+
+
+def _straighten(thing: Any) -> None:
+    """Shade a flat face as flat, though its rounded edges are smooth: the largest face counts."""
+    modifier = thing.modifiers.new("Straighten", "WEIGHTED_NORMAL")
+    modifier.mode, modifier.weight, modifier.keep_sharp = "FACE_AREA", 100, True
+    old = thing.data
+    layers = bpy.context.evaluated_depsgraph_get()
+    thing.data = bpy.data.meshes.new_from_object(thing.evaluated_get(layers))
+    thing.modifiers.remove(modifier)
+    name = old.name
+    bpy.data.meshes.remove(old)
+    thing.data.name = name
+
+
+def _soften(mesh: Any, radius: float) -> None:
+    form = bmesh.new()
+    form.from_mesh(mesh)
+    # Flat surfaces in one piece, because an edge gives way to the smallest face beside it.
+    bmesh.ops.dissolve_limit(
+        form, angle_limit=radians(0.05), verts=form.verts[:], edges=form.edges[:]
+    )
+    edges = [e for e in form.edges if e.is_convex and e.calc_face_angle(0.0) > radians(40)]
+    bmesh.ops.bevel(
+        form, geom=edges, offset=radius, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True
+    )
+    form.to_mesh(mesh)
+    form.free()

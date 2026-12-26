@@ -3,16 +3,24 @@
     blender ... --python pictures.py -- JOB
 
 JOB is a JSON file: `file` is the Blender file and `shots` the pictures. A shot has a `path`, a
-`light` and a `camera` as rebuild/views.py describes it. The lights:
+`light` and a `camera` as rebuild/views.py describes it, and the name of a `collection` if only
+that one is to be drawn, or null. The lights:
 
 - none: the materials alone, for the scan, whose material shines by itself
 - soft: neutral daylight on the file's own materials
 - grey: everything in one grey, lit from behind the viewer's left shoulder
 
-The background is transparent. The lights and cameras in the file are not used.
+Behind these the background is transparent. The other two are for judging the look:
+
+- afternoon: a low, warm sun from the front right, a computed sky, and the colours of a film
+- overcast: a white sky with a weak, wide sun, which tints nothing. Colours come out as they are,
+  so that a picture can be laid beside one of the scan
+
+The lights and cameras in the file are not used.
 """
 
 import json
+import math
 import sys
 
 import bpy  # pyright: ignore[reportMissingImports]
@@ -21,6 +29,16 @@ from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
 SAMPLES = {"none": 16, "soft": 64, "grey": 48}
 SKY = {"none": 0.0, "soft": 0.35, "grey": 0.35}
 SUN = {"none": 0.0, "soft": 2.0, "grey": 2.4}
+FILM = ("afternoon", "overcast")
+FILM_SAMPLES = 160  # the rest of the grain is removed
+# How the church stands: x to the right of one who faces the front, y to the back.
+AFTERNOON_SUN = (1, -0.42)  # where it stands, as x and y
+AFTERNOON_HEIGHT = math.radians(13)
+# AgX bleaches what is bright. In stops: any lighter turns red plaster into salmon. The strong
+# contrast keeps white plaster white with it.
+AFTERNOON_EXPOSURE = -0.7
+AFTERNOON_LOOK = "AgX - High Contrast"
+OVERCAST_SUN = (0.3, -0.8, 1.5)
 
 
 def use_the_gpu_if_there_is_one(scene) -> None:
@@ -41,25 +59,19 @@ def prepare(scene):
             bpy.data.objects.remove(thing)
     scene.render.engine = "CYCLES"
     use_the_gpu_if_there_is_one(scene)
-    scene.cycles.use_denoising = False
+    scene.cycles.denoiser = "OPENIMAGEDENOISE"  # works on a processor as well
+    scene.cycles.denoising_use_gpu = False
     scene.cycles.seed = 0
-    scene.render.film_transparent = True
     scene.render.resolution_percentage = 100
     scene.render.use_compositing = False
     scene.render.use_sequencer = False
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
-    # The colours of the scan come out as they are.
-    scene.view_settings.view_transform = "Standard"
-    scene.view_settings.look = "None"
-    scene.view_settings.exposure = 0
     scene.view_settings.gamma = 1
 
     sky = bpy.data.worlds.new("sky")
     sky.use_nodes = True
-    scene.world = sky
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.angle = 0.1
     scene.collection.objects.link(sun)
     grey = bpy.data.materials.new("grey")
     grey.use_nodes = True
@@ -68,7 +80,70 @@ def prepare(scene):
     matt.inputs["Color"].default_value = (0.7, 0.7, 0.7, 1)
     result = grey.node_tree.nodes.new("ShaderNodeOutputMaterial")
     grey.node_tree.links.new(matt.outputs["BSDF"], result.inputs["Surface"])
-    return sun, sky.node_tree.nodes["Background"], grey
+    return sun, sky, grey
+
+
+def computed_sky():
+    """The sky of a late afternoon, without the sun itself, which is a light of its own."""
+    world = bpy.data.worlds.new("afternoon")
+    world.use_nodes = True
+    sky = world.node_tree.nodes.new("ShaderNodeTexSky")
+    sky.sky_type = "MULTIPLE_SCATTERING"
+    sky.sun_disc = False
+    sky.sun_elevation = AFTERNOON_HEIGHT
+    sky.sun_rotation = math.atan2(*AFTERNOON_SUN)
+    background = world.node_tree.nodes["Background"]
+    background.inputs["Strength"].default_value = 0.11
+    world.node_tree.links.new(sky.outputs["Color"], background.inputs["Color"])
+    return world
+
+
+def shine(sun, towards, energy: float, angle: float, colour=(1, 1, 1)) -> None:
+    sun.data.energy, sun.data.angle, sun.data.color = energy, angle, colour
+    sun.matrix_world = towards.to_track_quat("Z", "Y").to_matrix().to_4x4()
+
+
+def use_view(
+    scene, is_film: bool, transform: str = "Standard", look: str = "None", exposure: float = 0
+) -> None:
+    """How light becomes a colour. With *Standard* the scan's colours come out as they are."""
+    scene.view_settings.view_transform = transform
+    scene.view_settings.look = look
+    scene.view_settings.exposure = exposure
+    scene.render.film_transparent = not is_film
+    scene.cycles.use_denoising = is_film
+
+
+def light_for_film(scene, light: str, sun, sky, afternoon) -> None:
+    sun.data.use_shadow = True
+    scene.cycles.samples = FILM_SAMPLES
+    if light == "afternoon":
+        scene.world = afternoon
+        x, y = Vector(AFTERNOON_SUN).normalized() * math.cos(AFTERNOON_HEIGHT)
+        shine(sun, Vector((x, y, math.sin(AFTERNOON_HEIGHT))), 5.2, 0.01, (1, 0.6, 0.32))
+        use_view(scene, True, "AgX", AFTERNOON_LOOK, AFTERNOON_EXPOSURE)
+    else:
+        scene.world = sky
+        shade(sky, 0.9)
+        shine(sun, Vector(OVERCAST_SUN), 0.5, 1.2)
+        use_view(scene, True)
+
+
+def light_for_comparing(scene, light: str, sun, sky, shot: dict, axes) -> None:
+    right, up, backwards = axes
+    towards_the_sun = backwards + up * 0.9 - right * 0.7
+    scene.world = sky
+    shade(sky, SKY[light])
+    shine(sun, towards_the_sun, SUN[light], 0.1)
+    sun.data.use_shadow = is_open(scene, shot["camera"], right, up, towards_the_sun)
+    scene.cycles.samples = SAMPLES[light]
+    use_view(scene, False)
+
+
+def shade(sky, strength: float) -> None:
+    background = sky.node_tree.nodes["Background"]
+    background.inputs["Strength"].default_value = strength
+    background.inputs["Color"].default_value = (1, 1, 1, 1)
 
 
 def look(scene, camera: dict):
@@ -120,16 +195,17 @@ def main() -> None:
     bpy.ops.wm.open_mainfile(filepath=job["file"], load_ui=False)
     scene = bpy.context.scene
     sun, sky, grey = prepare(scene)
+    afternoon = computed_sky()
     for shot in job["shots"]:
         light = shot["light"]
-        right, up, backwards = look(scene, shot["camera"])
-        sun.data.energy = SUN[light]
-        towards_the_sun = backwards + up * 0.9 - right * 0.7
-        sun.data.use_shadow = is_open(scene, shot["camera"], right, up, towards_the_sun)
-        sun.matrix_world = towards_the_sun.to_track_quat("Z", "Y").to_matrix().to_4x4()
-        sky.inputs["Strength"].default_value = SKY[light]
-        sky.inputs["Color"].default_value = (1, 1, 1, 1)
-        scene.cycles.samples = SAMPLES[light]
+        axes = look(scene, shot["camera"])
+        # Each picture sets everything, so that none depends on the one before it.
+        if light in FILM:
+            light_for_film(scene, light, sun, sky, afternoon)
+        else:
+            light_for_comparing(scene, light, sun, sky, shot, axes)
+        for collection in scene.collection.children:
+            collection.hide_render = shot["collection"] not in (None, collection.name)
         for layer in scene.view_layers:
             layer.material_override = grey if light == "grey" else None
         scene.render.filepath = shot["path"]

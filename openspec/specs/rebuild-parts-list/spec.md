@@ -54,7 +54,7 @@ An entry MAY have a question for the user: one question that ends with a recomme
 - **THEN** the list is refused, and the message names the entry
 
 ### Requirement: The user reviews the list before detailed modelling
-The list SHALL record the day on which the user reviewed it. Without that day the build SHALL refuse a region that builds parts.
+The list SHALL record the day on which the user reviewed it. A later correction SHALL NOT remove or move that day. Only a new approval by the user SHALL change it. Without that day the build SHALL refuse a region that builds parts.
 
 #### Scenario: Not reviewed
 - **WHEN** a region builds a part and the list has no day of review
@@ -63,3 +63,7 @@ The list SHALL record the day on which the user reviewed it. Without that day th
 #### Scenario: Empty regions
 - **WHEN** no region builds a part and the list has no day of review
 - **THEN** the church file is built from the rough shapes
+
+#### Scenario: A correction after the review
+- **WHEN** an entry is corrected after the user's review
+- **THEN** the day of the review is unchanged, regions may still build, and the page shows the user the corrected entry and asks for a new approval

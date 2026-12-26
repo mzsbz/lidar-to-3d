@@ -12,7 +12,11 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild blueprint --scan SCAN --model MODEL` | sorts the scan's points by place, and draws the views and sections of `building.toml` |
 | `uv run python -m rebuild view --side front --box X Y Z X Y Z` | one more straight-on picture of the scan, for example a close one |
 | `uv run python -m rebuild section --axis z --at 1.5 --box X Y Z X Y Z` | a cut through the scan, and through the church if it is built |
+| `uv run python -m rebuild trace --side right --box X Y Z X Y Z` | proposes outlines of repairs on a wall from the scan's colours |
+| `uv run python -m rebuild outlines FILE` | draws recorded or proposed outlines beside the scan |
 | `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
+| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures |
+| `uv run python -m rebuild samples` | builds the samples of the kit without any region, and draws them on one sheet; `--only NAME ...` draws some of them again, `--twice` proves that they come out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason |
 | `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time; `--since FILE` begins with what changed since the list that they answered |
 
@@ -28,6 +32,9 @@ Everything is written to `out/church/`, which Git ignores.
 | `church.blend` | the church, to open in Blender |
 | `church.npz`, `church.json` | its triangles and parts, for the checks |
 | `checks.json`, `pictures/` | what `check` found, and scan and church from the same cameras |
+| `outlines/` | proposed outlines, and pictures of outlines beside the scan |
+| `film/` | the film pictures, such as `main-afternoon.png` |
+| `samples/` | `sheet.png` with all samples for a phone, each picture alone, and `samples.blend` |
 | `page/index.html` | the review page, which opens from disk. It keeps the answers in the browser, or in the artifact's database when it is shown as a private artifact on claude.ai, and uploads nothing by itself. `Copy my answers` gives them as text |
 
 ## Showing the user a corrected list
@@ -47,10 +54,12 @@ The page then begins with `Changes`, one card for each entry that is new, gone o
 
 | File | What it holds |
 | --- | --- |
-| `building.toml` | the frame, the credit, and the views, sections and cameras. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
+| `building.toml` | the frame, the credit, the views, sections and cameras for comparing with the scan, and the film cameras as `[[film]]`. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
 | `parts.toml` | the parts list: every thing of the church with its number and places. Numbers are never used again; a removed one goes to `retired`. An entry can have a `question` for the user, which ends with a recommendation and is deleted once it is answered. `question_side` and `question_box` choose its picture when the automatic one is poor |
 | `volumes.py` | the zone of each region, the shared measures, and the rough shapes that stand in for a region until it is built |
 | `regions/<region>.py` | the modelling script of one region |
+| `outlines/<wall>.toml` | the marks on one wall, such as repairs and cracks, as measured outlines |
+| `kit/` | the materials and repeated parts that regions share, and their samples |
 | `reasons.toml` | why a failed check may stay as it is |
 
 ## What a region script may do
@@ -72,8 +81,197 @@ def build(site: Site) -> None:
 - Everything that it makes goes through `site.add`. Each thing gets its `entry`, the number on the parts list, and every one of its places gets its own thing. Details are added with `parent` and need no number.
 - `seen` says how clearly the scan shows a thing: `seen`, `partly seen` or `invented`. Whatever is below it inherits the mark, and a detail can have its own.
 - A region that hands nothing over shows its rough shapes. It is measured and not judged. The first real part needs a parts list that the user has reviewed.
-- It sees nothing of the scan. Sizes are written as numbers, measured in views and sections before.
+- It sees nothing of the scan. Sizes are numbers that were measured before: in the script, in the volumes, or as outlines. A program may propose an outline; whoever models has looked at it beside the scan before it is recorded.
 - It gives the same church every time. Whatever is random needs a seed that is written down: `random.Random(7)`, `numpy.random.default_rng(7)`, and the seed of every Blender modifier and node. Never use the time, or the order of a set.
-- It loads no files, neither pictures nor models. Materials are made of Blender's own nodes.
+- It opens no file itself, neither pictures nor models. The build has read and checked the outlines of the walls and gives them as `site.outlines("nave-right")`. They are in `church/outlines/`, in Git.
+- It uses no image, not even one that it draws itself. Materials are made of Blender's own nodes.
 
-`uv run python -m rebuild build --twice` finds a missing seed and names the part that differs.
+`uv run python -m rebuild build --twice` finds a missing seed and names the part that differs. It compares the parts, every triangle, the values stored on the meshes and the materials. Blender's own operators are not all alike each time: `primitive_uv_sphere_add` begins its faces at another corner in every run, and `primitive_ico_sphere_add` does not.
+
+`rebuild/shapes.py` makes bodies along a path: `swept` runs a profile along it, with a mitre at each corner, and `tube` makes a rail or a pipe. `lofted` makes one from outlines that lie one after the other, such as a bell. `mesh_object` turns all of them into objects:
+
+```python
+from rebuild.shapes import swept, tube
+
+# Outwards and up. Against the clock from above, outwards is away from the building.
+profile = [(0, 0), (0.1, 0), (0.2, 0.1), (0, 0.1)]
+cornice = swept("cornice", profile, [(-3, 0, 6), (3, 0, 6), (3, 8, 6)])
+rail = tube("rail", [(0, 0, 1), (0, -0.4, 1), (1, -0.4, 1)], 0.015)
+```
+
+## Marks on the walls
+
+Repairs, faded areas, stains, writing and cracks are copied where the scan shows them, as measured outlines. A wall has one file, such as `church/outlines/nave-right.toml`:
+
+```toml
+side = "right"                # seen from here. Points are y, z for left and right, x, z for front and
+                              # back, and x, y for top, in metres
+[[outline]]
+number = 1                    # within this file
+kind = "repair"               # or "faded", "stain", "writing", "crack"
+entry = 212                   # its number on the parts list
+place = 3                     # which place of the entry, from 1. Optional
+seen = "seen"                 # or "partly seen", "invented"
+tone = 0.4                    # 0 dark to 1 light. Optional, else it follows from the number
+edge = 0.2                    # 0 sharp to 1 soft. Optional, else 0.5
+points = [[20.11, 6.42], [20.31, 6.40], [20.35, 6.18]]
+holes = []                    # optional, each a list of points
+
+[[outline]]
+number = 2
+kind = "crack"                # a line with a width. Writing may be one as well
+entry = 212
+seen = "seen"
+line = [[21.4, 3.1], [21.5, 3.6]]
+width = 0.003
+```
+
+Outlines with the same `entry` and `place` become one part, and need the same `seen`. There is no key for a colour, and nothing below 3 cm: both belong to the material.
+
+1. `uv run python -m rebuild trace --side right --box X Y Z X Y Z` proposes grey repairs on a coloured wall. It writes a file and a picture to `out/church/outlines/` and never into `church/`. It compares hues, so what is only darker or lighter is left alone. It knows no shadows, stains, faded areas or cracks, and finds nothing useful on a white wall.
+2. Copy what is right into the file of the wall, correct its points, add what was missed, leave out shadows, and give each its `entry`.
+3. `uv run python -m rebuild outlines FILE` draws a file with its numbers, beside the scan. `--box` gives a closer look.
+
+A region puts them on the mesh of its wall:
+
+```python
+from rebuild.for_blender import marks
+
+for piece in marks.put([wall, foot], site.outlines("nave-right")):
+    site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen)
+```
+
+`put` gets everything that an outline can run over, with its materials and without modifiers. The mesh then carries the values that `for_blender/marks.py` describes, and a material reads them with the node *Attribute*: `repair` is 0.10 on the edge, more inside and 0 far away. So that a border shows no seam, the material has to take its patterns from the place in the world.
+
+The faces of the wall may have any shape. `put` cuts them finely near the outlines, and it hardly matters whether the wall was one face, long strips or squares before. Outlines narrower than 2 cm need `cell` 0.01.
+
+## The kit
+
+`church/kit/` makes what more than one region needs, so that it is judged once and looks the same everywhere. It runs in Blender, and it reads no region.
+
+```python
+from rebuild.church import kit
+
+wall.data.materials.append(kit.material(kit.Material.RED_PLASTER))
+```
+
+A material is made once for each file, however many regions ask for it. A new one takes three steps, in one commit:
+
+1. Its name goes into `Material` in `kit/__init__.py`, and into `tests/test_vocabularies.py`.
+2. The function that makes it goes into `MAKERS` in `kit/materials.py`. `for_blender/nodes.py` is a short notation for its nodes.
+3. A sample that shows it goes into `SAMPLES` in `kit/samples.py`:
+
+```python
+def red_wall(stage):
+    from rebuild.for_blender.site import mesh_object
+
+    wall = mesh_object(box("wall", (10, 18.7, 2, 10.8, 23.8, 6.6)))
+    wall.data.materials.append(kit.material(kit.Material.RED_PLASTER))
+    stage.add(wall, "Red wall")
+
+
+SAMPLES = [
+    Sample(
+        "red-wall",
+        "Red wall",
+        Camera("red-wall", (16, 17, 3), (10.8, 21, 4.3), 35, (1200, 900)),
+        red_wall,
+    ),
+]
+```
+
+`kit/plaster.py` makes painted plaster. The church has four: `RED_PLASTER`, `WHITE_PLASTER`, `BLUE_PLASTER` and `CREAM_PLASTER`, which is only on the two spires. Each comes from a `Paint`, which names its colours and says how worn it is, and another one is another `Paint`. The first lines of the file say what `tone` and `edge` of an outline mean on it. Writing has to be an area there, because as a line it gets the material of the cracks. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
+
+```python
+lines = [plaster.Scored(((18.7, 2.14, 0.9), (23.8, 2.17, 0.4)))]  # y, z, how clear it is there
+stage.add(plaster.score([wall], Side.RIGHT, lines, "Lines of the wall"), "Lines of the wall")
+```
+
+Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well. On another wall than the red one `score` and `crack` need its paint, such as `plaster.score([wall], Side.FRONT, lines, "Lines of the front", plaster.WHITE)`.
+
+Paint mostly fades from one tone into the next without a border. An outline would give it one, so such tones are spots that run into each other, and an outline is only for a border that the scan shows:
+
+```python
+spots = [
+    plaster.Tint(20.3, 6.14, wide=0.22, high=0.11, hue=0.85, light=-0.4),  # dark mauve
+    plaster.Tint(21.35, 3.75, wide=0.08, high=0.4, dust=0.6),  # a washed-out film
+]
+plaster.tint([wall], Side.RIGHT, spots)
+```
+
+The tones are kept in the corners of the wall, so it has to be built of faces that are no longer than 0.2 m; `tint` refuses a coarser one. Lay them before `marks.put` too. A wall without them has the usual paint everywhere.
+
+The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. The sheet keeps the order of the list, so what matters most stands first, and a title should fit into one line of it. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time. Marks for one sample alone are each a `Patch` of `kit/sample_marks.py`, and stand in the file of the sample. `outlines/` holds only those of the church.
+
+### Builders
+
+`kit/builders.py` holds what regions build again and again. All sizes are metres, and each builder gives back its things with their materials, hung below one another. A region gives the topmost one to `hand_over` with its entry, and everything below it comes along.
+
+| Builder | What it makes | The topmost thing |
+| --- | --- | --- |
+| `window` | a square or an arched window: a frame, leaves with bars and boards, and panes | `frame` |
+| `round_window` | a round one with a raised ring, or without one in a round hole | `ring`, or `leaf` if it has no ring |
+| `balcony` | a slab with rounded shoulders and a spout, and a railing with bulging bars | `slab` |
+| `door` | a frame, a fan of glass, and two leaves of which one is the mirror of the other | `frame` |
+| `leaf` | one leaf alone, for a door whose frame belongs to the region | the leaf |
+| `moulding` | a profile along a path, with one mitre at each corner | the moulding |
+| `tiled_roof` | slopes of tiles of any flat outline, and a ridge with mortar | each of `slopes`; the ridge hangs below the first |
+
+This region is the right wall of the small house in the tests, with its five windows:
+
+```python
+from rebuild.church import kit
+from rebuild.church.kit.builders import Bar, Frame, Spot, hand_over, window
+from rebuild.church.kit.objects import made
+from rebuild.church.kit.relief import Layer, relief
+from rebuild.for_blender.site import Site
+from rebuild.views import Side
+
+FRAME = Frame(side=0.10, top=0.14, foot=0.08, proud=0.03)
+CROSS = [Bar((0, 0), (0, 1.2), 0.06), Bar((-0.4, 0.8), (0.4, 0.8), 0.04, out=0.004)]
+
+
+def build(site: Site) -> None:
+    v = site.volumes
+    places = [1.4, 2.8, 4.2, 5.6, 7.0]  # the middle of each window
+    outline = [(v.FRONT_BACK, 0), (v.NAVE_BACK, 0), (v.NAVE_BACK, 3.9), (v.FRONT_BACK, 3.9)]
+    layers = [Layer(outline, 0)]
+    for y in places:
+        # A hole is a little smaller than its frame, which covers its sides.
+        left, right = y - 0.38, y + 0.38
+        layers.append(Layer([(left, 1.42), (right, 1.42), (right, 2.58), (left, 2.58)], None))
+    shape = relief("Wall", layers, 0.4)
+    wall = made(shape, kit.Material.CEMENT, Spot(Side.RIGHT, (v.HALF, 0, 0)))
+    site.add(wall, "Right wall", entry=7, seen="seen")
+    for i, y in enumerate(places, 1):
+        spot = Spot(Side.RIGHT, (v.HALF, y, 1.4))
+        thing = window(spot, 0.8, 1.2, 0.3, FRAME, leaves_at=0.12, border=0.04, bars=CROSS)
+        hand_over(site, thing.frame, f"Window {i}", entry=4, seen="seen")
+```
+
+- `hand_over` names what is below a thing, such as `Window 3, panes`. `details` marks what the scan shows less clearly: `details={"panes": "invented"}`.
+- A `Spot` is a place in the church and the side from which it is seen. From there a builder counts x to the right, y into the wall and z up, so on the left side of the church x runs towards the front. A window, a door and a balcony begin at the middle of their foot, a round window at its middle, and a `leaf` ends at it, with its hinge on the left, or on the right with `is_right`. `moulding` and `tiled_roof` take places in the church instead.
+- `Bar`, `Disc`, `Plate`, `Strip` and `Panel` are painted on a frame or a leaf one after the other: a later one covers an earlier one, and all of it is one body. `out` is how far a piece stands out, and a negative one is a groove.
+- The path of a moulding runs against the clock as seen from above, and its profile is given outwards and up, as for `swept`. The outline of a slope begins with the left and the right end of its eaves, as seen from outside.
+- What cannot be built is refused, and the message names the size, for example of a frame that leaves nothing of its opening.
+- What a builder makes is whole and clean, because every place of the church has its own wear. How worn a thing is as a whole follows from its material, which the caller chooses: `Frame(material=kit.Material.FLAKED_WOOD)`, `railing_material=kit.Material.RUSTY_METAL` for a balcony, `glass=kit.Material.DARK_GLASS` for a window.
+- What the scan shows at one place, such as peeled paint at the foot of one door, is an outline of its wall like any other. `kit/paint.py` says what the marks mean on wood:
+
+  ```python
+  made = door(spot, 1.70, 3.90, 0.30, frame, leaves_at=0.185, leaf=leaf, leaves_to=3.01)
+  for piece in marks.put(made.leaves, site.outlines("nave-right"), 0.01, paint.crack()):
+      site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen)
+  ```
+- Frames, rings and slabs are of white plaster, unless a region gives them another `material`. The plaster is as clean as the builder's shapes: the lime along the lip of a cornice and the dirt below it are outlines too.
+- `kit/builder_samples.py` calls each builder with sizes that were measured in the scan. Begin with one of these calls.
+
+A new builder goes into `BUILDERS` in `kit/builders.py` and gets a sample. `tests/test_rebuild_kit.py` refuses one without a sample.
+
+## The two lights
+
+| Light | What it is for |
+| --- | --- |
+| `overcast` | judging colours. A white sky with a weak, wide sun, which tints nothing. Colours come out as they are, as in the pictures of the scan |
+| `afternoon` | judging the look. A low, warm sun from the front right, a computed sky, and the colours of a film |
+
+`film` draws `church.blend` from the `[[film]]` cameras of `building.toml`: `name`, `position`, `target`, `lens` in millimetres and `size` in pixels. `check` has cameras and lights of its own, and nothing here changes its pictures.

@@ -1,9 +1,11 @@
 """What a region's script gets from the build. Runs in Blender only."""
 
+from collections.abc import Mapping
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 
+from rebuild.outlines import Wall
 from rebuild.parts import Region, Seen
 from rebuild.tables import one_of
 from rebuild.volumes import Shape
@@ -19,8 +21,9 @@ class Site:
     The region makes its objects in any way it likes and hands each one over with :meth:`add`.
     """
 
-    def __init__(self, region: Region, volumes: Any) -> None:
+    def __init__(self, region: Region, volumes: Any, walls: Mapping[str, Wall]) -> None:
         self.region = region
+        self._walls = walls
         self.volumes = volumes  # the module, with the shared dimensions
         self.parts: list[Any] = []
         self._collection = bpy.data.collections.new(region.shown)
@@ -30,6 +33,10 @@ class Site:
         # What each part says itself. The rest comes from the part above it.
         self.entries: dict[str, int] = {}
         self._seen: dict[str, Seen] = {}
+
+    def outlines(self, wall: str) -> Wall:
+        """The marks of a wall, by the name of its file, for `marks.put`."""
+        return _wall(f"the region '{self.region}'", self._walls, wall)
 
     def add(
         self,
@@ -114,6 +121,53 @@ class Site:
                 )
         assert entry is not None and seen is not None
         return entry, seen, belongs_to
+
+
+class Stage:
+    """Where one sample of the kit is built. It gets no measures, since a sample is no region."""
+
+    def __init__(self, name: str, walls: Mapping[str, Wall]) -> None:
+        self.name = name
+        self._tops: list[Any] = []
+        self._walls = walls
+        self._collection = bpy.data.collections.new(name)
+        bpy.context.scene.collection.children.link(self._collection)
+
+    def outlines(self, wall: str) -> Wall:
+        """The marks of a wall, by the name of its file, for `marks.put`."""
+        return _wall(f"the sample '{self.name}'", self._walls, wall)
+
+    def add(self, thing: Any, name: str) -> Any:
+        """Hand over an object with everything below it, and get it back."""
+        where = f"the part '{name}' of the sample '{self.name}'"
+        if thing in self._tops:
+            raise RefusedError(f"{where} was handed over before, as '{thing.name}'")
+        thing.name = name
+        if thing.name != name:
+            raise RefusedError(f"{where} has a name that another object has, or that is too long")
+        self._tops.append(thing)
+        return thing
+
+    def gather(self) -> list[Any]:
+        """Everything that was handed over and what is below it, now in the sample's collection."""
+        result = []
+        for top in self._tops:
+            result += [thing for thing in (top, *top.children_recursive) if thing not in result]
+        for thing in result:
+            for collection in list(thing.users_collection):
+                collection.objects.unlink(thing)
+            self._collection.objects.link(thing)
+        return result
+
+
+def _wall(who: str, walls: Mapping[str, Wall], name: str) -> Wall:
+    if name not in walls:
+        there_are = f"There are {', '.join(walls)}" if walls else "There are none"
+        raise RefusedError(
+            f"{who} asks for the outlines of the wall '{name}'. {there_are}. "
+            "Each wall has a file in outlines/"
+        )
+    return walls[name]
 
 
 def mesh_object(shape: Shape) -> Any:

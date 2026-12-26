@@ -104,6 +104,19 @@ def test_a_part_with_another_mark_or_place_in_the_hierarchy() -> None:
     )
 
 
+def test_a_part_with_another_stored_value() -> None:
+    first, second = (
+        two_parts(values={"repair": "a1", "tone": "b2"}),
+        two_parts(values={"repair": "c3"}),
+    )
+
+    assert differences(first, first) == []
+    assert differences(first, second) == [
+        "the part 'Bar' has other values stored as 'repair'",
+        "the part 'Bar' has values stored as 'tone' only in the first build",
+    ]
+
+
 def test_a_material_with_another_value() -> None:
     other = two_parts()
     other.materials["Plaster"]["nodes"]["Noise"]["values"][0]["value"] = 3.5
@@ -326,6 +339,21 @@ def test_noise_that_follows_the_clock_is_found(house: House, tmp_path: Path) -> 
 
 
 @pytest.mark.blender
+def test_a_stored_value_that_follows_the_clock_is_found(house: House, tmp_path: Path) -> None:
+    towers = script(
+        "import time",
+        "wear = thing.data.attributes.new('wear', 'FLOAT', 'POINT')",
+        "wear.data[3].value = time.time_ns() % 1000003",
+        "site.add(thing, 'Worn bell', entry=2, seen='seen')",
+    )
+
+    with pytest.raises(LidarTo3dError, match="part 'Worn bell' has other values stored as 'wear'"):
+        assembly.build(house(towers=towers), tmp_path / "out", twice=True)
+
+    assert not list((tmp_path / "out").iterdir())
+
+
+@pytest.mark.blender
 def test_a_changed_material_is_found(house: House, tmp_path: Path) -> None:
     nave = (scene.FOLDER / "regions" / "nave.py").read_text()
     first = assembly.build(house(), tmp_path / "out")
@@ -378,6 +406,61 @@ def test_what_the_build_refuses(
 
 
 @pytest.mark.blender
+def test_a_region_gets_outlines_by_the_name_of_their_wall(house: House, tmp_path: Path) -> None:
+    towers = script(
+        "wall = site.outlines('right')",
+        "assert [mark.number for mark in wall.outlines] == [1, 2]",
+        "site.add(thing, f'Bell of {wall.name}, {wall.side}', entry=2, seen='seen')",
+    )
+
+    church = assembly.build(house(towers=towers), tmp_path / "out")
+
+    assert "Bell of right, right" in [part.name for part in church.parts]
+
+
+@pytest.mark.blender
+def test_the_outlines_of_an_unknown_wall(house: House, tmp_path: Path) -> None:
+    building = house(towers=script("site.outlines('north')"))
+    shutil.copy(building.outlines / "right.toml", building.outlines / "right-2.toml")
+
+    with pytest.raises(LidarTo3dError, match=r"'towers'.*the wall 'north'.*right, right-2"):
+        assembly.build(building, tmp_path / "out")
+
+
+@pytest.mark.blender
+def test_a_damaged_file_of_outlines_stops_the_build(house: House, tmp_path: Path) -> None:
+    """Before the first region, and whether a region asks for it or not."""
+    out = tmp_path / "out"
+    building = house()
+    assembly.build(building, out)
+    before = {path.name: path.read_bytes() for path in out.iterdir()}
+    building = house(front="raise ValueError('a region was built')")
+    text = (building.outlines / "right.toml").read_text()
+    (building.outlines / "right.toml").write_text(text.replace('"repair"', '"patch"'))
+
+    with pytest.raises(LidarTo3dError, match=r"right.toml, outline 1: 'kind' is 'patch'"):
+        assembly.build(building, out)
+
+    assert {path.name: path.read_bytes() for path in out.iterdir()} == before
+
+
+@pytest.mark.blender
+def test_an_image_that_a_script_draws_itself_is_refused(house: House, tmp_path: Path) -> None:
+    towers = script(
+        "image = bpy.data.images.new('drawn from outlines', 8, 8)",
+        "image.pixels[:] = [float(i % 3 == 0) for i in range(len(image.pixels))]",
+        "material = bpy.data.materials.new('Plaster with repairs')",
+        "material.use_nodes = True",
+        "material.node_tree.nodes.new('ShaderNodeTexImage').image = image",
+        "thing.data.materials.append(material)",
+        "site.add(thing, 'Bell', entry=2, seen='seen')",
+    )
+
+    with pytest.raises(LidarTo3dError, match="'towers' uses the image 'drawn from outlines'"):
+        assembly.build(house(towers=towers), tmp_path / "out")
+
+
+@pytest.mark.blender
 def test_a_linked_file_is_refused(house: House, tmp_path: Path) -> None:
     assembly.build(house(), tmp_path / "other")
     other = tmp_path / "other" / "church.blend"
@@ -402,6 +485,17 @@ def test_parts_need_a_reviewed_list(
     assert code == 1
     assert "the user has to review the parts list first" in capsys.readouterr().err
     assert not (tmp_path / "out" / "church.blend").exists()
+
+
+@pytest.mark.blender
+def test_a_correction_after_the_review_blocks_nothing(house: House, tmp_path: Path) -> None:
+    building = house(nave=EMPTY)
+    text = building.parts.read_text()
+    old = 'seen = "invented"\nplaces = [[0.9, -0.05'
+    assert old in text and "reviewed = 2026-12-25" in text
+    building.parts.write_text(text.replace(old, old.replace("invented", "partly seen")))
+
+    assert assembly.build(building, tmp_path / "out").built == [Region.FRONT]
 
 
 def test_the_written_church_reads_back(tmp_path: Path) -> None:
