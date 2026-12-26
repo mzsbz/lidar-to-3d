@@ -76,10 +76,14 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 7. Shapes (may go on during the stop)
 
-- [ ] 7.1 Write `tests/test_rebuild_shapes.py`: a profile along an open and a closed path, with mitred corners of 90 and 135 degrees; a tube along a bent path; both closed, facing outwards, to measure within 1 mm; a path that turns back on itself and a tube too thick for its bend refused by name.
+- [x] 7.1 Write `tests/test_rebuild_shapes.py`: a profile along an open and a closed path, with mitred corners of 90 and 135 degrees; a tube along a bent path; both closed, facing outwards, to measure within 1 mm; a path that turns back on itself and a tube too thick for its bend refused by name.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_shapes.py` fails because `rebuild.shapes` does not exist.
-- [ ] 7.2 Write `rebuild/shapes.py` with NumPy alone, as `Shape` of `volumes.py`.
-  Verify: the command of 7.1 passes, and so does `nix develop --command pyright`. Commit and report that group 8 is for `modeller`.
+- [x] 7.2 Write `rebuild/shapes.py` with NumPy alone, as `Shape` of `volumes.py`.
+  Verify: the command of 7.1 passes, and so does `nix develop --command pyright`.
+- [x] 7.3 Let `marks.put` cut long, narrow faces without splinters. A face of 5.09 m by 10 cm gave 3,139,162 triangles on the slab of the red wall, and faces of 10 cm by 10 cm gave 438,598. Begin with a test that fails on such a face. Afterwards the number of triangles depends little on how the wall was divided before, the solid stays closed, and the edges of the marks are as fine as the cell asks. Correct the advice in `rebuild/README.md` to build such walls from squares.
+  Verify: `nix develop --command uv run pytest tests/test_rebuild_marks.py` fails before the fix and passes after it. `nix develop --command uv run python -m rebuild samples --only red-wall --twice` finds no difference, and its pictures show the same wall as before.
+- [x] 7.4 Bring the spec `rebuild-film` and its tests together. Find out whether a comparison picture can equal the one drawn alone exactly, and make the test exact or let the scenario and design 7 say what is checked and why. Compare the limits of the grey card, of the redness and of the picture without a GPU with the spec as well.
+  Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py` and `openspec validate rebuild-kit --strict` pass, and `sh scripts/project.sh gates` exits 0. Commit and report that group 8 is for `modeller`.
 
 ## 8. Builders, and materials that are no plaster (`modeller`, may go on during the stop)
 

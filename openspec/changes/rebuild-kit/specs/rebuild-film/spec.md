@@ -43,4 +43,4 @@ The cameras and the light of the pictures that compare the rebuild with the scan
 
 #### Scenario: Both kinds in one run
 - **WHEN** a comparison picture is drawn after a film picture in the same run
-- **THEN** it equals the one that is drawn alone
+- **THEN** it equals the one that is drawn alone, exactly when the processor computes both. When a GPU does, fewer than 1 in 10,000 of its values differ, and by no more than 1 of 255

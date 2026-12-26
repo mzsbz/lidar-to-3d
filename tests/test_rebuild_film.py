@@ -153,6 +153,7 @@ def test_the_right_side_is_lit_in_the_late_afternoon(plain: Path, tmp_path: Path
     left, right, overcast = (middle(shot.path) for shot in shots)
 
     assert right.mean() > left.mean() + 40
+    # A white wall is 1.11 times as red, measured by its share to blue.
     assert right[0] / right[2] > 1.08 * overcast[0] / overcast[2]
 
 
@@ -179,19 +180,25 @@ def test_the_sky_is_visible(plain: Path, tmp_path: Path) -> None:
 
 @pytest.mark.blender
 @pytest.mark.parametrize("light", [Light.SOFT, Light.GREY])
+@pytest.mark.parametrize("may_use_gpu", [False, True])
 def test_a_comparison_picture_after_a_film_picture(
-    plain: Path, tmp_path: Path, light: Light
+    plain: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, light: Light, may_use_gpu: bool
 ) -> None:
+    if not may_use_gpu:
+        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
     alone, after = tmp_path / "alone.png", tmp_path / "after.png"
     drawings.render(plain / "white.blend", [Shot(CORNER, light, alone)])
 
     film_shots = [
         Shot(CORNER, kind, tmp_path / f"{kind}.png") for kind in (Light.AFTERNOON, Light.OVERCAST)
     ]
-    drawings.render(plain / "white.blend", [*film_shots, Shot(CORNER, light, after)])
+    device = drawings.render(plain / "white.blend", [*film_shots, Shot(CORNER, light, after)])
 
-    # A GPU adds up light in no fixed order: a few pixels in a million differ by one step.
     difference = np.abs(np.array(Image.open(after)).astype(int) - np.array(Image.open(alone)))
+    if device == "CPU":
+        assert not difference.any()
+        return
+    # Two pictures that a GPU draws alone differ as well, in a few values of a million.
     assert difference.max() <= 1
     assert np.count_nonzero(difference) < 1e-4 * difference.size
 
@@ -225,4 +232,4 @@ def test_without_a_gpu(plain: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert drawings.render(plain / "white.blend", shots) == "CPU"
 
     for shot in shots:
-        assert np.ptp(pixels(shot.path)) > 20
+        assert np.ptp(pixels(shot.path)) > 20  # not blank. White on a white sky has about 48

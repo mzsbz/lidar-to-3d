@@ -76,7 +76,7 @@ A crack, and a stroke of writing if that is easier, has `line` and `width` inste
 
 `for_blender/marks.py` puts outlines on an object that a region has shaped already:
 
-1. Faces that look towards `side` and lie near an outline are divided until their edges are at most 2 cm long, by default. No corner moves.
+1. Faces that look towards `side` and lie near an outline are divided until their edges are at most 2 cm long, by default. No corner moves. Only the long sides of a face are cut, and after each round the new sides inside an old face are laid so that the triangles are well shaped (Delaunay). Halving all sides kept the proportions: strips of 5.09 m by 10 cm gave 3.1 million triangles where squares gave 0.44 million.
 2. For each kind the mesh stores one value at every corner: how far inside the nearest outline it is, plus 10 cm, and never below 0. So 0.10 is the edge, and 0 is far outside. Tone and softness of the nearest outline are stored beside it.
 3. The faces inside an outline become an object of their own, with the same material. The region hands it over with the outline's entry and mark.
 4. A crack becomes a narrow dark strip half a millimetre in front of the wall, which follows it.
@@ -153,7 +153,7 @@ The sample of the red wall is `side = right`, y 18.71 to 23.80, z 2.04 to 6.61, 
 
 - **Late afternoon:** sun from direction (1, -0.42), 13 degrees high, warm; a computed sky; Blender's AgX with medium high contrast. The strengths of `out/look-sitting/light.py` are the starting point.
 - **Overcast:** a neutral white sky with a weak, wide sun, and the plain *Standard* view instead of AgX. AgX bends colours, and the scan's pictures are drawn in *Standard* too, so only this way can the two be laid side by side. The study used AgX and a bluish sky here; its picture will look slightly different.
-- View and background are set for each picture, because comparison pictures in the same run need the old ones.
+- View and background are set for each picture, because comparison pictures in the same run need the old ones. On the processor such a picture equals the one drawn alone, value for value. On a GPU that cannot be asked for: tried on 2026-12-26 with a front view of 1,180 by 1,200 pixels, two pictures that were both drawn alone differed in 10 to 49 of 5.7 million values, by 1 of 255. The likely reason is that a GPU adds up the light in no fixed order. Neither turning off dithering nor fewer paths at a time changed it.
 - Noise is removed with OpenImageDenoise, which works on a processor. The GPU is used when there is one, as before.
 
 ### 8. Entry 13 and the approval
