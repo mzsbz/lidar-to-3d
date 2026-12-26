@@ -203,24 +203,24 @@ region = "front"
 action = "build"
 seen = "seen"
 places = [
-  [-4.53, -0.22, 6.59, -2.94, 0.02, 6.78],
-  [-0.77, -0.33, 6.53, 0.86, 0.0, 6.72],
-  [2.9, -0.25, 6.5, 4.68, 0.02, 6.68],
+  [-4.53, -0.22, 6.59, -2.94, 0.25, 6.88],
+  [-0.77, -0.33, 6.53, 0.86, 0.25, 6.82],
+  [2.9, -0.25, 6.5, 4.68, 0.25, 6.78],
 ]
-note = "Moulded"
+note = "Moulded. Each has a floor that rises by 7 cm to the threshold of its window"
 
 [[part]]
 number = 22
 name = "Water spouts under the balcony slabs of the front"
 region = "front"
 action = "build"
-seen = "seen"
+seen = "partly seen"
 places = [
   [-3.76, -0.21, 6.61, -3.72, -0.05, 6.71],
   [0.03, -0.32, 6.56, 0.06, -0.15, 6.65],
   [3.78, -0.24, 6.52, 3.81, -0.07, 6.6],
 ]
-note = "A small dark piece in the middle of each slab"
+note = "A short white pipe in the middle of each slab, with its shadow below: seen in colour and by at most 19 points"
 
 [[part]]
 number = 23
@@ -229,7 +229,7 @@ region = "front"
 action = "build"
 seen = "seen"
 places = [
-  [-4.44, -0.34, 6.8, -3.08, -0.02, 7.83],
+  [-4.35, -0.3, 6.8, -3.11, -0.02, 7.81],
   [-0.68, -0.34, 6.75, 0.79, -0.02, 7.75],
   [3.15, -0.34, 6.7, 4.42, -0.02, 7.72],
 ]

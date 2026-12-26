@@ -5,8 +5,8 @@ Entries 19 to 24 of the parts list. In Blender only.
 The three are of one kind, but each was made by hand, so each has its own measures here. The left
 one leans to the right by 3 cm for each metre, the others hardly. All three follow the turned wall.
 
-What nobody sees from below is a guess: the foot of the leaves behind the slab, the floor of the
-balcony, and how thick the irons are. Of the hooks the scan has a dark spot and a few points up to
+What nobody sees from below is a guess: the foot of the leaves behind the slab, and how thick the
+irons are. Of the hooks the scan has a dark spot and a few points up to
 3 cm in front of the frame. That they are hooks, and their shape, is a guess as well.
 """
 
@@ -136,6 +136,11 @@ _MOULDING = (
 _HEIGHTS = (
     0.000, 0.010, 0.022, 0.035, 0.050, 0.068, 0.090, 0.110, 0.125, 0.140, 0.155, 0.172, 0.185,
 )  # fmt: skip
+# The floor above the slab, which rises to the threshold: along y, and how high.
+_FLOOR = (
+    (-0.150, -0.004), (-0.080, 0.020), (0.000, 0.027), (0.080, 0.040), (0.120, 0.054),
+    (0.170, 0.085), (0.250, 0.100), (0.250, -0.010), (-0.150, -0.010),
+)  # fmt: skip
 _IN_WALL = 0.040  # how far the slabs reach into it, so that none gapes where the wall is turned
 # The railings are alike: how high, the way of a bar before its handrail, and the band of rings.
 _HIGH, _RINGS = 1.213, 0.695
@@ -154,7 +159,9 @@ _HOOKS = (
 def build(site: Site) -> None:
     for window in _WINDOWS:
         _window(site, window)
-        _balcony(site, window.balcony, window.name)
+        slab = _balcony(site, window.balcony, window.name)
+        floor = made(_floor(window), kit.Material.WHITE_PLASTER)
+        site.add(floor, f"Floor of the {window.name} balcony", parent=slab)
     for i, (x, z, y) in enumerate(_HOOKS, start=1):
         hook = made(_hook(), kit.Material.BARE_METAL, Spot(Side.FRONT, (x, y, z)))
         site.add(hook, f"Hook {i} beside the front windows", entry=24, seen="partly seen")
@@ -250,7 +257,8 @@ def _fan(it: _Window, half: float, foot: float) -> list[Bar | Disc]:
     return [*bars, Disc((0.0, foot), it.boss, out=0.02)]
 
 
-def _balcony(site: Site, it: _Balcony, name: str) -> None:
+def _balcony(site: Site, it: _Balcony, name: str) -> Any:
+    """The slab, with its spout and its railing."""
     out, ledges, rail_out = (at + it.face for at in (it.out, it.ledges, it.rail_out))
     thing = builders.balcony(
         Spot(Side.FRONT, (it.x, it.face, it.foot)),
@@ -276,8 +284,18 @@ def _balcony(site: Site, it: _Balcony, name: str) -> None:
     _move(thing.slab, hanging)
     _move(thing.railing, lambda at: at + np.array([it.rail_x - it.x, 0, 0]))
     site.add(thing.slab, f"Balcony slab of the {name} window", entry=21, seen="seen")
-    site.add(thing.spout, f"Spout of the {name} balcony", entry=22, seen="seen")
+    site.add(thing.spout, f"Spout of the {name} balcony", entry=22, seen="partly seen")
     site.add(thing.railing, f"Railing of the {name} balcony", entry=23, seen="seen")
+    return thing.slab
+
+
+def _floor(it: _Window) -> Shape:
+    """Between the jambs, from the bow of the slab up to the leaves."""
+    y, z = np.array(_FLOOR).T
+    zero = it.balcony.foot + _HEIGHTS[-1]
+    middle, half = it.middle + it.leans * (zero - 8), it.wide / 2 - it.side + 0.01
+    ends = [np.column_stack([np.full(len(y), middle + x), y, z + zero]) for x in (-half, half)]
+    return lofted("Floor", ends)
 
 
 def _move(thing: Any, where: Callable[[np.ndarray], np.ndarray]) -> None:

@@ -279,17 +279,53 @@ def test_the_caller_says_how_worn_a_railing_is_and_how_dark_a_pane(kit: Kit) -> 
 railed = builders.balcony(
     Spot(Side.FRONT, (0, 0, 0)), width=1.6, out=0.23, height=1.2, slab=((0.05, 0.0), (0.0, 0.2)),
     shoulder=0.08, bow=1.1, rail_width=1.28, rail_out=0.25, bars=3, bulge=((0.0, 1.0), (0.0, 0.2)),
-    railing_material=kit.Material.RUSTY_METAL,
+    railing_material=kit.Material.RUSTY_METAL, spout_material=kit.Material.PAINTED_METAL,
 )
 glazed = builders.window(
     Spot(Side.FRONT, (3, 0, 0)), 1.2, 2, 0.3, Frame(side=0.2), leaves_at=0.2, border=0.05,
     glass=kit.Material.DARK_GLASS,
 )
-result["materials"] = [measured(thing)["materials"] for thing in (railed.railing, glazed.panes)]
+things = railed.railing, railed.spout, glazed.panes
+result["materials"] = [measured(thing)["materials"] for thing in things]
 """
     )
 
-    assert seen["materials"] == [["rusty metal"], ["dark glass"]]
+    assert seen["materials"] == [["rusty metal"], ["painted metal"], ["dark glass"]]
+
+
+def test_no_two_panes_of_a_window_with_a_seed_look_alike(kit: Kit) -> None:
+    seen = kit(
+        """
+def glazed(seed):
+    '''The box and the faults of the panes, and which glass and which tone each of them has.'''
+    panes = builders.window(
+        Spot(Side.FRONT, (0, 0, 0)), 1.2, 2.2, 0.3, Frame(side=0.2), leaves_at=0.2, border=0.05,
+        bars=[Bar((0, 0), (0, 2.2), 0.1), Bar((-1, 1.5), (1, 1.5), 0.1)], coloured_from=1.5,
+        seed=seed,
+    ).panes
+    kinds = [material.name for material in panes.data.materials]
+    tones = panes.data.attributes.get("pane")
+    if tones is None:
+        return measured(panes), None
+    of_faces = zip(panes.data.polygons, tones.data, strict=True)
+    looks = {(kinds[face.material_index], tone.value) for face, tone in of_faces if tone.value}
+    return measured(panes), sorted(looks)
+
+result["windows"] = [glazed(seed) for seed in (7, 7, 8, None)]
+"""
+    )
+    windows, looks = zip(*seen["windows"], strict=True)
+
+    # Two of clear glass, and above the bar two of coloured glass, whose tones differ less.
+    assert [kind for kind, _ in looks[0]] == ["clear glass"] * 2 + ["coloured glass"] * 2
+    assert len({tone for _, tone in looks[0]}) == 4
+    assert all(abs(tone) <= 0.4 for _, tone in looks[0][2:])
+    assert looks[0] == looks[1] != looks[2]
+    # Without a seed the panes are one sheet of each glass, and just as large.
+    assert looks[3] is None
+    for window in windows:
+        assert window["faults"] == []
+        assert window["box"] == close(windows[3]["box"])
 
 
 # --- doors
