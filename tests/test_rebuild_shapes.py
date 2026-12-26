@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from lidar_to_3d import LidarTo3dError
-from rebuild.shapes import swept, tube
+from rebuild.shapes import lofted, swept, tube
 from rebuild.volumes import Shape
 
 # 20 cm outwards and 10 cm high, with a step. Its centre is worked out below.
@@ -204,3 +204,29 @@ def test_an_impossible_tube(
 ) -> None:
     with pytest.raises(LidarTo3dError, match=message):
         tube("rail", path, radius)
+
+
+# --- outlines above each other
+
+
+@pytest.mark.parametrize("is_from_the_top", [False, True])
+def test_outlines_above_each_other(is_from_the_top: bool) -> None:
+    square = np.array([(0, 0, 0), (2, 0, 0), (2, 1, 0), (0, 1, 0)], float)
+    rings = [square + np.array(shift) for shift in ((0, 0, 0), (0, 0, 1), (0.5, 0, 3))]
+
+    shape = lofted("block", rings[::-1] if is_from_the_top else rings)
+
+    assert_sound(shape)
+    assert shape.volume == pytest.approx(2 * 1 * 3)
+
+
+def test_outlines_around_a_hole() -> None:
+    angle = np.arange(8) * np.pi / 4
+    section = np.array([(3, 0), (4, 0), (4, 1), (3, 1)], float)
+    rings = [np.stack([r * np.cos(angle), r * np.sin(angle), 0 * angle + z], 1) for r, z in section]
+
+    shape = lofted("ring", rings, is_closed=True)
+
+    assert_sound(shape)
+    eighth = np.sin(np.pi / 4) / 2  # how much of a square on the radius each side covers
+    assert shape.volume == pytest.approx(8 * eighth * (4**2 - 3**2))

@@ -420,13 +420,18 @@ def test_a_material_of_the_kit_is_made_once(tmp_path: Path) -> None:
     run_script(tmp_path / "script.py")
 
 
-def test_the_names_need_no_blender() -> None:
-    from rebuild.church.kit import Material
-
+def test_the_red_wall_of_the_church_is_beside_the_scan() -> None:
+    """The list is read without Blender, though its materials are made there."""
     building = Building.read(Path(assembly.__file__).with_name("church"))
-    # Both lists are complete as soon as they can be read here; the materials are made in Blender.
-    assert len(samples.read(building)) >= 0
-    assert len(list(Material)) >= 0
+
+    (wall,) = samples.chosen(samples.read(building), ["red-wall"])
+
+    assert wall.rows[0] == (Picture.SCAN, Picture.BESIDE)
+    assert wall.place is not None
+    # The bay of the right nave wall between two of its pilasters, 5 m wide.
+    assert wall.place.side is Side.RIGHT
+    _, y0, z0, _, y1, z1 = wall.place.box.numbers
+    assert (y0, z0, y1, z1) == (18.71, 2.04, 23.80, 6.61)
 
 
 def test_only_known_samples() -> None:

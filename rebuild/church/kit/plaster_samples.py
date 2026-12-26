@@ -12,11 +12,12 @@ import numpy as np
 
 from rebuild.church.kit import Material, material, plaster
 from rebuild.church.kit.objects import made
-from rebuild.church.kit.relief import Layer, Pair, arc, relief
+from rebuild.church.kit.relief import Layer, Pair, arc, rectangle, relief
 from rebuild.church.kit.sample_marks import Patch, put_marks
 from rebuild.for_blender.site import mesh_object
 from rebuild.outlines import Mark
 from rebuild.parts import Seen
+from rebuild.shapes import lofted
 from rebuild.views import Axis, Side
 from rebuild.volumes import Shape, extruded
 
@@ -178,14 +179,14 @@ def white_plaster(stage: Any) -> None:
 def blue_plaster(stage: Any) -> None:
     """The shaft of a tower with its white sunk panel, above its white edge and its plinth."""
     left, foot, right, top = _SHAFT
-    outline = [(left, 2.0), (right, 2.0), (right, top), (left, top)]
+    outline = rectangle(left, 2.0, right, top)
     shaft = relief("Shaft", [Layer(outline, _SHAFT_AT), Layer(_PANEL, None)], 0.3)
     stage.add(made(shaft, Material.BLUE_PLASTER), "Shaft of a tower")
-    panel = extruded("Panel", _rectangle(8.3, 2.6, 10.6, top), Axis.Y, _PANEL_AT, 0.2)
+    panel = extruded("Panel", rectangle(8.3, 2.6, 10.6, top), Axis.Y, _PANEL_AT, 0.2)
     stage.add(made(panel, Material.WHITE_PLASTER), "Sunk panel")
     edge = extruded("Edge", _EDGE, Axis.X, left, right)
     stage.add(made(edge, Material.WHITE_PLASTER), "Edge of the plinth")
-    plinth = extruded("Plinth", _rectangle(left, foot, right, 1.797), Axis.Y, -0.237, 0.2)
+    plinth = extruded("Plinth", rectangle(left, foot, right, 1.797), Axis.Y, -0.237, 0.2)
     stage.add(made(plinth, Material.BLUE_PLASTER), "Plinth")
 
 
@@ -205,7 +206,7 @@ def every_mark(stage: Any) -> None:
         (plaster.RED, Material.RED_PLASTER, 0.0),
         (plaster.WHITE, Material.WHITE_PLASTER, _HALF),
     ):
-        wall = extruded("Wall", _rectangle(start, 0, start + _HALF, _HIGH), Axis.X, -0.2, 0.0)
+        wall = extruded("Wall", rectangle(start, 0, start + _HALF, _HIGH), Axis.X, -0.2, 0.0)
         thing = made(wall, material_)
         patches = [
             replace(mark, points=[(start + across, up) for across, up in mark.points])
@@ -213,10 +214,6 @@ def every_mark(stage: Any) -> None:
         ]
         put_marks(stage, [thing], Side.RIGHT, patches, Seen.INVENTED, paint)
         stage.add(thing, f"Wall in {paint.name}")
-
-
-def _rectangle(left: float, foot: float, right: float, top: float) -> list[Pair]:
-    return [(left, foot), (right, foot), (right, top), (left, top)]
 
 
 def _slab(name: str, x: np.ndarray, z: np.ndarray, front: np.ndarray, back: float) -> Shape:
@@ -253,12 +250,4 @@ def _eight_sided(name: str, profile: Sequence[Pair]) -> Shape:
         for z, side in profile
         for out in [side / np.cos(np.radians(22.5))]
     ]
-    last = len(profile) - 1
-    faces = [
-        (i * 8 + k, i * 8 + j, (i + 1) * 8 + j, (i + 1) * 8 + k)[::-1]
-        for i in range(last)
-        for k in range(8)
-        for j in [(k + 1) % 8]
-    ]
-    ends = [tuple(range(8)), tuple(last * 8 + k for k in reversed(range(8)))]
-    return Shape(name, np.concatenate(rings), [*faces, *ends])
+    return lofted(name, rings)

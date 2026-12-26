@@ -25,7 +25,7 @@ from rebuild.church.kit.builders import (
     diamonds,
 )
 from rebuild.church.kit.objects import made
-from rebuild.church.kit.relief import Layer, Pair, disc, relief
+from rebuild.church.kit.relief import Layer, Pair, disc, rectangle, relief
 from rebuild.church.kit.sample_marks import Patch, put_marks
 from rebuild.for_blender import marks
 from rebuild.outlines import Mark
@@ -309,7 +309,7 @@ def cornice(stage: Any) -> None:
         (kit.Material.WHITE_PLASTER, left, border),
         (kit.Material.BLUE_PLASTER, border, right),
     ):
-        body = extruded("Tower", _box(start, front, end, back), Axis.Z, 10.42, 11.45)
+        body = extruded("Tower", rectangle(start, front, end, back), Axis.Z, 10.42, 11.45)
         stage.add(made(body, material), f"Field of {material}")
     path = [(left, front, foot), (right, front, foot), (right, back, foot)]
     thing = builders.moulding(_CORNICE, path, kit.Material.WHITE_PLASTER)
@@ -335,10 +335,6 @@ def roof(stage: Any) -> None:
         stage.add(slope, f"Tiles on the {side}")
 
 
-def _box(left: float, front: float, right: float, back: float) -> list[Pair]:
-    return [(left, front), (right, front), (right, back), (left, back)]
-
-
 def _wall(
     stage: Any,
     spot: Spot,
@@ -346,14 +342,12 @@ def _wall(
     hole: Sequence[Pair],
     material: str = kit.Material.RED_PLASTER,
 ) -> None:
-    left, foot, right, top = box
-    outline = [(left, foot), (right, foot), (right, top), (left, top)]
-    shape = relief("Wall", [Layer(outline, 0.0), Layer(hole, None)], 0.3)
+    shape = relief("Wall", [Layer(rectangle(*box), 0.0), Layer(hole, None)], 0.3)
     stage.add(made(shape, material, spot), f"Wall behind the {stage.name}")
 
 
 def _square(half: float, foot: float, top: float) -> list[Pair]:
-    return [(-half, foot), (half, foot), (half, top), (-half, top)]
+    return rectangle(-half, foot, half, top)
 
 
 def _arch(half: float, top: float) -> list[Pair]:

@@ -25,21 +25,17 @@ class Patterns:
         detail: float,
         roughness: float,
         stretch: tuple[float, float, float] = (1, 1, 1),
-        lift: float = 0.0,
         warp: float = 0.0,
         place: Any = None,
     ) -> Any:
         """Clouds about 1 / `scale` metres large, around 0. Two thirds lie between -1 and 1.
 
-        `stretch` makes them smaller along x, y and z, and `lift` shows those that are so much
-        higher up. `place` stands for both.
+        `stretch` makes them smaller along x, y and z. A `place` of the caller's own stands for it.
         """
         n = self.n
         if place is None:
-            z = n.add(self.z, lift) if lift else self.z
-            place = n.vector(
-                *(self.times(a, s) for a, s in zip((self.x, self.y, z), stretch, strict=True))
-            )
+            axes = zip((self.x, self.y, self.z), stretch, strict=True)
+            place = n.vector(*(self.times(axis, by) for axis, by in axes))
         values = {"Vector": place, "W": seed, "Scale": scale, "Detail": detail}
         values |= {"Roughness": roughness, "Distortion": warp}
         noise = n.node("ShaderNodeTexNoise", values, noise_dimensions="4D")

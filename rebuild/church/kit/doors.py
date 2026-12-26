@@ -14,7 +14,7 @@ import numpy as np
 
 from rebuild.church.kit import Material
 from rebuild.church.kit.objects import Spot, below, made
-from rebuild.church.kit.relief import Layer, Pair, relief
+from rebuild.church.kit.relief import Layer, Pair, rectangle, relief
 from rebuild.church.kit.windows import (
     GLASS,
     HELD,
@@ -75,14 +75,14 @@ class Panel:
         if self.edge:
             for share, deep in _EDGE:
                 inside = self.edge * share
-                field = _field(left + inside, foot + inside, right - inside, top - inside)
+                field = rectangle(left + inside, foot + inside, right - inside, top - inside)
                 result.append(Layer(field, self.sunk * deep))
             left, foot = left + self.edge, foot + self.edge
             right, top = right - self.edge, top - self.edge
-        result.append(Layer(_field(left, foot, right, top), self.sunk))
+        result.append(Layer(rectangle(left, foot, right, top), self.sunk))
         for i in range(1, self.joints + 1):
             x = left + (right - left) * i / (self.joints + 1)
-            result.append(Layer(_field(x - 0.002, foot, x + 0.002, top), self.sunk + 0.004))
+            result.append(Layer(rectangle(x - 0.002, foot, x + 0.002, top), self.sunk + 0.004))
         for strip in self.strips:
             result += strip.layers(self.sunk)
         return result
@@ -172,7 +172,7 @@ def _leaf(
             )
         if not 0 < panel.sunk < thick - 0.005:
             raise RefusedError(f"a leaf {thick:g} m thick has a panel sunk by {panel.sunk:g} m")
-    layers = [Layer(_field(0, 0, width, height), 0.0)]
+    layers = [Layer(rectangle(0, 0, width, height), 0.0)]
     for panel in leaf.panels:
         layers += panel.layers()
     for strip in leaf.strips:
@@ -187,10 +187,6 @@ def _leaf(
         for layer in layers
     ]
     return relief("Leaf", placed, at + thick)
-
-
-def _field(left: float, foot: float, right: float, top: float) -> list[Pair]:
-    return [(left, foot), (right, foot), (right, top), (left, top)]
 
 
 def _mitred(path: np.ndarray, width: float, is_closed: bool) -> list[list[Pair]]:

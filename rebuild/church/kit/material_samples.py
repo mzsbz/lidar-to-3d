@@ -11,11 +11,10 @@ import numpy as np
 
 from rebuild.church.kit import Material
 from rebuild.church.kit.objects import joined, made
-from rebuild.shapes import tube
+from rebuild.church.kit.relief import Pair, disc, rectangle
+from rebuild.shapes import lofted, tube
 from rebuild.views import Axis
 from rebuild.volumes import Shape, box, extruded
-
-type Pair = tuple[float, float]
 
 # The edge of the platform to the right of the steps, as y and z.
 _PLATFORM = (
@@ -96,7 +95,7 @@ def blue_metal(stage: Any) -> None:
         shapes.append(extruded("Arm", arm, Axis.Y, front + 0.001, front + 0.029))
         for side in (-1, 1):
             at = middle + bud * along + side * 0.032 * across
-            lobe = [(float(at[0]) + 0.029 * c, float(at[1]) + 0.029 * s) for c, s in _round(24)]
+            lobe = disc((float(at[0]), float(at[1])), 0.029, 24)
             shapes.append(extruded("Bud", lobe, Axis.Y, front + 0.003, front + 0.027))
     stage.add(made(joined("Cross", shapes), Material.BLUE_METAL), "Cross on the gable")
 
@@ -139,8 +138,7 @@ def _ground(
     """A slab. The plane is how much it rises along x and along y, and its height in the middle."""
     x0, y0, x1, y1 = place
     along_x, along_y, middle = plane
-    corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-    shape = extruded("Ground", corners, Axis.Z, 0, 1)
+    shape = extruded("Ground", rectangle(x0, y0, x1, y1), Axis.Z, 0, 1)
     vertices = shape.vertices.copy()
     x, y, is_top = vertices.T
     height = middle + along_x * (x - (x0 + x1) / 2) + along_y * (y - (y0 + y1) / 2)
@@ -152,11 +150,6 @@ def _pipe(line: Sequence[Pair], radius: float) -> Shape:
     return tube("Pipe", [(12.9, y, z) for y, z in line], radius, 16)
 
 
-def _round(sides: int) -> list[Pair]:
-    angle = 2 * np.pi * np.arange(sides) / sides
-    return list(zip(np.cos(angle).tolist(), np.sin(angle).tolist(), strict=True))
-
-
 def _turned(name: str, profile: Sequence[Pair], middle: Pair, sides: int = 64) -> Shape:
     """A body that is round when seen from above."""
     angle = 2 * np.pi * np.arange(sides) / sides
@@ -164,12 +157,4 @@ def _turned(name: str, profile: Sequence[Pair], middle: Pair, sides: int = 64) -
         np.stack([middle[0] + r * np.cos(angle), middle[1] + r * np.sin(angle), 0 * angle + z], 1)
         for r, z in profile
     ]
-    faces = [
-        (i * sides + j, i * sides + k, (i + 1) * sides + k, (i + 1) * sides + j)
-        for i in range(len(profile) - 1)
-        for j in range(sides)
-        for k in [(j + 1) % sides]
-    ]
-    last = (len(profile) - 1) * sides
-    ends = [tuple(reversed(range(sides))), tuple(range(last, last + sides))]
-    return Shape(name, np.concatenate(rings), [*faces, *ends])
+    return lofted(name, rings)

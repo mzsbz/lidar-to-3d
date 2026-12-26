@@ -368,8 +368,8 @@ pieces = marks.put(worn.leaves, Wall("right", Side.RIGHT, (peeled,)), 0.01)
 result["pieces"] = [measured(piece.thing) for piece in pieces]
 result["leaf"] = measured(other.leaves[0])
 result["marked"] = [
-    max((value.value for value in leaf.data.attributes["faded"].data), default=0) > 0.1
-    if "faded" in leaf.data.attributes else False
+    "faded" in leaf.data.attributes
+    and max(value.value for value in leaf.data.attributes["faded"].data) > 0
     for leaf in (*worn.leaves, *other.leaves)
 ]
 """
@@ -379,7 +379,7 @@ result["marked"] = [
     assert [piece["box"][i] for i in (1, 2, 4, 5)] == close([26.4, 1.4, 26.7, 1.8])
     assert piece["materials"] == seen["leaf"]["materials"] == ["painted wood"]
     # The leaf keeps the edge of the hole, and neither its mirror nor another door has a mark.
-    assert seen["marked"][1:] == [False, False, False]
+    assert seen["marked"] == [True, False, False, False]
 
 
 def test_a_single_leaf_with_a_diamond(kit: Kit) -> None:
@@ -469,8 +469,6 @@ result["off"] = [
 ]
 hip = ((3, 0, 10), (3, 4, 10), (0, 2, 11.6))
 result["hip"] = measured(builders.tiled_roof([hip]).slopes[0])
-corner = seen_from(Side.TOP, 0.4, 0.4, 0)
-result["same"] = kit.material(kit.Material.ROOF_TILE).users
 """
     )
     parts = seen["parts"]
@@ -585,6 +583,37 @@ except Exception as error:
     assert re.search("'Other'.*no 'pane'", seen["message"])
 
 
+RED_WALL = """
+from rebuild.church import kit
+from rebuild.for_blender.site import mesh_object
+from rebuild.volumes import box
+
+
+def build(site):
+    wall = mesh_object(box("wall", {box}))
+    wall.data.materials.append(kit.material(kit.Material.RED_PLASTER))
+    site.add(wall, "{name}", entry={entry}, seen="seen")
+"""
+
+
+def test_two_regions_share_one_material(tmp_path: Path) -> None:
+    house, out = tmp_path / "house", tmp_path / "out"
+    shutil.copytree(scene.FOLDER, house)
+    for region, name, entry, box in (
+        ("front", "Front wall", 6, (-3, 0, 0, 3, 0.4, 6)),
+        ("nave", "Side walls", 7, (-3, 0.4, 0, 3, 7.5, 3.9)),
+    ):
+        script = RED_WALL.format(name=name, entry=entry, box=box)
+        (house / "regions" / f"{region}.py").write_text(script, encoding="utf-8")
+
+    assert main(["build", "--building", str(house), "--out", str(out)]) == 0
+
+    church = json.loads((out / "church.json").read_text(encoding="utf-8"))
+    used = {part["name"]: part["materials"] for part in church["parts"] if part["materials"]}
+    assert used == {"Front wall": ["red plaster"], "Side walls": ["red plaster"]}
+    assert list(church["materials"]) == ["red plaster"]
+
+
 def test_two_callers_share_one_material(kit: Kit) -> None:
     seen = kit(
         """
@@ -640,7 +669,10 @@ result["there are"] = names
 """
     )
 
-    assert len(seen["there are"]) == 6
+    # The README describes the same ones.
+    text = (ROOT / "rebuild" / "README.md").read_text(encoding="utf-8")
+    table = text.partition("| Builder |")[2].partition("\n\n")[0]
+    assert re.findall(r"^\| `(\w+)`", table, re.MULTILINE) == seen["there are"]
     assert seen["builders"] == [], "these builders have no sample"
     assert seen["materials"] == [], "these materials have no sample"
 

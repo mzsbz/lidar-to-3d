@@ -30,7 +30,7 @@ from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
 from rebuild.church.kit.patterns import Patterns
 from rebuild.for_blender import attributes
-from rebuild.for_blender.marks import EDGE
+from rebuild.for_blender.marks import EDGE, FACING, seen_at
 from rebuild.for_blender.nodes import Colour, srgb
 from rebuild.for_blender.site import RefusedError
 from rebuild.outlines import Mark
@@ -170,7 +170,6 @@ class Tint:
 
 
 _COARSE = 0.2  # metres: the longest face that can still carry a soft change
-_FACING = 0.1  # the cosine of the angle up to which a face is seen from a side
 _USUAL = 0.06  # how strongly the usual paint holds out against the spots
 
 
@@ -187,11 +186,14 @@ def tint(walls: Sequence[Any], side: Side, tints: Sequence[Tint]) -> None:
     for wall in walls:
         places = np.array([(wall.matrix_world @ v.co)[:] for v in wall.data.vertices])
         turned = wall.matrix_world.to_3x3()
-        longest = max(
+        lengths = [
             float(np.linalg.norm(np.ptp(places[list(face.vertices)], axis=0)))
             for face in wall.data.polygons
-            if (turned @ face.normal) @ Vector(side.outwards) > _FACING
-        )
+            if (turned @ face.normal) @ Vector(side.outwards) > FACING
+        ]
+        if not lengths:
+            raise RefusedError(f"'{wall.name}' has no face that is seen from the side '{side}'")
+        longest = max(lengths)
         if longest > _COARSE:
             raise RefusedError(
                 f"'{wall.name}' has faces up to {longest:.2f} m long, and a tint needs corners at "
@@ -562,12 +564,11 @@ def _tree(wall: Any) -> Any:
 
 def _on_the_wall(trees: Sequence[Any], side: Side, point: np.ndarray, front: float) -> np.ndarray:
     """The place in front of the wall that is seen there. Not a number: there is no wall."""
-    start = side.deep(point) + 1000 * side.outwards
-    hits = [tree.ray_cast(Vector(start), Vector(-side.outwards))[0] for tree in trees]
-    depths = [np.array(hit) @ side.outwards for hit in hits if hit]
-    if not depths:
+    place = side.deep(point)
+    depth = seen_at(trees, side, place)
+    if depth is None:
         return np.full(3, np.nan)
-    return side.deep(point) + (max(depths) + front) * side.outwards
+    return place + (depth + front) * side.outwards
 
 
 def _scored(paint: Paint) -> Any:

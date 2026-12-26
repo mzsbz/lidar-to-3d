@@ -88,7 +88,7 @@ def build(site: Site) -> None:
 
 `uv run python -m rebuild build --twice` finds a missing seed and names the part that differs. It compares the parts, every triangle, the values stored on the meshes and the materials. Blender's own operators are not all alike each time: `primitive_uv_sphere_add` begins its faces at another corner in every run, and `primitive_ico_sphere_add` does not.
 
-`rebuild/shapes.py` makes bodies along a path: `swept` runs a profile along it, with a mitre at each corner, and `tube` makes a rail or a pipe. `mesh_object` turns both into objects:
+`rebuild/shapes.py` makes bodies along a path: `swept` runs a profile along it, with a mitre at each corner, and `tube` makes a rail or a pipe. `lofted` makes one from outlines that lie one after the other, such as a bell. `mesh_object` turns all of them into objects:
 
 ```python
 from rebuild.shapes import swept, tube

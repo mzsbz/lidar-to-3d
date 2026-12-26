@@ -71,8 +71,8 @@ def test_an_invented_or_doubtful_entry_on_the_list_says_why(parts: PartsList) ->
 
 
 def test_the_leaves_of_the_main_door_are_partly_seen(parts: PartsList) -> None:
-    """The scan shows them swung inwards. That was corrected after the user's review, whose day
-    stays until the user approves the changed list."""
+    """The scan shows them swung inwards. The user approved the corrected entry on the day that the
+    list has, so that day did not move."""
     entry = parts.find(13)
 
     assert entry is not None

@@ -12,7 +12,7 @@ import numpy as np
 
 from rebuild.church.kit import Material
 from rebuild.church.kit.objects import Spot, below, finish, made
-from rebuild.church.kit.relief import Layer, Pair, arc, bar, disc, relief
+from rebuild.church.kit.relief import Layer, Pair, arc, bar, disc, rectangle, relief
 from rebuild.for_blender.site import RefusedError, mesh_object
 
 WOOD = 0.035  # how thick a leaf is
@@ -98,8 +98,7 @@ class Opening:
         half = self.width / 2 + grown
         low = self.foot - grown if foot is None else foot
         if not self.is_arched:
-            top = self.top + grown
-            return [(-half, low), (half, low), (half, top), (-half, top)]
+            return rectangle(-half, low, half, self.top + grown)
         middle = self.top - self.width / 2
         return [(-half, low), (half, low), *arc((0, middle), half, 0, 180, 49)]
 
@@ -150,8 +149,7 @@ def window(
     layers = [Layer(opening.outline(HELD), leaves_at), Layer(opening.outline(-border), None)]
     if boards_to > opening.foot + border:
         inner = opening.width / 2 - border
-        low = opening.foot + border
-        boards = [(-inner, low), (inner, low), (inner, boards_to), (-inner, boards_to)]
+        boards = rectangle(-inner, opening.foot + border, inner, boards_to)
         layers.append(Layer(boards, leaves_at + 0.008))
     layers += [piece.layer(leaves_at) for piece in bars]
     top = frame_around(spot, width, height, depth, frame, opening)

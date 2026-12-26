@@ -22,7 +22,7 @@ from rebuild.church.kit.windows import (
 )
 
 # Each one needs a sample.
-BUILDERS = (window, round_window, balcony, door, moulding, tiled_roof)
+BUILDERS = (window, round_window, balcony, door, leaf, moulding, tiled_roof)
 
 __all__ = [
     "BUILDERS",

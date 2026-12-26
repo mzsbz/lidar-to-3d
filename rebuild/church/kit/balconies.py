@@ -18,7 +18,7 @@ import numpy as np
 from rebuild.church.kit import Material
 from rebuild.church.kit.objects import Spot, below, joined, made
 from rebuild.for_blender.site import RefusedError
-from rebuild.shapes import swept, tube
+from rebuild.shapes import lofted, swept, tube
 from rebuild.volumes import Shape
 
 type Pair = tuple[float, float]
@@ -135,16 +135,7 @@ def _slab(
         ends = [[(-half, _IN_WALL), (-half, -ledge)], [(half, -ledge), (half, _IN_WALL)]]
         plan = np.concatenate([ends[0], curve, ends[1]])
         rings.append(np.column_stack([plan, np.full(len(plan), z)]))
-    around = len(rings[0])
-    faces = [
-        (i * around + j, i * around + k, (i + 1) * around + k, (i + 1) * around + j)
-        for i in range(len(rings) - 1)
-        for j in range(around)
-        for k in [(j + 1) % around]
-    ]
-    last = (len(rings) - 1) * around
-    faces += [tuple(reversed(range(around))), tuple(range(last, last + around))]
-    return Shape("Slab", np.concatenate(rings), faces)
+    return lofted("Slab", rings)
 
 
 def _spout(out: float, neck: float) -> Shape:
@@ -225,7 +216,6 @@ def _line(name: str, places: np.ndarray, radius: float, sides: int) -> Shape:
 
 def _ring(places: np.ndarray, radius: float, sides: int = 6) -> Shape:
     """A round bar that ends in itself."""
-    count = len(places)
     way = np.roll(places, -1, axis=0) - np.roll(places, 1, axis=0)
     way /= np.linalg.norm(way, axis=1)[:, None]
     middle = places.mean(axis=0)
@@ -239,14 +229,7 @@ def _ring(places: np.ndarray, radius: float, sides: int = 6) -> Shape:
         + radius * np.cos(turn)[None, :, None] * out[:, None]
         + radius * np.sin(turn)[None, :, None] * up[:, None]
     )
-    faces = [
-        (i * sides + j, i * sides + k, following * sides + k, following * sides + j)
-        for i in range(count)
-        for following in [(i + 1) % count]
-        for j in range(sides)
-        for k in [(j + 1) % sides]
-    ]
-    return _outwards(Shape("Ring", corners.reshape(-1, 3), faces))
+    return lofted("Ring", corners, is_closed=True)
 
 
 def _boss(middle: np.ndarray, radius: float, half: float, sides: int = 10) -> Shape:
@@ -260,18 +243,4 @@ def _boss(middle: np.ndarray, radius: float, half: float, sides: int = 10) -> Sh
             for r in [radius * np.cos(up)]
         ]
     )
-    faces = [
-        (i * sides + j, i * sides + k, (i + 1) * sides + k, (i + 1) * sides + j)
-        for i in range(len(rise) - 1)
-        for j in range(sides)
-        for k in [(j + 1) % sides]
-    ]
-    last = (len(rise) - 1) * sides
-    faces += [tuple(reversed(range(sides))), tuple(range(last, last + sides))]
-    return _outwards(Shape("Boss", rings.reshape(-1, 3) + middle, faces))
-
-
-def _outwards(shape: Shape) -> Shape:
-    if shape.volume > 0:
-        return shape
-    return Shape(shape.name, shape.vertices, [tuple(reversed(face)) for face in shape.faces])
+    return lofted("Boss", rings + middle)

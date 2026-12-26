@@ -49,6 +49,10 @@ def bar(start: Pair, end: Pair, width: float) -> list[Pair]:
     return _pairs([a - side, b - side, b + side, a + side])
 
 
+def rectangle(left: float, foot: float, right: float, top: float) -> list[Pair]:
+    return [(left, foot), (right, foot), (right, top), (left, top)]
+
+
 def arc(middle: Pair, radius: float, start: float, end: float, count: int) -> list[Pair]:
     """Points on a circle, against the clock. The angles are in degrees from the right."""
     angle = np.radians(np.linspace(start, end, count))

@@ -90,10 +90,13 @@ np.savez(
        for key in ("hue", "light", "dust")},
 )
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/tinted.blend")
-try:
-    plaster.tint([grid("coarse", 5, 1.0)], Side.RIGHT, spots)
-except RefusedError as error:
-    open(f"{out}/refused.txt", "w").write(str(error))
+refused = []
+for thing, side in ((grid("coarse", 5, 1.0), Side.RIGHT), (wall, Side.FRONT)):
+    try:
+        plaster.tint([thing], side, spots)
+    except RefusedError as error:
+        refused.append(str(error))
+open(f"{out}/refused.txt", "w").write("\\n".join(refused))
 """
 
 PLASTER = """
@@ -173,10 +176,12 @@ def test_the_paint_drifts_softly_from_one_tint_to_the_next(tmp_path: Path) -> No
     assert not light.any()
 
 
-def test_a_wall_of_large_faces_takes_no_tints(tmp_path: Path) -> None:
+def test_a_wall_that_cannot_carry_tints_is_refused(tmp_path: Path) -> None:
     in_blender(tmp_path, TINTS)
 
-    assert "'coarse' has faces up to 1.41 m" in (tmp_path / "refused.txt").read_text()
+    coarse, turned_away = (tmp_path / "refused.txt").read_text().splitlines()
+    assert "'coarse' has faces up to 1.41 m" in coarse
+    assert turned_away == "'wall' has no face that is seen from the side 'front'"
 
 
 def test_red_plaster_is_grey_only_where_it_was_repaired(tmp_path: Path) -> None:

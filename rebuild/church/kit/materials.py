@@ -37,8 +37,7 @@ MAKERS: dict[str, Callable[[], Any]] = {
 def get(name: str) -> Any:
     """Make it, or find it if the file has it already."""
     if name not in MAKERS:
-        there_are = f"It has to be {one_of(MAKERS)}" if MAKERS else "It has none yet"
-        raise RefusedError(f"the kit has no material '{name}'. {there_are}")
+        raise RefusedError(f"the kit has no material '{name}'. It has to be {one_of(MAKERS)}")
     made = bpy.data.materials.get(name)
     if made is None:
         made = MAKERS[name]()

@@ -30,9 +30,9 @@ from rebuild.views import Side
 EDGE = 0.10  # the stored value on an outline
 CELL = 0.02  # the longest side of a face on an outline
 IN_FRONT = 0.0005  # how far a crack lies in front of the wall
+FACING = 0.1  # the cosine of the angle up to which a face looks towards a side
 
 _FINE = 0.015  # how far around an outline the faces are as small as on it
-_FACING = 0.1  # the cosine of the angle up to which a face looks towards a side
 _STEP = 0.01  # the longest piece of a crack
 
 
@@ -248,7 +248,7 @@ def _moved(places: np.ndarray, matrix: np.ndarray) -> np.ndarray:
 def _faces_side(places: np.ndarray, triangles: np.ndarray, side: Side) -> np.ndarray:
     a, b, c = np.moveaxis(places[triangles], 1, 0)
     normals = np.cross(b - a, c - a)
-    return normals @ side.outwards > _FACING * np.linalg.norm(normals, axis=1)
+    return normals @ side.outwards > FACING * np.linalg.norm(normals, axis=1)
 
 
 def _refined(
@@ -463,6 +463,13 @@ def _tree(places: np.ndarray, faces: _Faces, side: Side) -> Any:
     return BVHTree.FromPolygons(places.tolist(), facing.tolist(), all_triangles=True)
 
 
+def seen_at(trees: Sequence[Any], side: Side, place: np.ndarray) -> float | None:
+    """How far out the surface lies that is seen there from the side. None: there is none."""
+    start, way = Vector(place + 1000 * side.outwards), Vector(-side.outwards)
+    hits = [tree.ray_cast(start, way)[0] for tree in trees]
+    return max((float(np.array(hit) @ side.outwards) for hit in hits if hit), default=None)
+
+
 def _strip(outline: Outline, side: Side, trees: Sequence[Any], towards: np.ndarray):
     """A narrow strip along a line, just in front of whatever is seen there. None: nothing is."""
     line = np.array(outline.line)
@@ -488,18 +495,9 @@ def _strip(outline: Outline, side: Side, trees: Sequence[Any], towards: np.ndarr
     vertices = np.concatenate(rims)
     is_hit = np.zeros(2 * count, bool)
     for i, place in enumerate(vertices):
-        hits = [
-            hit
-            for tree in trees
-            if (
-                hit := tree.ray_cast(Vector(place + 1000 * side.outwards), Vector(-side.outwards))[
-                    0
-                ]
-            )
-        ]
-        if hits:
+        depth = seen_at(trees, side, place)
+        if depth is not None:
             is_hit[i] = True
-            depth = max(float(np.array(hit) @ side.outwards) for hit in hits)
             vertices[i] = place + (depth + IN_FRONT) * side.outwards
     here = np.arange(count - 1)
     corners = np.stack([here, here + 1, here + count, here + count + 1], axis=1)

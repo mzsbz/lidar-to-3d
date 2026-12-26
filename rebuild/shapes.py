@@ -1,4 +1,6 @@
-"""Bodies along a path, with NumPy alone: a profile with mitred corners, and a tube.
+"""Bodies made of outlines one after the other, with NumPy alone.
+
+Mostly they lie along a path: a profile with mitred corners, and a tube.
 
 A region or the kit turns one into an object with `mesh_object` of for_blender/site.py.
 """
@@ -59,6 +61,28 @@ def tube(name: str, path: Sequence[Place], radius: float, sides: int = 12) -> Sh
     return _along(name, points, ways, offsets, False)
 
 
+def lofted(name: str, rings: Sequence[np.ndarray] | np.ndarray, is_closed: bool = False) -> Shape:
+    """A body through outlines with equally many corners, whose faces look outwards.
+
+    The first and the last outline are its ends. A closed one has none and leads back to the first.
+    """
+    count, around = len(rings), len(rings[0])
+    faces = [
+        (i * around + j, i * around + k, following * around + k, following * around + j)
+        for i in range(count if is_closed else count - 1)
+        for following in [(i + 1) % count]
+        for j in range(around)
+        for k in [(j + 1) % around]
+    ]
+    if not is_closed:
+        last = (count - 1) * around
+        faces += [tuple(reversed(range(around))), tuple(range(last, last + around))]
+    result = Shape(name, np.concatenate(rings), faces)
+    if result.volume < 0:  # the outlines were given the other way round
+        return Shape(name, result.vertices, [tuple(reversed(face)) for face in faces])
+    return result
+
+
 def _ways(name: str, points: np.ndarray, is_closed: bool) -> np.ndarray:
     """The direction of each run. The last one of a closed path leads back to the start."""
     least = 3 if is_closed else 2
@@ -81,7 +105,7 @@ def _along(
     name: str, points: np.ndarray, ways: np.ndarray, offsets: np.ndarray, is_closed: bool
 ) -> Shape:
     """`offsets` are the corners of the profile around the first run, square to it."""
-    count, around = len(points), len(offsets)
+    count = len(points)
     rings = []
     for i in range(count):
         before = ways[i - 1] if i or is_closed else ways[0]
@@ -103,20 +127,7 @@ def _along(
                 f"the shape '{name}' is too thick for its bends between points {i + 1} and "
                 f"{following + 1}"
             )
-    faces = [
-        (i * around + j, i * around + k, following * around + k, following * around + j)
-        for i in range(len(ways))
-        for following in [(i + 1) % count]
-        for j in range(around)
-        for k in [(j + 1) % around]
-    ]
-    if not is_closed:
-        last = (count - 1) * around
-        faces += [tuple(reversed(range(around))), tuple(range(last, last + around))]
-    result = Shape(name, np.concatenate(rings), faces)
-    if result.volume < 0:  # the profile was drawn the other way round
-        return Shape(name, result.vertices, [tuple(reversed(face)) for face in faces])
-    return result
+    return lofted(name, rings, is_closed)
 
 
 def _turned(offsets: np.ndarray, before: np.ndarray, after: np.ndarray) -> np.ndarray:
