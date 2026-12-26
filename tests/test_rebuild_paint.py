@@ -1,4 +1,4 @@
-"""The painted metals of the kit, in the light for judging colours."""
+"""The painted metals and the glass of the kit, in the light for judging colours."""
 
 from pathlib import Path
 
@@ -35,7 +35,10 @@ def sheet(y, material):
     return thing
 
 
-for y, name in {{6: "PAINTED_METAL", 9: "BLUE_METAL"}}.items():
+places = {{
+    6: "PAINTED_METAL", 9: "BLUE_METAL", 12: "RUSTY_METAL", 15: "CLEAR_GLASS", 18: "DARK_GLASS",
+}}
+for y, name in places.items():
     sheet(y, kit.Material[name])
 bpy.ops.wm.save_as_mainfile(filepath=f"{{out}}/sheets.blend")
 """
@@ -59,10 +62,21 @@ def colours(folder: Path, name: str, y: float, z: float, size: float) -> np.ndar
 
 
 def test_each_metal_has_its_colour(drawn: Path) -> None:
-    white, blue = (
+    white, blue, rusty = (
         np.median(colours(drawn, name, y, 0.1, 1.8), axis=(0, 1))
-        for name, y in (("white", 6.1), ("blue", 9.1))
+        for name, y in (("white", 6.1), ("blue", 9.1), ("rusty", 12.1))
     )
 
     assert white[0] / white[2] < 1.12
     assert blue[0] / blue[2] < 0.65
+    assert rusty.mean() < 0.8 * white.mean()
+    assert rusty[0] / rusty[2] > 1.15
+
+
+def test_dark_glass_is_darker_than_clear_glass(drawn: Path) -> None:
+    clear, dark = (
+        np.median(colours(drawn, name, y, 0.1, 1.8))
+        for name, y in (("clear", 15.1), ("dark", 18.1))
+    )
+
+    assert dark < 0.75 * clear

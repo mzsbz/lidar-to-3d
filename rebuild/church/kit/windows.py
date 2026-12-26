@@ -134,12 +134,13 @@ def window(
     bars: Sequence[Piece] = (),
     boards_to: float = 0.0,
     coloured_from: float | None = None,
+    glass: str = Material.CLEAR_GLASS,
 ) -> Window:
     """A window whose frame is so wide and high, and reaches so deep from its face into the wall.
 
     `leaves_at` is how far behind the wall's face the leaves lie. They have a `border` all around
     and `bars` on top of it, which cover each other in their order. Up to the height `boards_to`
-    they are boards, above it glass, and from `coloured_from` on coloured glass.
+    they are boards, above it `glass`, and from `coloured_from` on coloured glass.
     """
     opening = opening_of("window", width, height, depth, frame, leaves_at)
     if 2 * border >= min(opening.width, opening.top - opening.foot):
@@ -156,9 +157,9 @@ def window(
     layers += [piece.layer(leaves_at) for piece in bars]
     top = frame_around(spot, width, height, depth, frame, opening)
     leaves = made(relief("Leaves", layers, leaves_at + WOOD), Material.PAINTED_WOOD)
-    glass = panes([Layer(opening.outline(0.004), leaves_at + GLASS)], coloured_from)
-    below(top, leaves, glass)
-    return Window(top, leaves, glass)
+    dark = panes([Layer(opening.outline(0.004), leaves_at + GLASS)], coloured_from, glass)
+    below(top, leaves, dark)
+    return Window(top, leaves, dark)
 
 
 def round_window(
@@ -285,7 +286,9 @@ def frame_around(
     return made(relief("Frame", layers, depth - frame.proud), frame.material, spot, soft=0.004)
 
 
-def panes(layers: Sequence[Layer], coloured_from: float | None = None) -> Any:
+def panes(
+    layers: Sequence[Layer], coloured_from: float | None = None, glass: str = Material.CLEAR_GLASS
+) -> Any:
     """Glass, of one colour or of two above each other. A bar has to cover where they meet."""
     fronts = [layer.front for layer in layers if layer.front is not None]
     layers = list(layers)
@@ -295,9 +298,9 @@ def panes(layers: Sequence[Layer], coloured_from: float | None = None) -> Any:
         layers.append(Layer(seam, None))
     thing = mesh_object(relief("Panes", layers, max(fronts) + 0.006))
     if coloured_from is None:
-        finish(thing, Material.CLEAR_GLASS)
+        finish(thing, glass)
         return thing
-    finish(thing, Material.CLEAR_GLASS, Material.COLOURED_GLASS)
+    finish(thing, glass, Material.COLOURED_GLASS)
     for face in thing.data.polygons:
         face.material_index = int(face.center.z > coloured_from)
     return thing

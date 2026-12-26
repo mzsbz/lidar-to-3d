@@ -97,7 +97,10 @@ def front_window(stage: Any) -> None:
 
 
 def nave_window(stage: Any) -> None:
-    """The third one on the right side. Its balcony hangs 2 cm further to the back."""
+    """The third one on the right side. Its balcony hangs 2 cm further to the back.
+
+    The rain has taken the paint of its railing, and it is dark behind its panes.
+    """
     spot = Spot(Side.RIGHT, (10.885, 17.74, 6.845))
     _wall(stage, spot, (-1.0, -0.35, 1.0, 2.75), _square(0.7, 0.0, 2.4))
     bars = []
@@ -115,7 +118,7 @@ def nave_window(stage: Any) -> None:
     ]
     made_ = builders.window(
         spot, 1.513, 2.463, 0.30, Frame(side=0.20, top=0.256, proud=0.02, pieces=joints),
-        leaves_at=0.19, border=0.045, bars=bars, boards_to=0.79,
+        leaves_at=0.19, border=0.045, bars=bars, boards_to=0.79, glass=kit.Material.DARK_GLASS,
     )  # fmt: skip
     stage.add(made_.frame, "Nave window")
     railing = builders.balcony(
@@ -124,7 +127,7 @@ def nave_window(stage: Any) -> None:
         bars=13,
         bulge=((-0.047, 1.20), (-0.062, 0.94), (-0.045, 0.84), (-0.017, 0.74), (0.033, 0.54),
                (0.058, 0.44), (0.060, 0.40), (0.048, 0.32), (0.015, 0.27), (-0.057, 0.205)),
-        rings_at=0.715,
+        rings_at=0.715, railing_material=kit.Material.RUSTY_METAL,
     )  # fmt: skip
     stage.add(railing.slab, "Nave balcony")
 

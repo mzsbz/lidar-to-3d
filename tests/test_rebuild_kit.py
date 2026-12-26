@@ -240,9 +240,29 @@ result["parts"] = {name: measured(getattr(made, name)) for name in ("slab", "spo
     assert [railing[1], railing[4], railing[5]] == close([17.125, 18.405, 7.86])
     # The bars bulge out in front of the handrail.
     assert railing[3] == close(10.865 + 0.25 + 0.06)
+    assert parts["railing"]["materials"] == ["painted metal"]
     spout = parts["spout"]["box"]
     assert (spout[1] + spout[4]) / 2 == close(17.765)
     assert spout[3] > 11.07
+
+
+def test_the_caller_says_how_worn_a_railing_is_and_how_dark_a_pane(kit: Kit) -> None:
+    seen = kit(
+        """
+railed = builders.balcony(
+    Spot(Side.FRONT, (0, 0, 0)), width=1.6, out=0.23, height=1.2, slab=((0.05, 0.0), (0.0, 0.2)),
+    shoulder=0.08, bow=1.1, rail_width=1.28, rail_out=0.25, bars=3, bulge=((0.0, 1.0), (0.0, 0.2)),
+    railing_material=kit.Material.RUSTY_METAL,
+)
+glazed = builders.window(
+    Spot(Side.FRONT, (3, 0, 0)), 1.2, 2, 0.3, Frame(side=0.2), leaves_at=0.2, border=0.05,
+    glass=kit.Material.DARK_GLASS,
+)
+result["materials"] = [measured(thing)["materials"] for thing in (railed.railing, glazed.panes)]
+"""
+    )
+
+    assert seen["materials"] == [["rusty metal"], ["dark glass"]]
 
 
 # --- doors

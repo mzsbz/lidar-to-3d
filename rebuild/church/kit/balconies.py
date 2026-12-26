@@ -78,6 +78,7 @@ def balcony(
     bulge: Sequence[Pair],
     rings_at: float | None = None,
     material: str = WHITE,
+    railing_material: str = Material.PAINTED_METAL,
 ) -> Balcony:
     """A balcony on the wall. The spot is the middle of the slab's foot, and all heights count from
     there. `height` goes to the top of the handrail.
@@ -113,7 +114,7 @@ def balcony(
     bead = out - min(inset for inset, z in slab if z < neck)
     spout = made(_spout(bead, neck), Material.BARE_METAL)
     irons = _railing(height, rail_width, rail_out, bars, np.array(bulge, float), rings_at)
-    railing = made(joined("Railing", irons), Material.PAINTED_METAL)
+    railing = made(joined("Railing", irons), railing_material)
     below(top, spout, railing)
     return Balcony(top, spout, railing)
 

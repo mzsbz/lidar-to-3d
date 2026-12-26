@@ -8,6 +8,9 @@ Where each colour comes from:
 - painted metal: the railing of the ramp beside the right tower, and those on the steps in the sun
 - blue metal: the post of the handrail on the left stairs, 59, 62, 146 beside steps of 222, 217,
   225 in the same light, and the bar of the cross on the gable, 88, 92, 168
+- rusty metal: the flat handrail of the third window of the right nave wall, 131, 128, 140 beside a
+  frame of 199, 214, 248. Its bars are too thin to tell, because a thin thing takes the colour of
+  what is behind it in the scan. Where the rust lies is invented
 
 At the foot of a door the paint has dust and large brown flakes, as on the rear side door on the
 right. Every single spot, crack and chip is invented: the scan shows some, but too few to copy.
@@ -106,6 +109,14 @@ def blue_metal() -> Any:
         srgb(52, 55, 124), srgb(76, 81, 146), srgb(84, 84, 116), srgb(88, 76, 96), 3.4, 0.35
     )
     return _metal("Blue metal", blue)
+
+
+def rusty_metal() -> Any:
+    """What years of rain have left of the white paint."""
+    old = _Coat(
+        srgb(186, 169, 154), srgb(158, 140, 125), srgb(118, 101, 89), srgb(146, 115, 97), 0.75, 0.75
+    )
+    return _metal("Rusty metal", old)
 
 
 def _metal(name: str, coat: _Coat) -> Any:
