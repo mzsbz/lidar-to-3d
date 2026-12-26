@@ -10,7 +10,7 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | --- | --- |
 | `uv run python -m rebuild frame --scan SCAN --model MODEL` | measures how the church stands in the scan and compares it with the record; `--write` records it |
 | `uv run python -m rebuild blueprint --scan SCAN --model MODEL` | sorts the scan's points by place, and draws the views and sections of `building.toml` |
-| `uv run python -m rebuild view --side front --box X Y Z X Y Z` | one more straight-on picture of the scan, for example a close one |
+| `uv run python -m rebuild view --side front --box X Y Z X Y Z` | one more straight-on picture of the scan, for example a close one. `--points` draws the scan's own points instead of its mesh |
 | `uv run python -m rebuild section --axis z --at 1.5 --box X Y Z X Y Z` | a cut through the scan, and through the church if it is built |
 | `uv run python -m rebuild trace --side right --box X Y Z X Y Z` | proposes outlines of repairs on a wall from the scan's colours |
 | `uv run python -m rebuild outlines FILE` | draws recorded or proposed outlines beside the scan |
@@ -21,6 +21,24 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time; `--since FILE` begins with what changed since the list that they answered |
 
 `--help` after a command lists its options. `--building FOLDER` takes another building than the church, such as the small house of the tests, and `--out FOLDER` another output folder.
+
+## Looking at the scan's own points
+
+The scan's mesh rounds off or drops whatever is thinner than a few centimetres: wires, clamps, rods and hooks. `view --points` shows the points themselves, each as a square of 6 mm in its own colour and at least one pixel wide, and of several behind each other the nearest. It needs neither Blender nor a graphics card. This is a clamp of the lightning conductor on the left tower, seen from behind:
+
+```sh
+uv run python -m rebuild view --points --side back --box -11.8 2 12.4 -10.2 5 14 --scale 600
+```
+
+**Magenta is a place without a point.** No wall of the church has that colour, while a white gap would look like a white wire. Inside a wall a gap mostly means that something in front of it kept the laser away. So it is a shadow and not the thing itself:
+
+- It lies beside the thing, on the side away from the scanner, and it is as wide as the thing or wider.
+- The scanner stood in several places, so one iron can throw several gaps that run together where it touches the wall. A clamp shows as an upright strip with slanting branches.
+- To find where the thing is, look at the same place from another side, and with `section` for points that hang in the air in front of the wall.
+- Even specks all over a wall are only the distance between its points. They go away at a smaller `--scale`.
+- Large magenta areas are faces that the scanner could not see, such as the top of a cornice, or panes that the laser went through.
+
+The box cuts off what lies in front of it, so a box that begins behind a wall shows the room. A box that holds only the air in front of a wall shows the irons alone. `--grey` and `--of rebuild` are refused with `--points`.
 
 ## Where the files go
 
@@ -48,6 +66,26 @@ uv run python -m rebuild page --since out/parts-before.toml
 ```
 
 The page then begins with `Changes`, one card for each entry that is new, gone or different, and ends that step with one approval of the whole list. Old answers to what did not change stay valid. Those to what changed are shown and no longer count. In the collection `answers` a new answer to something that changed has an id with its version, such as `entry-12-de62bd34`, and the old one stays in `entry-12`. The approval is the document `approval`, with the version of the list in `list`. If there was already one for another version, it is `approval-<version>`.
+
+## What the check measures
+
+| What | When it fails |
+| --- | --- |
+| each region | the median distance from its points to the nearest surface is more than 1 cm, or fewer than 85 % of them lie within 2 cm |
+| each built thing | the median distance is more than 1 cm, over the points to which this thing is the nearest surface. One with fewer than 100 such points and an *invented* one are listed and not judged. The share within 2 cm is shown and not judged |
+| each thin surface | more than half of its squares with 20 to 99 points are more than 3 cm off, from five squares on |
+| each entry | a thing is missing, too many or in another place than the list says |
+
+A region has millions of points, so a small thing in the wrong place shows only in its own distance. What has hardly any points, such as a lightning conductor, is found only by the parts list. `checks.json` has the points, the median and the share of every thing, under `things`.
+
+A failure is fixed, or `church/reasons.toml` says why it may stay. A reason for a distance names either a `region` or an `entry`, and then holds for all things of that entry:
+
+```toml
+[[reason]]
+check = "distance"            # or "parts list" with an entry, or "thin surface" with an entry and facing
+entry = 13
+why = "The door stood open when it was scanned, and it is built closed."
+```
 
 ## The church
 
@@ -219,6 +257,30 @@ cracks.put([platform], site.outlines("front-platform"), 0.01, stone.crack())
 
 The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. The sheet keeps the order of the list, so what matters most stands first, and a title should fit into one line of it. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time. Marks for one sample alone are each a `Patch` of `kit/sample_marks.py`, and stand in the file of the sample. `outlines/` holds only those of the church.
 
+### Uneven bodies
+
+No wall of the church is flat. These files build bodies whose faces follow measured numbers. The numbers stay with the region, as in `front/faces.py`.
+
+| File | What it has |
+| --- | --- |
+| `kit/faces.py` | `Face`, a wall that is not flat, from a table of places in millimetres, and `curve`, a line without a bend through the rows of a table. NumPy alone |
+| `kit/bodies.py` | `slab`, an upright body with any outline, holes and round edges, whose face follows a `Face`; `floor`, the same lying down; `along`, a body along x whose section changes; `layer`, `fade` and `worn` for thin mortar, bleached paint and dust on top of another body; `plain`, which makes an object with few faces at its hidden back |
+| `kit/traced.py` | `put`, which puts the outlines of a region's files on its things and hands each mark over with the right entry and parent |
+
+```python
+from rebuild.church.kit.bodies import plain, slab
+from rebuild.church.kit.faces import Face
+
+# Millimetres along y, from the left to the right, the highest row first.
+rows = [(12, 4, 0, -3, -9), (6, 1, 0, 2, -4), (0, 0, 3, 1, 0)]
+# Its first x, its foot, and the steps from one place to the next along x and z.
+WALL = Face(-3.0, 0.0, (1.5, 2.0), rows)
+outline = [(-3, 0), (3, 0), (3, 4), (-3, 4)]  # x and z, against the clock
+wall = plain(slab("Wall", outline, WALL.at, back=0.4, soft=0.004), kit.Material.WHITE_PLASTER)
+```
+
+A `Face` and a `slab` look to the front. For another side build one that looks to the front and turn it, as `_back` in `front/gable.py` does.
+
 ### Builders
 
 `kit/builders.py` holds what regions build again and again. All sizes are metres, and each builder gives back its things with their materials, hung below one another. A region gives the topmost one to `hand_over` with its entry, and everything below it comes along.
@@ -271,6 +333,7 @@ def build(site: Site) -> None:
 - The path of a moulding runs against the clock as seen from above, and its profile is given outwards and up, as for `swept`. The outline of a slope begins with the left and the right end of its eaves, as seen from outside.
 - What cannot be built is refused, and the message names the size, for example of a frame that leaves nothing of its opening.
 - What a builder makes is whole and clean, because every place of the church has its own wear. How worn a thing is as a whole follows from its material, which the caller chooses: `Frame(material=kit.Material.FLAKED_WOOD)`, `railing_material=kit.Material.RUSTY_METAL` for a balcony, `glass=kit.Material.DARK_GLASS` for a window.
+- The panes of a round window can differ. `look` gets the middle of each pane, counted from the middle of the window, and says which glass it is and how light, from -1 to 1: `look=lambda place: (kit.Material.LIGHT_GLASS, 0.5) if place[0] > 0.1 else (kit.Material.CLEAR_GLASS, 0)`. `LIGHT_GLASS` is blind and pale, and `DARK_GLASS` also stands for a pane that is broken or open. The sample *tower-window-panes* shows all of them.
 - What the scan shows at one place, such as peeled paint at the foot of one door, is an outline of its wall like any other. `kit/paint.py` says what the marks mean on wood:
 
   ```python

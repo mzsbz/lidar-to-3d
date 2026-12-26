@@ -18,21 +18,21 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 
 - [ ] 1.1 Bring the output folder up to date (design 14): build the church, run the full check with its pictures, and make the page. Write `out/parts-before.toml` from the list that the user approved last.
   Verify: `nix develop --command uv run python -m rebuild build --twice` finds no difference, `check` ends with 0 with the front at 0.095 cm and 96.0 %, and `git show dfee269:rebuild/church/parts.toml | cmp - out/parts-before.toml` prints nothing.
-- [ ] 1.2 Write tests for `view --points`, one for each scenario of `rebuild-blueprint`, in `tests/test_rebuild_drawings.py`: the wire, what lies behind, the same corner as in the mesh, the gap, and both refusals. Points and mesh of the small house do not differ, so the test makes its own points.
+- [x] 1.2 Write tests for `view --points`, one for each scenario of `rebuild-blueprint`, in `tests/test_rebuild_drawings.py`: the wire, what lies behind, the same corner as in the mesh, the gap, and both refusals. Points and mesh of the small house do not differ, so the test makes its own points.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_drawings.py -k points` fails, because the option does not exist.
-- [ ] 1.3 Write `view --points` (design 4), one cube in memory at a time.
+- [x] 1.3 Write `view --points` (design 4), one cube in memory at a time.
   Verify: the command of 1.2 passes. `nix develop --command uv run python -m rebuild view --points --side back` of a box of 1.6 m around the clamp of the left conductor, x -11.08 to -10.93 and z 13.12 to 13.35, shows an upright magenta strip with slanting branches. Quote its time, and time and peak memory for the whole front.
-- [ ] 1.4 Write tests for the distance of each thing in `tests/test_rebuild_checks.py`, one for each scenario of `rebuild-checks`, and for the reason that names an entry in `tests/test_rebuild_parts.py`. In `tests/test_rebuild_page.py`: a failed thing is shown with its median.
+- [x] 1.4 Write tests for the distance of each thing in `tests/test_rebuild_checks.py`, one for each scenario of `rebuild-checks`, and for the reason that names an entry in `tests/test_rebuild_parts.py`. In `tests/test_rebuild_page.py`: a failed thing is shown with its median.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py tests/test_rebuild_parts.py tests/test_rebuild_page.py -k thing` fails.
-- [ ] 1.5 Measure and judge each thing (design 5), in `rebuild/checks.py`, the reasons, the summary and the page. Give entry 13 its reason, and write the limit with the table of design 5 as a dated entry into `design-blueprint-and-checks.md`.
+- [x] 1.5 Measure and judge each thing (design 5), in `rebuild/checks.py`, the reasons, the summary and the page. Give entry 13 its reason, and write the limit with the table of design 5 as a dated entry into `design-blueprint-and-checks.md`.
   Verify: the command of 1.4 passes. `nix develop --command uv run python -m rebuild check --region front --without-pictures` ends with 0, names the left leaf of the main door with about 1.35 cm and its reason, and no other thing. If another one fails, stop and report it.
-- [ ] 1.6 Move the builders of uneven bodies and the putting on of marks from `rebuild/church/front/` into the kit (design 8). Tables of measured numbers stay with the front. Keep a copy of `church.npz` and `church.json` from 1.1.
+- [x] 1.6 Move the builders of uneven bodies and the putting on of marks from `rebuild/church/front/` into the kit (design 8). Tables of measured numbers stay with the front. Keep a copy of `church.npz` and `church.json` from 1.1.
   Verify: after `nix develop --command uv run python -m rebuild build` every array of `church.npz` and all of `church.json` are equal to the copies, and `nix develop --command uv run pytest tests/test_rebuild_assembly.py tests/test_rebuild_church.py tests/test_rebuild_faces.py` passes.
-- [ ] 1.7 Write tests, marked `blender`, for the panes of a round window, one for each scenario of `rebuild-kit`, in `tests/test_rebuild_kit.py`.
+- [x] 1.7 Write tests, marked `blender`, for the panes of a round window, one for each scenario of `rebuild-kit`, in `tests/test_rebuild_kit.py`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py -k pane` fails on the light pane.
-- [ ] 1.8 Let `round_window` take a word for each pane (design 8), and add a sample of a tower window with light panes. The approved sample stays.
+- [x] 1.8 Let `round_window` take a word for each pane (design 8), and add a sample of a tower window with light panes. The approved sample stays.
   Verify: the command of 1.7 passes, `nix develop --command uv run python -m rebuild samples --twice` finds no difference, and the picture of the sample *tower-window* is the same as before.
-- [ ] 1.9 Describe `view --points`, what a gap means, the distance of each thing and the new places of the builders in `rebuild/README.md`. Look for loose ends of the front that point at the moved files.
+- [x] 1.9 Describe `view --points`, what a gap means, the distance of each thing and the new places of the builders in `rebuild/README.md`. Look for loose ends of the front that point at the moved files.
   Verify: `nix develop --command uv run python -m rebuild view --help` names the option, and `grep -rn "front.bodies\|front.traced" rebuild tests` prints nothing.
 - [ ] 1.10 Run everything, commit, and report that group 2 is for `modeller`.
   Verify: the gates exit 0, and `git status --short` is empty.
