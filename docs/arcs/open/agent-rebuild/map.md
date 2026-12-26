@@ -68,7 +68,7 @@ Every step after the skeleton is one change or a few. If each building step take
 ## What the church looks like
 
 - **In the condition the scan shows.** The real colours: a freshly painted blue and white front, faded red sides. Repair patches, peeled paint, cracks, stains and writing stay where they are, as the parts list names them. They are made in new materials that copy the scan's pictures; the pictures themselves are not used, because they hold sun glare, shadows, leaves and holes.
-- **The main door is closed.** It is open in the scan, with only scraps of the inside. No interior is built. The belfries are open and are built inside as far as one can see.
+- **The main door is closed.** It is open in the scan, which shows its two leaves swung inwards and only scraps of the inside. No interior is built. The belfries are open and are built inside as far as one can see.
 - **Around it:** steps, forecourt, ground and new trees. No car, people, poles or signs.
 
 ## Design sittings

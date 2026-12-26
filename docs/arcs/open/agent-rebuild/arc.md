@@ -44,6 +44,12 @@ With the map, the same day:
 
 - The condition of the building is kept as it was captured, with its repair patches, peeled paint, stains and writing. It is copied in new materials, without the scan's own pictures.
 
+The same day, with the design of the look:
+
+- Late afternoon light for the film pictures, overcast light for judging colours, and six cameras with the front and the right side as the main shot.
+- Repairs, large stains, cracks and writing are traced from the scan and filled with new material. What the left wall hides is invented to match the right one.
+- The main door is white, with a tall diamond on each leaf. The user pointed out that the scan shows the leaves, swung inwards.
+
 ## Progress
 
 - [x] Exploration written down
@@ -52,7 +58,7 @@ With the map, the same day:
 - [x] Open questions answered
 - [x] Map
 - [x] Skeleton: blueprint, parts list, volumes, assembly, checks (`rebuild-skeleton`, #49). The list has 214 entries, 193 to build and 21 left out, and the user approved it on 2026-12-26. The church is rough shapes with 3,372 triangles
-- [ ] Design sitting on the look
+- [x] Design sitting on the look: [design-look.md](design-look.md)
 - [ ] Kit
 - [ ] Front and towers, judged by the user
 - [ ] Nave
@@ -62,9 +68,8 @@ With the map, the same day:
 
 ## Next step
 
-1. **The design sitting on the look**, with the user: the materials, how the condition of the building is copied in them, and the cameras and light of the fixed pictures. Its result is `design-look.md` in this folder.
-2. **The kit**, built from it.
-3. **The front**, which the user judges before the rest is built. The limits of the checks are looked at again then.
+1. **The kit**, built from [design-look.md](design-look.md). It begins with a piece of the red wall, which the user has to accept before a large wall is built. The kit also corrects entry 13 of the parts list, the leaves of the main door.
+2. **The front**, which the user judges before the rest is built. The limits of the checks are looked at again then.
 
 How the tools are used is in [rebuild/README.md](../../../../rebuild/README.md), and their rules are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md). The close views of the scan do not show very thin things, such as a lightning conductor; until #50 is done, look for those in sections, which hold the scan's own points.
 

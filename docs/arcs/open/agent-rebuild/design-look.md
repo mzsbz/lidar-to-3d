@@ -1,0 +1,96 @@
+# Design: look
+
+How the rebuilt church looks: its materials, the worn condition of its walls, the light and the cameras. Settled with the user on 2026-12-26. How the code does it belongs to the changes that build it. The structure is in [map.md](map.md).
+
+It rests on quick studies: the rough church in plain colours with the trial tower on both sides, in three kinds of light and from six cameras, and one piece of the right nave wall, about 5 by 4.6 m, copied in a new material. They are in `out/look-sitting/` on the user's computer, which Git ignores.
+
+## Materials
+
+1. **White, blue, cream and red plaster**
+2. **Grey repair mortar**
+3. **Weathered cement and stone**, for ledges, low walls, the platform and the steps, and sandstone for the frame and sill of the main door
+4. **Roof tiles**
+5. **Painted wood and painted metal**
+6. **Bare metal**, including the bells
+7. **Glass**, clear and coloured
+8. **Ground:** asphalt, earth and grass
+
+They belong to the kit, and every region takes them from there. The leaves and bark of the new trees belong to the surroundings.
+
+**Colours come from places in the scan without glare and shadow**, and are judged in the neutral light. The scan's colours are not true: sunlit walls are burnt out to white, and shaded ones have a blue cast.
+
+## The worn condition
+
+1. **Each repair, large stain, crack and piece of writing is copied where it is.** Its outline is traced from the scan and filled with new material.
+2. **An outline is a list of measured points**, like every other size of the church. No part of the scan's picture is stored or used, so decision 8 of the map holds.
+3. **A program may propose outlines, and the modeller decides.** In the study it found most repairs, but missed several large ones and took some shadows for repairs. Each outline is looked at beside the scan.
+4. **Light in the scan is not condition.** Shadows, glare, leaves and pictures of people are not copied. A mark is copied only if it cannot be one of those. In doubt the user is asked.
+5. **Fine grain, small dirt and the frayed edge of a repair are invented.** They are too small for the scan. Larger marks are never invented where the scan shows the wall: the first study had random cracks, which was wrong.
+6. **Repairs differ from each other** in tone, roughness and edge, and the wall between them has many tones. The study failed here: its repairs were too even, its edges too clean, and its wall had too few colours.
+
+## What the scan does not show
+
+- **The left wall of the nave** is hidden in large parts by glare and by shadows of leaves. What can be seen is copied. The rest is invented in the manner of the right wall and marked *invented*.
+- The same holds for any other wall behind leaves or in glare.
+
+## The main door
+
+It is closed and white, with two leaves that are alike. The scan shows them swung inwards. The left one is seen from top to bottom, the right one only in part.
+
+| On each leaf | Heights above the forecourt |
+| --- | --- |
+| The leaf, about 1.2 m wide | 1.15 to 4.86 m |
+| Upper panel | 2.72 to 4.66 m |
+| Tall diamond of thin raised strips in it, about 75 cm wide | 2.80 to 4.50 m |
+| Lower panel, below a plain crossbar | 1.56 to 2.43 m |
+| Small diamond in it, about as wide | 1.66 to 2.36 m |
+| Plain board at the foot | up to 1.37 m |
+
+A narrow raised strip runs along the free edge from top to bottom. The leaves are grey-brown in the scan because they stand in the shade; the white comes from the user. The dark red wood behind the opening belongs to an inner frame 2.4 m further in and is not built.
+
+**The parts list is wrong here.** Entry 13 calls the leaves *invented*. The change that builds the kit corrects it to *partly seen*.
+
+## Light
+
+- **Late afternoon** for the film pictures: a low, warm sun from the front right, 13 degrees high in the study. It grazes the front, so that ledges and rough plaster show, and lights the right side fully.
+- **Overcast** for judging colours, because the warm sun tints everything orange.
+
+Midday, which is nearest to the scan, was the third choice. It is flatter and lost.
+
+## Cameras
+
+| Picture | Stands at | Looks at | Lens |
+| --- | --- | --- | --- |
+| 1. Main shot: front and right side | 29, -31, 1.5 | 1, 5, 11.2 | 28 mm |
+| 2. Straight on | 0, -70, 4 | 0, 0, 13 | 52 mm |
+| 3. Right side with the patched wall | 26, 34, 2.8 | 9.5, 13, 7 | 24 mm |
+| 4. Door and steps | 3.8, -12.5, 1.2 | -0.4, 0, 5 | 28 mm |
+| 5. Belfry | -4, -19, 19 | -9.3, 2, 17.5 | 52 mm |
+| 6. From the air | -34, -36, 32 | 0, 17, 7 | 32 mm |
+
+Places are in metres of the church frame, lenses for a sensor 36 mm wide, and pictures are 16 to 9. The six cameras are fixed, their framing is not: in the study the right spire touches the upper edge of picture 1. It is adjusted when the front stands.
+
+**Pictures 4 and 5 are the closest, so they decide how fine the detail has to be.** Things that no picture shows closely may be simpler.
+
+These pictures are for judging the look. The cameras that compare the church with the scan stay as they are.
+
+## Order
+
+**The kit proves the red wall first.** The same piece of the right wall is made again with the kit's material and shown beside the scan. No large wall is built before the user has accepted it.
+
+## Played through
+
+| Case | Result |
+| --- | --- |
+| A diagonal shadow lies across the right wall | Not copied. The repairs under it are |
+| A repair goes on behind a window's balcony | Its outline is closed behind the balcony, where nobody sees it |
+| A repair runs from the wall over the band at its foot | One outline for both, so that it does not break at the edge |
+| The upper left wall is burnt out to white | Red plaster with invented repairs, marked *invented* |
+| A dark spot may be a stain or a leaf's shadow | The user is asked, with a picture |
+| Writing on a wall | Copied, as the parts list names it |
+| The front looks orange in picture 1 | Judged in the overcast light before a colour is changed |
+
+## Left to other steps
+
+- **Trees, ground beyond the scan and what stands on the horizon:** the sitting on the surroundings. In the studies the church stood on a bare plain.
+- **Final film pictures:** the last step of the arc.
