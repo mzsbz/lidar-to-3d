@@ -78,3 +78,10 @@ position = [-6.0, -9.0, 1.7]
 target = [0.0, 2.0, 2.5]
 lens = 28
 size = [640, 480]
+
+[[film]]
+name = "corner"
+position = [9.0, -11.0, 1.7]
+target = [0.0, 2.0, 2.5]
+lens = 28
+size = [640, 360]

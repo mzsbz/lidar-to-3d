@@ -32,6 +32,8 @@ class Light(StrEnum):
     NONE = "none"
     SOFT = "soft"
     GREY = "grey"
+    AFTERNOON = "afternoon"
+    OVERCAST = "overcast"
 
 
 @dataclass(frozen=True)

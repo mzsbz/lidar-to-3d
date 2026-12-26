@@ -156,6 +156,23 @@ def _build(options: argparse.Namespace) -> int:
     return 0
 
 
+def _film(options: argparse.Namespace) -> int:
+    from rebuild import drawings, film
+    from rebuild.drawings import Light
+
+    building, out = Building.read(options.building), _out(options)
+    light = Light(options.light) if options.light else None
+    shots = film.shots(building, out, options.only or (), light)
+    if not (out / assembly.FILE).is_file():
+        raise LidarTo3dError(
+            f"{out / assembly.FILE} does not exist. Make it with: {assembly.BUILD_IT}"
+        )
+    drawings.render(out / assembly.FILE, shots)
+    for shot in shots:
+        print(shot.path)
+    return 0
+
+
 def _check(options: argparse.Namespace) -> int:
     from rebuild import blueprint, checks
 
@@ -296,6 +313,11 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument(
         "--twice", action="store_true", help="build it a second time and refuse any difference"
     )
+
+    text = "draw the church from the film cameras, in the late afternoon and the overcast light"
+    command = add("film", _film, text)
+    command.add_argument("--only", nargs="+", metavar="NAME", help="only these cameras")
+    command.add_argument("--light", choices=["afternoon", "overcast"], help="only this light")
 
     text = "compare the church with the parts list and the scan, and draw it from fixed cameras"
     command = add("check", _check, text)

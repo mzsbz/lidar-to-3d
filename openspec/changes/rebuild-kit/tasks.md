@@ -43,11 +43,11 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 4. Lights, film cameras and samples
 
-- [ ] 4.1 Write `tests/test_rebuild_film.py` for `rebuild-film`: the church's six cameras with the values of `design-look.md`, 16 to 9; a building without any; one camera and one light alone. Marked `blender`: the right side brighter than the left and redder than in the overcast light; the grey card within 2 of 255; a comparison picture drawn after a film picture equal to one drawn alone; a picture that is not blank with the GPU hidden. Pin the lights in `tests/test_vocabularies.py`.
+- [x] 4.1 Write `tests/test_rebuild_film.py` for `rebuild-film`: the church's six cameras with the values of `design-look.md`, 16 to 9; a building without any; one camera and one light alone. Marked `blender`: the right side brighter than the left and redder than in the overcast light; the grey card within 2 of 255; a comparison picture drawn after a film picture equal to one drawn alone; a picture that is not blank with the GPU hidden. Pin the lights in `tests/test_vocabularies.py`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py` fails because `building.toml` refuses `[[film]]`.
-- [ ] 4.2 Write the two lights, the `[[film]]` tables of the church and of the small house, and the command `film` (design 7).
+- [x] 4.2 Write the two lights, the `[[film]]` tables of the church and of the small house, and the command `film` (design 7).
   Verify: the command of 4.1 passes, and `git diff b2b1822 -- rebuild/church/building.toml` only adds `[[film]]` tables.
-- [ ] 4.3 Build the church with its empty regions and draw the film pictures. Look at all twelve beside `out/look-sitting/sheet-cameras.jpg` of the main checkout.
+- [x] 4.3 Build the church with its empty regions and draw the film pictures. Look at all twelve beside `out/look-sitting/sheet-cameras.jpg` of the main checkout.
   Verify: `nix develop --command uv run python -m rebuild build` and then `nix develop --command uv run python -m rebuild film` succeed. The report says what differs from the study, and how long a picture takes.
 - [ ] 4.4 Write `tests/test_rebuild_samples.py` for the requirements of `rebuild-kit` on samples, with two samples of the test's own. Without Blender: the sheet's width, columns and letters, a copied place beside the scan, no blueprint. Marked `blender`: both lights, one sample alone, the church file unchanged, an image refused, equal twice, and noise with the clock as its seed found.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_samples.py` fails because `rebuild.samples` does not exist.
