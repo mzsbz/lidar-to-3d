@@ -32,7 +32,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
   Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py` fails on the new tests.
 - [x] 1.9 Write `--kelvin` and `--scan`, put one constant of 3700 K in place of the sun's colour, and frame the three cameras (design 8 and 9). Correct the table of the cameras in `design-look.md` with a dated line.
   Verify: the command of 1.8 passes. Draw `nix develop --command uv run python -m rebuild film` before and after for the camera *right-side*, whose framing stays: no pixel of the late afternoon differs by more than 4 of 255 on average. Look at *main*, *straight-on* and *door*: nothing is cut off.
-- [ ] 1.10 Describe the new options, the key `runs`, marks without an entry and the folder of a region in `rebuild/README.md`. Draw the scan from *main*, *straight-on* and *door* for the next groups. Run everything, commit and report that group 2 is for `modeller`.
+- [x] 1.10 Describe the new options, the key `runs`, marks without an entry and the folder of a region in `rebuild/README.md`. Draw the scan from *main*, *straight-on* and *door* for the next groups. Run everything, commit and report that group 2 is for `modeller`.
   Verify: the gates exit 0, each new option is in `--help`, `nix develop --command uv run python -m rebuild film --scan --only main straight-on door` writes three pictures, and `git status --short` is empty.
 
 ## 2. Volumes and large shapes (`modeller`)
