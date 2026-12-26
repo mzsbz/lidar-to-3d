@@ -11,8 +11,13 @@ import numpy as np
 import pytest
 import rebuild_scene as scene
 from in_blender import look_at
+from PIL import Image
 
+from rebuild import drawings
 from rebuild.__main__ import main
+from rebuild.box import Box
+from rebuild.drawings import Light, Shot
+from rebuild.views import Side, View
 
 pytestmark = pytest.mark.blender
 
@@ -673,6 +678,63 @@ def test_two_regions_share_one_material(tmp_path: Path) -> None:
     used = {part["name"]: part["materials"] for part in church["parts"] if part["materials"]}
     assert used == {"Front wall": ["red plaster"], "Side walls": ["red plaster"]}
     assert list(church["materials"]) == ["red plaster"]
+
+
+# One slab of a metre for each mark, one after the other along y, and the last one without any.
+CEMENT = """
+from rebuild.church.kit import stone
+from rebuild.church.kit.objects import made
+from rebuild.for_blender import marks
+from rebuild.outlines import Mark, Outline, Wall
+from rebuild.parts import Seen
+from rebuild.volumes import box
+
+square = ((0.3, 0.3), (0.7, 0.3), (0.7, 0.7), (0.3, 0.7))
+each = {
+    "dirt": (Mark.STAIN, 0.0), "growth": (Mark.STAIN, 0.67), "lime": (Mark.STAIN, 1.0),
+    "broken": (Mark.FADED, 0.5), "repair": (Mark.REPAIR, 0.0), "crack": (Mark.CRACK, 0.5),
+    "nothing": None,
+}
+for i, (name, what) in enumerate(each.items()):
+    slab = made(box(name, (0, 2 * i, 0, 1, 2 * i + 1, 1)), kit.Material.CEMENT)
+    if what is None:
+        continue
+    kind, tone = what
+    if kind is Mark.CRACK:
+        line = ((2 * i + 0.5, 0.2), (2 * i + 0.5, 0.8))
+        mark = Outline(1, kind, 5, Seen.SEEN, line=line, width=0.04)
+    else:
+        points = tuple((2 * i + y, z) for y, z in square)
+        mark = Outline(1, kind, 5, Seen.SEEN, points, tone=tone, edge=0.4)
+    marks.put([slab], Wall(name, Side.RIGHT, (mark,)), line_material=stone.crack())
+bpy.ops.wm.save_as_mainfile(filepath=str(path / "slabs.blend"))
+result["names"] = list(each)
+"""
+
+
+def test_cement_shows_every_mark_it_knows_and_none_without_outlines(
+    kit: Kit, tmp_path: Path
+) -> None:
+    against = {}
+    for i, name in enumerate(kit(CEMENT)["names"]):
+        view = View(name, Side.RIGHT, Box.of([0.5, 2 * i, 0, 1.5, 2 * i + 1, 1]), 100)
+        shown = tmp_path / f"{name}.png"
+        drawings.render(tmp_path / "slabs.blend", [Shot(view, Light.OVERCAST, shown)])
+        with Image.open(shown) as picture:
+            colours = np.asarray(picture.convert("RGB"), float)
+        middle = colours[40:60, 49:51] if name == "crack" else colours[36:64, 36:64]
+        beside = np.concatenate([colours[10:90, 5:20], colours[10:90, 80:95]], axis=1)
+        against[name] = np.median(middle, axis=(0, 1)) / np.median(beside, axis=(0, 1))
+
+    assert against["nothing"] == pytest.approx(1, abs=0.04)
+    assert against["dirt"].max() < 0.75
+    red, green, blue = against["growth"]
+    assert green > red and green > 1.15 * blue
+    assert against["lime"].min() > 1.05
+    red, green, blue = against["broken"]
+    assert red > green > blue and red > 1.1 * blue  # the core is warmer than its skin
+    assert against["repair"].max() < 0.93
+    assert against["crack"].max() < 0.75
 
 
 def test_two_callers_share_one_material(kit: Kit) -> None:

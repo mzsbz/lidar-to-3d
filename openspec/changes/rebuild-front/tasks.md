@@ -77,7 +77,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 
 ## 6. Marks (`modeller`)
 
-- [ ] 6.1 Write tests, marked `blender`: in `tests/test_rebuild_plaster.py` a stain that runs across has level streaks and one without `runs` upright ones; in `tests/test_rebuild_kit.py` cement shows each kind of mark, and none without outlines.
+- [x] 6.1 Write tests, marked `blender`: in `tests/test_rebuild_plaster.py` a stain that runs across has level streaks and one without `runs` upright ones; in `tests/test_rebuild_kit.py` cement shows each kind of mark, and none without outlines.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_plaster.py tests/test_rebuild_kit.py` fails on them.
 - [ ] 6.2 Let the plaster read `runs` and the cement read marks (design 5). Correct the smears of the sample *white-plaster*, and add a sample of worn cement at the left end of the platform.
   Verify: the command of 6.1 passes, `nix develop --command uv run python -m rebuild samples --twice` finds no difference, and the pictures of both samples stand beside the scan in the report.
