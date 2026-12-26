@@ -50,7 +50,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 
 ## 3. Gable, clock and cross (`modeller`)
 
-- [ ] 3.1 Build the arch moulding with its ledge and its broken part, and the cover along the scrolls (31 to 33). Trace the scrolls in a view of at least 400 pixels for each metre, left and right on their own.
+- [x] 3.1 Build the arch moulding with its ledge and its broken part, and the cover along the scrolls (31 to 33). Trace the scrolls in a view of at least 400 pixels for each metre, left and right on their own.
   Verify: `nix develop --command uv run python -m rebuild view --of rebuild --side front --box -7.6 -0.9 11.9 7.8 1.0 19.3 --scale 140` beside `blueprint/views/front-gable-colour.png`: no part of the outline is more than 3 cm off, measured at ten places that the report lists.
 - [ ] 3.2 Build ring, plate, dial, numerals, hands, both holes and the cross (34 to 38). The dark shape below the hands is their shadow and is not built.
   Verify: a view of 500 pixels for each metre of the clock beside the scan, with `nix develop --command uv run python -m rebuild view`: all twelve numerals and the time are the same.

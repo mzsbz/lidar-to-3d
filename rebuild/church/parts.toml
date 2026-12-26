@@ -304,7 +304,7 @@ name = "Curved gable wall"
 region = "front"
 action = "build"
 seen = "seen"
-places = [[-7.5, 0.2, 11.6, 7.65, 0.95, 17.65]]
+places = [[-7.5, 0.28, 11.6, 7.65, 0.87, 17.65]]
 note = "Its top is a line of scrolls"
 
 [[part]]
@@ -313,8 +313,8 @@ name = "Blue moulding on the gable"
 region = "front"
 action = "build"
 seen = "seen"
-places = [[-7.4, -0.03, 12.45, 7.4, 0.32, 16.55]]
-note = "Level at both sides, with a large arch around the clock"
+places = [[-7.55, -0.03, 12.43, 7.7, 0.47, 16.57]]
+note = "Level at both sides, with a large arch around the clock. Its top is a ledge up to the wall"
 
 [[part]]
 number = 32
@@ -322,8 +322,8 @@ name = "Broken edge of the gable moulding"
 region = "front"
 action = "build"
 seen = "partly seen"
-places = [[5.95, -0.03, 12.4, 7.35, 0.3, 12.65]]
-note = "The lower edge of the right part is damaged. Built as the scan shows it"
+places = [[5.96, 0.19, 12.43, 7.4, 0.31, 12.57]]
+note = "The lower edge of the right part hangs loose, below a ragged gap of 1 to 4 cm"
 
 [[part]]
 number = 33

@@ -74,7 +74,7 @@ GABLE_OUTSIDE = Ends(0.455, 0.434)  # above it, from 13.2 m on
 GABLE_FOOT = Ends(0.225, 0.208)  # the low band at its foot
 GABLE_FOOT_TOP = Ends(12.13, 12.03)
 GABLE_MOULDING = Ends(12.89, 12.80)  # the upper edge of the moulding's nose
-GABLE_BACK = 0.93  # the roof of the nave begins behind it. Few points show it: 0.88 to 0.95
+GABLE_BACK = 0.87  # the roof of the nave begins behind it. Half of its few points: 0.85 to 0.90
 GABLE_TOP = 17.84  # under the cross
 GABLE_REACH = Ends(-7.65, 7.80)  # it ends here, inside the bell chambers
 
@@ -465,7 +465,7 @@ def _nave() -> list[Shape]:
         loft(
             "Rough nave roof between the towers",
             Axis.Y,
-            [(y, _nave_roof(y, -7.45, 7.6)) for y in (0.9, 3.0, start + 0.1)],
+            [(y, _nave_roof(y, -7.45, 7.6)) for y in (GABLE_BACK - 0.03, 3.0, start + 0.1)],
         ),
         loft(
             "Rough nave roof",

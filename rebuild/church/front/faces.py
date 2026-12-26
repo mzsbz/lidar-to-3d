@@ -33,6 +33,28 @@ class Face:
         return np.sum(parts, axis=0)
 
 
+def curve(at: np.ndarray, places: np.ndarray, values: np.ndarray) -> np.ndarray:
+    """Values for more places, on a curve without a bend through those of a table."""
+    slope = np.gradient(values, places, axis=0)
+    before = np.clip(np.searchsorted(places, at, side="right") - 1, 0, len(places) - 2)
+    step = np.diff(places)[before]
+    t = (at - places[before]) / step
+    weights = (
+        2 * t**3 - 3 * t**2 + 1,
+        (t**3 - 2 * t**2 + t) * step,
+        3 * t**2 - 2 * t**3,
+        (t**3 - t**2) * step,
+    )
+    parts = (values[before], slope[before], values[before + 1], slope[before + 1])
+    return sum(
+        (
+            w.reshape(-1, *[1] * (values.ndim - 1)) * part
+            for w, part in zip(weights, parts, strict=True)
+        ),
+        np.zeros((len(at), *values.shape[1:])),
+    )
+
+
 def _between(place: np.ndarray, count: int) -> tuple[np.ndarray, np.ndarray]:
     """The place before it, and the share of the way to the next one."""
     inside = np.clip(place, 0, count - 1)

@@ -7,6 +7,7 @@ from typing import Any
 import bmesh  # pyright: ignore[reportMissingImports]
 import numpy as np
 
+from rebuild.church.front import faces
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, rectangle, relief
 from rebuild.shapes import lofted
@@ -66,6 +67,29 @@ def floor(
 def along(name: str, places: Sequence[float], outline: Callable[[float], Sequence[Pair]]) -> Shape:
     """A body along x. `outline` says for a place what its section is there, in y and z."""
     return lofted(name, [np.insert(np.array(outline(x), float), 0, x, axis=1) for x in places])
+
+
+def wander(count: int, every: int, by: float, seed: int) -> np.ndarray:
+    """How far a border strays at each of so many sections: up to `by`, and always the same."""
+    knots = np.random.default_rng(seed).uniform(-by, by, count // every + 2)
+    return faces.curve(np.arange(count), np.arange(len(knots)) * every, knots)
+
+
+def layer(name: str, rings: Sequence[np.ndarray]) -> Shape:
+    """A thin body on top of another one. Its ends are in it, and have the small faces of a tint."""
+
+    def end(ring: np.ndarray) -> list[np.ndarray]:
+        middle = ring.mean(axis=0)
+        return [middle + (ring - middle) * share for share in (0.05, 0.3, 0.55, 0.8)]
+
+    return lofted(name, [*end(rings[0]), *rings, *reversed(end(rings[-1]))])
+
+
+def stretches(there: np.ndarray) -> list[slice]:
+    """Where something is there at two sections or more that follow each other."""
+    ends = np.flatnonzero(np.diff(np.concatenate([[False], there, [False]]).astype(int)))
+    pairs = zip(ends[::2].tolist(), ends[1::2].tolist(), strict=True)
+    return [slice(start, end) for start, end in pairs if end - start > 1]
 
 
 def plain(shape: Shape, material: str, hidden: Pair3 = (0, 1, 0)) -> Any:
