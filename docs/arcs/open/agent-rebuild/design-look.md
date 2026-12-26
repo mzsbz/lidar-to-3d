@@ -24,7 +24,7 @@ They belong to the kit, and every region takes them from there. The leaves and b
 1. **Each repair, large stain, crack and piece of writing is copied where it is.** Its outline is traced from the scan and filled with new material.
 2. **An outline is a list of measured points**, like every other size of the church. No part of the scan's picture is stored or used, so decision 8 of the map holds.
 3. **A program may propose outlines, and the modeller decides.** In the study it found most repairs, but missed several large ones and took some shadows for repairs. Each outline is looked at beside the scan.
-4. **Light in the scan is not condition.** Shadows, glare, leaves and pictures of people are not copied. A mark is copied only if it cannot be one of those. In doubt the user is asked.
+4. **Light in the scan is not condition.** Shadows, glare, leaves and pictures of people are not copied. A mark is copied only if it cannot be one of those. In doubt it is not copied as something that it may not be: `modeller` decides, records it as *partly seen* or *invented* or leaves it out, and lists it in the report. (Changed on 2026-12-26: before, the user decided in doubt.)
 5. **Fine grain, small dirt and the frayed edge of a repair are invented.** They are too small for the scan. Larger marks are never invented where the scan shows the wall: the first study had random cracks, which was wrong.
 6. **Repairs differ from each other** in tone, roughness and edge, and the wall between them has many tones. The study failed here: its repairs were too even, its edges too clean, and its wall had too few colours.
 
@@ -93,7 +93,7 @@ These pictures are for judging the look. The cameras that compare the church wit
 | A repair goes on behind a window's balcony | Its outline is closed behind the balcony, where nobody sees it |
 | A repair runs from the wall over the band at its foot | One outline for both, so that it does not break at the edge |
 | The upper left wall is burnt out to white | Red plaster with invented repairs, marked *invented* |
-| A dark spot may be a stain or a leaf's shadow | The user is asked, with a picture |
+| A dark spot may be a stain or a leaf's shadow | Not copied as something that it may not be. `modeller` decides, records it as *partly seen* or *invented* or leaves it out, and lists it in the report (changed on 2026-12-26) |
 | Writing on a wall | Copied, as the parts list names it |
 | The front looks orange in picture 1 | Judged in the overcast light before a colour is changed |
 

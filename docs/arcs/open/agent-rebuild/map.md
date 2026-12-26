@@ -77,7 +77,9 @@ Each brings its open questions to the user once, before its first change:
 
 - **Blueprint and checks**, before the skeleton: format of the parts list, which surfaces count as thinly scanned, the limits of the checks.
 - **Look**, before the kit: materials, how much wear, cameras and light of the fixed pictures.
-- **Each region**, before it is built: its parts list, and what has to be invented. This can be short.
+- **Each region**, before it is built: its parts list, and what has to be invented. This can be short. *No longer, see below.*
+
+**2026-12-26: the regions have no sitting any more.** The user wants less to decide. The plan of each region and `modeller` decide by the scan and the agreed design, and write down what they decided. The user sees the result.
 
 ## Out of scope
 
