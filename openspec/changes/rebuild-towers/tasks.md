@@ -16,7 +16,7 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 
 ## 1. Tools, kit and output folder (`apply`)
 
-- [ ] 1.1 Bring the output folder up to date (design 14): build the church, run the full check with its pictures, and make the page. Write `out/parts-before.toml` from the list that the user approved last.
+- [x] 1.1 Bring the output folder up to date (design 14): build the church, run the full check with its pictures, and make the page. Write `out/parts-before.toml` from the list that the user approved last.
   Verify: `nix develop --command uv run python -m rebuild build --twice` finds no difference, `check` ends with 0 with the front at 0.095 cm and 96.0 %, and `git show dfee269:rebuild/church/parts.toml | cmp - out/parts-before.toml` prints nothing.
 - [x] 1.2 Write tests for `view --points`, one for each scenario of `rebuild-blueprint`, in `tests/test_rebuild_drawings.py`: the wire, what lies behind, the same corner as in the mesh, the gap, and both refusals. Points and mesh of the small house do not differ, so the test makes its own points.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_drawings.py -k points` fails, because the option does not exist.
