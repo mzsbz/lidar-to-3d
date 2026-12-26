@@ -110,7 +110,7 @@ On 2026-12-26 the user saw the sheet of all samples and approved it, together wi
 
 And these are left to the regions:
 
-- **The front in the late afternoon:** blue turns greyish purple and white turns beige. When the front stands, the user sees it in two or three warmths of light and chooses. Its smears run sideways in the scan; those of the sample run down.
+- **The front in the late afternoon:** blue turns greyish purple and white turns beige. When the front stands, the user sees it in two or three warmths of light and chooses. Its smears run sideways in the scan; those of the sample ran down, until the front taught the kit to do both (2026-12-27).
 - **The towers:** the crumbled lime on the edge of the cornices is built as real shape, and some panes of the round windows are light.
 - **The rear wing:** the pale yellow patches at the foot of its right wall are marks and not a fifth colour of plaster.
 
