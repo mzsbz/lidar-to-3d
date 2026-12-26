@@ -152,6 +152,10 @@ SAMPLES: list[Sample] = [
         (6.9, -3.2, 1.45), (7.9, -1.35, 0.55),
     ),
     _sample(
+        "worn-cement", "Worn cement: left end of the platform", Side.FRONT,
+        (-13.2, -1.6, 0.2, -9.4, -1.0, 1.0), 400, (-13.6, -3.6, 1.5), (-11.9, -1.35, 0.55), 40,
+    ),
+    _sample(
         "painted-wood", "Painted wood", Side.RIGHT, (10.5, 7.95, 2.55, 11.0, 8.95, 4.1), 500,
         (12.1, 7.6, 3.5), (10.66, 8.4, 3.3),
     ),

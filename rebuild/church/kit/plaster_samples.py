@@ -15,7 +15,7 @@ from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, arc, rectangle, relief
 from rebuild.church.kit.sample_marks import Patch, put_marks
 from rebuild.for_blender.site import mesh_object
-from rebuild.outlines import Mark
+from rebuild.outlines import Mark, Runs
 from rebuild.parts import Seen
 from rebuild.shapes import lofted
 from rebuild.views import Axis, Side
@@ -46,22 +46,27 @@ _SMEARS = (
     Patch(
         Mark.STAIN,
         (
-            (2.90, 4.80), (2.98, 4.825), (3.06, 4.785), (3.15, 4.745), (3.24, 4.69), (3.22, 4.65),
-            (3.12, 4.66), (3.03, 4.685), (2.95, 4.72),
+            (2.905, 4.800), (2.965, 4.812), (3.050, 4.775), (3.130, 4.738), (3.205, 4.700),
+            (3.225, 4.665), (3.120, 4.668), (3.030, 4.705), (2.950, 4.752),
         ),
-        tone=0.6, edge=1.0,
+        tone=0.6, edge=0.7, runs=Runs.ACROSS,
     ),
     Patch(
         Mark.STAIN,
         (
-            (2.97, 4.15), (3.07, 4.21), (3.2, 4.185), (3.35, 4.155), (3.5, 4.16), (3.62, 4.13),
-            (3.66, 4.06), (3.74, 4.01), (3.6, 3.965), (3.45, 3.98), (3.3, 4.01), (3.12, 4.06),
+            (2.995, 4.150), (3.050, 4.178), (3.160, 4.150), (3.300, 4.105), (3.420, 4.100),
+            (3.505, 4.128), (3.600, 4.130), (3.620, 4.072), (3.685, 4.030), (3.620, 4.004),
+            (3.450, 4.018), (3.300, 4.050), (3.120, 4.090), (3.015, 4.112),
         ),
-        tone=0.6, edge=1.0,
+        tone=0.6, edge=0.7, runs=Runs.ACROSS,
     ),
     Patch(
-        Mark.STAIN, ((3.86, 4.015), (4.02, 4.06), (4.15, 4.09), (4.15, 4.045), (4.0, 4.0)),
-        tone=0.6, edge=1.0,
+        Mark.STAIN,
+        (
+            (3.850, 4.018), (3.900, 4.045), (4.010, 4.058), (4.120, 4.072), (4.145, 4.050),
+            (4.030, 4.030), (3.930, 4.016),
+        ),
+        tone=0.6, edge=0.7, runs=Runs.ACROSS,
     ),
 )  # fmt: skip
 

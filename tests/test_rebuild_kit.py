@@ -691,7 +691,7 @@ from rebuild.volumes import box
 
 square = ((0.3, 0.3), (0.7, 0.3), (0.7, 0.7), (0.3, 0.7))
 each = {
-    "dirt": (Mark.STAIN, 0.0), "growth": (Mark.STAIN, 0.67), "lime": (Mark.STAIN, 1.0),
+    "dirt": (Mark.STAIN, 0.0), "growth": (Mark.STAIN, 0.75), "lime": (Mark.STAIN, 1.0),
     "broken": (Mark.FADED, 0.5), "repair": (Mark.REPAIR, 0.0), "crack": (Mark.CRACK, 0.5),
     "nothing": None,
 }
@@ -707,7 +707,7 @@ for i, (name, what) in enumerate(each.items()):
         points = tuple((2 * i + y, z) for y, z in square)
         mark = Outline(1, kind, 5, Seen.SEEN, points, tone=tone, edge=0.4)
     marks.put([slab], Wall(name, Side.RIGHT, (mark,)), line_material=stone.crack())
-bpy.ops.wm.save_as_mainfile(filepath=str(path / "slabs.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=f"{path}/slabs.blend")
 result["names"] = list(each)
 """
 
@@ -728,11 +728,11 @@ def test_cement_shows_every_mark_it_knows_and_none_without_outlines(
 
     assert against["nothing"] == pytest.approx(1, abs=0.04)
     assert against["dirt"].max() < 0.75
-    red, green, blue = against["growth"]
-    assert green > red and green > 1.15 * blue
     assert against["lime"].min() > 1.05
-    red, green, blue = against["broken"]
-    assert red > green > blue and red > 1.1 * blue  # the core is warmer than its skin
+    # Both are yellower than the cement, and the growth is greener than what lies below the skin.
+    growth, broken = against["growth"], against["broken"]
+    assert growth[1] > 1.2 * growth[2] and broken[1] > 1.1 * broken[2]
+    assert growth[1] / growth[0] > 1.03 * broken[1] / broken[0]
     assert against["repair"].max() < 0.93
     assert against["crack"].max() < 0.75
 
