@@ -70,7 +70,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 
 - [x] 5.1 Give the steps their worn edges and hollow treads and the platform its edges and its thin slab (4, 6). No outer edge is sharper than 3 mm.
   Verify: `section --of both` with `nix develop --command uv run python -m rebuild` at x -3, 0 and 3 shows each tread and riser within 2 cm.
-- [ ] 5.2 Build both railings with their tubes, foot plates and bolts, and the crossing bars (8, 9), after design 4.
+- [x] 5.2 Build both railings with their tubes, foot plates and bolts, and the crossing bars (8, 9), after design 4.
   Verify: `nix develop --command uv run python -m rebuild film --only main straight-on door`: at full size the bars show no stripes in *main* and *straight-on* and single bars in *door*. The report shows a cut-out of each.
 - [ ] 5.3 Check, look from *door*, and go through the table of design 13, above all for feet that float. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region front` lists all entries but 3, 5, 7 and 28 as ok.

@@ -86,8 +86,8 @@ name = "Thin bars in the railings"
 region = "front"
 action = "build"
 seen = "partly seen"
-places = [[-4.45, -1.4, 0.98, -3.25, -1.3, 1.73], [3.2, -1.4, 0.94, 4.42, -1.3, 1.73]]
-note = "Upright and level bars that cross every 3 cm. The wall behind shows this, because the scanner saw it only through the openings. The bars are thinner than the scan can show, so their thickness is a guess"
+places = [[-4.46, -1.36, 0.97, -3.07, -0.21, 1.88], [3.0, -1.37, 0.94, 4.42, -0.2, 1.82]]
+note = "Upright and level bars that cross every 3 cm, in the panels along the platform and in those towards the wall. The wall behind the first shows this, because the scanner saw it only through the openings. In the others it saw only loose points, so that they have the same bars is a guess. The bars are thinner than the scan can show, so their thickness is a guess too"
 
 [[part]]
 number = 10
