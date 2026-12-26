@@ -17,6 +17,7 @@ class Material(StrEnum):
     ROOF_TILE = "roof tile"
     PAINTED_WOOD = "painted wood"
     PAINTED_METAL = "painted metal"
+    BLUE_METAL = "blue metal"
     BARE_METAL = "bare metal"
     BRONZE = "bronze"
     CLEAR_GLASS = "clear glass"

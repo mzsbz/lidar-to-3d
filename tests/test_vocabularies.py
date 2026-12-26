@@ -51,6 +51,7 @@ def test_materials_of_the_kit() -> None:
         "roof tile",
         "painted wood",
         "painted metal",
+        "blue metal",
         "bare metal",
         "bronze",
         "clear glass",

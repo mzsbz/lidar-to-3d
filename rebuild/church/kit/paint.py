@@ -1,4 +1,4 @@
-"""Painted wood and painted metal, both white and slightly aged. Runs in Blender only.
+"""Painted wood and painted metal, all slightly aged. Runs in Blender only.
 
 Where each colour comes from:
 
@@ -6,17 +6,20 @@ Where each colour comes from:
   shade there, and its blue cast was taken out by comparing it with the front windows in the sun.
   The main door has the same paint, as the user decided.
 - painted metal: the railing of the ramp beside the right tower, and those on the steps in the sun
+- blue metal: the post of the handrail on the left stairs, 59, 62, 146 beside steps of 222, 217,
+  225 in the same light, and the bar of the cross on the gable, 88, 92, 168
 
 At the foot of a door the paint has dust and large brown flakes, as on the rear side door on the
 right. Every single spot, crack and chip is invented: the scan shows some, but too few to copy.
 """
 
+from dataclasses import dataclass
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 
 from rebuild.church.kit.patterns import Patterns
-from rebuild.for_blender.nodes import srgb
+from rebuild.for_blender.nodes import Colour, srgb
 
 # What the worn leaf of a door stores at its corners: 1 m less their height above its foot.
 FOOT = "foot"
@@ -72,22 +75,54 @@ def wood() -> Any:
     return result
 
 
+@dataclass(frozen=True)
+class _Coat:
+    """A paint on iron, and how much of it is left."""
+
+    usual: Colour
+    faded: Colour
+    grime: Colour
+    rust_run: Colour  # what the rust stains around it
+    chipped: float  # above this many spreads of the clouds it is off: 3 hardly anywhere, 0 half
+    grimy: float  # the largest share of the grime
+
+
 def metal() -> Any:
-    """White paint on iron, with grime, and brown rust where it has chipped."""
-    result = bpy.data.materials.new("Painted metal")
+    """White paint, with grime, and brown rust where it has chipped."""
+    white = _Coat(
+        srgb(218, 215, 208),
+        srgb(192, 188, 180),
+        srgb(150, 140, 129),
+        srgb(170, 138, 115),
+        2.8,
+        0.55,
+    )
+    return _metal("Painted metal", white)
+
+
+def blue_metal() -> Any:
+    """Deep blue paint, a little bleached, with next to no rust."""
+    blue = _Coat(
+        srgb(52, 55, 124), srgb(76, 81, 146), srgb(84, 84, 116), srgb(88, 76, 96), 3.4, 0.35
+    )
+    return _metal("Blue metal", blue)
+
+
+def _metal(name: str, coat: _Coat) -> Any:
+    result = bpy.data.materials.new(name)
     s = Patterns(result)
     n = s.n
     patch = s.clouds(3.1, 222, 6, 0.6)
     mottle = s.clouds(38, 223, 6, 0.66)
     grain = s.clouds(260, 224, 2, 0.5)
     drift = s.total(s.clouds(0.9, 221, 3, 0.5), s.times(patch, 0.7))
-    colour = n.mix(n.step(drift, -2.0, 2.0), srgb(218, 215, 208), srgb(192, 188, 180))
+    colour = n.mix(n.step(drift, -2.0, 2.0), coat.usual, coat.faded)
     grime = s.total(s.clouds(9, 225, 7, 0.64), s.times(patch, 0.5))
-    colour = s.veil(colour, srgb(150, 140, 129), grime, 0.2, 2.8, 0.55)
+    colour = s.veil(colour, coat.grime, grime, 0.2, 2.8, coat.grimy)
     chip = s.total(s.clouds(30, 226, 5, 0.62, warp=0.3), s.times(patch, 0.8))
     # Rust runs a little out of every chip.
-    colour = s.veil(colour, srgb(170, 138, 115), chip, 1.6, 3.2, 0.4)
-    off = n.step(chip, 2.8, 3.15)
+    colour = s.veil(colour, coat.rust_run, chip, coat.chipped - 1.2, coat.chipped + 0.4, 0.4)
+    off = n.step(chip, coat.chipped, coat.chipped + 0.35)
     rust = n.mix(n.step(grain, -1.5, 1.5), srgb(122, 88, 69), srgb(92, 71, 61))
     colour = n.mix(s.times(off, 0.9), colour, rust)
     height = s.total(s.times(mottle, 0.00012), s.times(off, -0.0004), s.times(grain, 0.00003))

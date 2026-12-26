@@ -82,6 +82,10 @@ SAMPLES: list[Sample] = [
         "painted-metal", "Painted metal", Side.RIGHT, (12.7, 3.5, 0.95, 13.1, 7.0, 2.0), 300,
         (14.1, 4.7, 2.0), (12.9, 4.35, 1.6),
     ),
+    _sample(
+        "blue-metal", "Blue metal: the cross on the gable", Side.FRONT,
+        (-0.4, 0.5, 17.75, 0.67, 0.9, 19.15), 500, (0.75, -2.6, 18.3), (0.135, 0.68, 18.5),
+    ),
     _of_a_builder(
         "nave-round-window", "Bare metal: the irons of the nave's round window", Side.RIGHT,
         (10.4, 16.95, 4.1, 11.0, 18.6, 5.7), 400, (13.3, 16.2, 4.7), (10.85, 17.77, 4.9),

@@ -46,6 +46,10 @@ _RAILS = (
         (6.20, 1.408), (6.32, 1.392), (6.46, 1.342), (6.62, 1.268), (6.78, 1.188),
     ),
 )  # fmt: skip
+# The cross on the gable, seen from the front as x and z: where its bars cross, how far each arm
+# reaches from there, and how far its bud is from there. The foot has none.
+_CROSS = (0.135, 18.688)
+_ARMS = (((-1, 0), 0.36, 0.285), ((1, 0), 0.365, 0.29), ((0, 1), 0.362, 0.292))
 
 
 def cement(stage: Any) -> None:
@@ -76,6 +80,25 @@ def painted_metal(stage: Any) -> None:
     pipes = [_pipe(line, 0.0165) for line in _RAILS]
     pipes += [_pipe(((y, 0.9), (y, 1.84)), 0.0135) for y in (4.35, 6.222)]
     stage.add(made(joined("Railing", pipes), Material.PAINTED_METAL), "Railing of the ramp")
+
+
+def blue_metal(stage: Any) -> None:
+    """The cross on the gable. How thick it is, 3 cm, is invented."""
+    middle, front = np.array(_CROSS), 0.668
+    x, z = _CROSS
+    shapes = [box("Post", (x - 0.02, front, 17.84, x + 0.02, front + 0.03, z + 0.02))]
+    for (right, up), reach, bud in _ARMS:
+        along, across = np.array([right, up]), np.array([-up, right])
+        corners = [(0, -0.02), (reach - 0.01, -0.02), (reach, -0.012), (reach, 0.012),
+                   (reach - 0.01, 0.02), (0, 0.02)]  # fmt: skip
+        arm = [tuple((middle + a * along + b * across).tolist()) for a, b in corners]
+        # Not quite in one plane with the post and the buds, which would flicker.
+        shapes.append(extruded("Arm", arm, Axis.Y, front + 0.001, front + 0.029))
+        for side in (-1, 1):
+            at = middle + bud * along + side * 0.032 * across
+            lobe = [(float(at[0]) + 0.029 * c, float(at[1]) + 0.029 * s) for c, s in _round(24)]
+            shapes.append(extruded("Bud", lobe, Axis.Y, front + 0.003, front + 0.027))
+    stage.add(made(joined("Cross", shapes), Material.BLUE_METAL), "Cross on the gable")
 
 
 def bronze(stage: Any) -> None:
@@ -127,6 +150,11 @@ def _ground(
 
 def _pipe(line: Sequence[Pair], radius: float) -> Shape:
     return tube("Pipe", [(12.9, y, z) for y, z in line], radius, 16)
+
+
+def _round(sides: int) -> list[Pair]:
+    angle = 2 * np.pi * np.arange(sides) / sides
+    return list(zip(np.cos(angle).tolist(), np.sin(angle).tolist(), strict=True))
 
 
 def _turned(name: str, profile: Sequence[Pair], middle: Pair, sides: int = 64) -> Shape:
