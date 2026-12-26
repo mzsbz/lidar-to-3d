@@ -114,7 +114,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_assembly.py` passes. The new test fails while one hook is left out, and while the limit in the test is 1,000.
 - [x] 8.6 Go through every scenario of this change's specs and name the test that asserts it. Say in the report which requirements only this machine has proven.
   Verify: the report lists each line that `grep -rn "#### Scenario" openspec/changes/rebuild-front/specs` prints, with its test.
-- [ ] 8.7 Run the full local gates and the CI variant after everything is committed.
+- [x] 8.7 Run the full local gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped, `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, and `git diff --stat dfee269 -- src pyproject.toml uv.lock` prints nothing.
 
 ## Workflow follow-up
