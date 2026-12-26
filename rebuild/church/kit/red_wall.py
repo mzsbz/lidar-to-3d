@@ -130,8 +130,7 @@ def build(stage: Any) -> None:
 def _shape() -> Shape:
     """A slab with the measured face, in squares of 10 cm, so that its bends are soft.
 
-    `marks.put` halves the sides of a face until they are short. Long, narrow faces would become
-    thousands of splinters.
+    `marks.put` would cut faces of any other shape just as well.
     """
     heights = np.linspace(FOOT, TOP, 46)
     near = heights[:, None] + np.linspace(-0.2, 0.2, 9)

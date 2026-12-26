@@ -87,7 +87,7 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 8. Builders, and materials that are no plaster (`modeller`, may go on during the stop)
 
-- [ ] 8.1 Write `tests/test_rebuild_kit.py`, marked `blender` where it builds: each of the six builders to measure within 1 cm, facing outwards, with a material on every part; both runs of a moulding in one mitre; an impossible size refused by name; two callers share one material; every material and every builder has a sample.
+- [x] 8.1 Write `tests/test_rebuild_kit.py`, marked `blender` where it builds: each of the six builders to measure within 1 cm, facing outwards, with a material on every part; both runs of a moulding in one mitre; an impossible size refused by name; two callers share one material; every material and every builder has a sample.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py` fails because the builders do not exist.
 - [ ] 8.2 Write the materials of design 5 except the plasters, each with a sample beside the place in the scan that its colour comes from: cement, sandstone, roof tile, painted wood and metal, bare metal, bronze, clear and coloured glass, asphalt, earth, grass. Write down the place for each.
   Verify: `nix develop --command uv run python -m rebuild samples --twice` finds no difference. Look at each in both lights and say what is weak.
