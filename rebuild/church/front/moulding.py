@@ -10,12 +10,10 @@ import numpy as np
 
 from rebuild.church import kit
 from rebuild.church.front import faces
-from rebuild.church.front.bodies import layer, stretches, wander
-from rebuild.church.kit import plaster
-from rebuild.church.kit.objects import joined, made
+from rebuild.church.front.bodies import fade, layer, stretches, wander, worn
+from rebuild.church.kit.objects import made
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted
-from rebuild.views import Side
 from rebuild.volumes import Shape
 
 type Pair = tuple[float, float]
@@ -54,11 +52,10 @@ _PROFILE = (
 )  # fmt: skip
 _DEEP = 0.42  # from that face to its back, inside the wall
 
-# On its deep top rain and dust have left little of the blue: nearly white over the arch and at the
-# right, and grey as mortar at the left. That begins behind the round edge of the nose, in metres in
-# front of the face, and strays by so much. The steep parts of the arch have kept their blue.
+# On its deep top rain and dust have left little of the blue. That begins behind the round edge of
+# the nose, in metres in front of the face, and strays by so much. The steep parts of the arch have
+# kept their blue. At the left grey dust lies on it.
 _BLEACHED_FROM = (0.052, 0.010)
-BLEACHED = plaster.Tint(0, 0, 40, 40, hue=1, light=-1)
 
 # At the towers it turns back to the wall: where the turn begins on that face, and how much further
 # along it is for each metre behind it.
@@ -121,12 +118,13 @@ def build(site: Site) -> None:
     line = _line()
     main = made(_moulding(line), kit.Material.BLUE_PLASTER)
     site.add(main, "Moulding of the gable", entry=31, seen="seen")
-    left, *others = _ledge(line)
-    ledge = made(left, kit.Material.CEMENT)
-    site.add(ledge, "Ledge on the moulding of the gable, left", parent=main)
-    ledge = made(joined("Ledge", others), kit.Material.WHITE_PLASTER)
-    plaster.tint([ledge], Side.TOP, [BLEACHED])
-    site.add(ledge, "Ledge on the moulding of the gable", parent=main)
+    for place, (rings, shares) in zip(("left", "arch", "right"), _ledge(line), strict=True):
+        ledge = made(layer("Ledge", rings), kit.Material.BLUE_PLASTER)
+        fade(ledge, rings, shares)
+        site.add(ledge, f"Ledge on the moulding of the gable, {place}", parent=main)
+        if place == "left":
+            dust = made(worn("Dust", rings, shares, seed=32), kit.Material.CEMENT)
+            site.add(dust, "Dust on the ledge at the left", parent=main)
     loose = made(_loose(line), kit.Material.BLUE_PLASTER)
     site.add(loose, "Loose edge of the gable moulding", entry=32, seen="partly seen")
 
@@ -202,46 +200,61 @@ def _moulding(line: _Line) -> Shape:
     return lofted("Moulding", _turned_back(line, rings))
 
 
-def _ledge(line: _Line) -> list[Shape]:
+def _ledge(line: _Line) -> list[tuple[list[np.ndarray], list[np.ndarray]]]:
     """What lies on its deep top, up to the wall: on the level part at the left, over the arch, and
-    at the right. On the level parts mortar fills the corner at the wall.
+    at the right. The sections of each, and how much they are bleached, from their front on.
     """
-    wall = faces.GABLE_OUTSIDE.at(line.x, line.z)
     usual, strays = _BLEACHED_FROM
     border = wander(len(line), 4, strays, seed=31) - usual
     wide = np.ones(len(line))
     arch = slice(int(np.argmax(line.level < 1)) + 1, -int(np.argmax(line.level[::-1] < 1)) - 1)
     wide[arch] = bleached(line.up[arch, 1], pace=0.35)
+    rings = _tops(line, border, wide)
+    first, *others, last = stretches(wide > 0.1)
+    result = [_to_towers(rings, first), *(rings[part] for part in others), _to_towers(rings, last)]
+    by_front = np.array([0, 0, 0.75, *[1] * 7])
+    shares = [[by_front] * len(result[0])]
+    for part in others:
+        count = np.arange(part.stop - part.start)
+        slow = np.minimum(1, np.minimum(count, count[::-1]) / 4)  # over four sections at each end
+        shares.append([by_front * w for w in slow * wide[part]])
+    shares += [[by_front] * len(result[-1])]
+    return list(zip(result, shares, strict=True))
+
+
+def _tops(line: _Line, border: np.ndarray, wide: np.ndarray) -> list[np.ndarray]:
+    """Sections of a layer on the top. On the level parts mortar fills the corner at the wall."""
+    wall = faces.GABLE_OUTSIDE.at(line.x, line.z)
     rings = []
     for i in range(len(line)):
         back, level = wall[i] - line.y[i], line.level[i]
-        border[i] += (1 - wide[i]) * (back - border[i] - 0.09)
+        start = border[i] + (1 - wide[i]) * (back - border[i] - 0.09)
         # Towards its ends on the arch it sinks into the moulding.
         rise = 0.196 + 0.02 * level - 0.05 * (1 - wide[i])
-        flat = [(at, rise + 0.02 * at) for at in np.linspace(border[i] + 0.012, back - 0.05, 7)[1:]]
+        flat = [(at, rise + 0.02 * at) for at in np.linspace(start + 0.012, back - 0.05, 7)[1:]]
         fill = [
             (back - 0.012, rise + 0.022 + 0.025 * level),
             (back + 0.03, rise + 0.04 + level / 20),
         ]
-        # Its front edge and all of its underside lie in the moulding.
-        front = [
-            (border[i], min(rise - 0.012, 0.186)),
-            (border[i] + 0.012, min(rise - 0.001, 0.200)),
-        ]
+        # Its front edge and all of its underside lie in what is below it.
+        front = [(start, min(rise - 0.012, 0.186)), (start + 0.012, min(rise - 0.001, 0.200))]
         low = min(rise - 0.021, 0.175)
-        hidden = [(at, low) for at in np.linspace(back + 0.03, border[i] + 0.05, 5)]
+        hidden = [(at, low) for at in np.linspace(back + 0.03, start + 0.05, 5)]
         rings.append(line.section(i, [*front, *flat, *fill, *hidden]))
-    # It covers the short pieces that turn back as well. Its level parts end at the towers, and
-    # behind their front inside them.
-    left, right = rings[0].copy(), rings[-1].copy()
-    left[:, 0] = _LEDGE_ENDS[0] - np.clip(left[:, 1] - 0.13, 0, 0.05)
-    right[:, 0] = _LEDGE_ENDS[1] + np.clip(right[:, 1] - 0.13, 0, 0.05)
-    first, *others, last = [rings[part] for part in stretches(wide > 0.1)]
-    first, last = (
-        [*reversed(_between(rings[0], left)), *first[:-1], _into_arch(first[-1], 1)],
-        [_into_arch(last[0], -1), *last[1:], *_between(rings[-1], right)],
-    )
-    return [layer("Ledge", part) for part in (first, *others, last)]
+    return rings
+
+
+def _to_towers(rings: list[np.ndarray], part: slice) -> list[np.ndarray]:
+    """A level part with its ends: at the tower, behind its front inside it, and in the arch."""
+    if part.start:
+        end = rings[-1].copy()
+        end[:, 0] = _LEDGE_ENDS[1] + np.clip(end[:, 1] - 0.13, 0, 0.05)
+        inner, *others = rings[part]
+        return [_into_arch(inner, -1), *others, *_between(rings[-1], end)]
+    end = rings[0].copy()
+    end[:, 0] = _LEDGE_ENDS[0] - np.clip(end[:, 1] - 0.13, 0, 0.05)
+    *others, inner = rings[part]
+    return [*reversed(_between(rings[0], end)), *others, _into_arch(inner, 1)]
 
 
 def _into_arch(corner: np.ndarray, way: int) -> np.ndarray:

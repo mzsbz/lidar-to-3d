@@ -11,12 +11,10 @@ import numpy as np
 
 from rebuild.church import kit, volumes
 from rebuild.church.front import clock, faces, moulding
-from rebuild.church.front.bodies import layer, plain, slab, stretches, wander
-from rebuild.church.kit import plaster
+from rebuild.church.front.bodies import fade, layer, plain, slab, stretches, wander
 from rebuild.church.kit.objects import joined, made
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted
-from rebuild.views import Side
 from rebuild.volumes import Shape
 
 type Pair = tuple[float, float]
@@ -100,9 +98,10 @@ _COVER_BODY = (
     (0.98, 0.56), (0.97, 0.84), (0.83, 0.91), (0.50, 0.94), (0.05, 0.94), (-0.20, 0.78),
     (-0.20, 0.65),
 )  # fmt: skip
-# What looks up is bleached nearly white, and what is steep has kept its blue. So its flat stretches
-# have a thin layer on top. It begins behind the round edge, about this far out from the wall, and
-# ends below the back. Mortar fills the hollows behind the front. The scan has few points there.
+# What looks up is bleached, and what is steep has kept its blue. So its flat stretches have a thin
+# layer on top, whose paint fades towards its borders. It begins behind the round edge, about this
+# far out from the wall, and ends below the back. Mortar fills the hollows behind the front. The
+# scan has few points there.
 _COVER_BLEACHED = (0.024, 0.010)  # and how far that border strays
 _COVER_TOP = (
     (1.015, 0.56), (1.005, 0.66), (1.0, 0.76), (0.99, 0.85), (0.95, 0.89), (0.86, 0.92),
@@ -129,9 +128,11 @@ def build(site: Site) -> None:
     whole = np.concatenate([sections[0], *(run[1:] for run in sections[1:])])
     cover = made(lofted("Cover", _cover(whole)), kit.Material.BLUE_PLASTER)
     site.add(cover, "Cover of the curved gable", entry=33, seen="seen")
-    top = made(joined("Top", _cover_top(sections)), kit.Material.WHITE_PLASTER)
-    plaster.tint([top], Side.TOP, [moulding.BLEACHED])
-    site.add(top, "Top of the cover of the curved gable", seen="partly seen", parent=cover)
+    for i, (rings, bleached) in enumerate(_cover_top(sections), start=1):
+        top = made(layer("Top", rings), kit.Material.BLUE_PLASTER)
+        fade(top, rings, bleached)
+        name = f"Top {i} of the cover of the curved gable"
+        site.add(top, name, seen="partly seen", parent=cover)
 
 
 def _outside() -> Shape:
@@ -201,7 +202,8 @@ def _cover(sections: np.ndarray) -> list[np.ndarray]:
     return rings
 
 
-def _cover_top(runs: Sequence[np.ndarray]) -> list[Shape]:
+def _cover_top(runs: Sequence[np.ndarray]) -> list[tuple[list[np.ndarray], list[np.ndarray]]]:
+    """The sections of each stretch, and how much each of them is bleached, from its front on."""
     share, y = np.array(_COVER_TOP).T
     domed = np.interp(y, (0.45, 0.60, 0.75, 0.93), (0, 1, 1, 0)) * (share > 0.96)
     usual, strays = _COVER_BLEACHED
@@ -231,7 +233,8 @@ def _cover_top(runs: Sequence[np.ndarray]) -> list[Shape]:
             shares = [0.98, 1.0 + 0.004 / thick[i], *(share + rise[i] * domed)]
             shares = np.array(shares) - sunk[i] / thick[i]
             rings.append(_across(rows[i], shares, [front, front + 0.012, *behind]))
-        result += [layer("Top", rings[part]) for part in stretches(wide > 0.1)]
+        shares = [np.array([0, 0, 0.7, *[1] * 6]) * max(0, w - 0.1) / 0.9 for w in wide]
+        result += [(rings[part], shares[part]) for part in stretches(wide > 0.1)]
     return result
 
 

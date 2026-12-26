@@ -8,9 +8,11 @@ import bmesh  # pyright: ignore[reportMissingImports]
 import numpy as np
 
 from rebuild.church.front import faces
+from rebuild.church.kit import plaster
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, rectangle, relief
 from rebuild.shapes import lofted
+from rebuild.views import Side
 from rebuild.volumes import Shape
 
 type Pair3 = tuple[float, float, float]
@@ -18,6 +20,8 @@ type At = Callable[[np.ndarray, np.ndarray], np.ndarray]  # y at places of x and
 
 # A quarter circle in four pieces: how far from the edge, and how far back, as shares of the radius.
 _ROUND = tuple((1 - np.cos(a), 1 - np.sin(a)) for a in np.radians((0, 22.5, 45, 67.5, 90)))
+_FADE = 0.05  # metres: how far a spot of bleached paint reaches
+_PALE = 2.0  # how light it is; at 1 it is darker than in the scan
 
 
 def slab(
@@ -83,6 +87,44 @@ def layer(name: str, rings: Sequence[np.ndarray]) -> Shape:
         return [middle + (ring - middle) * share for share in (0.05, 0.3, 0.55, 0.8)]
 
     return lofted(name, [*end(rings[0]), *rings, *reversed(end(rings[-1]))])
+
+
+def fade(thing: Any, rings: Sequence[np.ndarray], bleached: Sequence[np.ndarray]) -> None:
+    """Bleach the top of a layer, and let that end slowly.
+
+    `bleached` says for points of each ring, from its first one on, how much: from 0 to 1.
+    """
+    places = np.concatenate([r[: len(b), :2] for r, b in zip(rings, bleached, strict=True)])
+    shares = np.concatenate(bleached)
+    spots = zip(places.tolist(), shares.tolist(), strict=True)
+    tints = [
+        plaster.Tint(x, y, _FADE, _FADE, light=_PALE * share, dust=share) for (x, y), share in spots
+    ]
+    plaster.tint([thing], Side.TOP, tints)
+
+
+def worn(
+    name: str, rings: Sequence[np.ndarray], bleached: Sequence[np.ndarray], seed: int
+) -> Shape:
+    """Dust and mortar on such a layer, where it is bleached most.
+
+    It is uneven, so that towards its borders it breaks up into patches. The layer itself is as
+    `fade` takes it.
+    """
+    top = np.stack([ring[: len(b)] for ring, b in zip(rings, bleached, strict=True)])
+    share = np.stack(bleached)[..., None]
+    length = np.linalg.norm(np.diff(top, axis=0), axis=2).max(axis=1).sum()
+    # About 4 cm between two places, both ways.
+    for count in (int(length / 0.04) + 2, 2 * top.shape[1]):
+        at, old = np.linspace(0, len(top) - 1, count), np.arange(len(top))
+        top, share = (np.swapaxes(faces.curve(at, old, field), 0, 1) for field in (top, share))
+    along, across = np.gradient(top, axis=0), np.gradient(top, axis=1)
+    out = np.cross(across, along)
+    out *= np.sign(out[..., 2].sum()) / np.linalg.norm(out, axis=2, keepdims=True)
+    rough = np.random.default_rng(seed).normal(size=(*share.shape[:2], 1))
+    lift = 0.012 * share - 0.007 + 0.0025 * rough
+    upper, lower = top + lift * out, top - 0.02 * out
+    return layer(name, list(np.concatenate([upper, lower[:, ::-1]], axis=1)))
 
 
 def stretches(there: np.ndarray) -> list[slice]:

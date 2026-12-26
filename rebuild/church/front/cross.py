@@ -1,7 +1,10 @@
 """The blue cross on the curved gable. Runs in Blender only.
 
-Entry 38 of the parts list. The points show both edges of its upright and nothing between them, for
-more than a metre and in every row, but the arm is whole. So the upright is two rods.
+Entry 38 of the parts list. It is open work. The laser hit it every 6 mm across and every 11 mm
+upwards, and in a strip of 3 to 4 cm between the edges of its upright it found nothing, from the
+gable up through the arm to the bud. That is no face without an echo: the arm, with the same paint
+at the same angle, has points all over, and one rung in that strip has them too. So the upright is
+two rods. Each bud has such an opening as well.
 """
 
 import numpy as np
@@ -17,16 +20,20 @@ _ARM = 18.687
 # Its two rods lean, and stand 3.4 cm apart below and 4 cm above: start, end and width.
 _RODS = (((0.1114, 17.75), (0.1197, 19.02), 0.010), ((0.1453, 17.75), (0.1593, 19.02), 0.010))
 _LEAVES = (  # of the three buds: their middle as x and z, and their radius
-    (-0.162, 18.724, 0.027), (-0.162, 18.652, 0.027), (-0.197, 18.688, 0.028),
-    (0.428, 18.720, 0.026), (0.425, 18.652, 0.028), (0.463, 18.688, 0.028),
-    (0.109, 18.977, 0.024), (0.177, 18.977, 0.024), (0.139, 19.018, 0.036),
+    (-0.200, 18.688, 0.026), (0.464, 18.686, 0.027), (0.109, 18.977, 0.024),
+    (0.177, 18.977, 0.024),
 )  # fmt: skip
 _COLLARS = (  # where the arm and the upright widen to a bud: from one corner to the other
     (-0.133, 18.640, -0.112, 18.734), (0.388, 18.635, 0.407, 18.738),
     (0.102, 18.922, 0.178, 18.945),
 )  # fmt: skip
-# Each bud is open in its middle.
-_OPEN = ((-0.150, 18.688, 0.014), (0.418, 18.688, 0.013), (0.139, 18.976, 0.013))
+# The opening of each bud: its middle, and how far it reaches to the sides and upwards. The rim
+# around it is a guess where it runs level, because no row of points met it there.
+_OPEN = (
+    (-0.153, 18.690, 0.022, 0.054), (0.425, 18.686, 0.019, 0.052), (0.139, 18.990, 0.016, 0.044),
+)  # fmt: skip
+_RIM = 0.009
+_CROSSING = rectangle(0.1212, 18.60, 0.1506, 18.78)  # between the rods the arm is open as well
 _THICK = 0.012  # a guess
 
 
@@ -39,14 +46,17 @@ def _shape() -> Shape:
     parts = [bar(start, end, wide) for start, end, wide in _RODS]
     parts += [bar((-0.13, _ARM + 0.001), (0.41, _ARM - 0.001), 0.045)]
     parts += [rectangle(0.112, 18.236, 0.152, 18.252)]  # one rung, seen in one row of points
-    parts += [rectangle(0.100, 18.648, 0.180, 18.726)]  # the plate where they cross
     parts += [rectangle(*collar) for collar in _COLLARS]
-    parts += [rectangle(x - 0.03, z - 0.03, x + 0.03, z + 0.03) for x, z, _ in _OPEN]
     parts += [disc((x, z), radius, 20) for x, z, radius in _LEAVES]
+    parts += [_oval(x, z, wide + _RIM, high + _RIM) for x, z, wide, high in _OPEN]
     layers = [Layer(_AROUND, None), *(Layer(part, 0.0) for part in parts)]
-    layers += [Layer(disc((x, z), radius, 16), None) for x, z, radius in _OPEN]
+    layers += [Layer(hole, None) for hole in (_CROSSING, *(_oval(*place) for place in _OPEN))]
     flat = relief("Cross", layers, 1.0)
     x, y, z = flat.vertices.T
     # It leans back by 1 cm.
     y = 0.6635 + 0.0095 * (z - 17.9) + np.where(y < 0.5, 0, _THICK)
     return Shape("Cross", np.stack([x, y, z], axis=1), flat.faces)
+
+
+def _oval(x: float, z: float, wide: float, high: float) -> list[tuple[float, float]]:
+    return [(x + wide * u, z + high * v) for u, v in disc((0, 0), 1, 24)]
