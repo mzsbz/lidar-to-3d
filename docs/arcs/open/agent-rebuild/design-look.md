@@ -48,7 +48,7 @@ It is closed and white, with two leaves that are alike. The scan shows them swun
 
 A narrow raised strip runs along the free edge from top to bottom. The leaves are grey-brown in the scan because they stand in the shade; the white comes from the user. The dark red wood behind the opening belongs to an inner frame 2.4 m further in and is not built.
 
-**The parts list is wrong here.** Entry 13 calls the leaves *invented*. The change that builds the kit corrects it to *partly seen*.
+**The parts list was wrong here.** Entry 13 called the leaves *invented*. The change that built the kit corrected it to *partly seen*.
 
 ## Light
 

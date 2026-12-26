@@ -4,11 +4,11 @@ Tracking issue: #54
 
 ## Why
 
-The church stands as rough grey shapes. Before a region is modelled, all regions need the same materials and the same builders for what repeats, or each would invent its own red wall and its own window. The look was settled with the user in [design-look.md](../../../docs/arcs/open/agent-rebuild/design-look.md). Its hardest part, a worn red wall whose repairs lie where the scan shows them, has only been tried once in throwaway code, and that try was too even and too clean.
+The church stands as rough grey shapes. Before a region is modelled, all regions need the same materials and the same builders for what repeats, or each would invent its own red wall and its own window. The look was settled with the user in [design-look.md](../../../../docs/arcs/open/agent-rebuild/design-look.md). Its hardest part, a worn red wall whose repairs lie where the scan shows them, has only been tried once in throwaway code, and that try was too even and too clean.
 
 ## What Changes
 
-This is step 2 of [the map](../../../docs/arcs/open/agent-rebuild/map.md). It fills the region **kit**, and adds to the shared tools what the kit needs.
+This is step 2 of [the map](../../../../docs/arcs/open/agent-rebuild/map.md). It fills the region **kit**, and adds to the shared tools what the kit needs.
 
 - **The red wall first.** A piece of the right nave wall, 5.1 by 4.6 m, is made with the kit's real material and shown to the user beside the scan. No other wall plaster is made and the change does not land before the user has accepted it.
 - **Outlines.** Repairs, faded areas, stains, cracks and writing are measured points in text files in git, one file for each wall. One command proposes outlines from the scan, another draws the recorded ones over it. The modeller decides. Only the sample piece is traced here.

@@ -2,7 +2,7 @@
 
 ## Context
 
-Region of [the map](../../../docs/arcs/open/agent-rebuild/map.md): the kit, and what it needs in the shared tools. The rules of the look are in [design-look.md](../../../docs/arcs/open/agent-rebuild/design-look.md); this document settles how the code does it.
+Region of [the map](../../../../docs/arcs/open/agent-rebuild/map.md): the kit, and what it needs in the shared tools. The rules of the look are in [design-look.md](../../../../docs/arcs/open/agent-rebuild/design-look.md); this document settles how the code does it.
 
 Material to learn from is in the main checkout, read only: `out/look-sitting/` (the study of the red wall, the lights and cameras) and `out/tower-test/run_2/scripts/` (`materials.py`, `meshkit.py`). Both are throwaway code: take over what works and write it anew.
 
