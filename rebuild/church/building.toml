@@ -499,19 +499,19 @@ lens = 24
 size = [1600, 1200]
 
 # The pictures on which the look is judged, settled with the user in
-# docs/arcs/open/agent-rebuild/design-look.md. The framing is adjusted when the front stands.
+# docs/arcs/open/agent-rebuild/design-look.md. Three are framed so that the front is whole in them.
 [[film]]
 name = "main"
 position = [29.0, -31.0, 1.5]
-target = [1.0, 5.0, 11.2]
-lens = 28
+target = [1.0, 5.0, 12.8]
+lens = 25
 size = [1920, 1080]
 
 [[film]]
 name = "straight-on"
 position = [0.0, -70.0, 4.0]
 target = [0.0, 0.0, 13.0]
-lens = 52
+lens = 50
 size = [1920, 1080]
 
 [[film]]
@@ -524,8 +524,8 @@ size = [1920, 1080]
 [[film]]
 name = "door"
 position = [3.8, -12.5, 1.2]
-target = [-0.4, 0.0, 5.0]
-lens = 28
+target = [-0.4, 0.0, 4.4]
+lens = 23
 size = [1920, 1080]
 
 [[film]]

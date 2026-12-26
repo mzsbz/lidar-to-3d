@@ -10,12 +10,14 @@ from PIL import Image
 
 from lidar_to_3d import InputError, LidarTo3dError
 from lidar_to_3d.blender import run_script
-from rebuild import drawings, film
+from rebuild import blueprint, drawings, film
 from rebuild.__main__ import main
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building
 from rebuild.drawings import Light, Shot
+from rebuild.parts import PartsList, Region
 from rebuild.views import Camera, Side, View
+from rebuild.volumes import Volumes
 
 
 @pytest.fixture
@@ -38,13 +40,61 @@ def test_the_six_cameras_of_the_church() -> None:
     size = (1920, 1080)
 
     assert Building.read(CHURCH).film == [
-        Camera("main", (29, -31, 1.5), (1, 5, 11.2), 28, size),
-        Camera("straight-on", (0, -70, 4), (0, 0, 13), 52, size),
+        Camera("main", (29, -31, 1.5), (1, 5, 12.8), 25, size),
+        Camera("straight-on", (0, -70, 4), (0, 0, 13), 50, size),
         Camera("right-side", (26, 34, 2.8), (9.5, 13, 7), 24, size),
-        Camera("door", (3.8, -12.5, 1.2), (-0.4, 0, 5), 28, size),
+        Camera("door", (3.8, -12.5, 1.2), (-0.4, 0, 4.4), 23, size),
         Camera("belfry", (-4, -19, 19), (-9.3, 2, 17.5), 52, size),
         Camera("air", (-34, -36, 32), (0, 17, 7), 32, size),
     ]
+
+
+def seen_from(camera: Camera, places: np.ndarray) -> np.ndarray:
+    """On which pixel each place is, from the upper left corner."""
+    axes = camera.for_blender()
+    right, up = np.array(axes["right"]), np.array(axes["up"])
+    towards = np.asarray(places, dtype=float) - camera.position
+    ahead = towards @ np.cross(up, right)
+    assert (ahead > 0).all()
+    width, height = camera.size
+    scale = camera.lens / 36 * width / ahead
+    return np.stack(
+        [width / 2 + scale * (towards @ right), height / 2 - scale * (towards @ up)], axis=-1
+    )
+
+
+# What each picture has to show whole.
+WHOLE = {
+    "main": ["rods", "lowest step"],
+    "straight-on": ["rods", "lowest step"],
+    "door": ["lowest step", "front windows"],
+}
+
+
+@pytest.mark.parametrize("name", list(WHOLE))
+def test_nothing_of_the_front_is_cut_off(name: str) -> None:
+    building = Building.read(CHURCH)
+    volumes, parts = Volumes.read(building.volumes), PartsList.read(building.parts)
+    towers = (volumes.module.LEFT_TOWER, volumes.module.RIGHT_TOWER)
+    (step,) = [shape for shape in volumes.rough[Region.FRONT] if shape.name == "Rough step 1"]
+    frames = parts.find(19)
+    assert frames is not None and "frames of the three front windows" in frames.name
+    places = {
+        "rods": [(*tower.axis, tower.rod) for tower in towers],
+        # The part of it below z 0 is buried.
+        "lowest step": np.maximum(step.vertices, (-np.inf, -np.inf, 0)),
+        "front windows": [
+            (x, place.lower[1], place.upper[2])
+            for place in frames.places
+            for x in (place.lower[0], place.upper[0])
+        ],
+    }
+    (camera,) = [camera for camera in building.film if camera.name == name]
+
+    found = np.concatenate([seen_from(camera, np.array(places[what])) for what in WHOLE[name]])
+
+    assert found.min() >= 10
+    assert (found <= np.array(camera.size) - 10).all()
 
 
 def test_a_film_camera_stands_somewhere(house: Path) -> None:
@@ -75,6 +125,72 @@ def test_one_camera_and_one_light(tmp_path: Path) -> None:
     assert len(film.shots(building, tmp_path, ["door", "air"])) == 4
     with pytest.raises(InputError, match=r"no film camera 'roof'.*'main', .* or 'air'"):
         film.shots(building, tmp_path, ["roof"])
+
+
+def test_the_late_afternoon_with_other_temperatures(tmp_path: Path) -> None:
+    building = Building.read(CHURCH)
+
+    shots = film.shots(building, tmp_path, ["main"], kelvin=[4300, 5000, 4300])
+
+    assert [(shot.path.name, shot.light, shot.kelvin) for shot in shots] == [
+        ("main-afternoon-4300K.png", Light.AFTERNOON, 4300),
+        ("main-afternoon-5000K.png", Light.AFTERNOON, 5000),
+    ]
+    assert film.shots(building, tmp_path, ["main"], Light.AFTERNOON, [4300]) == shots[:1]
+    assert {shot.kelvin for shot in film.shots(building, tmp_path)} == {None}
+
+
+@pytest.mark.parametrize("kelvin", [2000, 10000])
+def test_the_ends_of_the_temperatures(tmp_path: Path, kelvin: int) -> None:
+    assert film.shots(Building.read(CHURCH), tmp_path, ["main"], kelvin=[kelvin])
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        (["--kelvin", "4300", "--light", "overcast"], "only the late afternoon has a temperature"),
+        (["--kelvin", "1999"], "from 2000 to 10000 kelvin, and 1999"),
+        (["--kelvin", "4300", "10001"], "from 2000 to 10000 kelvin, and 10001"),
+        (["--scan", "--kelvin", "4300"], "the scan is drawn without any light"),
+        (["--scan", "--light", "overcast"], "the scan is drawn without any light"),
+        (["--scan", "--only", "roof"], "no film camera 'roof'"),
+    ],
+)
+def test_options_of_film_that_make_no_sense(
+    house: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    options: list[str],
+    message: str,
+) -> None:
+    with pytest.raises(SystemExit) as caught:
+        main(["film", "--building", str(house), "--out", str(tmp_path / "out"), *options])
+
+    assert caught.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+def test_the_scan_from_the_film_cameras(tmp_path: Path) -> None:
+    building = Building.read(CHURCH)
+
+    shots = film.shots_of_scan(building, tmp_path, ["door", "main"])
+
+    assert [shot.path for shot in shots] == [
+        tmp_path / "film" / "main-scan.png",
+        tmp_path / "film" / "door-scan.png",
+    ]
+    assert {shot.light for shot in shots} == {Light.NONE}
+    assert [shot.camera for shot in shots] == [building.film[0], building.film[3]]
+
+
+def test_the_scan_without_a_blueprint(
+    house: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["film", "--scan", "--building", str(house), "--out", str(tmp_path / "out")])
+
+    assert code == 1
+    assert "python -m rebuild blueprint --scan" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
 
 
 def test_a_building_without_film_cameras(
@@ -176,6 +292,56 @@ def test_the_late_afternoon_does_not_bleach(plain: Path, tmp_path: Path) -> None
 
 
 @pytest.mark.blender
+def test_a_cooler_sun_is_less_red(plain: Path, tmp_path: Path) -> None:
+    shots = [
+        Shot(SIDES[Side.RIGHT], Light.AFTERNOON, tmp_path / f"{kelvin}.png", kelvin=kelvin)
+        for kelvin in (None, 3700, 5000)
+    ]
+    drawings.render(plain / "white.blend", shots)
+    usual, warm, cool = (middle(shot.path) for shot in shots)
+
+    assert usual == pytest.approx(warm, abs=0.5)  # 3700 is the recorded one
+    assert warm[0] / warm[2] > 1.05 * cool[0] / cool[2]
+
+
+WITH_SHADOW = """
+import sys
+import bpy
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+material = bpy.data.materials.new("plain")
+bpy.ops.mesh.primitive_plane_add(size=40)
+bpy.context.object.data.materials.append(material)
+bpy.ops.mesh.primitive_cube_add(size=2, location=(3, 0, 0))
+bpy.context.object.data.materials.append(material)
+bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])
+"""
+
+
+@pytest.mark.blender
+def test_a_cooler_sun_throws_the_same_shadow(tmp_path: Path) -> None:
+    (tmp_path / "house.py").write_text(WITH_SHADOW)
+    run_script(tmp_path / "house.py", str(tmp_path / "house.blend"))
+    above = View("above", Side.TOP, Box.of([-4, -4, -0.1, 5, 5, 3]), 40)
+    shots = [
+        Shot(above, Light.AFTERNOON, tmp_path / f"{kelvin}.png", kelvin=kelvin)
+        for kelvin in (3700, 5000)
+    ]
+
+    drawings.render(tmp_path / "house.blend", shots)
+
+    dark = []
+    for shot in shots:
+        light = pixels(shot.path).mean(axis=2)
+        assert np.ptp(light) > 40
+        dark.append(light < (light.min() + light.max()) / 2)
+    assert 0.05 < dark[0].mean() < 0.6
+    assert np.mean(dark[0] != dark[1]) < 0.002
+    # A shift of 3 pixels, 7.5 cm, would be noticed.
+    assert np.mean(dark[0] != np.roll(dark[1], 3, axis=1)) > 0.002
+
+
+@pytest.mark.blender
 def test_the_overcast_light_does_not_tint(plain: Path, tmp_path: Path) -> None:
     shots = [Shot(view, Light.OVERCAST, tmp_path / f"{view.name}.png") for view in SIDES.values()]
     drawings.render(plain / "grey.blend", shots)
@@ -237,6 +403,56 @@ def test_the_command_draws_only_what_is_asked_for(tmp_path: Path) -> None:
 
     assert (pictures / "corner-afternoon.png").read_bytes() == b"earlier"
     assert Image.open(pictures / "corner-overcast.png").size == (640, 360)
+
+
+@pytest.mark.blender
+def test_other_temperatures_leave_the_usual_picture(tmp_path: Path) -> None:
+    where = ["--building", str(scene.FOLDER), "--out", str(tmp_path)]
+    assert main(["build", *where]) == 0
+    pictures = tmp_path / "film"
+    pictures.mkdir()
+    (pictures / "corner-afternoon.png").write_bytes(b"earlier")
+
+    assert main(["film", *where, "--kelvin", "4300", "5000"]) == 0
+
+    assert (pictures / "corner-afternoon.png").read_bytes() == b"earlier"
+    assert sorted(path.name for path in pictures.iterdir()) == [
+        "corner-afternoon-4300K.png",
+        "corner-afternoon-5000K.png",
+        "corner-afternoon.png",
+    ]
+
+
+@pytest.mark.blender
+def test_the_scan_lies_on_the_film_picture(tmp_path: Path) -> None:
+    building = Building.read(scene.FOLDER)
+    files = scene.write_scan(tmp_path / "house.ply"), scene.write_model(tmp_path / "house.glb")
+    out = tmp_path / "out"
+    blueprint.make(building, *files, out)
+    where = ["--building", str(scene.FOLDER), "--out", str(out)]
+
+    assert main(["film", *where, "--scan"]) == 0  # before anything was built
+
+    scan = np.array(Image.open(out / "film" / "corner-scan.png"))
+    assert sorted(path.name for path in (out / "film").iterdir()) == ["corner-scan.png"]
+    assert main(["build", *where]) == 0
+    assert main(["film", *where, "--light", "afternoon"]) == 0
+    built = np.array(Image.open(out / "film" / "corner-afternoon.png")).astype(int)
+    assert scan.shape == built.shape == (360, 640, 4)
+    # The upper right corner of the front stands before the sky, which is blue, in the warm light.
+    (camera,) = building.film
+    across, down = seen_from(camera, np.array([[3, 0, 6]]))[0]
+    corner = {}
+    is_house = scan[:, :, 3] > 127, built[:, :, 0] > built[:, :, 2]
+    for name, house in zip(("scan", "built"), is_house, strict=True):
+        near = house[:, int(across) - 30 : int(across) + 30]
+        rows, columns = np.nonzero(near)
+        corner[name] = columns[rows == rows.min()].mean() + int(across) - 30, rows.min()
+        assert corner[name] == pytest.approx((across, down), abs=5), name
+    assert corner["scan"] == pytest.approx(corner["built"], abs=5)
+    # In the colours of the scan, without any light.
+    side = seen_from(camera, np.array([[1, 0, 1]]))[0].astype(int)
+    assert scan[side[1], side[0], :3].tolist() == pytest.approx(scene.COLOURS["walls"], abs=6)
 
 
 @pytest.mark.blender

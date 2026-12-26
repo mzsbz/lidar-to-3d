@@ -157,17 +157,24 @@ def _build(options: argparse.Namespace) -> int:
 
 
 def _film(options: argparse.Namespace) -> int:
-    from rebuild import drawings, film
+    from rebuild import blueprint, drawings, film
     from rebuild.drawings import Light
 
     building, out = Building.read(options.building), _out(options)
-    light = Light(options.light) if options.light else None
-    shots = film.shots(building, out, options.only or (), light)
-    if not (out / assembly.FILE).is_file():
-        raise LidarTo3dError(
-            f"{out / assembly.FILE} does not exist. Make it with: {assembly.BUILD_IT}"
-        )
-    drawings.render(out / assembly.FILE, shots)
+    only, light = options.only or (), Light(options.light) if options.light else None
+    if options.scan:
+        if light or options.kelvin:
+            raise InputError(
+                "the scan is drawn without any light. Leave out --light and --kelvin, or --scan"
+            )
+        shots = film.shots_of_scan(building, out, only)
+        file = blueprint.read(building, out).scan_file
+    else:
+        shots = film.shots(building, out, only, light, options.kelvin or ())
+        file = out / assembly.FILE
+        if not file.is_file():
+            raise LidarTo3dError(f"{file} does not exist. Make it with: {assembly.BUILD_IT}")
+    drawings.render(file, shots)
     for shot in shots:
         print(shot.path)
     return 0
@@ -341,6 +348,19 @@ def _parser() -> argparse.ArgumentParser:
     command = add("film", _film, text)
     command.add_argument("--only", nargs="+", metavar="NAME", help="only these cameras")
     command.add_argument("--light", choices=["afternoon", "overcast"], help="only this light")
+    command.add_argument(
+        "--kelvin",
+        nargs="+",
+        type=int,
+        metavar="K",
+        help="try the late afternoon with these temperatures of the sun, a picture for each; "
+        "a lower one is warmer",
+    )
+    command.add_argument(
+        "--scan",
+        action="store_true",
+        help="draw the scan from these cameras instead, in its own colours; needs no church",
+    )
 
     text = "build the samples of the kit without any region, and draw them in both lights"
     command = add("samples", _samples, text)

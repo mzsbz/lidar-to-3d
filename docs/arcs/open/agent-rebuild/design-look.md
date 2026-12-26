@@ -61,14 +61,16 @@ Midday, which is nearest to the scan, was the third choice. It is flatter and lo
 
 | Picture | Stands at | Looks at | Lens |
 | --- | --- | --- | --- |
-| 1. Main shot: front and right side | 29, -31, 1.5 | 1, 5, 11.2 | 28 mm |
-| 2. Straight on | 0, -70, 4 | 0, 0, 13 | 52 mm |
+| 1. Main shot: front and right side | 29, -31, 1.5 | 1, 5, 12.8 | 25 mm |
+| 2. Straight on | 0, -70, 4 | 0, 0, 13 | 50 mm |
 | 3. Right side with the patched wall | 26, 34, 2.8 | 9.5, 13, 7 | 24 mm |
-| 4. Door and steps | 3.8, -12.5, 1.2 | -0.4, 0, 5 | 28 mm |
+| 4. Door and steps | 3.8, -12.5, 1.2 | -0.4, 0, 4.4 | 23 mm |
 | 5. Belfry | -4, -19, 19 | -9.3, 2, 17.5 | 52 mm |
 | 6. From the air | -34, -36, 32 | 0, 17, 7 | 32 mm |
 
-Places are in metres of the church frame, lenses for a sensor 36 mm wide, and pictures are 16 to 9. The six cameras are fixed, their framing is not: in the study the right spire touches the upper edge of picture 1. It is adjusted when the front stands.
+Places are in metres of the church frame, lenses for a sensor 36 mm wide, and pictures are 16 to 9. The six cameras are fixed, their framing is not.
+
+**2026-12-26: pictures 1, 2 and 4 are framed anew**, from the same places. The right spire was cut off in picture 1, which looked at 1, 5, 11.2 with 28 mm, and the lower steps in picture 4, which looked at -0.4, 0, 5 with 28 mm. Picture 2 had 52 mm and little room above the spires. Now the front is whole in 1 and 2, from the lowest step to the tips of both towers, and in 4 from the lowest step to the tops of the front windows. A test holds this.
 
 **Pictures 4 and 5 are the closest, so they decide how fine the detail has to be.** Things that no picture shows closely may be simpler.
 

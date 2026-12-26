@@ -3,8 +3,8 @@
     blender ... --python pictures.py -- JOB
 
 JOB is a JSON file: `file` is the Blender file and `shots` the pictures. A shot has a `path`, a
-`light` and a `camera` as rebuild/views.py describes it, and the name of a `collection` if only
-that one is to be drawn, or null. The lights:
+`light` and a `camera` as rebuild/views.py describes it, the name of a `collection` if only that
+one is to be drawn, or null, and `kelvin` for another warmth of the afternoon, or null. The lights:
 
 - none: the materials alone, for the scan, whose material shines by itself
 - soft: neutral daylight on the file's own materials
@@ -34,6 +34,7 @@ FILM_SAMPLES = 160  # the rest of the grain is removed
 # How the church stands: x to the right of one who faces the front, y to the back.
 AFTERNOON_SUN = (1, -0.42)  # where it stands, as x and y
 AFTERNOON_HEIGHT = math.radians(13)
+AFTERNOON_KELVIN = 3700  # how warm its light is: the less, the more orange
 # AgX bleaches what is bright. In stops: any lighter turns red plaster into salmon. The strong
 # contrast keeps white plaster white with it.
 AFTERNOON_EXPOSURE = -0.7
@@ -98,6 +99,15 @@ def computed_sky():
     return world
 
 
+def colour_of(sun, kelvin: float) -> list[float]:
+    """The colour of a glowing body, as strong as white light in its strongest part."""
+    # Blender works it out only while the light uses it. Then it would count twice.
+    sun.data.use_temperature, sun.data.temperature = True, kelvin
+    colour = list(sun.data.temperature_color)
+    sun.data.use_temperature = False
+    return [part / max(colour) for part in colour]
+
+
 def shine(sun, towards, energy: float, angle: float, colour=(1, 1, 1)) -> None:
     sun.data.energy, sun.data.angle, sun.data.color = energy, angle, colour
     sun.matrix_world = towards.to_track_quat("Z", "Y").to_matrix().to_4x4()
@@ -114,13 +124,14 @@ def use_view(
     scene.cycles.use_denoising = is_film
 
 
-def light_for_film(scene, light: str, sun, sky, afternoon) -> None:
+def light_for_film(scene, light: str, kelvin: float | None, sun, sky, afternoon) -> None:
     sun.data.use_shadow = True
     scene.cycles.samples = FILM_SAMPLES
     if light == "afternoon":
         scene.world = afternoon
         x, y = Vector(AFTERNOON_SUN).normalized() * math.cos(AFTERNOON_HEIGHT)
-        shine(sun, Vector((x, y, math.sin(AFTERNOON_HEIGHT))), 5.2, 0.01, (1, 0.6, 0.32))
+        colour = colour_of(sun, kelvin or AFTERNOON_KELVIN)
+        shine(sun, Vector((x, y, math.sin(AFTERNOON_HEIGHT))), 5.2, 0.01, colour)
         use_view(scene, True, "AgX", AFTERNOON_LOOK, AFTERNOON_EXPOSURE)
     else:
         scene.world = sky
@@ -201,7 +212,7 @@ def main() -> None:
         axes = look(scene, shot["camera"])
         # Each picture sets everything, so that none depends on the one before it.
         if light in FILM:
-            light_for_film(scene, light, sun, sky, afternoon)
+            light_for_film(scene, light, shot["kelvin"], sun, sky, afternoon)
         else:
             light_for_comparing(scene, light, sun, sky, shot, axes)
         for collection in scene.collection.children:
