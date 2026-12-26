@@ -682,9 +682,8 @@ def test_two_regions_share_one_material(tmp_path: Path) -> None:
 
 # One slab of a metre for each mark, one after the other along y, and the last one without any.
 CEMENT = """
-from rebuild.church.kit import stone
+from rebuild.church.kit import cracks, stone
 from rebuild.church.kit.objects import made
-from rebuild.for_blender import marks
 from rebuild.outlines import Mark, Outline, Wall
 from rebuild.parts import Seen
 from rebuild.volumes import box
@@ -706,7 +705,7 @@ for i, (name, what) in enumerate(each.items()):
     else:
         points = tuple((2 * i + y, z) for y, z in square)
         mark = Outline(1, kind, 5, Seen.SEEN, points, tone=tone, edge=0.4)
-    marks.put([slab], Wall(name, Side.RIGHT, (mark,)), line_material=stone.crack())
+    cracks.put([slab], Wall(name, Side.RIGHT, (mark,)), 0.01, stone.crack())
 bpy.ops.wm.save_as_mainfile(filepath=f"{path}/slabs.blend")
 result["names"] = list(each)
 """
@@ -734,7 +733,7 @@ def test_cement_shows_every_mark_it_knows_and_none_without_outlines(
     assert growth[1] > 1.2 * growth[2] and broken[1] > 1.1 * broken[2]
     assert growth[1] / growth[0] > 1.03 * broken[1] / broken[0]
     assert against["repair"].max() < 0.93
-    assert against["crack"].max() < 0.75
+    assert against["crack"].max() < 0.85  # it is closed in places, so not dark all along
 
 
 def test_two_callers_share_one_material(kit: Kit) -> None:

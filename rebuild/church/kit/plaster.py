@@ -30,7 +30,7 @@ import numpy as np
 from mathutils import Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
-from rebuild.church.kit import patterns
+from rebuild.church.kit import cracks
 from rebuild.church.kit.patterns import Marked, Patterns
 from rebuild.for_blender import attributes
 from rebuild.for_blender.marks import FACING, seen_at
@@ -91,7 +91,9 @@ RED = Paint(
 )
 # The front and the towers were painted not long ago. In the sun the scan's white is burnt out, so
 # its lightness is that of a new lime paint and was not measured. Its hue was read under the slab of
-# a front balcony and under the large cornice, against the blue in the same shade.
+# a front balcony and under the large cornice, against the blue in the same shade. Its waves were
+# measured on the wall between the towers: from one place to the next one 4, 8 and 16 cm away it
+# goes in or out by 0.3, 0.5 and 0.7 mm, which only a low sun shows.
 WHITE = Paint(
     name="white",
     main=srgb(234, 233, 229),
@@ -103,12 +105,12 @@ WHITE = Paint(
     dirt=srgb(92, 82, 68),
     slurry=srgb(205, 203, 193),
     lime=srgb(241, 239, 234),
-    line=srgb(205, 203, 198),
+    line=srgb(211, 209, 204),
     lip=srgb(238, 236, 230),
-    crack=srgb(150, 144, 136),
+    crack=srgb(176, 171, 164),
     worn=0.2,
     stir=0.22,
-    uneven=0.45,
+    uneven=1.1,
     below=0.14,
     above=0.03,
 )
@@ -129,9 +131,9 @@ BLUE = Paint(
     lime=srgb(229, 227, 221),
     line=srgb(172, 172, 184),
     lip=srgb(188, 192, 214),
-    crack=srgb(140, 138, 146),
+    crack=srgb(164, 162, 170),
     worn=0.25,
-    stir=0.51,
+    stir=0.95,
     uneven=1.0,
     below=0.2,
     above=0.12,
@@ -151,7 +153,7 @@ CREAM = Paint(
     lime=srgb(233, 227, 216),
     line=srgb(198, 190, 178),
     lip=srgb(230, 222, 209),
-    crack=srgb(150, 140, 128),
+    crack=srgb(174, 165, 154),
     worn=0.5,
     stir=0.68,
     uneven=1.0,
@@ -591,7 +593,7 @@ def _scored(paint: Paint) -> Any:
     # A faint line is also a blurred one.
     blurred = n.add(width, n.step(clear, 0.9, 0.3, 0.0, 0.14))
     if paint.worn < 1:  # and new paint has half filled it
-        blurred = n.add(blurred, 0.25 * (1 - paint.worn))
+        blurred = n.add(blurred, 0.55 * (1 - paint.worn))
     dark = s.times(n.step(n.math("ABSOLUTE", across), blurred, 0.02), left)
     # A line that is hardly there is also hardly dark.
     dark = s.times(dark, n.math("POWER", clear, 2.3))
@@ -607,6 +609,5 @@ def _scored(paint: Paint) -> Any:
 
 
 def crack(paint: Paint = RED) -> Any:
-    """For the lines of `marks.put`: dark, and closed in places."""
-    least = 0.5 - 0.35 * paint.worn  # on an even wall the gaps in it would look like dashes
-    return patterns.crack(f"Crack in {paint.name} plaster", paint.crack, least)
+    """For the lines of `cracks.put` in plaster of these colours."""
+    return cracks.material(f"Crack in {paint.name} plaster", paint.crack)

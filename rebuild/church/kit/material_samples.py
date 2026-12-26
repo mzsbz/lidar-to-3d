@@ -9,10 +9,9 @@ from typing import Any
 
 import numpy as np
 
-from rebuild.church.kit import Material, stone
+from rebuild.church.kit import Material, cracks, stone
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.kit.relief import Pair, disc, rectangle
-from rebuild.for_blender import marks
 from rebuild.shapes import lofted, tube
 from rebuild.views import Axis
 from rebuild.volumes import Shape, box, extruded
@@ -66,7 +65,7 @@ def cement(stage: Any) -> None:
 def worn_cement(stage: Any) -> None:
     """The marks are those of the church, from outlines/front-platform.toml."""
     platform = made(extruded("Platform", _WORN, Axis.X, -13.06, -9.4), Material.CEMENT)
-    for piece in marks.put([platform], stage.outlines("front-platform"), 0.01, stone.crack()):
+    for piece in cracks.put([platform], stage.outlines("front-platform"), 0.01, stone.crack()):
         stage.add(piece.thing, piece.name)
     stage.add(platform, "Left end of the platform")
 

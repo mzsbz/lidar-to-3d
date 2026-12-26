@@ -6,11 +6,10 @@ All patterns come from the place in the world, so they run on from one part to t
 from functools import cached_property
 from typing import Any
 
-import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 
 from rebuild.for_blender.marks import EDGE
-from rebuild.for_blender.nodes import Colour, Nodes
+from rebuild.for_blender.nodes import Nodes
 from rebuild.outlines import Mark
 
 
@@ -117,19 +116,3 @@ class Marked(Patterns):
     def streaks(self, down: Any, across: Any) -> Any:
         """The clouds of a stain: those that run down, or those that run across if it does."""
         return self.blend(self.n.attribute(f"{Mark.STAIN}_across"), down, across)
-
-
-def crack(name: str, colour: Colour, least: float) -> Any:
-    """For the lines of `marks.put`: how much light a crack leaves. It is closed in places, down
-    to a share of `least`."""
-    result = bpy.data.materials.get(name)
-    if result is not None:
-        return result
-    result = bpy.data.materials.new(name)
-    s = Patterns(result)
-    n = s.n
-    left = n.step(s.clouds(35, 40, 5, 0.7), -1.0, 0.6, least, 0.95)
-    through = n.node("ShaderNodeBsdfTransparent", {"Color": (1, 1, 1)})
-    dark = n.node("ShaderNodeBsdfTransparent", {"Color": colour})
-    n.node_output(n.node("ShaderNodeMixShader", {0: left, 1: through, 2: dark}))
-    return result

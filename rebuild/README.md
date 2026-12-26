@@ -209,7 +209,13 @@ plaster.tint([wall], Side.RIGHT, spots)
 
 The tones are kept in the corners of the wall, so it has to be built of faces that are no longer than 0.2 m; `tint` refuses a coarser one. Lay them before `marks.put` too. A wall without them has the usual paint everywhere.
 
-`kit/stone.py` makes cement, sandstone and roof tile, and `crack()` for the lines of `marks.put` in cement. The cement is even and calm by itself: dirt, growth, films that water left, lime, and places where the skin came off are outlines, and the first lines of the file say what `tone` and `edge` mean on it. Sandstone shows stains only. Where one body holds several casts, such as steps, it stores the numbers `CAST`, `BELOW` and `DIRT` on its faces. Then no cloud runs on from one step to the next, and a thin line of dirt hangs below each edge.
+`kit/stone.py` makes cement, sandstone and roof tile, and `crack()` for the cracks in cement. The cement is even and calm by itself, apart from the soft tones that rain leaves everywhere: dirt, growth, films that water left, lime, and places where the skin came off are outlines, and the first lines of the file say what `tone` and `edge` mean on it. Sandstone shows stains only. Where one body holds several casts, such as steps, it stores the numbers `CAST`, `BELOW` and `DIRT` on its faces. Then no cloud runs on from one step to the next, and dabs of dirt hang below each edge.
+
+A wall with cracks takes its marks through `cracks.put` of `kit/cracks.py` instead of `marks.put`, with the `crack()` of its own material. A crack is no even line: it opens and closes, breaks off, and has soft dirt beside it. `cracks.put` lays a strip that is wider than the crack, and the material draws both from the width that the outline gives:
+
+```python
+cracks.put([platform], site.outlines("front-platform"), 0.01, stone.crack())
+```
 
 The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. The sheet keeps the order of the list, so what matters most stands first, and a title should fit into one line of it. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time. Marks for one sample alone are each a `Patch` of `kit/sample_marks.py`, and stand in the file of the sample. `outlines/` holds only those of the church.
 

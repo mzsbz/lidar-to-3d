@@ -214,8 +214,7 @@ TINTS = (
 
 def build(stage: Any) -> None:
     from rebuild.church import kit
-    from rebuild.church.kit import plaster
-    from rebuild.for_blender import marks
+    from rebuild.church.kit import cracks, plaster
     from rebuild.for_blender.site import mesh_object
 
     wall = mesh_object(_shape())
@@ -227,7 +226,7 @@ def build(stage: Any) -> None:
     ]
     scored = plaster.score([wall], Side.RIGHT, lines, "Lines of the red wall")
     stage.add(scored, "Lines of the red wall")
-    for piece in marks.put([wall], stage.outlines("nave-right"), 0.01, plaster.crack()):
+    for piece in cracks.put([wall], stage.outlines("nave-right"), 0.01, plaster.crack()):
         stage.add(piece.thing, piece.name)
     stage.add(wall, "Red wall")
 

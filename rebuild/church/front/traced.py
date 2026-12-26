@@ -5,6 +5,7 @@ from typing import Any
 
 import numpy as np
 
+from rebuild.church.kit import cracks
 from rebuild.for_blender import marks
 from rebuild.for_blender.site import Site
 
@@ -28,7 +29,7 @@ def put(
     """
     own: dict[int, Any] = {}
     for name in files:
-        for piece in marks.put(things, site.outlines(name), cell, lines):
+        for piece in cracks.put(things, site.outlines(name), cell, lines):
             if piece.entry in walls:
                 parent = min(walls[piece.entry], key=lambda wall: _away(piece.thing, wall))
             else:

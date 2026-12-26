@@ -27,7 +27,7 @@ from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 
-from rebuild.church.kit import patterns
+from rebuild.church.kit import cracks
 from rebuild.church.kit.patterns import Marked, Patterns
 from rebuild.for_blender.nodes import srgb
 from rebuild.outlines import Mark
@@ -51,7 +51,11 @@ def cement() -> Any:
     colour = s.dirty(s.stained(colour))
     colour = n.mix(repair, colour, s.mortar())
     colour = s.shaken(
-        colour, s.times(s.mottle, 0.016), s.times(s.grain, 0.02), s.times(s.trowelled, 0.012)
+        colour,
+        s.times(s.mottle, 0.016),
+        s.times(s.grain, 0.02),
+        s.times(s.trowelled, 0.012),
+        s.times(s.washed, 0.03),
     )
     pits = s.clouds(95, 108, 1, 0.4)
     colour = s.scale(colour, n.step(pits, 2.4, 3.2, 1.0, 0.78))
@@ -83,12 +87,15 @@ class _Cement(Marked):
         self.grain = self.clouds(180, 104, 3, 0.6)
         self.flecks = self.clouds(55, 110, 4, 0.62)
         self.fray = n.add(self.clouds(9, 109, 4, 0.55, warp=0.3), self.times(self.flecks, 0.4))
+        self.lie = self.clouds(6, 116, 3, 0.5)
         self.flow = self.streaks(
             self.clouds(1, 105, 5, 0.6, (13, 13, 1.4)), self.clouds(1, 105, 5, 0.6, (1.4, 1.4, 13))
         )
         # The trowel went from side to side.
         upright = n.step(n.math("ABSOLUTE", self.upward), 0.7, 0.3)
         self.trowelled = self.times(self.clouds(1, 106, 6, 0.65, (2.2, 2.2, 26)), upright)
+        # And the rain ran down, everywhere a little.
+        self.washed = self.times(self.clouds(1, 117, 6, 0.62, (4.5, 4.5, 0.7)), upright)
 
     def plain(self) -> Any:
         n = self.n
@@ -104,16 +111,16 @@ class _Cement(Marked):
         return n.mix(dust, colour, srgb(173, 127, 108))
 
     def dirty(self, colour: Any) -> Any:
-        """A line of dirt under an edge, broken in places."""
+        """Dabs of dirt that hang from an edge. Some of them run down a little."""
         n = self.n
-        low = self.clouds(6, 113, 4, 0.6)
-        below = self.total(
-            n.attribute(BELOW), self.times(self.fray, 0.0015), self.times(low, 0.004)
-        )
-        line = self.times(n.step(below, -0.012, -0.004), n.step(below, 0.018, 0.001))
-        left = n.step(self.total(self.clouds(4, 111, 6, 0.65), self.mottle), -2.4, 1.6, 0.2, 1.1)
+        below = n.add(n.attribute(BELOW), self.times(self.flecks, 0.0007))
+        runs = self.clouds(1, 113, 4, 0.62, (27, 27, 2.5))
+        far = n.step(self.total(runs, self.times(self.patch, 0.5)), -1.0, 2.4, 0.003, 0.034)
+        line = self.times(n.step(below, -0.012, -0.004), n.step(below, far, self.times(far, 0.1)))
+        dabs = self.total(self.clouds(4, 111, 4, 0.6), self.clouds(24, 114, 4, 0.62))
+        left = n.step(dabs, -1.7, 2.2, 0.0, 1.35)
         share = self.times(self.times(line, left), n.attribute(DIRT))
-        return n.mix(share, colour, srgb(146, 138, 126))
+        return n.mix(share, colour, srgb(142, 133, 122))
 
     def stained(self, colour: Any) -> Any:
         n = self.n
@@ -135,22 +142,33 @@ class _Cement(Marked):
         return n.mix(self.times(share, self.blend(is_film, holds, film)), colour, lies)
 
     def broken(self) -> Any:
-        return self.inside(Mark.FADED, (0.004, 0.012), (0.002, 0.03))
+        """Where the skin came off. Along one rim it broke here and wore down there."""
+        n = self.n
+        edge = n.add(n.attribute(f"{Mark.FADED}_edge"), n.step(self.lie, 0.0, 1.8, 0.0, 0.8))
+        away = n.add(self.depth(Mark.FADED), self.times(self.fray, self.between(edge, 0.006, 0.02)))
+        width = self.between(edge, 0.0015, 0.022)
+        found = n.step(away, self.times(width, -1), width)
+        return self.times(found, n.step(self.depth(Mark.FADED), -0.098, -0.07))
 
     def core(self) -> Any:
         """What lies below the skin: sand and small stones."""
         n = self.n
-        tone = n.add(n.attribute(f"{Mark.FADED}_tone"), self.times(self.flecks, 0.12))
+        lumps = self.clouds(13, 115, 5, 0.6, warp=0.3)
+        tone = n.attribute(f"{Mark.FADED}_tone")
+        tone = self.total(tone, self.times(lumps, 0.16), self.times(self.flecks, 0.08))
         colour = n.mix(n.step(tone, 0.0, 0.5), srgb(126, 106, 88), srgb(188, 163, 130))
-        colour = n.mix(n.step(tone, 0.5, 1.0), colour, srgb(226, 217, 197))
-        stones = n.step(self.clouds(70, 112, 2, 0.5), 0.2, 1.6, 0.86, 1.1)
-        return self.scale(colour, stones)
+        colour = n.mix(n.step(tone, 0.5, 1.0), colour, srgb(224, 217, 202))
+        stones = n.step(self.clouds(70, 112, 2, 0.5), 0.2, 1.6, 0.9, 1.06)
+        # Dirt stays below the rim and in the holes.
+        rim = n.step(self.depth(Mark.FADED), 0.0, 0.014, 0.74, 1.0)
+        holes = n.step(lumps, -2.4, -1.3, 0.6, 1.0)
+        return self.scale(colour, self.times(self.times(stones, rim), holes))
 
     def hollow(self, broken: Any) -> Any:
         """How deep it is there, in metres: most at a sharp edge."""
         n = self.n
         deep = self.between(n.attribute(f"{Mark.FADED}_edge"), -0.009, -0.002)
-        rough = self.total(self.times(self.flecks, 0.0014), self.times(self.fray, 0.0016))
+        rough = self.total(self.times(self.flecks, 0.0006), self.times(self.fray, 0.0022))
         return self.times(broken, n.add(deep, rough))
 
     def mortar(self) -> Any:
@@ -160,8 +178,8 @@ class _Cement(Marked):
 
 
 def crack() -> Any:
-    """For the lines of `marks.put` in cement."""
-    return patterns.crack("Crack in cement", srgb(166, 159, 149), 0.6)
+    """For the lines of `cracks.put` in cement."""
+    return cracks.material("Crack in cement", srgb(188, 183, 176))
 
 
 def sandstone() -> Any:
