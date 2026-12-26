@@ -175,8 +175,9 @@ def window(
         tones = np.random.default_rng(seed)
 
         def look(place: Pair) -> tuple[str, float]:
-            is_coloured = coloured_from is not None and place[1] > coloured_from
-            return Material.COLOURED_GLASS if is_coloured else glass, tones.uniform(-1, 1)
+            if coloured_from is not None and place[1] > coloured_from:
+                return Material.COLOURED_GLASS, tones.uniform(-0.4, 0.4)  # of one sheet, or nearly
+            return glass, tones.uniform(-1, 1)
 
         dark = single_panes(sheet, layers, look)
     below(top, leaves, dark)
