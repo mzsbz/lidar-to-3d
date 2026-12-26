@@ -73,10 +73,11 @@ GABLE_OUTSIDE = Ends(0.455, 0.434)  # above it, from 13.2 m on
 GABLE_FOOT = Ends(0.225, 0.208)  # the low band at its foot
 GABLE_FOOT_TOP = Ends(12.13, 12.03)
 GABLE_MOULDING = Ends(12.89, 12.80)  # the upper edge of the moulding's nose
-GABLE_BACK = 0.92  # the roof of the nave begins behind it. Few points show it: 0.88 to 0.95
+GABLE_BACK = 0.93  # the roof of the nave begins behind it. Few points show it: 0.88 to 0.95
 GABLE_TOP = 17.84  # under the cross
+GABLE_REACH = Ends(-7.65, 7.80)  # it ends here, inside the bell chambers
 
-PLATFORM = (-13.08, -1.36, 12.99, 4.70)  # x0, y0, x1, y1. Its front leans back by 3 cm at the foot
+PLATFORM = (-13.09, -1.36, 13.00, 4.70)  # x0, y0, x1, y1. All its sides lean in by some 3 cm
 # The height of its top in millimetres, in front of the wall and the towers: at each x for each y.
 _PLATFORM_X = (
     -12.9, -12, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
@@ -107,9 +108,9 @@ _PLATFORM_RIGHT = (
 
 def platform_top(x: float, y: float) -> float:
     """How high the platform is there. Below the church it is the height in front of it."""
-    if x < -11.8 and y > PLATFORM_STEP:
+    if x < -11.7 and y > PLATFORM_STEP:
         return _beside(_PLATFORM_LEFT, (-12.9, -12.05), x, y)
-    if x > 11.9 and y > -0.30:
+    if x > 11.7 and y > -0.30:
         return _beside(_PLATFORM_RIGHT, (12.05, 12.85), x, y)
     rows = [np.interp(x, _PLATFORM_X, row) for row in _PLATFORM_FRONT.values()]
     return float(np.interp(y, list(_PLATFORM_FRONT), rows)) / 1000
@@ -161,7 +162,7 @@ LEFT_TOWER = Tower(
     axis=(-9.51, 1.96),
     plinth=2.20,
     cornice=11.68,
-    belfry=(-11.44, 0.08, -7.50, 4.06),
+    belfry=(-11.44, 0.08, -7.555, 4.06),
     string=17.05,
     eaves=17.65,
     gable=19.15,
@@ -176,7 +177,7 @@ RIGHT_TOWER = Tower(
     axis=(9.79, 1.97),
     plinth=2.03,
     cornice=11.50,
-    belfry=(7.64, 0.07, 11.61, 4.01),
+    belfry=(7.705, 0.07, 11.61, 4.01),
     string=16.80,
     eaves=17.40,
     gable=18.90,
@@ -270,7 +271,8 @@ def rough() -> dict[str, list[Shape]]:
 
 # The gable's top, from left to right.
 _GABLE = [
-    (-7.55, 13.70), (-6.00, 13.70), (-5.65, 13.93), (-5.10, 14.03), (-4.86, 14.30), (-4.95, 14.72),
+    (GABLE_REACH.left, 13.65),
+    (-6.00, 13.70), (-5.65, 13.93), (-5.10, 14.03), (-4.86, 14.30), (-4.95, 14.72),
     (-4.40, 14.95), (-3.90, 15.42), (-3.62, 15.95), (-3.58, 16.30), (-3.00, 16.15), (-2.50, 16.27),
     (-2.10, 16.60), (-1.95, 16.95), (-1.75, 17.20), (-1.45, 17.22), (-1.15, 17.02), (-0.90, 16.90),
     (-0.65, 16.93), (-0.50, 17.15), (-0.47, 17.38), (-0.20, 17.45), (0.00, 17.62),
@@ -278,7 +280,8 @@ _GABLE = [
     (0.25, 17.62), (0.45, 17.45), (0.78, 17.40), (0.77, 17.15), (0.95, 16.92), (1.25, 16.88),
     (1.60, 17.10), (1.90, 17.18), (2.15, 17.05), (2.15, 16.75), (2.40, 16.38), (2.75, 16.12),
     (3.20, 16.05), (3.70, 16.22), (3.78, 15.90), (4.05, 15.40), (4.45, 14.98), (5.10, 14.65),
-    (5.00, 14.35), (5.10, 14.02), (5.40, 13.90), (5.75, 13.90), (6.00, 13.66), (7.70, 13.60),
+    (5.00, 14.35), (5.10, 14.02), (5.40, 13.90), (5.75, 13.90), (6.00, 13.66),
+    (GABLE_REACH.right, 13.59),
 ]  # fmt: skip
 
 
@@ -301,7 +304,7 @@ def _front() -> list[Shape]:
     along = (y1, 3.7, 2.7, 1.7, 0.7, *reversed(step), -0.8, y0)
     platform = [
         (x, [(y0, -0.1), (y1, -0.1), *((y, platform_top(x, y)) for y in along)])
-        for x in (x0, -12.05, -11.85, -11.75, -7.0, -3.0, 0.0, 3.0, 7.0, 10.0, 11.85, 11.95, x1)
+        for x in (x0, -12.05, -11.75, -11.65, -7.0, -3.0, 0.0, 3.0, 7.0, 10.0, 11.65, 11.75, x1)
     ]
     steps = [
         (-4.95, -4.00, 4.90, 0.15),
@@ -320,7 +323,7 @@ def _front() -> list[Shape]:
         loft("Rough cornice of the front", Axis.X, [(x, cornice(x, z)) for x, z in CORNICE_RUN]),
         extruded(
             "Rough gable",
-            [(7.7, 11.0), (-7.55, 11.0), *_GABLE],
+            [(GABLE_REACH.right, 11.0), (GABLE_REACH.left, 11.0), *_GABLE],
             Axis.Y,
             min(GABLE_INSIDE),
             GABLE_BACK,

@@ -12,6 +12,7 @@ from rebuild.church.kit.relief import Layer, Pair, rectangle, relief
 from rebuild.shapes import lofted
 from rebuild.volumes import Shape
 
+type Pair3 = tuple[float, float, float]
 type At = Callable[[np.ndarray, np.ndarray], np.ndarray]  # y at places of x and z
 
 # A quarter circle in four pieces: how far from the edge, and how far back, as shares of the radius.
@@ -47,20 +48,35 @@ def slab(
     return Shape(name, np.stack([x, y, z], axis=1), flat.faces)
 
 
+def floor(
+    name: str,
+    outline: Sequence[Pair],
+    top: At,
+    bottom: float,
+    holes: Sequence[Sequence[Pair]] = (),
+    cell: float = 0.1,
+    soft: float = 0.0,
+) -> Shape:
+    """The same lying down: an outline in x and y, and how high its top is there."""
+    lying = slab(name, outline, lambda x, y: -top(x, y), -bottom, holes, cell, soft)
+    x, down, y = lying.vertices.T
+    return Shape(name, np.stack([x, y, -down], axis=1), lying.faces)
+
+
 def along(name: str, places: Sequence[float], outline: Callable[[float], Sequence[Pair]]) -> Shape:
     """A body along x. `outline` says for a place what its section is there, in y and z."""
     return lofted(name, [np.insert(np.array(outline(x), float), 0, x, axis=1) for x in places])
 
 
-def plain(shape: Shape, material: str) -> Any:
-    """An object of it, whose flat back is not divided more than it has to be."""
+def plain(shape: Shape, material: str, hidden: Pair3 = (0, 1, 0)) -> Any:
+    """An object of it. Its flat side that nobody sees, by default the back, gets few faces."""
     thing = made(shape, material)
     form = bmesh.new()
     form.from_mesh(thing.data)
-    last = max(corner.co.y for corner in form.verts)
-    behind = {corner for corner in form.verts if corner.co.y > last - 1e-6}
-    edges = [edge for edge in form.edges if set(edge.verts) <= behind]
-    bmesh.ops.dissolve_limit(form, angle_limit=radians(0.05), verts=list(behind), edges=edges)
+    flat = {face for face in form.faces if face.normal.dot(hidden) > 0.9999}
+    edges = [edge for edge in form.edges if set(edge.link_faces) <= flat]
+    corners = [corner for corner in form.verts if set(corner.link_faces) & flat]
+    bmesh.ops.dissolve_limit(form, angle_limit=radians(0.05), verts=corners, edges=edges)
     form.to_mesh(thing.data)
     form.free()
     return thing

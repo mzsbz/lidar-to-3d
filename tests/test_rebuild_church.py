@@ -269,6 +269,17 @@ def test_the_cornices_of_the_towers_return_over_the_front(volumes: Volumes) -> N
     assert right == pytest.approx(volumes.module.RIGHT_TOWER.shaft[0] - lip, abs=0.16)
 
 
+def test_the_gable_reaches_into_the_bell_chambers(volumes: Volumes) -> None:
+    shared = volumes.module
+    left, right = shared.LEFT_TOWER.belfry[2], shared.RIGHT_TOWER.belfry[0]
+    lower, upper = corners(volumes, Region.FRONT, "Rough gable")
+
+    assert (left, right) == pytest.approx((-7.555, 7.705), abs=0.03)  # they lean by 3 cm
+    assert (lower[0], upper[0]) == pytest.approx(shared.GABLE_REACH)
+    assert shared.GABLE_REACH.left < left - 0.05
+    assert shared.GABLE_REACH.right > right + 0.05
+
+
 @pytest.mark.parametrize("side", ["left", "right"])
 def test_a_tower_has_its_shared_dimensions(volumes: Volumes, side: str) -> None:
     tower = getattr(volumes.module, f"{side.upper()}_TOWER")

@@ -19,6 +19,7 @@ type Pair = tuple[float, float]
 
 _REACH = volumes.FRONT_REACH
 _PLACES = np.linspace(-_REACH, _REACH, 75).tolist()  # of the sections of what lies along the wall
+_GABLE_PLACES = np.linspace(*volumes.GABLE_REACH, 75).tolist()
 
 # The holes for the door and the windows. Their edges lie in the middle of the frames, which cover
 # them: 11 cm inside of a frame's outer edge.
@@ -98,7 +99,7 @@ def build(site: Site) -> None:
     site.add(cornice, "Large cornice of the front", entry=27, seen="seen")
     mortar = made(along("Mortar", _PLACES, _mortar), kit.Material.CEMENT)
     site.add(mortar, "Top of the large cornice", entry=29, seen="partly seen")
-    foot = made(along("Foot of the gable", _PLACES, _gable_foot), kit.Material.WHITE_PLASTER)
+    foot = made(along("Foot of the gable", _GABLE_PLACES, _gable_foot), kit.Material.WHITE_PLASTER)
     site.add(foot, "Foot of the gable", entry=215, seen="partly seen")
 
 
