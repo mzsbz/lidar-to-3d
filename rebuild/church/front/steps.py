@@ -1,16 +1,19 @@
 """The platform along the front and the steps to the door. Runs in Blender only.
 
-Entries 4 and 6 of the parts list.
+Entries 4 and 6 of the parts list, with the cracks and the joints in them, 5 and 7, and every other
+mark that outlines/front-platform*.toml and outlines/front-steps*.toml have for them.
 """
 
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front.bodies import along, floor, inset, nearest, plain
+from rebuild.church.front.bodies import At, along, floor, inset, nearest, plain
 from rebuild.church.front.faces import Face, curve
-from rebuild.church.kit.objects import joined, made
+from rebuild.church.kit import stone
+from rebuild.church.kit.objects import made
+from rebuild.for_blender import attributes, marks
 from rebuild.for_blender.site import Site
 from rebuild.volumes import Shape
 
@@ -61,10 +64,15 @@ class Step(NamedTuple):
     edge: tuple[int, ...]  # how round the upper edge is in millimetres, at each of _EDGES
     rises: float  # how much the tread rises to the back for each metre: rain runs off
     tread: tuple[Pair, ...]  # how high it is along x, 17 cm behind the riser
+    dirt: tuple[float, ...]  # how much of it hangs under the upper edge, at each of _DIRTY
 
 
 _ACROSS = np.linspace(-4.5, 4.5, 19)
 _EDGES = np.linspace(-4, 4, 9)
+# Under each upper edge hangs a line of dirt, 1 to 2 cm high. On the lowest riser it takes a quarter
+# of the light, and on the upper ones a tenth; towards the right it is fainter. To the left of -2
+# people hide it, and there it is a guess: a little less than beside them.
+_DIRTY = (-4.5, -2.0, -1.0, 0.0, 1.0, 2.0, 2.75, 3.5)
 _STEPS = (
     Step(
         (-3984, -3988, -3991, -3992, -3997, -3996, -3997, -4000, -4000, -4002, -4001, -4005,
@@ -73,7 +81,7 @@ _STEPS = (
             (-4.95, 0.220), (-4.3, 0.216), (-3.0, 0.192), (-2.2, 0.173), (-0.6, 0.154),
             (0.2, 0.144), (1.0, 0.133), (1.8, 0.115), (2.6, 0.104), (3.4, 0.094), (4.2, 0.086),
             (4.9, 0.080),
-        )),
+        ), (0.5, 0.75, 0.8, 0.85, 0.85, 0.6, 0.25, 0.2)),
     Step(
         (-3637, -3638, -3639, -3642, -3643, -3645, -3644, -3643, -3642, -3644, -3650, -3653,
          -3657, -3661, -3666, -3669, -3675, -3680, -3683),
@@ -81,7 +89,7 @@ _STEPS = (
             (-4.6, 0.372), (-4.2, 0.360), (-3.5, 0.344), (-2.7, 0.333), (-1.9, 0.317),
             (-1.1, 0.303), (-0.3, 0.288), (0.5, 0.276), (1.3, 0.267), (2.1, 0.254),
             (2.9, 0.246), (3.7, 0.236), (4.5, 0.234),
-        )),
+        ), (0.45, 0.65, 0.7, 0.8, 0.75, 0.55, 0.25, 0.25)),
     Step(
         (-3285, -3286, -3288, -3292, -3293, -3299, -3300, -3303, -3306, -3305, -3307, -3305,
          -3307, -3309, -3313, -3318, -3317, -3319, -3321),
@@ -89,7 +97,7 @@ _STEPS = (
             (-4.25, 0.515), (-3.9, 0.506), (-3.1, 0.489), (-2.3, 0.476), (-1.5, 0.463),
             (-0.7, 0.452), (0.1, 0.442), (0.9, 0.434), (1.7, 0.419), (2.5, 0.405), (3.3, 0.394),
             (4.17, 0.398),
-        )),
+        ), (0.35, 0.5, 0.6, 0.75, 0.7, 0.4, 0.2, 0.2)),
     Step(
         (-2936, -2938, -2940, -2944, -2942, -2945, -2950, -2951, -2946, -2948, -2949, -2954,
          -2955, -2952, -2960, -2964, -2974, -2976, -2978),
@@ -97,14 +105,14 @@ _STEPS = (
             (-3.9, 0.630), (-3.5, 0.620), (-2.8, 0.607), (-2.0, 0.600), (-1.2, 0.592),
             (-0.7, 0.584), (-0.2, 0.579), (0.4, 0.566), (1.2, 0.555), (2.0, 0.540),
             (2.8, 0.532), (3.81, 0.541),
-        )),
+        ), (0.25, 0.3, 0.35, 0.5, 0.5, 0.25, 0.2, 0.2)),
     Step(
         (-2578, -2580, -2582, -2584, -2585, -2589, -2589, -2591, -2594, -2595, -2597, -2598,
          -2601, -2603, -2608, -2611, -2613, -2615, -2617),
         (-3.543, 0), (3.460, 0), (0.28, 0.31), (15, 15, 16, 14, 11, 12, 16, 13, 14), 0.017, (
             (-3.54, 0.770), (-3.2, 0.756), (-2.4, 0.751), (-1.6, 0.749), (-0.8, 0.740),
             (0.0, 0.731), (0.8, 0.725), (1.6, 0.710), (2.4, 0.703), (3.46, 0.710),
-        )),
+        ), (0.2, 0.25, 0.3, 0.45, 0.4, 0.35, 0.3, 0.25)),
 )  # fmt: skip
 # The last riser is the front of the landing. Its top rises to the platform.
 _LANDING = Step(
@@ -113,7 +121,10 @@ _LANDING = Step(
     (-3.189, -0.0245), (3.103, 0.037), (0.24, 0.26), (16, 16, 18, 16, 14, 14, 12, 10, 10), 0.0, (
         (-3.0, 0.871), (-2.5, 0.870), (-1.5, 0.871), (-1.0, 0.870), (-0.5, 0.867), (0.0, 0.863),
         (0.5, 0.858), (1.0, 0.853), (1.5, 0.847), (2.0, 0.841), (2.5, 0.837), (3.0, 0.827),
-    ))  # fmt: skip
+    ), (0.25, 0.3, 0.35, 0.4, 0.4, 0.45, 0.45, 0.3))  # fmt: skip
+# Each step ends below the lowest place of the tread in front of it, and is 22 cm high or more.
+# If it went down to the ground, it would get the marks of the risers before it as well.
+_UNDER = (-0.05, 0.01, 0.17, 0.31, 0.47)
 _POINTS = 0.045  # how far apart the corners along the edges are
 _UNEVEN = 0.18  # how much the roundness changes from one to the next, as a share
 _CHIPS = 5  # in each edge: places of a few centimetres that are rounder. They are invented
@@ -124,11 +135,33 @@ def build(site: Site) -> None:
     cement = kit.Material.CEMENT
     platform = made(_platform(), cement)
     site.add(platform, "Platform", entry=4, seen="seen")
-    down = (0, 0, -1)
-    site.add(plain(_landing(), cement, down), "Landing before the door", entry=4, seen="seen")
-    steps = [_step(i) for i in range(len(_STEPS))]
-    steps = joined("Steps", [*steps, _below_the_landing()])
-    site.add(plain(steps, cement, down), "Steps to the door", entry=6, seen="seen")
+    landing = _cast(_landing(), len(_STEPS) + 1)
+    site.add(landing, "Landing before the door", entry=4, seen="seen")
+    # Each step was cast by itself.
+    steps = [_cast(_step(i), i + 1) for i in range(len(_STEPS))]
+    first, *others = steps
+    site.add(first, "Steps to the door", entry=6, seen="seen")
+    for i, step in enumerate(others, start=2):
+        site.add(step, f"Step {i} to the door", parent=first)
+    core = plain(_below_the_landing(), cement, (0, 0, -1))
+    site.add(core, "Core of the steps", seen="invented", parent=first)
+    # A file that has only lines comes first, because the areas of a thing are put on all at once.
+    _mark(site, [platform], ["front-platform-right", "front-platform"], {4: platform})
+    _mark(site, [*steps, landing], ["front-steps-top", "front-steps"], {4: landing, 6: first})
+
+
+def _mark(site: Site, things: list[Any], files: list[str], tops: dict[int, Any]) -> None:
+    """Put the outlines of some files on the things. A mark without an entry of its own has that
+    of the thing it lies on, and hangs below it."""
+    own: dict[int, Any] = {}
+    for name in files:
+        for piece in marks.put(things, site.outlines(name), 0.02, stone.crack()):
+            parent = tops.get(piece.entry)
+            # The joints in the treads are one thing with those in the risers.
+            if parent is None and piece.entry == 7:
+                parent = own.get(7)
+            own.setdefault(piece.entry, piece.thing)
+            site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen, parent=parent)
 
 
 def _platform() -> Shape:
@@ -184,7 +217,33 @@ def _platform() -> Shape:
     return Shape(shape.name, np.stack([x * (1 - lean), y, z], axis=1), shape.faces)
 
 
-def _step(number: int) -> Shape:
+class _Body(NamedTuple):
+    """One piece of the stairs before it is an object, with what says where its edges are."""
+
+    shape: Shape
+    step: Step
+    outline: list[Pair]
+    soft: list[float]
+    top: At
+
+
+def _cast(body: _Body, number: int) -> Any:
+    """An object of it. It has clouds of its own, and dirt under its upper edge."""
+    thing = plain(body.shape, kit.Material.CEMENT, (0, 0, -1))
+    x, y, z = np.array([v.co[:] for v in thing.data.vertices]).T
+    away, radius = nearest(body.outline, x, y, np.array(body.soft))
+    below = np.where(away < radius * 1.01, body.top(x, y) - z - radius, -0.05)
+    dirt = np.interp(x, _DIRTY, body.step.dirt)
+    for name, values in (
+        (stone.CAST, np.full(len(x), number, float)),
+        (stone.BELOW, below),
+        (stone.DIRT, dirt),
+    ):
+        attributes.write(thing.data, name, "FLOAT", "POINT", values)
+    return thing
+
+
+def _step(number: int) -> _Body:
     step = _STEPS[number]
     riser = _around((*_STEPS, _LANDING)[number + 1])
 
@@ -199,25 +258,28 @@ def _step(number: int) -> Shape:
         return high + _FILLET - np.sqrt(_FILLET**2 - np.maximum(_FILLET - away, 0) ** 2)
 
     outline = _around(step)
-    return floor(
+    soft = _worn(step, outline, 60 + number)
+    shape = floor(
         f"Step {number + 1}",
         outline,
         top,
-        -0.050 + 0.003 * number,
+        _UNDER[number],
         [riser],
-        soft=_worn(step, outline, 60 + number),
+        soft=soft,
         lines=[inset(riser, -_FILLET * share) for share in (0.08, 0.29, 0.62, 1.0, 2.5)],
     )
+    return _Body(shape, step, outline, soft, top)
 
 
-def _landing() -> Shape:
+def _landing() -> _Body:
     def top(x: np.ndarray, y: np.ndarray) -> np.ndarray:
         front = np.interp(x, *_columns(_LANDING.tread))
         back = np.array([volumes.platform_top(a, -1.28) for a in x])
         return front + (back - front) * np.clip((y + 2.2) / 0.855, 0, 1) - 0.001 * (y > -1.344)
 
     outline = _around(_LANDING, back=-1.338)
-    return floor("Landing", outline, top, 0.60, soft=_worn(_LANDING, outline, 65))
+    soft = _worn(_LANDING, outline, 65)
+    return _Body(floor("Landing", outline, top, 0.60, soft=soft), _LANDING, outline, soft, top)
 
 
 def _below_the_landing() -> Shape:
