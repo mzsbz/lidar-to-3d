@@ -45,7 +45,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
   Verify: `nix develop --command uv run python -m rebuild section --of both` at x -6.5, -2, 2 and 6.5 and at z 3, 5 and 9 shows both lines within 2 cm. The report names the largest gap in each.
 - [x] 2.4 Build the gable wall with both faces and its outline, the platform with its fall, and the steps with round corners (4, 6, 30), still without cover, moulding and railings.
   Verify: `section --of both` with `nix develop --command uv run python -m rebuild` at x 0, 3 and -6, and at z 0.3 and 0.6 for the corners of the steps, shows both lines within 2 cm.
-- [ ] 2.5 Check the large shapes, look at the pictures of all three framed cameras in grey, overcast and late afternoon beside the scan, and go through the table of design 13. Commit and report.
+- [x] 2.5 Check the large shapes, look at the pictures of all three framed cameras in grey, overcast and late afternoon beside the scan, and go through the table of design 13. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region front` lists entries 1, 2, 4, 6, 25, 26, 27, 29 and 30 as ok, and no thin surface of theirs as failed without a reason that the report explains. The report quotes median and share, and names what is still missing from them.
 
 ## 3. Gable, clock and cross (`modeller`)

@@ -40,6 +40,7 @@ FRONT = Leaning((2.3, 11.0), left=(0.061, -0.003), right=(0.021, -0.012))
 FRONT_EDGE = 7.2  # half its width
 FRONT_REACH = 7.45  # what belongs to the front ends here, inside the towers
 BAND_TOP = Ends(2.235, 2.078)  # the upper edge of the blue band, 20 cm before the plinths
+PLINTH_SIDE = Ends(-7.025, 7.01)  # the inner sides of the towers' plinths, where it ends
 
 # The narrow moulding and the large cornice run on over the towers with the same profile: how far
 # it stands out from the wall, and how high it is above its lower edge. Then the height of that
@@ -90,6 +91,8 @@ _PLATFORM_FRONT = {
             854, 841, 834, 830, 812, 789, 773, 764, 755, 750),
     -0.30: (946, 941, 939, 940, 930, 928, 933, 931, 917, 910, 909, 914, 915, 907, 891, 874, 870,
             866, 853, 851, 851, 833, 803, 785, 779, 767, 761),
+    -0.03: (956, 951, 949, 950, 940, 940, 948, 943, 924, 917, 922, 926, 927, 919, 904, 884, 873,
+            871, 863, 861, 869, 848, 813, 795, 789, 777, 771),
 }  # fmt: skip
 # Beside the towers, along y: at x -12.9 and -12.05, and at 12.05 and 12.85. On the left the strip
 # lies a step of 9 cm higher than in front of the tower.
@@ -354,8 +357,13 @@ def _tower(side: str, tower: Tower) -> list[Shape]:
     gables = [(-1.13, tower.eaves), (1.13, tower.eaves), (0.0, tower.gable)]
     wide = [[(centre + offset, z) for offset, z in gables] for centre in middle]
     name = f"Rough {side}"
+    left, right = x0 - 0.13, x1 + 0.13
+    if side == "left":
+        right = PLINTH_SIDE.left
+    else:
+        left = PLINTH_SIDE.right
     return [
-        box(f"{name} plinth", (x0 - 0.13, y0 - 0.12, 0.6, x1 + 0.13, y1 + 0.2, tower.plinth)),
+        box(f"{name} plinth", (left, y0 - 0.12, 0.6, right, y1 + 0.2, tower.plinth)),
         box(f"{name} shaft", (x0, y0, 0.6, x1, y1, tower.cornice - 0.1)),
         loft(
             f"{name} cornice",

@@ -38,13 +38,13 @@ _WINDOWS = (  # left, foot, right, where the arch begins, top
 _BAND_LEFT = (
     (-1.70, 2.200), (-3.0, 2.200), (-3.2, 2.210), (-4.4, 2.210), (-5.0, 2.220), (-5.8, 2.220),
     (-6.83, volumes.BAND_TOP.left), (-6.83, 2.150), (-6.85, 2.100), (-6.88, 2.070), (-6.92, 2.045),
-    (-6.97, 2.020), (-7.03, 2.000), (-7.13, 1.990),
+    (-6.97, 2.020), (-7.03, 2.000), (volumes.PLINTH_SIDE.left - 0.1, 1.990),
 )  # fmt: skip
 _BAND_RIGHT = (
-    (7.10, 1.840), (7.0, 1.850), (6.94, 1.870), (6.90, 1.890), (6.86, 1.915), (6.82, 1.950),
-    (6.80, 1.980), (6.79, 2.010), (6.79, volumes.BAND_TOP.right), (6.2, 2.080), (5.9, 2.090),
-    (5.3, 2.100), (4.7, 2.110), (4.2, 2.120), (3.6, 2.130), (2.9, 2.140), (2.6, 2.150),
-    (2.0, 2.165), (1.7, 2.165),
+    (volumes.PLINTH_SIDE.right + 0.1, 1.840), (7.0, 1.850), (6.94, 1.870), (6.90, 1.890),
+    (6.86, 1.915), (6.82, 1.950), (6.80, 1.980), (6.79, 2.010), (6.79, volumes.BAND_TOP.right),
+    (6.2, 2.080), (5.9, 2.090), (5.3, 2.100), (4.7, 2.110), (4.2, 2.120), (3.6, 2.130),
+    (2.9, 2.140), (2.6, 2.150), (2.0, 2.165), (1.7, 2.165),
 )  # fmt: skip
 
 # The large cornice is uneven. How much further out its lip and its upright face stand than in the
@@ -126,12 +126,12 @@ def _arched(left: float, foot: float, right: float, spring: float, top: float) -
 
 
 def _band_left() -> Shape:
-    outline = [(-7.13, 0.8), (-1.43, 0.8), (-1.43, 2.2), *_BAND_LEFT]
+    outline = [(_BAND_LEFT[-1][0], 0.86), (-1.43, 0.86), (-1.43, 2.2), *_BAND_LEFT]
     return slab("Band", outline, faces.BAND.at, 0.07, soft=0.004)
 
 
 def _band_right() -> Shape:
-    outline = [(1.42, 0.75), (7.10, 0.75), *_BAND_RIGHT, (1.42, 2.165)]
+    outline = [(1.42, 0.80), (_BAND_RIGHT[0][0], 0.80), *_BAND_RIGHT, (1.42, 2.165)]
     return slab("Band", outline, faces.BAND.at, 0.06, soft=0.004)
 
 
@@ -155,8 +155,8 @@ def _string(x: float) -> list[Pair]:
     foot = float(np.interp(x, *_columns(volumes.STRING_RUN)))
     face = float(faces.WALL.at(x, foot - 0.05))
     # Its top is seen from nowhere. A little slope lets the rain run off.
-    top = [(0.075, 0.110), (0.070, 0.112), (0.0, 0.122), (-0.06, 0.122)]
-    points = [(-0.06, 0.0), *volumes.STRING_PROFILE, *top]
+    top = [(0.075, 0.110), (0.070, 0.112), (0.0, 0.122), (-0.02, 0.122)]
+    points = [(-0.02, 0.0), *volumes.STRING_PROFILE, *top]
     return [(face - out, foot + up) for out, up in points]
 
 

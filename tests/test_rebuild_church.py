@@ -280,6 +280,16 @@ def test_the_gable_reaches_into_the_bell_chambers(volumes: Volumes) -> None:
     assert shared.GABLE_REACH.right > right + 0.05
 
 
+def test_the_plinths_end_where_the_blue_band_meets_them(volumes: Volumes) -> None:
+    shared = volumes.module
+    left = corners(volumes, Region.TOWERS, "Rough left plinth")[1][0]
+    right = corners(volumes, Region.TOWERS, "Rough right plinth")[0][0]
+
+    assert (left, right) == pytest.approx(shared.PLINTH_SIDE)
+    assert shared.LEFT_TOWER.shaft[2] < left < -7.0
+    assert 7.0 < right < shared.RIGHT_TOWER.shaft[0]
+
+
 @pytest.mark.parametrize("side", ["left", "right"])
 def test_a_tower_has_its_shared_dimensions(volumes: Volumes, side: str) -> None:
     tower = getattr(volumes.module, f"{side.upper()}_TOWER")
