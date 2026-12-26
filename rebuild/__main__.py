@@ -173,6 +173,27 @@ def _film(options: argparse.Namespace) -> int:
     return 0
 
 
+def _samples(options: argparse.Namespace) -> int:
+    from rebuild import blueprint, samples
+
+    building, out = Building.read(options.building), _out(options)
+    listed = samples.read(building)
+    drawn = samples.chosen(listed, options.only or ())
+    if not drawn:
+        raise LidarTo3dError(f"{building.folder / 'kit' / 'samples.py'} has no sample yet")
+    is_copy = any(sample.place for sample in drawn)
+    scan_file = blueprint.read(building, out).scan_file if is_copy else None
+    samples.build(building, out, options.twice)
+    if options.twice:
+        print("The second build shows no difference.")
+    samples.draw(drawn, out, scan_file)
+    for sample in drawn:
+        for kind in sample.pictures:
+            print(samples.path(out / samples.FOLDER, sample, kind))
+    print(f"The sheet: {samples.write_sheet(listed, out)}")
+    return 0
+
+
 def _check(options: argparse.Namespace) -> int:
     from rebuild import blueprint, checks
 
@@ -318,6 +339,13 @@ def _parser() -> argparse.ArgumentParser:
     command = add("film", _film, text)
     command.add_argument("--only", nargs="+", metavar="NAME", help="only these cameras")
     command.add_argument("--light", choices=["afternoon", "overcast"], help="only this light")
+
+    text = "build the samples of the kit without any region, and draw them in both lights"
+    command = add("samples", _samples, text)
+    command.add_argument("--only", nargs="+", metavar="NAME", help="draw only these again")
+    command.add_argument(
+        "--twice", action="store_true", help="build them a second time and refuse any difference"
+    )
 
     text = "compare the church with the parts list and the scan, and draw it from fixed cameras"
     command = add("check", _check, text)

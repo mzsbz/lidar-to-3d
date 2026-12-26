@@ -15,6 +15,8 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild trace --side right --box X Y Z X Y Z` | proposes outlines of repairs on a wall from the scan's colours |
 | `uv run python -m rebuild outlines FILE` | draws recorded or proposed outlines beside the scan |
 | `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
+| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures |
+| `uv run python -m rebuild samples` | builds the samples of the kit without any region, and draws them on one sheet; `--only NAME ...` draws some of them again, `--twice` proves that they come out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason |
 | `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time; `--since FILE` begins with what changed since the list that they answered |
 
@@ -31,6 +33,8 @@ Everything is written to `out/church/`, which Git ignores.
 | `church.npz`, `church.json` | its triangles and parts, for the checks |
 | `checks.json`, `pictures/` | what `check` found, and scan and church from the same cameras |
 | `outlines/` | proposed outlines, and pictures of outlines beside the scan |
+| `film/` | the film pictures, such as `main-afternoon.png` |
+| `samples/` | `sheet.png` with all samples for a phone, each picture alone, and `samples.blend` |
 | `page/index.html` | the review page, which opens from disk. It keeps the answers in the browser, or in the artifact's database when it is shown as a private artifact on claude.ai, and uploads nothing by itself. `Copy my answers` gives them as text |
 
 ## Showing the user a corrected list
@@ -50,11 +54,12 @@ The page then begins with `Changes`, one card for each entry that is new, gone o
 
 | File | What it holds |
 | --- | --- |
-| `building.toml` | the frame, the credit, and the views, sections and cameras. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
+| `building.toml` | the frame, the credit, the views, sections and cameras for comparing with the scan, and the film cameras as `[[film]]`. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
 | `parts.toml` | the parts list: every thing of the church with its number and places. Numbers are never used again; a removed one goes to `retired`. An entry can have a `question` for the user, which ends with a recommendation and is deleted once it is answered. `question_side` and `question_box` choose its picture when the automatic one is poor |
 | `volumes.py` | the zone of each region, the shared measures, and the rough shapes that stand in for a region until it is built |
 | `regions/<region>.py` | the modelling script of one region |
 | `outlines/<wall>.toml` | the marks on one wall, such as repairs and cracks, as measured outlines |
+| `kit/` | the materials and repeated parts that regions share, and their samples |
 | `reasons.toml` | why a failed check may stay as it is |
 
 ## What a region script may do
@@ -81,7 +86,7 @@ def build(site: Site) -> None:
 - It opens no file itself, neither pictures nor models. The build has read and checked the outlines of the walls and gives them as `site.outlines("nave-right")`. They are in `church/outlines/`, in Git.
 - It uses no image, not even one that it draws itself. Materials are made of Blender's own nodes.
 
-`uv run python -m rebuild build --twice` finds a missing seed and names the part that differs. It compares the parts, every triangle, the values stored on the meshes and the materials.
+`uv run python -m rebuild build --twice` finds a missing seed and names the part that differs. It compares the parts, every triangle, the values stored on the meshes and the materials. Blender's own operators are not all alike each time: `primitive_uv_sphere_add` begins its faces at another corner in every run, and `primitive_ico_sphere_add` does not.
 
 ## Marks on the walls
 
@@ -126,3 +131,49 @@ for piece in marks.put([wall, foot], site.outlines("nave-right")):
 ```
 
 `put` gets everything that an outline can run over, with its materials and without modifiers. The mesh then carries the values that `for_blender/marks.py` describes, and a material reads them with the node *Attribute*: `repair` is 0.10 on the edge, more inside and 0 far away. So that a border shows no seam, the material has to take its patterns from the place in the world.
+
+## The kit
+
+`church/kit/` makes what more than one region needs, so that it is judged once and looks the same everywhere. It runs in Blender, and it reads no region.
+
+```python
+from rebuild.church import kit
+
+wall.data.materials.append(kit.material(kit.Material.RED_PLASTER))
+```
+
+A material is made once for each file, however many regions ask for it. A new one takes three steps, in one commit:
+
+1. Its name goes into `Material` in `kit/__init__.py`, and into `tests/test_vocabularies.py`.
+2. The function that makes it goes into `MAKERS` in `kit/materials.py`. `for_blender/nodes.py` is a short notation for its nodes.
+3. A sample that shows it goes into `SAMPLES` in `kit/samples.py`:
+
+```python
+def red_wall(stage):
+    from rebuild.for_blender.site import mesh_object
+
+    wall = mesh_object(box("wall", (10, 18.7, 2, 10.8, 23.8, 6.6)))
+    wall.data.materials.append(kit.material(kit.Material.RED_PLASTER))
+    stage.add(wall, "Red wall")
+
+
+SAMPLES = [
+    Sample(
+        "red-wall",
+        "Red wall",
+        Camera("red-wall", (16, 17, 3), (10.8, 21, 4.3), 35, (1200, 900)),
+        red_wall,
+    ),
+]
+```
+
+The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time.
+
+## The two lights
+
+| Light | What it is for |
+| --- | --- |
+| `overcast` | judging colours. A white sky with a weak, wide sun, which tints nothing. Colours come out as they are, as in the pictures of the scan |
+| `afternoon` | judging the look. A low, warm sun from the front right, a computed sky, and the colours of a film |
+
+`film` draws `church.blend` from the `[[film]]` cameras of `building.toml`: `name`, `position`, `target`, `lens` in millimetres and `size` in pixels. `check` has cameras and lights of its own, and nothing here changes its pictures.

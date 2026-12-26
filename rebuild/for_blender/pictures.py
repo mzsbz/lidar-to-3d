@@ -3,7 +3,8 @@
     blender ... --python pictures.py -- JOB
 
 JOB is a JSON file: `file` is the Blender file and `shots` the pictures. A shot has a `path`, a
-`light` and a `camera` as rebuild/views.py describes it. The lights:
+`light` and a `camera` as rebuild/views.py describes it, and the name of a `collection` if only
+that one is to be drawn, or null. The lights:
 
 - none: the materials alone, for the scan, whose material shines by itself
 - soft: neutral daylight on the file's own materials
@@ -197,6 +198,8 @@ def main() -> None:
             light_for_film(scene, light, sun, sky, afternoon)
         else:
             light_for_comparing(scene, light, sun, sky, shot, axes)
+        for collection in scene.collection.children:
+            collection.hide_render = shot["collection"] not in (None, collection.name)
         for layer in scene.view_layers:
             layer.material_override = grey if light == "grey" else None
         scene.render.filepath = shot["path"]

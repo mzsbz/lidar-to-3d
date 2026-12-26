@@ -1,0 +1,19 @@
+"""The materials and repeated parts that the church's regions share.
+
+This file and the list of samples can be read without Blender. The rest runs in Blender only.
+Nothing here reads a region.
+"""
+
+from enum import StrEnum
+from typing import Any
+
+
+class Material(StrEnum):
+    """The names of the materials. Each gets a maker in materials.py and a sample."""
+
+
+def material(name: str) -> Any:
+    """The material of this name. The first call in a file makes it, the next ones return it."""
+    from rebuild.church.kit import materials
+
+    return materials.get(name)
