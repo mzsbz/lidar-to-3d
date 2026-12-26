@@ -478,13 +478,13 @@ def test_a_region_alone_is_measured_as_in_the_whole_check(
     alone = Report.read(out / "checks-front.json")
     assert (whole.only, alone.only) == (None, Region.FRONT)
     assert alone.regions == [region(whole, "front")]
-    assert (alone.regions[0].points, alone.regions[0].median) > (1000, 0)
+    assert alone.regions[0].points > 1000
     numbers = [each.number for each in PARTS.entries if each.region is Region.FRONT]
     assert alone.entries == [entry(whole, number) for number in numbers]
     surfaces = [thin for thin in whole.thin if thin.surface.region is Region.FRONT]
     assert alone.thin == surfaces and any(thin.state is State.FAILED for thin in surfaces)
     printed = capsys.readouterr().out
-    assert printed.startswith("Only the region 'front' was checked.")
+    assert printed.startswith("Only the region 'front' was checked, ")
     assert "checks-front.json" in printed
     assert "nave" not in printed
 

@@ -403,8 +403,8 @@ def summary(report: Report, parts: PartsList) -> list[str]:
     result = []
     if report.only is not None:
         result += [
-            f"Only the region '{report.only}' was checked. Where it meets its neighbours, the count "
-            "of squares can differ a little from the check of the whole church, which decides."
+            f"Only the region '{report.only}' was checked, and the check of the whole church "
+            "decides. The two can count a few squares differently where regions meet."
         ]
     result.append("Regions, by the distance from the scan's points to the nearest surface:")
     for region in report.regions:
