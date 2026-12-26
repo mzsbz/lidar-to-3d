@@ -39,7 +39,7 @@ It is closed and white, with two leaves that are alike. The scan shows them swun
 
 | On each leaf | Heights above the forecourt |
 | --- | --- |
-| The leaf, about 1.2 m wide | 1.15 to 4.86 m |
+| The leaf, about 1.33 m wide with its strip | 1.15 to 4.86 m |
 | Upper panel | 2.72 to 4.66 m |
 | Tall diamond of thin raised strips in it, about 75 cm wide | 2.80 to 4.58 m |
 | Lower panel, below a plain crossbar | 1.56 to 2.43 m |
@@ -47,6 +47,8 @@ It is closed and white, with two leaves that are alike. The scan shows them swun
 | Plain board at the foot | up to 1.37 m |
 
 A narrow raised strip runs along the free edge from top to bottom. The leaves are grey-brown in the scan because they stand in the shade; the white comes from the user. The dark red wood behind the opening belongs to an inner frame 2.4 m further in and is not built.
+
+**2026-12-27: the leaf is wider than written here before.** It said about 1.2 m. With the thick strip on its free edge the left leaf measures 1.33 m, and two of them fill the opening of 2.65 m. The numbers to build from are in entry 13 of the parts list, which differ from the table by up to 6 cm at the foot and 4 cm in the width of the diamonds.
 
 **The parts list was wrong here.** Entry 13 called the leaves *invented*. The change that built the kit corrected it to *partly seen*.
 

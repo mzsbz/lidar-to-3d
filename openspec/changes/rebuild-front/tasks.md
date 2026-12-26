@@ -55,7 +55,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 - [x] 3.2 Build ring, plate, dial, numerals, hands, both holes and the cross (34 to 38). The dark shape below the hands is their shadow and is not built. (Built without the holes: entry 37 is now left out, for the reason in its note.)
   Verify: a view of 500 pixels for each metre of the clock beside the scan, with `nix develop --command uv run python -m rebuild view`: all twelve numerals and the time are the same.
 - [x] 3.3 Check, look from *main* and *straight-on* and from the air, where the back of the gable and the roof behind it are seen, and go through the table of design 13. Commit and report.
-  Verify: `nix develop --command uv run python -m rebuild check --region front` lists entries 30 to 38 as ok, with every thin surface of theirs ok or explained.
+  Verify: `nix develop --command uv run python -m rebuild check --region front` lists entries 30 to 38 but 37, which is left out, as ok, with every thin surface of theirs ok or explained.
 
 ## 4. Door and windows (`modeller`)
 
@@ -64,7 +64,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 - [x] 4.2 Build the three windows with frames, balconies, spouts and hooks (19 to 24), each measured on its own. Begin with the call of the sample *front-window*.
   Verify: the report has the measures of all three next to each other, and a view of each beside the scan, made with `nix develop --command uv run python -m rebuild view`.
 - [x] 4.3 Check, look from *door* and *main*, and look on purpose for light between leaves, frames and wall. Go through the table of design 13. Commit and report.
-  Verify: `nix develop --command uv run python -m rebuild check --region front` lists entries 10 to 17 and 19 to 24 as ok. In a picture of the door in the late afternoon no pixel between the leaves is lighter than the leaf beside it.
+  Verify: `nix develop --command uv run python -m rebuild check --region front` lists entries 10 to 17 but 14, which is left out, and 19 to 24 as ok. In a picture of the door in the late afternoon no pixel between the leaves is lighter than the leaf beside it.
 
 ## 5. Steps and railings (`modeller`)
 

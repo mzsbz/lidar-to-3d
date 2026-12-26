@@ -8,7 +8,7 @@ The kit has the materials and the repeated parts, but the front of the church is
 
 ## What Changes
 
-This is the first half of step 3 of [the map](../../../../docs/arcs/open/agent-rebuild/map.md). It fills the region **front**: the 37 entries 1 to 38 of `rebuild/church/parts.toml` without 18. Entries 18 and 202 are left out, as the user decided.
+This is the first half of step 3 of [the map](../../../../docs/arcs/open/agent-rebuild/map.md). It fills the region **front**: 36 entries of `rebuild/church/parts.toml`, which are 1 to 38 without 14, 18 and 37, and the new entry 215, the foot of the gable. Entries 18 and 202 are left out, as the user decided. Entries 14 and 37 were planned as things to build. The scan showed that they are the ends of the open door leaves and gaps in the scan (corrected on 2026-12-27, see design 16).
 
 - **The front is modelled** from the scan with the kit: wall, blue band, mouldings, large cornice, curved gable, clock, cross, three windows with balconies, main door, platform, steps and railings. The biggest shapes come first and are checked before any detail.
 - **Its marks are traced:** cracks, stains, joints, smears, dust and scored lines. A mark that has no entry of its own belongs to the wall it lies on.
@@ -40,7 +40,7 @@ None.
 ## Impact
 
 - **Code:** `rebuild/church/regions/front.py` and the new folder `rebuild/church/front/`; `rebuild/church/volumes.py`; `rebuild/church/kit/plaster.py`, `stone.py` and their samples; `rebuild/assembly.py`, `outlines.py`, `film.py`, `checks.py`, `__main__.py`; `rebuild/for_blender/marks.py` and `pictures.py`.
-- **Data:** new files in `rebuild/church/outlines/`; three cameras in `building.toml`; `parts.toml` only if something is found that the list does not name; `reasons.toml` if a failure has a reason in the scan.
+- **Data:** new files in `rebuild/church/outlines/`; three cameras in `building.toml`; `parts.toml`, with one new entry, two that are left out and corrected places and notes; `reasons.toml` if a failure has a reason in the scan.
 - **Documents:** `rebuild/README.md`, and in the arc's folder `map.md`, `design-look.md` and `design-blueprint-and-checks.md`.
 - **Dependencies:** none. Nothing needs a GPU, and no model's API is called.
 - **CI** has neither Blender nor the scan. Its green says nothing about how the front looks or how near it is to the scan.

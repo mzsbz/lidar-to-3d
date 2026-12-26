@@ -34,7 +34,7 @@ Looked at and measured while planning, on 2026-12-26. The pictures are in `out/c
 
 **Goals:**
 
-- Every one of the 37 entries is built from measured numbers, and the front passes all four checks.
+- Every one of the front's 36 entries to build is made from measured numbers, and the front passes all four checks.
 - The main shot, the straight-on picture and the picture of the door would be taken for photos at first sight, or the report says exactly what prevents it.
 - The volumes hold what the towers need to continue the front, so that `rebuild-towers` can start from them.
 
@@ -82,7 +82,7 @@ All shared numbers are in `volumes.py`. Group 2 checks each in a section, correc
 
 ### 3. Files and hierarchy
 
-`regions/front.py` holds `build(site)` and calls one file after the other in `rebuild/church/front/`: `wall.py`, `gable.py`, `clock.py`, `door.py`, `windows.py`, `steps.py`, `railings.py`. One file for 37 entries would be longer than any in the project. The build loads the region's file by its path, so a folder beside `regions/` with an own name cannot be mistaken for it. The two tests that read imports learn about it.
+`regions/front.py` holds `build(site)` and calls one file after the other in `rebuild/church/front/`: `wall.py`, `gable.py`, `moulding.py`, `clock.py`, `cross.py`, `door.py`, `windows.py`, `steps.py`, `railings.py`. They share `faces.py`, `traced.py` and `lines.py`. One file for 36 entries would be longer than any in the project. The build loads the region's file by its path, so a folder beside `regions/` with an own name cannot be mistaken for it. The two tests that read imports learn about it.
 
 Lost: a package `regions/front/` beside `regions/front.py`, because two things would have one name; the parts of the front in the kit, because no other region needs them.
 
@@ -95,10 +95,10 @@ Lost: a package `regions/front/` beside `regions/front.py`, because two things w
 | 25, 27, 29 Mouldings | Profiles from sections at three places or more, swept from left to right with the measured fall. The top of the cornice is a body of its own, of cement | profile in the volumes, body in the region |
 | 30, 33 Gable and cover | The outline of the scrolls from a view of 400 pixels for each metre, left and right on their own, because they are not mirror images. The cover is a rounded bead that is swept along that outline, with slabs on top. Where a hollow is too tight for the profile, the path is split at the tip and both runs meet in a mitre | region |
 | 31, 32 Arch moulding | One profile along a path: level, up the corner, over the arch, down, level. `swept` takes an upright path already. Its deep top is a ledge that carries dust. The damaged part from x 5.95 on is a piece of its own, whose lower lip is gone and whose end is broken off at the tower | region |
-| 34 to 37 Clock | A swept ring, a white plate, a sunk dial. Numerals are flat strokes at the measured angles, half a millimetre in front of it, and the hands are two bodies with a gap behind them, so that they throw a shadow of their own | region |
+| 34 to 36 Clock | A swept ring, a white plate, a sunk dial. Numerals are flat strokes at the measured angles, half a millimetre in front of it, and the hands are two bodies with a gap behind them, so that they throw a shadow of their own | region |
 | 38 Cross | Bars and buds of blue metal | region |
 | 10 to 12 Sandstone | Its arch is flat, not round, so the kit's frame does not fit. A profile along the measured path, with the moulded band, keystone and sill | region |
-| 13 to 16 Door | Two leaves with `leaf` of the kit and the lines of its sample *main-door-leaf*, the right one as the mirror of the left. Posts, board and fan with `relief`. A dark body stands behind the gap between the leaves | builder in the kit, the rest in the region |
+| 13 to 16 Door | Two leaves with `leaf` of the kit and the lines of its sample *main-door-leaf*, the right one as the mirror of the left. Board and fan with `relief`. A dark body stands behind the gap between the leaves | builder in the kit, the rest in the region |
 | 17 Year | Strokes measured in a view of 1500 pixels for each metre, on a white plate. No font: its shapes would not be the measured ones | region |
 | 19 to 23 Windows and balconies | `window` and `balcony` of the kit, each of the three with its own measured sizes. They differ by up to 10 cm | builder in the kit |
 | 4, 6 Platform and steps | Lofted from measured outlines. The corners of the steps are round, the edges worn, the treads slightly hollow and sloped | region |
@@ -120,6 +120,7 @@ Lost: a package `regions/front/` beside `regions/front.py`, because two things w
 | `front-platform-right` | right | crack (5, place 3) |
 | `front-steps` | front | joints (7) in the risers, broken places, spots |
 | `front-steps-top` | top | the same joints in the treads |
+| `front-door` | front | stains at the foot of the sandstone |
 
 - **A mark with an entry** (3, 5, 7, 28) is a thing of its own at its place. The joints of both files of the steps are one thing: the second part is hung below the first.
 - **A mark without one** gets the entry of the wall it lies on and is hung below that wall, with its own mark. The build already takes a repeated number below a thing for the same thing, so nothing is counted twice. The report lists these marks.
@@ -172,7 +173,7 @@ The front has another kind of surface than the tower of the trial: one large wal
 
 ### 11. #50 stays open
 
-The front can be judged without it. The small things of its list have between 27 and 773 points at each place (37, 22, 24), and `section` shows those. If `modeller` cannot decide what a thing is without a view of the points, it says which, builds the simplest thing, and marks it *partly seen*.
+The front can be judged without it. The small things of its list have between 27 and 773 points at each place (37, which turned out to be no thing, 22 and 24), and `section` shows those. If `modeller` cannot decide what a thing is without a view of the points, it says which, builds the simplest thing, and marks it *partly seen*.
 
 ### 12. Budget
 
@@ -222,9 +223,21 @@ One agent works at a time. After each of groups 2 to 7 the parent looks at the p
 | --- | --- |
 | Files of a region, the key `runs`, framing, the options of `film` and `check` | plain tests, in CI |
 | Streaks of a stain, marks on cement, warmth, the scan from a film camera | `@pytest.mark.blender`, on this machine |
-| The real church builds, each of the 37 entries has as many things as places, the budget of triangles | one test marked `blender`, which needs no scan |
+| The real church builds, each of the 36 entries has as many things as places, the budget of triangles | one test marked `blender`, which needs no scan |
 | Distance to the scan | `check`, on this machine, because CI has no scan |
 | Whether it looks right | nobody's test. `modeller` and the parent look, and in the end the user |
+
+### 16. Corrected while building
+
+2026-12-27. The plan counted 37 entries: 1 to 38 without 18. The numbers above are corrected to what is built, which is 36.
+
+| Entry | The plan said | Now |
+| --- | --- | --- |
+| 14, white inner posts of the door | built with `relief` | Left out. They are the hinged ends of the open leaves: 6 cm wide and as thick as a leaf. Two leaves of 1.33 m fill the opening of 2.65 m, so there is no room for posts |
+| 37, two small holes in the dial | built with the clock | Left out. They are gaps in the scan, where the round ends of the hands hid the dial from the laser |
+| 215, foot of the curved gable | not on the list | New, by the rule in decision 1 for a thing that the list does not name |
+
+The notes in `parts.toml` hold the reasons. The day of the review did not move, so the user has not seen these three yet. They see them as new or corrected cards together with the front.
 
 ## Risks / Trade-offs
 

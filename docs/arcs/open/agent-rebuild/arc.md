@@ -55,6 +55,10 @@ The same day, with the kit:
 - The red wall is accepted in its second version. The sheet of samples and the changed entry 13 are approved, with cream spires and the white as it is. The details are in [design-look.md](design-look.md).
 - **How the rest of the arc runs:** the user looks only at the finished front, with a choice between two or three warmths of light, and at the finished church. The session decides details from the scan and the agreed design and writes them down here in the arc, and it merges the arc's pull requests without asking once all checks on GitHub are green.
 
+2026-12-27, with the front:
+
+- What was invented on it, what stayed in doubt and what was decided in the user's place is listed in [2026-12-27-front.md](2026-12-27-front.md).
+
 ## Progress
 
 - [x] Exploration written down
