@@ -8,6 +8,7 @@ two numbers of an outline mean here:
 | repair | dark mortar | grey | light grey | sunk, broken edge | lies on the paint | feathered |
 | faded | paint that was kept | mauve | a dusty film | scaled off, rough | sharp | worn |
 | stain | dirt in a hollow | thin cement that ran | white lime | sharp | sharp | soft |
+| stain that runs across | dirt | a film | nothing | sharp | sharp | soft |
 | writing | dark blue | grey blue | white | brushed | brushed | sprayed |
 
 Writing has to be an area to be painted like this. As a line it gets the material of the cracks.
@@ -21,6 +22,7 @@ patterns come from the place in the world, so they run on from one part to the n
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
@@ -112,7 +114,8 @@ WHITE = Paint(
 )
 # In the shade of the large cornice the blue field has 0.28, 0.27 and 0.50 times the red, green and
 # blue light of the white one beside it. In the sun the towers allow no more than 0.42, 0.48, 0.74,
-# and there the hue is the same on both of them.
+# and there the hue is the same on both of them. The dark run at x 2.44 leaves 0.73, 0.73 and
+# 0.82 times the light beside it, so dirt on this paint looks violet.
 BLUE = Paint(
     name="blue",
     main=srgb(146, 154, 189),
@@ -121,8 +124,8 @@ BLUE = Paint(
     kept=srgb(120, 126, 165),
     dust=srgb(168, 175, 199),
     traces=srgb(152, 153, 170),
-    dirt=srgb(78, 74, 78),
-    slurry=srgb(156, 156, 162),
+    dirt=srgb(78, 67, 100),
+    slurry=srgb(144, 141, 168),
     lime=srgb(229, 227, 221),
     line=srgb(172, 172, 184),
     lip=srgb(188, 192, 214),
@@ -301,6 +304,11 @@ class _Plaster(Marked):
         """From 0 at the start to 1 at the end, evenly. A mix cuts off what lies beyond."""
         return self.between(value, -start / (end - start), (1 - start) / (end - start))
 
+    @cached_property
+    def smeared(self) -> Any:
+        """1 on a stain that was dragged sideways. That is only ever a film, thinner by its tone."""
+        return self.n.attribute(f"{Mark.STAIN}_across")
+
     def stained(self, colour: Any) -> Any:
         """Dirt, and thin cement that ran down."""
         n = self.n
@@ -312,8 +320,9 @@ class _Plaster(Marked):
         dirt = self.times(dirt, n.step(tone, 0.05, 0.15, 1.0, 0.4))
         slurry = self.total(self.flow, self.bays, self.times(self.flecks, 0.7))
         # What ran down did so in drops, and what was dragged sideways is one soft film.
-        thin = self.between(n.attribute("stain_across"), 0.2, 0.6)
-        slurry = self.times(n.step(slurry, -2.6, 2.2, thin, 0.95), n.step(tone, 0.8, 0.7))
+        thin = self.between(self.smeared, 0.2, 0.6)
+        film = self.blend(self.smeared, n.step(tone, 0.8, 0.7), n.step(tone, 1.0, 0.35))
+        slurry = self.times(n.step(slurry, -2.6, 2.2, thin, 0.95), film)
         cover = self.blend(n.step(tone, 0.2, 0.3), dirt, slurry)
         dried = n.mix(n.step(tone, 0.0, 0.5), self.of.dirt, self.of.slurry)
         return n.mix(self.times(share, cover), colour, dried)
@@ -323,6 +332,7 @@ class _Plaster(Marked):
         n = self.n
         away = self.total(self.depth(Mark.STAIN), self.times(self.mottle, 0.0012))
         share = self.times(n.step(away, -0.001, 0.006), n.step(n.attribute("stain_tone"), 0.7, 0.8))
+        share = self.times(share, n.subtract(1, self.smeared))
         thin = n.step(self.total(self.times(self.grain, 0.5), self.flow), -1.8, 0.6, 0.35, 0.95)
         # In the hollows between the crumbs lies what the wall has lost.
         dark = 1 - 0.5 * self.of.worn

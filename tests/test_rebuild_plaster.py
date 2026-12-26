@@ -132,6 +132,17 @@ for name, y, more in (("down", 0, {}), ("across", 3, {"runs": Runs.ACROSS})):
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
+SMEARS = """
+for i, tone in enumerate((0.5, 0.75, 0.9)):
+    y = 3 * i
+    wall = sheet(f"smear {i}", [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
+    wall.data.materials.append(kit.material(kit.Material.WHITE_PLASTER))
+    points = ((y + 0.4, 0.4), (y + 1.6, 0.4), (y + 1.6, 1.6), (y + 0.4, 1.6))
+    mark = Outline(1, Mark.STAIN, 7, Seen.SEEN, points, tone=tone, edge=0.7, runs=Runs.ACROSS)
+    marks.put([wall], Wall("smear", Side.RIGHT, (mark,)))
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
 COLOURS = """
 for name, y in (("white", 0), ("blue", 3), ("cream", 6), ("red", 9)):
     wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
@@ -266,3 +277,17 @@ def test_the_streaks_of_a_stain_run_down_or_across(tmp_path: Path) -> None:
 
     assert lean["down"] > 1.5
     assert lean["across"] < 1 / 1.5
+
+
+def test_a_smear_is_a_film_that_gets_thinner_and_never_lime(tmp_path: Path) -> None:
+    in_blender(tmp_path, SMEARS)
+    darker = []
+    for i in range(3):
+        view = View(f"smear {i}", Side.RIGHT, Box.of([0.5, 3 * i, 0, 1.5, 3 * i + 2, 2]), 50)
+        path = tmp_path / f"{i}.png"
+        drawings.render(tmp_path / "walls.blend", [Shot(view, Light.OVERCAST, path)])
+        with Image.open(path) as picture:
+            green = np.asarray(picture.convert("RGB"), float)[..., 1]
+        darker.append(1 - np.median(green[35:65, 35:65]) / np.median(green[35:65, 3:12]))
+
+    assert darker[0] > 1.5 * darker[1] > 1.5 * 1.5 * darker[2] > 0
