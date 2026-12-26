@@ -37,6 +37,13 @@ def _of_a_builder(*args: Any, **more: Any) -> Sample:
     return _sample(*args, module="builder_samples", **more)
 
 
+def _of_a_plaster(
+    name: str, title: str, box: tuple[float, ...], scale: float, position: Place, target: Place
+) -> Sample:
+    module = "plaster_samples"
+    return _sample(name, title, Side.FRONT, box, scale, position, target, 40, module=module)
+
+
 def _roof_tile(stage: Any) -> None:
     from rebuild.church.kit.roofs import tiled_roof
 
@@ -58,6 +65,18 @@ SAMPLES: list[Sample] = [
             Box.of([10.4, red_wall.START, red_wall.FOOT, 12.4, red_wall.END, red_wall.TOP]),
             300,
         ),
+    ),
+    _of_a_plaster(
+        "white-plaster", "White plaster of the front", (2.5, -0.1, 3.3, 5.3, 0.2, 5.4), 400,
+        (5.6, -2.4, 4.0), (3.95, 0.0, 4.35),
+    ),
+    _of_a_plaster(
+        "blue-plaster", "Blue plaster of a tower, with white", (7.8, -0.4, 1.5, 11.1, 0.2, 3.7),
+        360, (11.0, -3.3, 2.9), (9.45, -0.1, 2.6),
+    ),
+    _of_a_plaster(
+        "cream-plaster", "Cream plaster of a spire", (-10.65, 0.8, 21.4, -8.4, 2.2, 23.4), 400,
+        (-7.9, -2.3, 22.0), (-9.5, 1.3, 22.4),
     ),
     _sample(
         "cement", "Cement", Side.FRONT, (6.6, -1.6, 0.05, 9.0, -1.0, 1.0), 400,
@@ -145,9 +164,9 @@ SAMPLES: list[Sample] = [
         42, size=(900, 1200),
     ),
     _of_a_builder(
-        "cornice", "Cornice around a corner of a tower", Side.FRONT,
-        (10.2, -1.0, 10.75, 12.5, 0.3, 11.6), 400, (13.6, -2.6, 10.4), (11.75, 0.0, 11.2),
-        50,
+        "cornice", "Cornice of a tower, where white meets blue", Side.FRONT,
+        (10.15, -1.0, 10.45, 12.5, 0.3, 11.6), 400, (13.0, -2.9, 10.3), (11.3, -0.2, 11.0),
+        42,
     ),
     _of_a_builder(
         "roof", "Piece of the nave roof with its ridge", Side.TOP,

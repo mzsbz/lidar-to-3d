@@ -12,6 +12,9 @@ class Material(StrEnum):
     """The names of the materials. Each gets a maker in materials.py and a sample."""
 
     RED_PLASTER = "red plaster"
+    WHITE_PLASTER = "white plaster"
+    BLUE_PLASTER = "blue plaster"
+    CREAM_PLASTER = "cream plaster"
     CEMENT = "cement"
     SANDSTONE = "sandstone"
     ROOF_TILE = "roof tile"

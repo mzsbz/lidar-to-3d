@@ -27,7 +27,10 @@ from rebuild.church.kit.builders import (
 from rebuild.church.kit.materials import WHITE
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, disc, relief
+from rebuild.church.kit.sample_marks import Patch, put_marks
 from rebuild.for_blender import marks
+from rebuild.outlines import Mark
+from rebuild.parts import Seen
 from rebuild.views import Axis, Side
 from rebuild.volumes import extruded
 
@@ -53,6 +56,39 @@ _CORNICE = (
 )  # fmt: skip
 _CORNICE_TOP = (
     (0.0, 0.515), (0.448, 0.476), (0.460, 0.481), (0.462, 0.492), (0.455, 0.500), (0.0, 0.540),
+)  # fmt: skip
+# Crumbled lime along its lip, a dark line below, and a few drops.
+_CORNICE_MARKS = (
+    Patch(
+        Mark.STAIN,
+        (
+            (10.1, 11.402), (10.6, 11.395), (11.0, 11.390), (11.5, 11.384), (12.0, 11.382),
+            (12.16, 11.385), (12.24, 11.41), (12.16, 11.44), (10.1, 11.46),
+        ),
+        tone=1.0, edge=0.6,
+    ),
+    Patch(
+        Mark.STAIN,
+        ((10.1, 11.285), (11.0, 11.28), (12.15, 11.27), (12.15, 11.295), (11.0, 11.305),
+         (10.1, 11.312)),
+        tone=0.18, edge=0.7,
+    ),
+    Patch(
+        Mark.STAIN, ((10.29, 11.36), (10.325, 11.36), (10.33, 11.395), (10.30, 11.40)),
+        tone=0.13, edge=0.5,
+    ),
+    Patch(
+        Mark.STAIN, ((11.16, 11.345), (11.20, 11.34), (11.205, 11.385), (11.17, 11.385)),
+        tone=0.13, edge=0.5,
+    ),
+    Patch(
+        Mark.STAIN, ((11.34, 11.29), (11.375, 11.29), (11.37, 11.33), (11.345, 11.335)),
+        tone=0.13, edge=0.5,
+    ),
+    Patch(
+        Mark.STAIN, ((12.15, 11.315), (12.18, 11.315), (12.175, 11.35), (12.155, 11.35)),
+        tone=0.1, edge=0.4,
+    ),
 )  # fmt: skip
 _NAVE_SHOULDERS = (
     0.017, 0.026, 0.033, 0.031, 0.027, 0.025, 0.030, 0.050, 0.062, 0.073, 0.075, 0.070,
@@ -251,12 +287,23 @@ def main_door_leaf(stage: Any) -> None:
 
 
 def cornice(stage: Any) -> None:
-    """The large one of the right tower, around its outer front corner."""
+    """The large one of the right tower, around its outer front corner.
+
+    Below it a white and a blue field meet. Its lime and its dirt are marks, seen in the scan. The
+    plaster itself has none.
+    """
     left, front, right, back, foot = 10.1, -0.183, 11.848, 0.9, 10.939
-    body = extruded("Tower", _box(left, front, right, back), Axis.Z, 10.7, 11.45)
-    stage.add(made(body, WHITE), "Piece of the tower")
+    border = 10.728
+    for material, start, end in (
+        (kit.Material.WHITE_PLASTER, left, border),
+        (kit.Material.BLUE_PLASTER, border, right),
+    ):
+        body = extruded("Tower", _box(start, front, end, back), Axis.Z, 10.42, 11.45)
+        stage.add(made(body, material), f"Field of {material}")
     path = [(left, front, foot), (right, front, foot), (right, back, foot)]
-    stage.add(builders.moulding(_CORNICE, path, WHITE), "Cornice")
+    thing = builders.moulding(_CORNICE, path, kit.Material.WHITE_PLASTER)
+    put_marks(stage, [thing], Side.FRONT, _CORNICE_MARKS, Seen.SEEN)
+    stage.add(thing, "Cornice")
     # On top it is weathered cement down to the lip.
     top = builders.moulding(_CORNICE_TOP, path, kit.Material.CEMENT)
     stage.add(top, "Top of the cornice")

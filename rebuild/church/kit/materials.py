@@ -23,6 +23,9 @@ def _plain_white() -> Any:
 # By the names of kit.Material.
 MAKERS: dict[str, Callable[[], Any]] = {
     Material.RED_PLASTER: lambda: plaster.make(plaster.RED),
+    Material.WHITE_PLASTER: lambda: plaster.make(plaster.WHITE),
+    Material.BLUE_PLASTER: lambda: plaster.make(plaster.BLUE),
+    Material.CREAM_PLASTER: lambda: plaster.make(plaster.CREAM),
     Material.CEMENT: stone.cement,
     Material.SANDSTONE: stone.sandstone,
     Material.ROOF_TILE: stone.tile,

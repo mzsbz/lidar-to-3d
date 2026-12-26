@@ -108,6 +108,14 @@ bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
 
+COLOURS = """
+for name, y in (("white", 0), ("blue", 3), ("cream", 6), ("red", 9)):
+    wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
+    wall.data.materials.append(kit.material(f"{name} plaster"))
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
+
 def in_blender(folder: Path, script: str) -> None:
     path = folder / "script.py"
     path.write_text(BEGIN + script)
@@ -176,3 +184,28 @@ def test_red_plaster_is_grey_only_where_it_was_repaired(tmp_path: Path) -> None:
     assert np.percentile(redness("mortar", 3.6, 0.6, 0.8), 95) < 1.2
     # Away from the smeared cement around it the wall is as before.
     assert np.median(redness("beside", 3.05, 0.05, 0.3)) > 1.3
+
+
+def test_a_freshly_painted_wall_is_calm_and_keeps_its_hue(tmp_path: Path) -> None:
+    in_blender(tmp_path, COLOURS)
+    found = {}
+    for i, name in enumerate(("white", "blue", "cream", "red")):
+        view = View(name, Side.RIGHT, Box.of([0.5, 3 * i + 0.1, 0.1, 1.5, 3 * i + 1.9, 1.9]), 50)
+        path = tmp_path / f"{name}.png"
+        drawings.render(tmp_path / "walls.blend", [Shot(view, Light.OVERCAST, path)])
+        with Image.open(path) as picture:
+            found[name] = np.asarray(picture.convert("RGB"), float).reshape(-1, 3)
+
+    hue = {name: np.median(colours[:, 0] / colours[:, 2]) for name, colours in found.items()}
+    # White is a little warm and no grey, and cream lies between it and the red.
+    assert hue["blue"] < 0.85 < 1.0 < hue["white"] < hue["cream"] < hue["red"]
+    green = {name: colours[:, 1] for name, colours in found.items()}
+    assert np.median(green["white"]) > np.median(green["cream"]) > np.median(green["blue"])
+
+    def unrest(name: str) -> float:
+        low, high = np.percentile(green[name], [2, 98])
+        return (high - low) / np.median(green[name])
+
+    assert max(unrest("white"), unrest("blue")) < 0.5 * unrest("red")
+    # But no wall is as even as a sheet of paper.
+    assert min(unrest("white"), unrest("blue"), unrest("cream")) > 0.01

@@ -100,7 +100,7 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 9. White, blue and cream plaster (`modeller`, only after the user accepted the red wall)
 
-- [ ] 9.1 Check that `design-look.md` records the user's acceptance, and stop if it does not. Then make white, blue and cream from the accepted recipe, with less wear where the front is freshly painted. Samples: each colour, and white and blue meeting at a painted border with a ledge above.
+- [x] 9.1 Check that `design-look.md` records the user's acceptance, and stop if it does not. Then make white, blue and cream from the accepted recipe, with less wear where the front is freshly painted. Samples: each colour, and white and blue meeting at a painted border with a ledge above.
   Verify: `nix develop --command uv run python -m rebuild samples --twice` finds no difference, and `nix develop --command uv run pytest tests/test_rebuild_kit.py` passes in full.
 - [ ] 9.2 Add a sample with one mark of each kind, *repair*, *faded*, *stain*, *writing* and *crack*, on red and on white, from outlines made for the sample and marked *invented*. Put plaster into the samples of group 8 that used plain white.
   Verify: `nix develop --command uv run python -m rebuild samples` draws them. Look at each kind in both lights and say what is weak.

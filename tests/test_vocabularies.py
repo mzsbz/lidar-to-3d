@@ -46,6 +46,9 @@ def test_materials_of_the_kit() -> None:
     """A name joins this list together with its material and its sample."""
     assert [str(member) for member in Material] == [
         "red plaster",
+        "white plaster",
+        "blue plaster",
+        "cream plaster",
         "cement",
         "sandstone",
         "roof tile",
