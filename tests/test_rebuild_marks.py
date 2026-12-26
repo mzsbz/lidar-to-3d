@@ -592,6 +592,31 @@ def test_two_outlines_of_one_place_count_as_one_thing(church) -> None:
     ]
 
 
+def test_the_direction_of_a_stain_is_on_the_mesh(tmp_path: Path) -> None:
+    """1 where the nearest stain runs across, and 0 where it runs down or there is none."""
+    script = """
+from rebuild.outlines import Runs
+low, high = [(1, 0.5), (3, 0.5), (3, 1), (1, 1)], [(1, 2), (3, 2), (3, 2.5), (1, 2.5)]
+thing = grid("wall", lambda y, z: 0 * y)
+pieces = marks.put([thing], wall(
+    outline(low, 1, Mark.STAIN), outline(high, 2, Mark.STAIN, runs=Runs.ACROSS)))
+for one, expected in zip((pieces[0].thing, pieces[1].thing), (0, 1), strict=True):
+    values = one.data.attributes["stain_across"].data
+    assert {value.value for value in values} == {expected}
+mesh = thing.data
+for loop, value in zip(mesh.loops, mesh.attributes["stain_across"].data, strict=True):
+    x, y, z = mesh.vertices[loop.vertex_index].co
+    if abs(z - 1.5) > 0.01:
+        is_near = 0.95 < y < 3.05 and 1.95 < z < 2.55
+        assert value.value == 1 if is_near else value.value == 0 or z > 1.5, (y, z)
+plain = grid("other", lambda y, z: 0 * y)
+marks.put([plain], wall(outline()))
+assert "stain_across" not in plain.data.attributes
+assert "repair_across" not in plain.data.attributes
+"""
+    in_blender(tmp_path, script)
+
+
 def test_a_thing_that_cannot_get_marks(tmp_path: Path) -> None:
     script = """
 from rebuild.for_blender.site import RefusedError

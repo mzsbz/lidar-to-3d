@@ -15,11 +15,11 @@ from in_blender import look_at
 from rebuild_church import Made
 
 from lidar_to_3d import LidarTo3dError
-from rebuild import assembly
+from rebuild import assembly, checks
 from rebuild.__main__ import main
 from rebuild.assembly import Church, differences
 from rebuild.building import CHURCH, Building
-from rebuild.parts import Region
+from rebuild.parts import PartsList, Region
 from rebuild.volumes import Volumes
 
 EMPTY = "def build(site):\n    pass\n"
@@ -155,6 +155,85 @@ def test_an_import_of_another_region_is_found(tmp_path: Path, line: str, is_foun
 
     expected = [("front", "towers")] if is_found else []
     assert assembly.imports_between_regions(folder) == expected
+
+
+def folder_of_a_region(tmp_path: Path, **files: str) -> Path:
+    """The scripts of a church whose front has a folder. A name may be `front__wall`."""
+    church = tmp_path / "church"
+    shutil.copytree(scene.FOLDER / "regions", church / "regions")
+    for name, text in {"front__wall": "", "kit__doors": "", **files}.items():
+        path = church / f"{name.replace('__', '/')}.py"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+    return church
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "from rebuild.church.front import wall",
+        "from rebuild.church.front.wall import WIDTH",
+        "import rebuild.church.front.wall as w",
+        "from rebuild.church import front",
+        "from ..front import wall",
+        "from ..front.wall import WIDTH",
+        "from .. import front",
+        "def build(site):\n    from rebuild.church.front import wall",
+    ],
+)
+def test_imports_of_a_file_in_the_folder_of_another_region_are_found(
+    tmp_path: Path, line: str
+) -> None:
+    church = folder_of_a_region(tmp_path, regions__towers=line)
+
+    assert assembly.imports_between_regions(church / "regions") == [("towers", "front")]
+
+
+@pytest.mark.parametrize(
+    ("line", "is_found"),
+    [
+        ("from rebuild.church.regions import towers", True),
+        ("from rebuild.church.regions.towers import HEIGHT", True),
+        ("from ..regions import towers", True),
+        ("from ..regions.towers import HEIGHT", True),
+        ("from rebuild.church.towers import bells", True),
+        ("from ..towers import bells", True),
+        ("from rebuild.church.front import wall", False),
+        ("from . import gable", False),
+        ("from .towers import WIDTH", False),  # a file of its own
+        ("from rebuild.church.kit import towers", False),
+        ("from rebuild.church import volumes", False),
+    ],
+)
+def test_imports_by_a_file_in_the_folder_of_a_region(
+    tmp_path: Path, line: str, is_found: bool
+) -> None:
+    church = folder_of_a_region(tmp_path, front__wall=line)
+
+    expected = [("front", "towers")] if is_found else []
+    assert assembly.imports_between_regions(church / "regions") == expected
+
+
+def test_a_region_imports_its_own_files(tmp_path: Path) -> None:
+    line = "from rebuild.church.front import wall"
+    church = folder_of_a_region(tmp_path, regions__front=line, front__gable="from . import wall")
+
+    assert assembly.imports_between_regions(church / "regions") == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "from rebuild.church.front import wall",
+        "import rebuild.church.front.wall",
+        "from ..front.wall import WIDTH",
+        "def build():\n    from ..front import wall",
+    ],
+)
+def test_imports_of_a_region_s_folder_by_the_kit_are_found(tmp_path: Path, line: str) -> None:
+    church = folder_of_a_region(tmp_path, kit__doors=line)
+
+    assert assembly.imports_of_regions(church / "kit") == [("doors.py", "front")]
 
 
 @pytest.mark.parametrize(
@@ -416,6 +495,51 @@ def test_a_region_gets_outlines_by_the_name_of_their_wall(house: House, tmp_path
     church = assembly.build(house(towers=towers), tmp_path / "out")
 
     assert "Bell of right, right" in [part.name for part in church.parts]
+
+
+SMEAR = """side = "front"
+[[outline]]
+number = 1
+kind = "stain"
+entry = 6
+seen = "partly seen"
+points = [[-2, 1], [-1, 1], [-1, 1.2], [-2, 1.2]]
+"""
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize("is_below", [True, False])
+def test_a_mark_without_an_entry_belongs_to_its_wall(
+    house: House, tmp_path: Path, is_below: bool
+) -> None:
+    front = script(
+        "from rebuild.for_blender import marks",
+        "thing.data.transform(__import__('mathutils').Matrix.Diagonal((6, 0.4, 6, 1)))",
+        "thing.location.x = -3",
+        "site.add(thing, 'Front wall', entry=6, seen='seen')",
+        "(piece,) = marks.put([thing], site.outlines('front'))",
+        f"parent = thing if {is_below} else None",
+        "site.add(piece.thing, piece.name, piece.entry, piece.seen, parent)",
+    )
+    building = house(front=front)
+    (building.outlines / "front.toml").write_text(SMEAR)
+
+    church = assembly.build(building, tmp_path / "out")
+    parts, volumes = PartsList.read(building.parts), Volumes.read(building.volumes)
+    points = scene.points().astype(np.float32)
+    report = checks.examine(parts, volumes, [], church, [points])
+
+    built = {part.name: part for part in church.parts}
+    wall, smear = built["Front wall"], built["Stain 1 of front"]
+    assert (wall.entry, wall.seen, smear.entry, smear.seen) == (6, "seen", 6, "partly seen")
+    (found,) = [entry for entry in report.entries if entry.number == 6]
+    if is_below:
+        assert smear.thing == wall.thing == "Front wall"
+        assert found.problems == []
+    else:
+        assert "too many: 'Stain 1 of front' has no place on the list, which has 1" in (
+            found.problems
+        )
 
 
 @pytest.mark.blender

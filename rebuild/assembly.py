@@ -2,7 +2,7 @@
 
 import ast
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, field
 from functools import cached_property
 from itertools import pairwise
@@ -173,40 +173,49 @@ def _first_difference(old: Any, new: Any, path: str = "") -> Iterator[str]:
 
 
 def imports_between_regions(folder: Path) -> list[tuple[str, str]]:
-    """Which region's script imports which other one, found by reading the scripts."""
-    regions = [str(region) for region in Region]
-    found = []
-    for region in regions:
-        tree = ast.parse((folder / f"{region}.py").read_text())
-        for node in ast.walk(tree):
-            for module in _imported(node):
-                *packages, last = module
-                is_sibling = not packages or packages[-1] in ("", folder.name)
-                if is_sibling and last in regions and last != region:
-                    found.append((region, last))
-    return sorted(set(found))
+    """Which region's files import which other region's, found by reading them.
+
+    `folder` holds the script of each region. Beside it, a region may have a folder of its own.
+    """
+    found = set()
+    for region in Region:
+        own = folder.with_name(region)
+        for path in (folder / f"{region}.py", *own.rglob("*.py")):
+            found |= {(str(region), other) for other in _regions_in(path, folder.parent)}
+    return sorted((region, other) for region, other in found if region != other)
 
 
 def imports_of_regions(folder: Path) -> list[tuple[str, str]]:
-    """Which file of the kit imports which region's script, found by reading the files."""
+    """Which file of the kit imports which region's files, found by reading them."""
+    return sorted(
+        (str(path.relative_to(folder)), region)
+        for path in folder.rglob("*.py")
+        for region in _regions_in(path, folder.parent)
+    )
+
+
+def _regions_in(path: Path, building: Path) -> set[str]:
+    """The regions of which a file imports the script, or a file in the region's folder."""
     regions = [str(region) for region in Region]
-    found = set()
-    for path in folder.rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text())):
-            for module in _imported(node):
-                for package, name in pairwise(module):
-                    if package == "regions" and name in regions:
-                        found.add((str(path.relative_to(folder)), name))
-    return sorted(found)
+    package = path.relative_to(building.parent).parent.parts
+    # After these a region's name means its files. An import without a package begins with ''.
+    above = {"", "regions", building.name}
+    return {
+        name
+        for node in ast.walk(ast.parse(path.read_text()))
+        for module in _imported(node, package)
+        for before, name in pairwise(["", *module])
+        if before in above and name in regions
+    }
 
 
-def _imported(node: ast.AST) -> Iterator[list[str]]:
-    """Every module that an import may mean, as its names. A relative one begins with ''."""
+def _imported(node: ast.AST, package: Sequence[str]) -> Iterator[list[str]]:
+    """Every module that an import in a file of this package may mean, as its names."""
     if isinstance(node, ast.Import):
         for name in node.names:
             yield name.name.split(".")
     elif isinstance(node, ast.ImportFrom):
-        module = [*([""] if node.level else []), *(node.module.split(".") if node.module else [])]
-        yield module or [""]
+        above = package[: len(package) - node.level + 1] if node.level else ()
+        module = [*above, *(node.module.split(".") if node.module else [])]
         for name in node.names:
             yield [*module, name.name]

@@ -4,7 +4,7 @@ from lidar_to_3d.export import ModelFormat
 from lidar_to_3d.pipeline import Stage
 from rebuild.church.kit import Material
 from rebuild.drawings import Light
-from rebuild.outlines import Mark
+from rebuild.outlines import Mark, Runs
 from rebuild.parts import Action, Check, Facing, Region, Seen
 from rebuild.views import Axis, Side
 
@@ -70,6 +70,10 @@ def test_materials_of_the_kit() -> None:
 
 def test_kinds_of_marks_on_a_wall() -> None:
     assert [str(member) for member in Mark] == ["repair", "faded", "stain", "writing", "crack"]
+
+
+def test_directions_of_a_stain() -> None:
+    assert [str(member) for member in Runs] == ["down", "across"]
 
 
 def test_words_for_views_and_sections() -> None:
