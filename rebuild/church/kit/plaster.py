@@ -3,11 +3,14 @@
 Runs in Blender only. A wall gets its marks from the scan as outlines, with `marks.put`. What the
 two numbers of an outline mean here:
 
-| Mark | `tone` 0 | about a half | 1 | `edge` 0 | 1 |
-| --- | --- | --- | --- | --- | --- |
-| repair | dark mortar | grey | light grey | sunk a little, broken edge | thin, feathered |
-| faded | paint that was kept | an older, paler coat | a dusty film | scaled off, rough | worn |
-| stain | dirt | thin cement that ran or was smeared | white lime | sharp | soft |
+| Mark | `tone` 0 | about a third | 1 | `edge` 0 | 0.25 | 1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair | dark mortar | grey | light grey | sunk, broken edge | lies on the paint | feathered |
+| faded | paint that was kept | mauve | a dusty film | scaled off, rough | sharp | worn |
+| stain | dirt in a hollow | thin cement that ran | white lime | sharp | sharp | soft |
+
+Paint mostly fades from one tone into the next without any border. That is no outline: `tint` lays
+such tones over a wall, as spots that run into each other.
 
 Everything smaller is invented here: grain, brush marks, small lumps and the way an edge frays. All
 patterns come from the place in the world, so they run on from one part to the next.
@@ -26,19 +29,20 @@ from rebuild.church.kit.patterns import Patterns
 from rebuild.for_blender import attributes
 from rebuild.for_blender.marks import EDGE
 from rebuild.for_blender.nodes import Colour, srgb
+from rebuild.for_blender.site import RefusedError
 from rebuild.outlines import Mark
 from rebuild.views import Side
 
 
 @dataclass(frozen=True)
 class Paint:
-    """The colours of one painted wall."""
+    """The colours of one painted wall. Most of it lies between the first two."""
 
     main: Colour
-    second: Colour  # what most of the wall drifts to
-    kept: Colour  # deep, where neither sun nor rain reached it
+    second: Colour
     older: Colour  # an older coat that shows through
-    film: Colour  # washed out, under a dusty film
+    kept: Colour  # deep, where neither sun nor rain reached it
+    dust: Colour  # washed out, under a dusty film
 
 
 # Decided from places in the sun without glare. The scan's light is blue: white paint in the sun has
@@ -46,14 +50,69 @@ class Paint:
 # where the wall is in the shade. The mortar was taken for a neutral, slightly warm grey, and the
 # paint beside it was read against it.
 RED = Paint(
-    main=srgb(186, 131, 102),
-    second=srgb(170, 122, 107),
-    kept=srgb(146, 91, 76),
-    older=srgb(183, 138, 109),
-    film=srgb(176, 149, 140),
+    main=srgb(182, 127, 100),
+    second=srgb(165, 124, 117),
+    older=srgb(187, 145, 116),
+    kept=srgb(140, 78, 60),
+    dust=srgb(177, 157, 149),
 )
-_MORTAR = srgb(125, 119, 115), srgb(157, 151, 143), srgb(177, 172, 165)  # dark, usual, light
-_DIRT, _SLURRY, _LIME = srgb(74, 58, 50), srgb(166, 150, 140), srgb(222, 215, 203)
+_MORTAR = srgb(126, 120, 117), srgb(156, 150, 144), srgb(180, 178, 174)  # dark, usual, light
+_DIRT, _SLURRY, _LIME = srgb(74, 58, 50), srgb(160, 145, 137), srgb(222, 215, 203)
+
+
+# --- tones without a border
+
+
+@dataclass(frozen=True)
+class Tint:
+    """A spot of the paint, as seen from the side of the wall. It fades out around its middle.
+
+    0 is the paint as it usually is there.
+    """
+
+    across: float  # its middle, in metres of the building
+    up: float
+    wide: float  # from the middle to where it is half gone, or nearly
+    high: float
+    hue: float = 0.0  # -1 the older coat, 1 the second colour
+    light: float = 0.0  # -1 dark, 1 light
+    dust: float = 0.0  # 0 none, 1 a film that hides the paint
+    rough: float = 0.0  # 0 smooth, 1 scaled off in many places
+
+
+_COARSE = 0.2  # metres: the longest face that can still carry a soft change
+_FACING = 0.1  # the cosine of the angle up to which a face is seen from a side
+_USUAL = 0.06  # how strongly the usual paint holds out against the spots
+
+
+def tint(walls: Sequence[Any], side: Side, tints: Sequence[Tint]) -> None:
+    """Lay the tones over the walls. Before `marks.put`, which passes them on to its parts.
+
+    Between two spots the paint goes slowly from one to the other, and far from all of them it is
+    as usual.
+    """
+    bpy.context.view_layer.update()
+    given = np.array([(t.hue, t.light, t.dust, t.rough) for t in tints])
+    middle = np.array([(t.across, t.up) for t in tints])
+    reach = np.array([(t.wide, t.high) for t in tints])
+    for wall in walls:
+        places = np.array([(wall.matrix_world @ v.co)[:] for v in wall.data.vertices])
+        turned = wall.matrix_world.to_3x3()
+        longest = max(
+            float(np.linalg.norm(np.ptp(places[list(face.vertices)], axis=0)))
+            for face in wall.data.polygons
+            if (turned @ face.normal) @ Vector(side.outwards) > _FACING
+        )
+        if longest > _COARSE:
+            raise RefusedError(
+                f"'{wall.name}' has faces up to {longest:.2f} m long, and a tint needs corners at "
+                f"least every {_COARSE} m. Build it from smaller faces"
+            )
+        away = (side.flat(places)[:, None] - middle) / reach
+        weight = np.exp(-(away**2).sum(axis=2))
+        found = weight @ given / (weight.sum(axis=1, keepdims=True) + _USUAL)
+        for i, key in enumerate(("hue", "light", "dust", "rough")):
+            attributes.write(wall.data, f"tint_{key}", "FLOAT", "POINT", found[:, i])
 
 
 class _Plaster(Patterns):
@@ -62,14 +121,25 @@ class _Plaster(Patterns):
     def __init__(self, material: Any) -> None:
         super().__init__(material)
         n = self.n
-        self.patch = self.clouds(2.3, 2, 9, 0.62)  # decimetres, down to centimetres
-        self.bays = self.clouds(8, 6, 6, 0.6, warp=0.5)  # how an edge wanders
-        self.mottle = self.clouds(22, 3, 7, 0.68)  # centimetres
+        # Blender's noise lies in rows along the axes. Turned, they are not seen.
+        self.turned = n.vector(
+            self.x,
+            n.add(self.times(self.y, 0.8), self.times(self.z, 0.6)),
+            n.subtract(self.times(self.z, 0.8), self.times(self.y, 0.6)),
+        )
+        self.bays = self.clouds(7, 6, 4, 0.5, warp=0.3)  # how an edge wanders
+        self.mottle = self.clouds(26, 3, 5, 0.6)  # centimetres
         self.grain = self.clouds(190, 4, 3, 0.6)  # millimetres
-        self.brush = self.clouds(1, 5, 7, 0.62, (9, 9, 0.9))  # washed downwards
-        self.hair = self.clouds(1, 15, 4, 0.6, (95, 95, 5))  # the hairs of the brush
-        self.trowel = self.clouds(1, 14, 6, 0.6, (9, 9, 6), warp=1.2)
-        self.fray = n.add(self.bays, self.times(self.mottle, 0.45))
+        self.brush = self.clouds(1, 5, 5, 0.55, (11, 11, 1.0))  # washed downwards
+        self.fine_brush = self.clouds(1, 15, 4, 0.6, (60, 60, 2.6))
+        self.flecks = self.clouds(27, 47, 6, 0.66)
+        self.crumbs = n.step(self.clouds(42, 16, 3, 0.55), -1.2, 1.0, 0.25, 1.0)
+        self.fray = n.add(self.bays, self.times(self.mottle, 0.3))
+
+    def clouds(self, scale: float, seed: float, detail: float, roughness: float, *args, **more):
+        if not args and "place" not in more:
+            more["place"] = self.turned
+        return super().clouds(scale, seed, detail, roughness, *args, **more)
 
     def depth(self, kind: Mark) -> Any:
         """How far inside a mark, in metres. Outside it is below 0, down to -0.1."""
@@ -91,50 +161,72 @@ class _Plaster(Patterns):
         found = n.step(away, self.times(width, -1), width)
         return self.times(found, n.step(depth, -0.098, -0.07))  # nothing far away from every mark
 
+    def blend(self, share: Any, first: Any, second: Any) -> Any:
+        """A number between two others."""
+        return self.n.add(first, self.times(share, self.n.subtract(second, first)))
+
     # --- colours
 
-    def paint(self, paint: Paint) -> Any:
+    def paint(self, paint: Paint, rough: Any) -> Any:
+        """Hue, light and dust go their own ways, and none of them has borders of its own."""
         n = self.n
-        drift = self.total(self.clouds(0.5, 1, 3, 0.5), self.times(self.patch, 0.8))  # metres
-        colour = n.mix(n.step(drift, -0.5, 1.8), paint.main, paint.second)
-        older = self.total(self.clouds(1.3, 7, 8, 0.6), self.times(self.brush, 0.7))
-        colour = n.mix(self.times(n.step(older, 0.2, 2.2), 0.6), colour, paint.older)
-        spots = self.total(self.clouds(5, 8, 8, 0.68, warp=0.6), self.times(self.patch, 0.5))
-        return n.mix(self.times(n.step(spots, 0.2, 2.4), 0.6), colour, paint.second)
-
-    def faded(self, colour: Any, paint: Paint) -> Any:
-        """Paint that was kept, or lost, where the scan shows it. A little film is everywhere."""
-        n = self.n
+        hue, light, dust = (n.attribute(f"tint_{key}") for key in ("hue", "light", "dust"))
+        # Paint that was kept, and films, where the scan shows a border.
         tone = n.attribute(f"{Mark.FADED}_tone")
-        share = self.inside(Mark.FADED, (0.025, 0.045), (0.03, 0.06))
-        kept = n.mix(n.step(self.patch, -1.2, 1.2), paint.kept, paint.second)
-        marked = n.mix(n.step(tone, 0.0, 0.4), kept, paint.second)
-        marked = n.mix(n.step(tone, 0.4, 0.6), marked, paint.older)
-        is_film = n.step(tone, 0.6, 0.85)
-        cover = self.between(n.step(self.fray, -1.6, 0.6), 0.35, 0.9)
-        colour = n.mix(self.times(self.times(share, cover), n.subtract(1, is_film)), colour, marked)
-        # A film is a soft veil, torn in places, and it hangs together downwards.
-        film = self.times(share, is_film)
-        veil = self.total(
-            self.clouds(1, 10, 8, 0.62, (2.2, 2.2, 1.3), warp=0.3), self.times(self.brush, 0.45)
+        share = self.times(self.inside(Mark.FADED, (0.012, 0.03), (0.012, 0.06)), 0.8)
+        hue = self.blend(share, hue, n.step(tone, 0.05, 0.3, -0.2, 0.75))
+        light = self.blend(share, light, n.step(tone, 0.0, 0.8, -0.55, 0.3))
+        dust = self.blend(share, dust, n.step(tone, 0.3, 0.9, 0.1, 0.9))
+        # Beside a repair cement was smeared and washed off again.
+        near = self.depth(Mark.REPAIR)
+        near = self.times(n.step(near, -0.095, -0.01), n.step(self.bays, -1.8, 1.2, 0.15, 0.7))
+        dust = n.larger(dust, near)
+        hue = self.total(
+            hue,
+            self.times(self.clouds(0.7, 1, 3, 0.5), 0.16),
+            self.times(self.clouds(3.1, 2, 4, 0.5, warp=0.3), 0.20),
+            self.times(self.clouds(11, 7, 4, 0.5), 0.08),
+            self.times(self.flecks, 0.26),
         )
-        torn = self.total(
-            self.clouds(1, 18, 9, 0.7, (6, 6, 3), warp=0.4),
-            self.times(self.brush, 0.7),
-            self.times(self.mottle, 0.25),
+        light = self.total(
+            light,
+            self.times(self.clouds(2.3, 8, 3, 0.5), 0.11),
+            self.times(self.clouds(9, 13, 4, 0.55), self.between(rough, 0.04, 0.12)),
         )
-        veil = self.times(n.step(n.add(veil, self.times(film, 2.2)), -0.6, 2.2), 0.8)
-        torn = self.times(n.step(n.add(torn, self.times(film, 2.0)), 0.6, 2.5), 0.5)
-        return n.mix(torn, n.mix(veil, colour, paint.film), paint.film)
+        # The film was washed down in streaks, most where there is much of it.
+        run = self.total(self.brush, self.times(self.clouds(2.6, 10, 4, 0.5), 0.6))
+        washed = self.times(run, self.between(dust, 0.06, 0.19))
+        # None of it lies where the paint is dark.
+        dust = self.total(dust, washed, self.times(self.fine_brush, 0.03), self.times(light, 0.15))
+        dust = self.total(dust, self.times(self.clouds(31, 48, 6, 0.66), 0.05), 0.10)
+        # In a few places it is torn, with a clear border.
+        torn = n.step(self.clouds(5, 18, 8, 0.6, (1, 1, 0.7), warp=0.3), 0.25, 0.55)
+        torn = self.times(torn, n.step(self.clouds(1.3, 9, 2, 0.5), 0.5, 1.4))
+        dust = n.add(dust, self.times(torn, 0.22))
+
+        colour = n.mix(n.step(hue, -0.9, 0.0), paint.older, paint.main)
+        colour = n.mix(self.straight(hue, 0.0, 1.0), colour, paint.second)
+        # What is dark is deep in colour as well.
+        colour = n.mix(self.straight(light, 0.0, -1.7), colour, paint.kept)
+        colour = n.mix(self.times(share, n.step(tone, 0.12, 0.0)), colour, paint.kept)
+        colour = n.mix(self.times(rough, 0.35), colour, paint.second)
+        colour = n.mix(self.straight(dust, 0.0, 1.15), colour, paint.dust)
+        return self.scale(colour, n.add(1, self.times(n.larger(light, -0.6), 0.2)))
+
+    def straight(self, value: Any, start: float, end: float) -> Any:
+        """From 0 at the start to 1 at the end, evenly. A mix cuts off what lies beyond."""
+        return self.between(value, -start / (end - start), (1 - start) / (end - start))
 
     def stained(self, colour: Any) -> Any:
         """Dirt, and thin cement that ran down."""
         n = self.n
         tone = n.attribute(f"{Mark.STAIN}_tone")
-        share = self.inside(Mark.STAIN, (0.003, 0.010), (0.003, 0.018))
-        cover = n.step(self.total(self.brush, self.times(self.mottle, 0.6)), -1.6, 1.6, 0.1, 0.8)
-        cover = self.times(cover, n.step(tone, 0.8, 0.7))
-        cover = self.times(cover, n.step(tone, 0.0, 0.4, 0.6, 1.0))
+        share = self.inside(Mark.STAIN, (0.003, 0.012), (0.004, 0.035))
+        dirt = n.step(self.total(self.flecks, self.grain), -2.4, 0.6, 0.45, 0.95)
+        dirt = self.times(dirt, n.step(tone, 0.05, 0.15, 1.0, 0.4))
+        slurry = self.total(self.brush, self.bays, self.times(self.flecks, 0.7))
+        slurry = self.times(n.step(slurry, -2.6, 2.2, 0.2, 0.95), n.step(tone, 0.8, 0.7))
+        cover = self.blend(n.step(tone, 0.2, 0.3), dirt, slurry)
         dried = n.mix(n.step(tone, 0.0, 0.5), _DIRT, _SLURRY)
         return n.mix(self.times(share, cover), colour, dried)
 
@@ -145,103 +237,118 @@ class _Plaster(Patterns):
         share = self.times(n.step(away, -0.001, 0.006), n.step(n.attribute("stain_tone"), 0.7, 0.8))
         thin = n.step(self.total(self.times(self.grain, 0.5), self.brush), -1.8, 0.6, 0.35, 0.95)
         lime = self.scale(_LIME, n.step(self.clouds(34, 36, 3, 0.55), -1.6, 1, 0.5, 1.0))
+        thin = self.times(thin, n.step(n.attribute("stain_tone"), 0.75, 1.0, 0.45, 1.0))
         return n.mix(self.times(share, thin), colour, lime), share
 
-    def repaired(self, colour: Any, share: Any, paint: Paint) -> Any:
+    def mortar(self) -> Any:
+        """Each batch dried in soft clouds."""
         n = self.n
-        edge = n.attribute(f"{Mark.REPAIR}_edge")
-        # Cement was smeared around it, and washed off again.
-        depth = self.depth(Mark.REPAIR)
-        smear = self.total(
-            self.times(depth, 22), self.times(self.fray, 0.55), self.times(self.brush, 0.3)
-        )
-        smear = self.times(n.step(smear, -1.0, 0.9), n.step(depth, -0.098, -0.06))
-        colour = n.mix(self.times(smear, 0.6), colour, _SLURRY)
-        # Each batch dried in clouds, and was pulled flat with a trowel.
         tone = self.total(
             n.attribute(f"{Mark.REPAIR}_tone"),
-            self.times(self.clouds(2.6, 11, 8, 0.6, warp=0.5), 0.10),
-            self.times(self.trowel, 0.045),
-            self.times(self.mottle, 0.03),
+            self.times(n.attribute("tint_light"), 0.35),
+            self.times(self.clouds(1.9, 11, 4, 0.5, warp=0.4), 0.09),
+            self.times(self.clouds(6, 12, 5, 0.55), 0.07),
+            self.times(self.mottle, 0.025),
         )
         dark, usual, light = _MORTAR
-        mortar = n.mix(n.step(tone, 0, 0.5), dark, usual)
-        mortar = n.mix(n.step(tone, 0.5, 1), mortar, light)
-        hue = self.clouds(1.7, 12, 7, 0.65)
-        mortar = n.mix(self.times(n.step(hue, 0.2, 1.8), 0.3), mortar, srgb(165, 151, 129))
-        mortar = n.mix(self.times(n.step(hue, -0.2, -1.8), 0.35), mortar, srgb(151, 143, 142))
-        # Traces of the paint around it.
-        washed = self.total(self.clouds(4.5, 13, 9, 0.7, warp=0.5), self.times(self.brush, 0.5))
-        mortar = n.mix(self.times(n.step(washed, 0.7, 2.4), 0.45), mortar, paint.film)
-        thin = n.step(self.total(edge, self.times(self.fray, -0.12)), 0.5, 1.1, 1.0, 0.45)
-        return n.mix(self.times(share, thin), colour, mortar)
+        colour = n.mix(n.step(tone, 0, 0.5), dark, usual)
+        colour = n.mix(n.step(tone, 0.5, 1), colour, light)
+        # Yellowish here, bluish there, and traces of the paint around it.
+        hue = self.clouds(2.4, 14, 4, 0.5)
+        colour = n.mix(n.step(hue, 0.0, 2.2, 0, 0.4), colour, srgb(162, 153, 134))
+        colour = n.mix(n.step(hue, 0.0, -2.2, 0, 0.35), colour, srgb(153, 152, 157))
+        traces = self.total(self.clouds(4.0, 19, 5, 0.55), self.times(self.brush, 0.4))
+        return n.mix(n.step(traces, 0.4, 2.6, 0, 0.4), colour, srgb(166, 143, 133))
+
+    def repaired(self, colour: Any, share: Any) -> Any:
+        n = self.n
+        edge = n.attribute(f"{Mark.REPAIR}_edge")
+        thin = n.step(self.total(edge, self.times(self.fray, -0.1)), 0.5, 1.1, 1.0, 0.45)
+        return n.mix(self.times(share, thin), colour, self.mortar())
 
     # --- shape, in metres
 
-    def relief(self, lift: float = 0.0) -> Any:
-        """What the float left in the wall. With `lift`, that much higher up."""
-        n = self.n
-        height = self.times(self.clouds(1.9, 20, 2, 0.45, lift=lift), 0.0008)
-        # It is smooth in most places, and crumpled in some.
-        where = n.step(self.clouds(1.6, 26, 5, 0.6), -0.2, 1.6)
-        crumpled = self.clouds(9, 27, 5, 0.58, (1, 1, 1.5), lift, 0.6)
-        height = n.add(height, self.times(crumpled, self.between(where, 0.0002, 0.0008)))
-        # In a few places one coat laps over another. It is too soft to be taken for a crack.
-        coat = self.clouds(2.2, 21, 4, 0.5, (1, 1, 1.7), lift, 0.5)
-        broken = self.times(n.step(self.clouds(6, 31, 3, 0.5), 0.3, 1.5), where)
-        height = n.add(height, self.times(n.step(coat, -0.3, 0.4), self.times(broken, 0.0045)))
-        lumps = n.step(self.clouds(38, 23, 2, 0.5, lift=lift), 1.3, 2.6)
-        return n.add(height, self.times(lumps, self.between(where, 0.0003, 0.0024)))
+    def ledges(self, scale: float, seed: float, high: float, part: float) -> Any:
+        """A thin coat that ends in a broken ledge here and there, and thins out elsewhere.
 
-    def trowelled(self, lift: float = 0.0) -> Any:
-        """The surface of a repair: lumps, and the edges that the trowel leaves."""
+        `part` says how much of its edge can be seen, about -1 for much and 1 for little.
+        """
         n = self.n
-        pulled = n.step(self.clouds(5, 28, 4, 0.55, (1, 1.4, 1.4), lift, 0.5), 0.2, 0.9)
-        rough = self.clouds(13, 29, 4, 0.55, lift=lift)
-        return n.add(self.times(pulled, 0.0016), self.times(rough, 0.0007))
-
-    def skin(self, lift: float = 0.0) -> Any:
-        """Above 0 the skin has held, and below 0 it has come off."""
-        return self.n.add(self.clouds(4.2, 24, 5, 0.56, (1, 1.3, 0.9), lift, 0.4), 0.2)
-
-    def scaled(self, lift: float = 0.0) -> Any:
-        """Where the skin has come off: a worn edge, and rough ground with slanting ridges."""
-        n = self.n
-        z = n.add(self.z, lift) if lift else self.z
+        # Most ledges climb to the right, as the float was moved.
         slanting = n.vector(
-            self.x, self.times(n.add(self.y, z), 0.7), self.times(n.subtract(z, self.y), 0.95)
+            self.x,
+            self.times(n.add(self.y, self.z), 0.55),
+            self.times(n.subtract(self.z, self.times(self.y, 0.8)), 1.1),
         )
-        ridges = self.clouds(10, 25, 3, 0.6, warp=0.25, place=slanting)
-        ridges = self.times(ridges, n.step(self.clouds(3.7, 37, 3, 0.5), -1.2, 1.0, 0.35, 1.25))
-        held = n.step(self.skin(lift), -0.45, 0.45)
-        return n.add(
-            self.times(held, 0.0035), self.times(ridges, self.between(held, 0.0030, 0.0016))
+        coat = self.clouds(scale, seed, 2, 0.4, warp=0.6, place=slanting)
+        broken = n.step(self.clouds(scale * 1.7, seed + 50, 2, 0.5), part, part + 0.8)
+        # Its rim bends up a little before it breaks off, and crumbles.
+        rim = self.times(n.step(n.math("ABSOLUTE", coat), 0.45, 0.0), self.crumbs)
+        shape = n.add(self.times(n.step(coat, -0.3, 0.3), 0.5), self.times(rim, 0.7))
+        return self.times(shape, self.times(broken, high))
+
+    def wall(self) -> Any:
+        """What the float left: hardly anything in most places, and a little in some."""
+        n = self.n
+        height = self.times(self.clouds(1.9, 20, 2, 0.45), 0.0008)
+        where = n.step(self.clouds(1.6, 26, 3, 0.5), 0.0, 1.6)
+        height = n.add(height, self.times(self.clouds(9, 27, 5, 0.55), 0.00025))
+        height = n.add(height, self.times(self.ledges(4.5, 21, 0.0020, 0.7), where))
+        lumps = n.step(self.clouds(38, 23, 2, 0.5), 1.7, 2.8)
+        return n.add(height, self.times(lumps, self.between(where, 0.0002, 0.0018)))
+
+    def scaled(self) -> Any:
+        """Where the skin has come off: broken ledges of several coats, and quiet ground between."""
+        n = self.n
+        return self.total(
+            self.times(self.clouds(9, 25, 4, 0.55), 0.0007),
+            self.times(self.crumbs, 0.0008),
+            # They crowd together in some places, and are few in others.
+            self.times(
+                n.step(self.clouds(3.4, 49, 2, 0.5), -0.8, 0.7, 0.35, 1.2),
+                self.total(
+                    self.ledges(4.6, 24, 0.0085, 0.0),
+                    self.ledges(7.5, 37, 0.0066, 0.25),
+                    self.ledges(12, 44, 0.0044, 0.4),
+                ),
+            ),
         )
 
-    def shaped(self, repair: Any, lime: Any) -> tuple[Any, Any, Any]:
-        """The height, how much a place looks up (above 0) or down, and where the skin is off."""
+    def trowelled(self) -> Any:
+        """The surface of a repair: smooth, with a few shallow marks, and rough at a sunk edge."""
         n = self.n
-        edge = n.attribute(f"{Mark.FADED}_edge")
-        rough = self.inside(Mark.FADED, (0.03, 0.03), (0.05, 0.05), inwards=0.045)
-        rough = self.times(rough, n.step(edge, 0.3, 0.1))
-        flat = n.subtract(1, self.times(repair, 0.9))
-        step = 0.003
-        heights = []
-        for lift in (0.0, step):
-            wall = n.add(self.relief(lift), self.times(self.scaled(lift), rough))
-            heights.append(n.add(self.times(wall, flat), self.times(self.trowelled(lift), repair)))
-        slope = n.math("DIVIDE", n.subtract(heights[0], heights[1]), step)
-        off = self.times(rough, n.step(self.skin(), 0.3, -0.7))
-        sunk = self.times(repair, n.step(n.attribute(f"{Mark.REPAIR}_edge"), 0.0, 0.5, -0.0025, 0))
-        depth = n.smaller(n.larger(self.depth(Mark.STAIN), 0), 0.02)
-        height = self.total(
-            heights[0],
-            sunk,
-            self.times(self.times(depth, 0.35), lime),
-            self.times(self.mottle, 0.00018),
+        smooth = self.times(self.clouds(3.2, 28, 3, 0.45), 0.0012)
+        marks = self.ledges(6, 29, 0.0014, 0.8)
+        pits = self.times(n.step(self.clouds(30, 35, 2, 0.5), 2.1, 2.9), -0.0016)
+        sharp = n.step(n.attribute(f"{Mark.REPAIR}_edge"), 0.22, 0.05)
+        edge = self.times(sharp, n.step(self.depth(Mark.REPAIR), 0.05, 0.008))
+        rough = self.total(self.ledges(9, 38, 0.0060, -0.1), self.times(self.crumbs, 0.0012))
+        rough = self.times(rough, edge)
+        return self.total(smooth, marks, pits, rough)
+
+    def shape(self, repair: Any, lime: Any, rough: Any) -> Any:
+        """The height of everything together."""
+        n = self.n
+        wall = n.add(self.wall(), self.times(self.scaled(), rough))
+        height = self.blend(repair, wall, self.trowelled())
+        # The rim of new mortar lies on the paint, or in a hole of it, or was wiped off.
+        edge = n.attribute(f"{Mark.REPAIR}_edge")
+        high = n.add(n.step(edge, 0.12, 0.2, -0.0045, 0.0032), n.step(edge, 0.3, 0.6, 0, -0.0032))
+        high = self.times(high, n.step(self.clouds(9, 39, 4, 0.55), -1.3, 0.9, 0.1, 1.25))
+        step = self.inside(Mark.REPAIR, (0.005, 0.010), (0.004, 0.010))
+        step = self.times(step, n.step(self.depth(Mark.REPAIR), 0.045, 0.005))
+        depth = n.larger(self.depth(Mark.STAIN), 0)
+        lump = self.times(self.times(n.smaller(depth, 0.02), 0.35), lime)
+        hollow = self.times(n.step(depth, 0.0, 0.007), n.step(n.attribute("stain_tone"), 0.2, 0.15))
+        hollow = self.times(hollow, n.step(n.attribute("stain_edge"), 0.2, 0.1))
+        return self.total(
+            height,
+            self.times(step, high),
+            lump,
+            self.times(hollow, -0.006),
+            self.times(self.mottle, 0.00014),
             self.times(self.grain, 0.00006),
         )
-        return height, slope, off
 
 
 def make(paint: Paint) -> Any:
@@ -249,37 +356,24 @@ def make(paint: Paint) -> Any:
     material = bpy.data.materials.new("Plaster")
     s = _Plaster(material)
     n = s.n
-    repair = s.inside(Mark.REPAIR, (0.0055, 0.010), (0.0015, 0.014))
+    repair = s.inside(Mark.REPAIR, (0.004, 0.012), (0.003, 0.055))
     colour, lime = s.limed((0, 0, 0))
-    height, slope, off = s.shaped(repair, lime)
-    colour = s.faded(s.paint(paint), paint)
-    colour = n.mix(s.times(off, 0.55), colour, srgb(158, 122, 111))  # the ground below the skin
-    colour = s.stained(colour)
-    colour = s.repaired(colour, repair, paint)
+    rough = s.inside(Mark.FADED, (0.02, 0.02), (0.03, 0.03), inwards=0.02)
+    rough = s.times(rough, n.step(n.attribute(f"{Mark.FADED}_edge"), 0.25, 0.0))
+    rough = n.larger(rough, n.attribute("tint_rough"))
+    normal = n.bump(s.shape(repair, lime, rough), 1.0)
+    colour = s.stained(s.paint(paint, rough))
+    colour = s.repaired(colour, repair)
     # Dust lies on what looks up, and dirt stays below what looks down.
-    colour = s.scale(colour, n.add(1, n.smaller(n.larger(s.times(slope, 0.9), -0.42), 0.24)))
-    # The broken edge of a sunken repair is dark in places.
-    rim = n.math("ABSOLUTE", n.add(s.depth(Mark.REPAIR), s.times(s.fray, 0.0055)))
-    rim = n.step(rim, s.between(n.step(s.trowel, -1, 1.5), 0.002, 0.007), 0.0)
-    sharp = n.step(n.attribute(f"{Mark.REPAIR}_edge"), 0.45, 0.1)
-    rim = s.times(rim, s.times(sharp, n.step(s.clouds(6, 16, 4, 0.6), -0.6, 0.8)))
-    colour = s.scale(colour, n.subtract(1, s.times(rim, 0.5)))
-    # Along it lie chips of old lime.
-    chips = n.step(n.math("ABSOLUTE", s.depth(Mark.REPAIR)), 0.014, 0.004)
-    chips = s.times(s.times(chips, sharp), n.step(s.clouds(42, 19, 2, 0.5), 1.9, 2.3))
-    colour = n.mix(s.times(chips, 0.7), colour, _LIME)
-    fine = s.total(s.times(s.mottle, 0.035), s.times(s.grain, 0.03), s.times(s.hair, 0.01))
+    slope = n.split(normal)[2]
+    colour = s.scale(colour, n.add(1, n.smaller(n.larger(s.times(slope, 1.0), -0.34), 0.5)))
+    fine = s.total(s.times(s.mottle, s.between(rough, 0.009, 0.025)), s.times(s.grain, 0.02))
     colour = s.scale(colour, n.add(1, fine))
     # Small dark holes, and grains of sand.
     specks = s.clouds(75, 17, 1, 0.4)
-    colour = s.scale(colour, n.step(specks, 2.5, 3.1, 1.0, 0.6))
+    colour = s.scale(colour, n.step(specks, 2.6, 3.2, 1.0, 0.65))
     colour, _ = s.limed(colour)
-    n.finish(
-        colour,
-        roughness=0.92,
-        normal=n.bump(height, 1.0),
-        Specular_IOR_Level=0.2,
-    )
+    n.finish(colour, roughness=0.92, normal=normal, Specular_IOR_Level=0.2)
     return material
 
 
@@ -376,19 +470,23 @@ def _scored() -> Any:
     clear = n.attribute("clear")
     fray = s.clouds(110, 31, 3, 0.6)
     across = s.total(
-        n.attribute("across"), s.times(s.clouds(14, 30, 4, 0.55), 0.07), s.times(fray, 0.06)
+        n.attribute("across"), s.times(s.clouds(14, 30, 3, 0.5), 0.045), s.times(fray, 0.04)
     )
     left = s.total(s.times(s.clouds(5, 32, 6, 0.62), 0.2), s.times(fray, 0.06), clear)
     left = n.step(left, 0.0, 0.95)
-    width = n.step(s.clouds(20, 33, 4, 0.6), -1.5, 1.5, 0.16, 0.36)
-    dark = s.times(n.step(n.math("ABSOLUTE", across), width, 0.04), left)
-    dark = s.times(dark, n.step(clear, 0.0, 1.0, 0.1, 0.9))
-    tint = n.mix(dark, (1, 1, 1), srgb(160, 142, 136))
-    lip = n.step(n.math("ABSOLUTE", n.add(across, 0.36)), 0.2, 0.04)
-    lip = s.times(s.times(lip, s.times(left, clear)), n.step(s.clouds(26, 34, 4, 0.7), -1.4, 1.2))
-    lip = s.times(lip, n.step(n.attribute("upright"), 0, 1, 0.7, 0.3))
+    width = n.step(s.clouds(20, 33, 4, 0.6), -1.5, 1.5, 0.12, 0.28)
+    # A faint line is also a blurred one.
+    blurred = n.add(width, n.step(clear, 0.9, 0.3, 0.0, 0.14))
+    dark = s.times(n.step(n.math("ABSOLUTE", across), blurred, 0.02), left)
+    # A line that is hardly there is also hardly dark.
+    dark = s.times(dark, n.math("POWER", clear, 2.3))
+    tint = n.mix(dark, (1, 1, 1), srgb(166, 136, 128))
+    lip = n.step(n.math("ABSOLUTE", n.add(across, 0.42)), 0.32, 0.05)
+    lip = s.times(s.times(lip, left), n.step(s.clouds(26, 34, 4, 0.7), -1.4, 1.2))
+    lip = s.times(lip, n.step(clear, 0.75, 1.0, 0.0, 1.0))
+    lip = s.times(lip, n.step(n.attribute("upright"), 0, 1, 1.0, 0.45))
     through = n.node("ShaderNodeBsdfTransparent", {"Color": tint})
-    dust = n.node("ShaderNodeBsdfDiffuse", {"Color": srgb(212, 186, 170)})
+    dust = n.node("ShaderNodeBsdfDiffuse", {"Color": srgb(220, 188, 168)})
     n.node_output(n.node("ShaderNodeMixShader", {0: lip, 1: through, 2: dust}))
     return result
 
@@ -403,6 +501,6 @@ def crack() -> Any:
     n = s.n
     left = n.step(s.clouds(35, 40, 5, 0.7), -1.0, 0.6, 0.15, 0.95)
     through = n.node("ShaderNodeBsdfTransparent", {"Color": (1, 1, 1)})
-    dark = n.node("ShaderNodeBsdfDiffuse", {"Color": srgb(78, 58, 52)})
+    dark = n.node("ShaderNodeBsdfTransparent", {"Color": srgb(152, 116, 108)})
     n.node_output(n.node("ShaderNodeMixShader", {0: left, 1: through, 2: dark}))
     return result

@@ -24,6 +24,7 @@ import numpy as np
 from rebuild.church import kit
 from rebuild.church.kit import plaster
 from rebuild.for_blender import marks
+from rebuild.for_blender.site import RefusedError
 from rebuild.outlines import Mark, Outline, Wall
 from rebuild.parts import Seen
 from rebuild.views import Side
@@ -64,6 +65,37 @@ np.savez(
 )
 """
 
+TINTS = """
+def grid(name, y, step):
+    along, up = np.arange(y, y + 3 + 1e-6, step), np.arange(0, 2 + 1e-6, step)
+    corners = [(1, a, z) for z in up for a in along]
+    n = len(along)
+    faces = [(i * n + k, i * n + k + 1, i * n + n + k + 1, i * n + n + k)
+             for i in range(len(up) - 1) for k in range(n - 1)]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(corners, [], faces)
+    thing = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(thing)
+    thing.data.materials.append(kit.material(kit.Material.RED_PLASTER))
+    return thing
+
+
+wall = grid("wall", 0, 0.05)
+spots = [plaster.Tint(0.5, 1, 0.3, 0.6, hue=-1), plaster.Tint(1.5, 1, 0.3, 0.6, hue=1, dust=1)]
+plaster.tint([wall], Side.RIGHT, spots)
+np.savez(
+    f"{out}/tints.npz",
+    places=np.array([v.co[:] for v in wall.data.vertices]),
+    **{key: np.array([v.value for v in wall.data.attributes[f"tint_{key}"].data])
+       for key in ("hue", "light", "dust")},
+)
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/tinted.blend")
+try:
+    plaster.tint([grid("coarse", 5, 1.0)], Side.RIGHT, spots)
+except RefusedError as error:
+    open(f"{out}/refused.txt", "w").write(str(error))
+"""
+
 PLASTER = """
 walls = [sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
          for name, y in (("plain", 0), ("repaired", 3))]
@@ -101,6 +133,31 @@ def test_scored_lines_lie_just_in_front_of_what_is_seen(tmp_path: Path) -> None:
     assert np.allclose(z[level], 1 + 0.014 * across[level], atol=1e-5)
     assert np.allclose(clear[level], 1 - 0.4 * (y[level] - 0.5), atol=1e-5)
     assert np.allclose(y[upright == 1], 1 + 0.014 * across[upright == 1], atol=1e-5)
+
+
+def test_the_paint_drifts_softly_from_one_tint_to_the_next(tmp_path: Path) -> None:
+    in_blender(tmp_path, TINTS)
+
+    with np.load(tmp_path / "tints.npz") as arrays:
+        _, y, z = arrays["places"].T
+        hue, light, dust = arrays["hue"], arrays["light"], arrays["dust"]
+    level = np.isclose(z, 1)
+    across, found = y[level], hue[level]
+    assert found[np.isclose(across, 0.5)] < -0.8
+    assert found[np.isclose(across, 1.5)] > 0.8
+    assert abs(found[np.isclose(across, 1.0)]) < 0.1
+    assert abs(found[across > 2.6]).max() < 0.05  # the usual paint, far from every tint
+    between = found[(across > 0.5) & (across < 1.5)]
+    assert (np.diff(between) > 0).all()
+    assert np.diff(between).max() < 0.2 * np.ptp(between)  # and no border: 25 cm at least
+    assert dust[level][np.isclose(across, 1.5)] > 0.8
+    assert not light.any()
+
+
+def test_a_wall_of_large_faces_takes_no_tints(tmp_path: Path) -> None:
+    in_blender(tmp_path, TINTS)
+
+    assert "'coarse' has faces up to 1.41 m" in (tmp_path / "refused.txt").read_text()
 
 
 def test_red_plaster_is_grey_only_where_it_was_repaired(tmp_path: Path) -> None:

@@ -189,6 +189,18 @@ stage.add(plaster.score([wall], Side.RIGHT, lines, "Lines of the wall"), "Lines 
 
 Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well.
 
+Paint mostly fades from one tone into the next without a border. An outline would give it one, so such tones are spots that run into each other, and an outline is only for a border that the scan shows:
+
+```python
+spots = [
+    plaster.Tint(20.3, 6.14, wide=0.22, high=0.11, hue=0.85, light=-0.4),  # dark mauve
+    plaster.Tint(21.35, 3.75, wide=0.08, high=0.4, dust=0.6),  # a washed-out film
+]
+plaster.tint([wall], Side.RIGHT, spots)
+```
+
+The tones are kept in the corners of the wall, so it has to be built of faces that are no longer than 0.2 m; `tint` refuses a coarser one. Lay them before `marks.put` too. A wall without them has the usual paint everywhere.
+
 The list is read without Blender as well, so `bpy` and what needs it are imported inside the functions. `stage.add` takes a thing with everything below it, and `stage.outlines("nave-right")` gives the marks of a wall. Each sample is drawn alone. One that copies a place of the building stands at its true place and gets that place as its last value, a `View` as in `rebuild/views.py`. The sheet then shows it beside the scan, from the same side and at the same scale, which needs the blueprint. Samples follow the same rules as regions: no image, no other Blender file, and the same result every time.
 
 ### Builders
