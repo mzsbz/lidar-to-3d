@@ -72,6 +72,8 @@ class Plate:
 
 
 type Piece = Bar | Disc | Plate
+# For the middle of a pane which glass it is, and its tone from -1 to 1.
+type Look = Callable[[Pair], tuple[str, float]]
 
 
 @dataclass(frozen=True)
@@ -195,11 +197,13 @@ def round_window(
     bars: Sequence[Piece] = (),
     bar_material: str = Material.PAINTED_WOOD,
     material: str = Material.WHITE_PLASTER,
+    look: Look | None = None,
 ) -> RoundWindow:
     """A round window around the spot, with a raised ring or without one.
 
     `across` is measured over everything. Without a ring it fills a round hole in the wall.
-    `bars` count from its middle.
+    `bars` count from its middle. So does the place that `look` gets for each pane, to say which
+    glass it is and its tone. Without it all panes are one sheet of clear glass.
     """
     radius = across / 2
     inner = radius - ring
@@ -221,7 +225,8 @@ def round_window(
     if border == 0 and not bars:
         raise RefusedError("a round window without a border needs bars")
     leaf = made(relief("Leaf", layers, leaf_at + (WOOD if border else 0.01)), bar_material)
-    glass = panes([Layer(disc(middle, inner + 0.004), leaf_at + GLASS)])
+    sheet = Layer(disc(middle, inner + 0.004), leaf_at + GLASS)
+    glass = panes([sheet]) if look is None else single_panes(sheet, layers, look)
     below(leaf, glass)
     if not ring:
         leaf.matrix_world = spot.matrix
@@ -328,9 +333,7 @@ def panes(
     return thing
 
 
-def single_panes(
-    sheet: Layer, leaf: Sequence[Layer], look: Callable[[Pair], tuple[str, float]]
-) -> Any:
+def single_panes(sheet: Layer, leaf: Sequence[Layer], look: Look) -> Any:
     """Glass behind a leaf that is painted with these layers, each pane on its own.
 
     `look` says for the middle of a pane which glass it is, and its tone from -1 to 1. The panes

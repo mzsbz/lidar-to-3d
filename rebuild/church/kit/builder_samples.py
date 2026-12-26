@@ -27,6 +27,7 @@ from rebuild.church.kit.builders import (
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, disc, rectangle, relief
 from rebuild.church.kit.sample_marks import Patch, put_marks
+from rebuild.church.kit.windows import Look
 from rebuild.for_blender import marks
 from rebuild.outlines import Mark
 from rebuild.parts import Seen
@@ -202,10 +203,43 @@ def rear_window(stage: Any) -> None:
 
 
 def tower_window(stage: Any) -> None:
+    """The front one of the left tower with all panes alike."""
+    _tower_window(stage)
+
+
+# The panes of the same window as the scan shows them, by the middle of each. The laser went through
+# the left one. The lower left corner is a guess: the edge of the wall hides it from below.
+_TOWER_PANES = (
+    ((-0.26, 0.27), kit.Material.COLOURED_GLASS, -0.5),
+    ((0.0, 0.29), kit.Material.CLEAR_GLASS, -0.4),
+    ((0.27, 0.27), kit.Material.COLOURED_GLASS, 0.8),
+    ((-0.27, 0.01), kit.Material.DARK_GLASS, 0.0),
+    ((0.0, 0.01), kit.Material.LIGHT_GLASS, 0.0),
+    ((0.28, 0.01), kit.Material.LIGHT_GLASS, 0.5),
+    ((-0.26, -0.26), kit.Material.CLEAR_GLASS, 0.3),
+    ((0.0, -0.27), kit.Material.LIGHT_GLASS, 0.6),
+    ((0.27, -0.26), kit.Material.COLOURED_GLASS, 0.6),
+)
+
+
+def tower_window_panes(stage: Any) -> None:
+    """The same window with its light, dark and violet panes."""
+
+    def look(place: Pair) -> tuple[str, float]:
+        x, z = place
+        _, glass, tone = min(
+            _TOWER_PANES, key=lambda pane: np.hypot(pane[0][0] - x, pane[0][1] - z)
+        )
+        return glass, tone
+
+    _tower_window(stage, ", light panes", look)
+
+
+def _tower_window(stage: Any, more: str = "", look: Look | None = None) -> None:
     """The front one of the left tower. It has no ring.
 
     It cuts the upper edge of the sunk white panel. The step there is white from below, and so is
-    the hole all around, though the wall above is blue.
+    the hole all around, though the wall above is blue. `more` keeps the names of two apart.
     """
     spot = Spot(Side.FRONT, (-9.484, -0.165, 9.233))
     radius, half, step = 0.4415, 0.75, -0.011
@@ -214,13 +248,15 @@ def tower_window(stage: Any) -> None:
     upper = [(-half, step), (half, step), (half, half), (-half, half)]
     layers = [Layer(_square(half, -half, half), panel_at), Layer(upper, wall_at + skin)]
     white = relief("Wall", [*layers, Layer(hole, None)], 0.3)
-    stage.add(made(white, kit.Material.WHITE_PLASTER, spot), "Sunk panel behind the window")
+    stage.add(made(white, kit.Material.WHITE_PLASTER, spot), f"Sunk panel behind the window{more}")
     blue = relief("Paint", [Layer(upper, wall_at), Layer(hole, None)], wall_at + skin)
-    stage.add(made(blue, kit.Material.BLUE_PLASTER, spot), "Blue wall above the panel")
+    stage.add(made(blue, kit.Material.BLUE_PLASTER, spot), f"Blue wall above the panel{more}")
     bars = [Bar((x, -0.5), (x, 0.5), 0.03) for x in (-0.136, 0.148)]
     bars += [Bar((-0.5, z), (0.5, z), 0.03) for z in (-0.138, 0.162)]
-    made_ = builders.round_window(spot, 0.883, 0.30, leaf_at=0.208, border=0.03, bars=bars)
-    stage.add(made_.leaf, "Round window of a tower")
+    made_ = builders.round_window(
+        spot, 0.883, 0.30, leaf_at=0.208, border=0.03, bars=bars, look=look
+    )
+    stage.add(made_.leaf, f"Round window of a tower{more}")
 
 
 def nave_round_window(stage: Any) -> None:

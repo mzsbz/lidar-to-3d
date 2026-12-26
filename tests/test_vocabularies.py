@@ -61,6 +61,7 @@ def test_materials_of_the_kit() -> None:
         "bronze",
         "clear glass",
         "dark glass",
+        "light glass",
         "coloured glass",
         "asphalt",
         "earth",

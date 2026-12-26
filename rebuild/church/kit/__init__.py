@@ -27,6 +27,7 @@ class Material(StrEnum):
     BRONZE = "bronze"
     CLEAR_GLASS = "clear glass"
     DARK_GLASS = "dark glass"
+    LIGHT_GLASS = "light glass"
     COLOURED_GLASS = "coloured glass"
     ASPHALT = "asphalt"
     EARTH = "earth"

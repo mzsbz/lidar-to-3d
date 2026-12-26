@@ -112,6 +112,11 @@ SAMPLES: list[Sample] = [
         50,
     ),
     _of_a_builder(
+        "tower-window-panes", "The same with its light panes", Side.FRONT,
+        (-10.1, -0.3, 8.6, -8.85, 0.2, 9.85), 400, (-8.7, -2.4, 9.0), (-9.484, -0.1, 9.233),
+        50,
+    ),
+    _of_a_builder(
         "nave-round-window", "Round nave window with bare irons", Side.RIGHT,
         (10.4, 16.95, 4.1, 11.0, 18.6, 5.7), 400, (13.3, 16.2, 4.7), (10.85, 17.77, 4.9),
     ),

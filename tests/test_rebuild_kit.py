@@ -225,6 +225,83 @@ result["has_ring"] = plain.ring is not None
     assert not seen["has_ring"]
 
 
+# Three by three panes. Where the middle of each is, from the left to the right and from the top.
+ROUND = """
+bars = [Bar((x, -0.5), (x, 0.5), 0.03) for x in (-0.15, 0.15)]
+bars += [Bar((-0.5, z), (0.5, z), 0.03) for z in (-0.15, 0.15)]
+
+
+def glazed(x, **more):
+    return builders.round_window(
+        Spot(Side.FRONT, (x, 0, 0)), 0.9, 0.3, leaf_at=0.2, border=0.03, bars=bars, **more
+    ).panes
+
+
+def of_each(panes):
+    '''Which glass and which tone each pane has, by the place of its largest face.'''
+    kinds = [material.name for material in panes.data.materials]
+    tones = panes.data.attributes.get("pane")
+    if tones is None:
+        return kinds, None
+    fronts = [f for f in panes.data.polygons if f.normal.y < -0.999]
+    found = []
+    for z in (0.26, 0.0, -0.26):
+        for x in (-0.26, 0.0, 0.26):
+            near = min(fronts, key=lambda f: (f.center.x - x) ** 2 + (f.center.z - z) ** 2)
+            found.append([kinds[near.material_index], round(tones.data[near.index].value, 3)])
+    return kinds, found
+"""
+
+
+def test_one_light_pane_of_a_round_window(kit: Kit, tmp_path: Path) -> None:
+    seen = kit(
+        ROUND
+        + """
+def look(place):
+    if max(map(abs, place)) < 0.1:
+        return kit.Material.LIGHT_GLASS, 0.5
+    return kit.Material.CLEAR_GLASS, -0.25
+
+
+panes = glazed(0.0, look=look)
+result["panes"], result["looks"] = measured(panes), of_each(panes)
+bpy.ops.wm.save_as_mainfile(filepath=f"{path}/round.blend")
+"""
+    )
+
+    assert seen["panes"]["faults"] == []
+    kinds, looks = seen["looks"]
+    assert sorted(kinds) == ["clear glass", "light glass"]
+    others = ["clear glass", -0.25]
+    assert looks == [*[others] * 4, ["light glass", 0.5], *[others] * 4]
+    view = View("round", Side.FRONT, Box.of([-0.45, -0.1, -0.45, 0.45, 0.5, 0.45]), 200)
+    shown = tmp_path / "round.png"
+    drawings.render(tmp_path / "round.blend", [Shot(view, Light.OVERCAST, shown)])
+    with Image.open(shown) as picture:
+        grey = np.asarray(picture.convert("L"), float)
+    # Around the middle of each pane, within the ring.
+    at = [round((0.45 + x) * 200) for x in (-0.24, 0.0, 0.24)]
+    light = np.array([[np.median(grey[z - 8 : z + 9, x - 8 : x + 9]) for x in at] for z in at])
+    rest = np.delete(light.ravel(), 4)
+    assert light[1, 1] > rest.max() + 30
+
+
+def test_a_round_window_without_a_word_about_its_panes(kit: Kit) -> None:
+    seen = kit(
+        ROUND
+        + """
+plain, told = glazed(0.0), glazed(0.0, look=lambda place: (kit.Material.CLEAR_GLASS, 0.0))
+result["plain"], result["told"] = measured(plain), measured(told)
+result["looks"] = of_each(plain)
+"""
+    )
+
+    # One sheet of one glass, as large as that of the single panes.
+    assert seen["looks"] == [["clear glass"], None]
+    assert seen["plain"]["faults"] == seen["told"]["faults"] == []
+    assert seen["plain"]["box"] == close(seen["told"]["box"])
+
+
 def test_a_flat_face_with_soft_edges_is_shaded_flat(kit: Kit) -> None:
     seen = kit(
         """
