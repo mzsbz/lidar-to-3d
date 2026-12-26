@@ -78,6 +78,13 @@ These pictures are for judging the look. The cameras that compare the church wit
 
 **The kit proves the red wall first.** The same piece of the right wall is made again with the kit's material and shown beside the scan. No large wall is built before the user has accepted it.
 
+**Accepted on 2026-12-26, in its second version.** Asked whether they accept this red wall as the way to build the large walls, including the colour matching and with the flaking area improved later, the user answered: "Yes let's move on". So these hold:
+
+- **Colour matching:** soft spots of colour are placed by hand, and a script may measure how far each place is from the scan. No picture of the scan is used on a wall.
+- **Large walls get fewer and larger spots.** The density of the sample, about 180 on 5 by 4.6 m, is only for places that a film camera sees closely.
+- **The flaking area is improved with the right wall of the nave.** Its ledges look like crumpled paper from close up; the scan shows longer, slanting ones.
+- **The late afternoon pictures are darker and richer in contrast than in the study,** because the first settings bleached the red. The sun has not changed.
+
 ## Played through
 
 | Case | Result |

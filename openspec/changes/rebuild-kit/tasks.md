@@ -69,9 +69,9 @@ Baseline at `b2b1822`: `sh scripts/project.sh gates` is fully green, 1,597 passe
 
 ## 6. The stop: the user judges the red wall (parent session)
 
-- [ ] 6.1 Show the user the pictures of 5.4 and the outlines in doubt, in plain words, and ask whether a large wall may be built like this. Hand group 7 and then group 8 out while waiting, and nothing else.
+- [x] 6.1 Show the user the pictures of 5.4 and the outlines in doubt, in plain words, and ask whether a large wall may be built like this. Hand group 7 and then group 8 out while waiting, and nothing else.
   Verify: the user has seen the pictures, and their answer is quoted in the session. `git log --oneline b2b1822..` shows no other plaster and no region meanwhile.
-- [ ] 6.2 If something is wrong, give `modeller` the user's words, let it repeat 5.1 to 5.4 as needed, and show the result again. When the user accepts, add a dated entry with their words to `docs/arcs/open/agent-rebuild/design-look.md` and commit it.
+- [x] 6.2 If something is wrong, give `modeller` the user's words, let it repeat 5.1 to 5.4 as needed, and show the result again. When the user accepts, add a dated entry with their words to `docs/arcs/open/agent-rebuild/design-look.md` and commit it.
   Verify: `git log -1 -p -- docs/arcs/open/agent-rebuild/design-look.md` shows the entry, and its day is one on which the user accepted the wall.
 
 ## 7. Shapes (may go on during the stop)
