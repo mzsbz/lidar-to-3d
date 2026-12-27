@@ -326,6 +326,25 @@ result["bent"], result["counted"] = bent, counted
     assert seen["bent"] < 1.0
 
 
+def test_things_of_several_materials_can_be_one(kit: Kit) -> None:
+    seen = kit(
+        """
+from rebuild.church.kit.objects import made, together
+from rebuild.volumes import box
+
+wood = made(box("Wood", (0, 0, 0, 1, 1, 1)), kit.Material.PAINTED_WOOD)
+iron = made(box("Iron", (1, 0, 0, 3, 1, 1)), kit.Material.BARE_METAL)
+result["one"] = measured(together(wood, iron))
+result["left"] = [thing.name for thing in bpy.data.objects]
+"""
+    )
+
+    assert seen["one"]["faults"] == []
+    assert seen["one"]["box"] == close([0, 0, 0, 3, 1, 1])
+    assert seen["one"]["materials"] == ["painted wood", "bare metal"]
+    assert seen["left"] == ["Wood"]
+
+
 # --- balcony
 
 
