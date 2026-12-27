@@ -194,7 +194,12 @@ def plate(
     radius = soft + proud
     faces = (_moved(walls, proud), radius), (_moved(walls, proud - thick), 0.0)
     middle = np.array([sum(borders(side, start)) / 2])
-    here, there = ([float(end[0]) for end in ends(faces[0][0], s, middle)] for s in (side, after))
+    # Where both sides begin and end half way up, on the outer face and on the inner one.
+    spans = [
+        {s: tuple(float(end[0]) for end in ends(surface, s, middle)) for s in (side, after)}
+        for surface, _ in faces
+    ]
+    here, there = spans[0][side], spans[0][after]
     # How far from the corner: less than zero on this side, and more on the next one.
     near = [radius * (piece - _BEND) for piece in _PIECES]
     before, beyond = here[1] - start, stop - there[0]
@@ -210,8 +215,8 @@ def plate(
         wall, right = (after, there[0] + at) if at > 0 else (side, here[1] + at)
         up = np.linspace(*borders(wall, right), count)
         rows = []
-        for (surface, bend), z in zip(faces, (up, up[[-1, 0]]), strict=True):
-            first, last = (float(end[0]) for end in ends(surface, wall, middle))
+        for (surface, bend), span, z in zip(faces, spans, (up, up[[-1, 0]]), strict=True):
+            first, last = span[wall]
             along = np.full(len(z), at if at > 0 else last - first + at)
             place = _on(surface, wall, (first, last), along, z, bend, _FADE)
             rows.append(turned(wall, *place, z))
