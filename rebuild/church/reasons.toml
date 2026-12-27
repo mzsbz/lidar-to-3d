@@ -249,3 +249,15 @@ why = "The points from the ground lie 1 to 8 mm from the three posts that they s
 check = "distance"
 entry = 222
 why = "The vane of the right tower turned between the scans. It is built as the position with the most points shows it, and those 130 lie 4 mm from the sheet. Another 30 show it 21 degrees further round, 8 cm away, and the 110 from the air scatter by 2 cm. No single position fits all of them."
+
+# These two go when the side walls of the nave are built (the change rebuild-nave).
+[[reason]]
+check = "distance"
+entry = 75
+why = "Clamps 3 and 4 of the left tower and clamp 3 of the right one hold the conductor in the corner between the shaft and the side wall of the nave. That wall touches them and is not built yet (the change rebuild-nave), so its points, 3 to 7 cm away, count as theirs. This reason goes when the nave is merged."
+
+[[reason]]
+check = "thin surface"
+entry = 73
+facing = "right"
+why = "Beside the shaft the wire touches the side wall of the nave, which is not built yet (the change rebuild-nave). The points of these squares are that wall's. This reason goes when the nave is merged."

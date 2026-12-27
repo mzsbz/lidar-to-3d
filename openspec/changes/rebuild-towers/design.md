@@ -251,6 +251,14 @@ Found while building, and dated. The decisions above stay as they were written.
 | 9, the dark patch above the right front panel, 2026-12-27 | It is the shadow of the lump of mortar (44), so it is left out |
 | 9, the brown runs on the cornice lips, 2026-12-27 | They are grey, and most are on the front of the left tower, below the lip. The bare patches on the lips themselves are loose points from the air in front of them. The points from the ground are clean and white there |
 | 9, one file of outlines for each surface, 2026-12-27 | Ten files. The left side of the left bell chamber, the sides that face each other, the backs and the right spire have no mark that the points confirm. What lies in every hollow and under every lip has no border, so it is no outline but a soft tone on the mesh |
+| 11, the brown line of the spires (61), 2026-12-27 | It was one stroke, dark and even all around. Each of the eight sides was measured on both towers. The line is 0.5 to 0.8 times as bright as the cream, and each side ends it at its own height, so each has its own numbers |
+| 11, dirt without a border, 2026-12-27 | It became small dark specks, spread like noise. The scan shows a thin film in soft patches with clean stretches between, so dirt now only gets thinner and thicker, and each paint has a colour for a thin film. The dark lines that the scan shows below the lips of the gabled cornices (56) and of the narrow mouldings (55) were missing and are built |
+| 11, the underside of the narrow mouldings over the bell chambers (55), 2026-12-27 | Over the blue corner stones it is blue, on all four sides of both towers. The points show it, and it was built white |
+| 11, the rooms of the bell chambers (53, 54), 2026-12-27 | They were built of the cream of the spires and looked half as bright as their openings. In the points they are 0.8 to 1.1 times as bright. Now they are old white plaster with dirt, more in the left tower. The sills have dirt as the points show it |
+| 11, the vanes (222) once more, 2026-12-27 | One sheet without openings and without the thin strip. Only about twenty points spoke for those |
+| 11, the gap in the gable moulding (32), 2026-12-27 | It was a zigzag with a light brown core behind it and looked like a flat box. In the scan it is one dark line, nearly straight and about 2 cm high, wider only at its left end. It is built so |
+| 11, places where two faces lie in one plane (issue 60), 2026-12-27 | Drawn from two sides each at 4300 K. The back of the gable, the dark body behind the leaves and the keystone do not show. Between the landing and the platform there was a straight border of tone, because each had its own clouds. The scan has none, so the clouds run on |
+| 11, the rounds, 2026-12-27 | Two of six. The second one changed nothing that one sees at full size, except the border on the landing |
 
 ## Risks / Trade-offs
 

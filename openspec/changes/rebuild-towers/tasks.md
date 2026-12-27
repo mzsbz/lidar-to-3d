@@ -95,14 +95,14 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
   Verify: `nix develop --command uv run python -m rebuild outlines` for each file draws them over the scan. The report counts them, says which are in doubt and what was decided, and what was left out and why.
 - [x] 6.2 Lay the soft tones by hand, and the joints of the corner stones, on both towers and inside the chambers.
   Verify: `nix develop --command uv run python -m rebuild view --of rebuild` of each face beside the scan. No mark looks drawn with a pen, no cement is blotchy, and no two marks are alike or stand in a row.
-- [ ] 6.3 Check the whole region, commit and report.
+- [x] 6.3 Check the whole region, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region towers` ends with 0, and each new reason in `rebuild/church/reasons.toml` names what in the scan causes it. The towers have at most 700,000 triangles.
 
 ## 7. Rounds (`modeller`)
 
-- [ ] 7.1 Draw *main*, *straight-on*, *belfry* and *air* overcast and at 4300 K, look at each in full size and beside the scan from the same camera, and work in at most six rounds (design 11). Keep the pictures of each round in `out/church/rounds/towers/`.
+- [x] 7.1 Draw *main*, *straight-on*, *belfry* and *air* overcast and at 4300 K, look at each in full size and beside the scan from the same camera, and work in at most six rounds (design 11). Keep the pictures of each round in `out/church/rounds/towers/`.
   Verify: `nix develop --command uv run python -m rebuild film --only main straight-on belfry air --light overcast` and `--kelvin 4300` after each round. The report has a table with the rounds: the three worst faults, what was changed, and what is left.
-- [ ] 7.2 Put both towers side by side, one mirrored, and look at the front and the towers as one building: the same white, the same blue, the same wear and the same sharpness of edges. Look at *right-side* and *door* as well.
+- [x] 7.2 Put both towers side by side, one mirrored, and look at the front and the towers as one building: the same white, the same blue, the same wear and the same sharpness of edges. Look at *right-side* and *door* as well.
   Verify: the pictures made with `nix develop --command uv run python -m rebuild film --only right-side door` and the pair of towers are in the report, with what differs between them and what the scan says to it.
 - [ ] 7.3 Say in one sentence for each of the six pictures whether it would be taken for a photo at first sight, and if not, what exactly prevents it and which later step brings it. List what is invented, what was in doubt and what was decided. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region towers` and `--region front` end with 0, `build --twice` finds no difference, the towers have at most 700,000 triangles, and `git status --short` is empty.

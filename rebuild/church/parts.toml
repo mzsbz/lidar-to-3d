@@ -324,7 +324,7 @@ region = "front"
 action = "build"
 seen = "partly seen"
 places = [[5.96, 0.19, 12.43, 7.4, 0.31, 12.57]]
-note = "The lower edge of the right part hangs loose, below a ragged gap of 1 to 4 cm"
+note = "The lower edge of the right part hangs loose. Above it runs a gap about 2 cm high, nearly straight and wider only at its left end. It has no points, so what is behind it is invented: the cement core of the moulding"
 
 [[part]]
 number = 33
@@ -537,7 +537,7 @@ places = [
   [10.85, 1.44, 13.71, 11.66, 2.61, 16.24],
   [7.69, 1.41, 13.8, 8.57, 2.64, 16.34],
 ]
-note = "Four in each tower. The two that face the nave are partly seen. Their lower corners are rounded by 3 to 8 cm, each a little differently. Where that is not seen, 4.5 cm are taken"
+note = "Four in each tower. The two that face the nave are partly seen. Their lower corners are rounded by 3 to 8 cm, each a little differently. Where that is not seen, 4.5 cm are taken. Dirt lies on their sills, which are darker than the jambs in the points of both towers, and least on the two at the front"
 
 [[part]]
 number = 53
@@ -546,7 +546,7 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [[-10.63, 0.89, 13.69, -8.38, 3.13, 17.09], [8.57, 0.89, 13.52, 10.85, 3.18, 16.83]]
-note = "2.3 metres square, with rough plaster that is a little browner and darker than the white of the openings. The floor lies 20 to 25 cm below the openings. Only points from the air show it, and from the street one hardly sees it, so its cement is a guess. Built because one can look in from the street"
+note = "2.3 metres square, with rough old white plaster that is brown with dirt. In the points it is 0.8 to 1.1 times as bright as the openings, and lighter in the right tower than in the left one. Where the patches of dirt lie is invented. The floor lies 20 to 25 cm below the openings. Only points from the air show it, and from the street one hardly sees it, so its cement is a guess. Built because one can look in from the street"
 
 [[part]]
 number = 54
@@ -555,7 +555,7 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [[-10.63, 0.89, 17.03, -8.38, 3.13, 18.11], [8.57, 0.89, 16.74, 10.85, 3.18, 17.86]]
-note = "Square like the room at every height, and so no dome: four curved sides that meet in the corners. They begin up to 9 cm higher on one side than on another. Rough, and as brown as the room (53). The middle is hidden, so its height is reckoned from the curves"
+note = "Square like the room at every height, and so no dome: four curved sides that meet in the corners. They begin up to 9 cm higher on one side than on another. Rough, and of the same plaster as the room (53). The middle is hidden, so its height is reckoned from the curves"
 
 [[part]]
 number = 55
@@ -564,7 +564,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-11.52, -0.02, 16.9, -7.38, 4.11, 17.19], [7.59, -0.02, 16.64, 11.72, 4.13, 16.97]]
-note = "One run around each tower, which stands out by 6 to 8 cm. Its lower side is seen everywhere, its upper side only at the backs, at the right side of the left tower and at the left side of the right one"
+note = "One run around each tower, which stands out by 6 to 8 cm. Its lower side is seen everywhere, its upper side only at the backs, at the right side of the left tower and at the left side of the right one. Over the corner stones (51) its underside is blue like them, and white between them. A dark line of dirt runs below its lip"
 
 [[part]]
 number = 56
@@ -573,7 +573,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-11.71, -0.24, 17.38, -7.27, 4.24, 19.2], [7.48, -0.22, 17.18, 11.92, 4.19, 18.95]]
-note = "The cornice rises to a point on each of the four sides"
+note = "The cornice rises to a point on each of the four sides. A dark line of dirt runs below its lip, strongest where it is level"
 
 [[part]]
 number = 57
@@ -617,7 +617,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-10.52, 0.93, 21.68, -8.45, 2.98, 25.25], [8.75, 0.93, 21.42, 10.8, 2.95, 25.02]]
-note = "Painted a warm cream. A brown line of dirt runs along the lower edge, 5 to 8 cm high, and it is half as bright as the cream above it"
+note = "Painted a warm cream. A brown line of dirt runs along the lower edge. It was measured on each of the eight sides: it is 0.5 to 0.8 times as bright as the cream above it and ends 4 to 10 cm above the edge, each side at its own height"
 
 [[part]]
 number = 62
@@ -2498,7 +2498,7 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [[-9.71, 1.84, 25.87, -9.5, 2.25, 26.66], [9.76, 1.9, 25.89, 9.9, 2.34, 26.46]]
-note = "Sheets of metal 34 cm wide and 55 cm high that turn on the rods between two rings, both cut to one figure. Three scans show them, each at another angle: the left one at 115 degrees twice, the right one at 80, 102 and about 105 degrees from x towards the back. Laid over each other, the points of both draw the same outline. What the figure is cannot be read. Entry 201 left them out as white clumps, perhaps birds. The strip along its lower opening is shown by few points, and the thickness is invented. Their colour is not known, because only sky is behind them, so they are of the metal of the rods"
+note = "Sheets of metal 34 cm wide and 55 cm high that turn on the rods between two rings, both cut to one figure. Three scans show them, each at another angle: the left one at 115 degrees twice, the right one at 80, 102 and about 105 degrees from x towards the back. Laid over each other, the points of both draw the same outline. What the figure is cannot be read. Entry 201 left them out as white clumps, perhaps birds. About twenty points more lie beside it and in its upper part. They may be a thin bow and a hole, but are too few for either, so the sheet has neither. The thickness is invented. Their colour is not known, because only sky is behind them, so they are of the metal of the rods"
 
 [[part]]
 number = 223
