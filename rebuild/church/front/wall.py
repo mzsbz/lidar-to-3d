@@ -82,6 +82,10 @@ _MORTAR = {
     0.20: (583, 554, 548, 550, 557, 530, 541, 535, 551, 548, 553, 568, 555, 550, 554),
 }  # fmt: skip
 
+# Beside the right tower, from one x to the other, it sinks by so many metres into the mortar of the
+# tower's cornice, which goes on at the same height. Else its end stood as a step on that.
+_MORTAR_ENDS = (7.2, 7.45), (0, 0.015)
+
 _DUST = 0.25  # how much of the red dust of the tiles lies on it
 
 # Where the low band at the foot of the gable lies along y, in millimetres, every 80 cm from -7.2.
@@ -197,6 +201,7 @@ def _mortar(x: float) -> list[Pair]:
     foot, face = _cornice_foot(x)
     out = face - _uneven(_LIP_OUT, x)
     lip = [(0.40, 0.45), (0.458, 0.472), (0.4575, 0.480), (0.452, 0.487), (0.440, 0.4915)]
+    foot -= float(np.interp(x, *_MORTAR_ENDS))
     heights = [float(np.interp(x, range(-7, 8), row)) / 1000 for row in _MORTAR.values()]
     return [
         *((out - far, foot + up) for far, up in lip),
