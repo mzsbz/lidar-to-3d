@@ -192,3 +192,51 @@ def test_a_whole_wall_can_be_bleached(tmp_path: Path) -> None:
     dust = look_at(tmp_path, BLEACHED, tmp_path)
 
     assert dust == pytest.approx([0.8] * 8)
+
+
+GROWN = f"""
+sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
+
+
+def look(path):
+    from rebuild.church.kit import Material, stone
+    from rebuild.church.kit.runs import Edge, Run, bodies
+    from rebuild.church.kit.walls import coated, grown
+    from rebuild.for_blender import attributes
+    from rebuild.views import Side
+
+    # A step whose outline has four points, on 40 places along the wall.
+    run = Run((((8000, 500),), ((8100, 600),)), ((0.0, 8000, 500, 8100, 600),))
+    edge = Edge(Side.LEFT, run, ((100, 0),), ((100, 0),))
+    (shape,) = bodies("Step", [edge], [[0.5 * i for i in range(40)]])
+
+    def stored(**more):
+        thing = coated(shape, 4, (Material.CEMENT, 0))
+        grown(thing, [0, 0.5, 1, 0.2], axis=1, seed=7, **more)
+        found = attributes.read(thing.data.attributes[stone.GROWTH])
+        places = [corner.co.y for corner in thing.data.vertices]
+        return [places, found.ravel().tolist()]
+
+    return {{
+        "even": stored(differs=0),
+        "once": stored(),
+        "again": stored(),
+        "along": stored(differs=0, along=[(0, 0), (9, 0), (10, 0.25), (20, 0.25)]),
+    }}
+"""
+
+
+def test_dirt_differs_along_a_wall(tmp_path: Path) -> None:
+    seen = look_at(tmp_path, GROWN, tmp_path)
+
+    even, once = (np.array(seen[key][1]).reshape(-1, 4) for key in ("even", "once"))
+    assert even == pytest.approx(np.tile([0, 0.5, 1, 0.2], (40, 1)))
+    # Where there is none or nothing else it stays, and between them it comes and goes.
+    assert once[:, [0, 2]] == pytest.approx(even[:, [0, 2]])
+    assert once[:, 1].min() < 0.4 and once[:, 1].max() > 0.6
+    assert once.min() >= 0 and once.max() <= 1
+    assert seen["again"] == seen["once"]
+    # By a quarter more on a half, from y 10 on.
+    places, found = (np.array(values).reshape(-1, 4) for values in seen["along"])
+    assert found[places[:, 1] < 9, 1] == pytest.approx(0.5)
+    assert found[places[:, 1] > 10, 1] == pytest.approx(0.75)

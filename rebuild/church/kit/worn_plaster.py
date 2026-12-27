@@ -10,6 +10,10 @@ It is made like the other ones in plaster.py, with what their walls do not have:
 - `worn_white`, the frames of its windows and doors. Its repairs are flakes with a clear border, and
   its thin cement is rust. `chip` says where small flakes came off as well.
 - `bare`, mortar without paint.
+- `rained`, the red of the back wall. Black growth ran down over it from the cover: that is what a
+  stain below tone 0.7 is on it, 0 the darkest. From there on it is lime, as on the other walls.
+- `sooty`, a white from which the dirt was never washed, at the top of the walls. `RED_LEFT` says
+  where there was a red coat on it.
 
 Which place has how much of each was read from the scan. How a patch is torn, and where in it the
 small flakes are, is invented.
@@ -23,7 +27,7 @@ from typing import Any
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 
-from rebuild.church.kit import plaster
+from rebuild.church.kit import plaster, stone
 from rebuild.church.kit.plaster import RED, WHITE, Paint, Plaster
 from rebuild.for_blender.nodes import srgb
 from rebuild.outlines import Mark
@@ -43,6 +47,9 @@ _DAMP = srgb(164, 184, 220)
 # Its tones come from the scan, as tints, so its own clouds are weaker than those of the sample.
 _FLAKED = replace(RED, name="flaked red", stir=0.6)
 _CLIMB = 35  # degrees, of its ledges
+# The runs of the back wall. Beside them the paint reflects 4 times as much red light, 2.8 times as
+# much green and 1.7 times as much blue as the darkest tenth of them, at x -8.5, -7.6, 2 and 5.9.
+_GROWTH = srgb(66, 60, 68), srgb(82, 74, 80)
 # Rust ran from three bars of the first balcony on the right of the nave. The darkest quarter of its
 # points has 0.49, 0.40 and 0.36 times the red, green and blue light of the white beside it, and the
 # photo is blurred there, so the colour is a little deeper.
@@ -65,6 +72,13 @@ _BARE = replace(
     above=0.3,
 )
 _UNDER = srgb(134, 124, 115), srgb(146, 119, 98)  # below its small flakes: old mortar, and a brown
+# Dirt that ran down from the tops of the low walls. The first colour is what a thin film of it
+# leaves of the paint's light, the second a thick crust. In the sun of the photos from the air the
+# lower half of the panels has 0.2 of the light of the paint above it. Seen at y 22 to 31, left.
+_SOOT = srgb(168, 157, 146), srgb(82, 73, 65)
+# What is left of the red on the panels of the low walls, thin and brown.
+_FADED_RED = srgb(205, 176, 158), srgb(170, 124, 104)
+RED_LEFT = "red_left"
 
 
 @dataclass(frozen=True)
@@ -311,6 +325,36 @@ class _Flaked(Plaster):
         )
 
 
+class _Rained(_Flaked):
+    """The red with the black runs that begin at the cover of the back wall."""
+
+    def repaired(self, colour: Any, share: Any) -> Any:
+        """The growth lies on the mortar as well."""
+        kind = self.n.attribute(f"{Mark.STAIN}_tone")
+        colour = super().repaired(colour, share)
+        return self.n.mix(self.n.step(kind, 0.71, 0.69), colour, self.overgrown(colour))
+
+    def stained(self, colour: Any) -> Any:
+        found = self.n.step(self.n.attribute(f"{Mark.STAIN}_tone"), 0.69, 0.71)
+        return self.n.mix(found, colour, super().stained(colour))
+
+    def overgrown(self, colour: Any) -> Any:
+        """Growth has no border of its own. It follows the water down, in finer and finer runs."""
+        n = self.n
+        long = self.clouds(1, 95, 5, 0.6, (9, 9, 0.9))
+        fine = self.clouds(1, 96, 5, 0.62, (33, 33, 2.6))
+        soft = self.between(n.attribute(f"{Mark.STAIN}_edge"), 0.006, 0.085)
+        torn = self.total(self.depth(Mark.STAIN), self.times(long, 0.010), self.times(fine, 0.003))
+        share = n.step(torn, self.times(soft, -0.85), soft)
+        run = self.total(
+            self.times(long, 0.55), self.times(fine, 0.4), self.times(self.flecks, 0.25)
+        )
+        much = n.step(n.attribute(f"{Mark.STAIN}_tone"), 0.0, 0.7, 0.98, 0.16)
+        much = self.times(much, n.step(run, -2.0, 1.2, 0.68, 1.05))
+        dark = n.mix(n.step(self.mottle, -1.8, 1.8), *_GROWTH)
+        return n.mix(self.times(share, much), colour, dark)
+
+
 class _WornWhite(Plaster):
     """Paint that came off jambs and boards in upright slivers, 3 to 20 mm wide."""
 
@@ -362,9 +406,52 @@ class _WornWhite(Plaster):
         )
 
 
+class _Sooty(Plaster):
+    """What the rain runs over at the top of a wall: dirt lies in the grooves of its mouldings and
+    ran down in streaks. How much of it there is comes as `stone.GROWTH`, from 0 to 1. `RED_LEFT`
+    says how much is left of a red coat on the white, which stands in upright flecks."""
+
+    def paint(self, rough: Any) -> Any:
+        n = self.n
+        colour = super().paint(rough)
+        left = n.attribute(RED_LEFT)
+        fleck = self.total(
+            self.times(self.clouds(1, 93, 6, 0.66, (17, 17, 4.5), warp=0.2), 0.8),
+            self.times(self.clouds(1.7, 94, 4, 0.55), 0.6),
+            self.times(self.flecks, 0.3),
+        )
+        red = n.mix(n.step(self.mottle, -1.8, 1.8), *_FADED_RED)
+        found = n.step(self.total(fleck, self.between(left, -3.0, 2.6)), -1.4, 1.8, 0.0, 0.9)
+        colour = n.mix(self.times(found, n.step(left, 0.0, 0.08)), colour, red)
+
+        much = n.attribute(stone.GROWTH)
+        ran = self.total(
+            self.times(self.clouds(1, 90, 5, 0.6, (6, 6, 1.1)), 0.6),
+            self.times(self.clouds(1, 91, 5, 0.62, (27, 27, 3.0)), 0.4),
+            self.times(self.clouds(2.6, 92, 5, 0.6), 0.55),
+            self.times(self.flecks, 0.2),
+        )
+        some = n.step(much, 0.0, 0.08)
+        # First it is a thin film, and only where there is much of it does it turn black.
+        film = n.step(self.total(ran, self.between(much, -1.8, 6.0)), -2.2, 2.6, 0.0, 0.95)
+        dark = n.step(self.total(ran, self.between(much, -6.0, 4.2)), -2.0, 2.4, 0.0, 0.92)
+        colour = n.mix(self.times(film, some), colour, _SOOT[0], "MULTIPLY")
+        return n.mix(self.times(dark, some), colour, _SOOT[1])
+
+
+def sooty(paint: Paint) -> Any:
+    """One of the usual paints, for a place below which dirt gathers."""
+    return _once(replace(paint, name=f"sooty {paint.name}"), _Sooty)
+
+
 def flaked() -> Any:
     """The red of the long walls."""
     return _once(_FLAKED, _Flaked)
+
+
+def rained() -> Any:
+    """The red of the back wall."""
+    return _once(replace(_FLAKED, name="rained red"), _Rained)
 
 
 def worn_white() -> Any:

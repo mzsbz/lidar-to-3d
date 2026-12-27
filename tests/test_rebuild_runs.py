@@ -4,7 +4,17 @@ import numpy as np
 import pytest
 
 from lidar_to_3d import LidarTo3dError
-from rebuild.church.kit.runs import Edge, Run, block, bodies, pier, places, starts, turned
+from rebuild.church.kit.runs import (
+    Edge,
+    Run,
+    block,
+    bodies,
+    pier,
+    pier_behind,
+    places,
+    starts,
+    turned,
+)
 from rebuild.views import Side
 
 # A step and a slanted lip, whose lip is 20 mm further out and 10 mm higher at y 4 than at y 0.
@@ -20,6 +30,11 @@ BACK = Run(
     rows=((-1.0, 8000, 500, 8100, 600, 8150, 700), (1.0, 8000, 500, 8100, 600, 8150, 700)),
 )
 TOP, FOOT = ((100, 10), (300, 10)), ((100, 0),)
+# A top that is 300 mm wide at y 1 and 340 mm at y 3, and 20 mm lower there.
+UNEVEN = Run(
+    pieces=(((60, 10), (200, 8)), ((300, 0),), ((300, -400),)),
+    rows=((1.0, 60, 10, 300, 0, 300, -400), (3.0, 60, -10, 340, -20, 330, -400)),
+)
 
 
 def test_a_section_goes_through_its_corners() -> None:
@@ -41,6 +56,8 @@ def test_the_places_of_a_body_are_those_of_the_table_and_more_between_them() -> 
     assert places(RUN, -1.0, 5.0, every=2.0) == pytest.approx([-1, 0, 2, 4, 5])
     assert places(RUN, 5.0, -1.0, every=2.0) == pytest.approx([5, 4, 2, 0, -1])
     assert places(RUN, 1.0, 3.0, every=9.0) == pytest.approx([1, 3])
+    also = [row[0] for row in UNEVEN.rows]
+    assert places(RUN, -1.0, 5.0, every=9.0, also=also) == pytest.approx([-1, 0, 1, 3, 4, 5])
 
 
 @pytest.mark.parametrize(("side", "outwards"), [(Side.LEFT, -1), (Side.RIGHT, 1)])
@@ -54,6 +71,21 @@ def test_a_body_lies_on_its_side_of_the_church(side: Side, outwards: int) -> Non
     assert (x * outwards).min() == pytest.approx(0.9)
     assert (y.min(), y.max()) == pytest.approx((0, 4))
     assert (z.min(), z.max()) == pytest.approx((0.5, 0.72))
+
+
+def test_a_top_can_be_as_uneven_as_its_wall() -> None:
+    edge = Edge(Side.LEFT, RUN, UNEVEN, FOOT)
+
+    (shape,) = bodies("Lip", [edge], [[1.0, 3.0]])
+
+    *_, top, foot, count = starts([edge])
+    assert (top, foot, count) == (5, 9, 10)
+    first, last = shape.vertices.reshape(2, count, 3)
+    first, last = (first, last) if first[0, 1] < last[0, 1] else (last, first)
+    # The lip is at 1205 and 702.5 mm at y 1, and at 1215 and 707.5 mm at y 3.
+    assert first[top + 2] == pytest.approx((-0.905, 1, 0.7025))
+    assert last[top + 2] == pytest.approx((-0.875, 3, 0.6875))
+    assert last[top + 3] == pytest.approx((-0.885, 3, 0.3075))
 
 
 def test_two_sides_meet_in_a_mitre() -> None:
@@ -174,6 +206,20 @@ def test_a_pier_stands_out_of_its_wall_and_wears_its_moulding() -> None:
     assert x.min() == pytest.approx(-1.276)
     assert (y.min(), y.max()) == pytest.approx((0.794, 1.606))
     assert 0.703 < z.max() < 0.71  # over the top of the wall, so that no two faces lie in one
+
+
+def test_a_pier_stands_out_of_the_inner_side_of_its_wall_too() -> None:
+    edge = Edge(Side.RIGHT, RUN, TOP, FOOT)
+
+    shape = pier_behind("Pier", edge, 1.8, 2.2, inwards=(390, 350), down=(100, 900))
+
+    assert shape.is_closed
+    x, y, z = shape.vertices.T
+    # The lip is at 1210 and 705 mm.
+    assert (z.min(), z.max()) == pytest.approx((-0.195, 0.605))
+    assert (x[z > 0].min(), x[z < 0].min()) == pytest.approx((0.82, 0.86))
+    assert x.max() == pytest.approx(1.01)
+    assert (y.min(), y.max()) == pytest.approx((1.8, 2.2))
 
 
 def test_a_block_grows_by_its_moulding_on_all_sides() -> None:

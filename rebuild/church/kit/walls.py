@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 
+from rebuild.church.kit import stone
 from rebuild.church.kit.bodies import plain, slab
 from rebuild.church.kit.faces import Face
 from rebuild.church.kit.objects import finish
@@ -17,6 +18,8 @@ from rebuild.for_blender import attributes
 from rebuild.for_blender.site import mesh_object
 from rebuild.views import Side
 from rebuild.volumes import Shape
+
+_KNOT = 0.7  # metres along a wall in which its dirt becomes more or less
 
 
 def wall(
@@ -105,6 +108,29 @@ def bleached(thing: Any, share: float) -> None:
     """
     values = np.full(len(thing.data.vertices), share, float)
     attributes.write(thing.data, "tint_dust", "FLOAT", "POINT", values)
+
+
+def grown(
+    thing: Any,
+    shares: Sequence[float],
+    axis: int,
+    seed: int,
+    differs: float = 0.3,
+    along: Sequence[Pair] = ((0, 0),),
+) -> None:
+    """Store how much dirt and black growth lies on bodies from `kit/runs.py`, from 0 to 1.
+
+    `shares` are those of the points of their outline. Along the wall, which is x or y by its
+    `axis`, half a share goes up and down by `differs`, and none or all of it stays. `along` is
+    by how much a half is more there, at some places of the wall.
+    """
+    places = np.array([corner.co[:] for corner in thing.data.vertices])[:, axis]
+    usual = np.tile(shares, len(places) // len(shares))
+    knots = np.arange(places.min(), places.max() + _KNOT, _KNOT)
+    more = np.random.default_rng(seed).uniform(-1, 1, len(knots)) * differs
+    more = np.interp(places, knots, more) + np.interp(places, *np.array(along, float).T)
+    found = np.clip(usual + 4 * more * usual * (1 - usual), 0, 1)
+    attributes.write(thing.data, stone.GROWTH, "FLOAT", "POINT", found)
 
 
 def upright(shape: Shape, side: Side, material: str) -> Any:

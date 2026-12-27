@@ -20,6 +20,8 @@ type Point = tuple[float, float]
 
 _CLEAR = 0.01  # metres between a mitre and the section beside it
 _APART = 0.002  # and between two sections where both give way to it
+_HIDDEN = 200  # millimetres behind its lip a low wall is solid
+_SINKS = 0.013  # metres by which the top of a pier ends below that of the wall, at its inner end
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,10 @@ class Run:
 
     pieces: Sequence[Sequence[Point]]
     rows: Sequence[Sequence[float]]
+
+    def __len__(self) -> int:
+        """How many points its outline has."""
+        return sum(len(piece) for piece in self.pieces)
 
     def __post_init__(self) -> None:
         for row in self.rows:
@@ -87,19 +93,22 @@ class Edge:
     """A run on one side of the church, and how its body goes on where the ground does not see it.
 
     `top` leads on from its last corner, and `foot` back to its first one. Both are how far
-    inwards and up each point is, counted from that corner.
+    inwards and up each point is, counted from that corner. A top that is uneven too is a `Run`
+    itself, whose numbers are counted like that.
     """
 
     side: Side
     run: Run
-    top: Sequence[Point] = ()
+    top: Sequence[Point] | Run = ()
     foot: Sequence[Point] = ()
 
     def sections(self, at: Sequence[float], shares: Sequence[np.ndarray]) -> np.ndarray:
         run = self.run.sections(at, shares)
         parts = [run]
         for points, corner in ((self.top, run[:, -1:]), (self.foot, run[:, :1])):
-            if points:
+            if isinstance(points, Run):
+                parts.append(corner + points.sections(at) * (-1, 1))
+            elif points:
                 parts.append(corner + np.array(points, float) * (-0.001, 0.001))
         return np.concatenate(parts, axis=1)
 
@@ -124,10 +133,14 @@ class Edge:
         return along * self.way + out * self.side.outwards + up * self.side.up
 
 
-def places(run: Run, start: float, end: float, every: float = 0.5) -> list[float]:
-    """Those of a run's table between two ends, with more where they are far apart."""
+def places(
+    run: Run, start: float, end: float, every: float = 0.5, also: Sequence[float] = ()
+) -> list[float]:
+    """Those of a run's table between two ends, with more where they are far apart. `also` has other
+    places that something needs, such as those in the table of its top."""
     low, high = sorted((start, end))
-    own = [low, *(row[0] for row in run.rows if low < row[0] < high), high]
+    wanted = {*(row[0] for row in run.rows), *also}
+    own = [low, *sorted(place for place in wanted if low < place < high), high]
     result = [low]
     for a, b in pairwise(own):
         result += np.linspace(a, b, max(1, round((b - a) / every)) + 1)[1:].tolist()
@@ -225,6 +238,29 @@ def pier(name: str, edge: Edge, start: float, end: float, proud: float, deep: fl
         ring.append((end + over, inner))
         at, flat = [place for place, _ in ring], [(o, up) for _, o in ring]
         rings.append(edge.rings(at, np.array(flat)[:, None])[:, 0])
+    if edge.top:
+        # Its top falls inwards, so that it ends in that of the wall and not over it.
+        lip = section[count - 1]
+        behind, below = (lip - section[count : count + len(edge.top)]).T
+        there = np.interp(lip[0] - wall + deep / 1000, behind, below)
+        rings[-1][[0, 3], 2] -= max(0.0, there) + _SINKS
+    return lofted(name, rings)
+
+
+def pier_behind(
+    name: str, edge: Edge, start: float, end: float, inwards: Sequence[float], down: Sequence[float]
+) -> Shape:
+    """The inner side of such a pier, which stands out of the wall towards the roof.
+
+    `inwards` is how far behind the lip it stands at its top and at its foot, and `down` how far
+    below the lip these are, all in millimetres. Its top hides below the inner lip of the wall.
+    """
+    ((out, up),) = edge.run.corners([(start + end) / 2])[:, -1]
+    rings = []
+    for behind, below in zip(inwards, down, strict=True):
+        ring = [(start, _HIDDEN), (start, behind), (end, behind), (end, _HIDDEN)]
+        points = np.array([(out - inner / 1000, up - below / 1000) for _, inner in ring])
+        rings.append(edge.rings([place for place, _ in ring], points[:, None])[:, 0])
     return lofted(name, rings)
 
 

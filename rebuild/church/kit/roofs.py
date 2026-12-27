@@ -1,12 +1,15 @@
 """Tiled roofs. Runs in Blender only.
 
-From the scan: the columns run straight down the slope, 20 cm apart. The ends of the tiles lie in
-straight lines, 37 cm apart. A tile has a light band and a darker one beside it. The ridge is 24 cm
-wide, its tiles are 36.5 cm long, and light mortar lies between them.
+From the scan: the columns run down the slope, 20.2 cm apart, and wander by about 1 cm. The ends of
+the tiles lie in straight lines, 37 cm apart. The ridge is 24 cm wide, its tiles are 36.5 cm long,
+and light mortar lies between them. The rolls are very even in tone. The hollows differ much more:
+one of twelve is dark with growth, and most of those of the lowest course are.
 
-Invented: the wave of a tile. The points on the roof are 2 to 4 cm apart and show no wave at all, so
-only its colours tell of one. It is the usual clay tile with a roll beside a hollow. So a slope
-states the surface around which its tiles go up and down, and the checks measure that.
+Partly seen: the wave of a tile. The points on the roof are 2 to 4 cm apart and show no wave at all.
+But the sun stood across it, and its light and shade are in the colours, on each slope another one.
+A roll that takes three quarters of the width and is about 5 cm high explains both best; with one
+of 3 cm the error is twice as large. So a slope states the surface around which its tiles go up and
+down, and the checks measure that.
 """
 
 from collections.abc import Sequence
@@ -29,41 +32,55 @@ from rebuild.volumes import Shape
 type Place = tuple[float, float, float]
 type Cut = tuple[np.ndarray, np.ndarray]  # a place on a plane, and the way out
 
-WIDE, LONG = 0.20, 0.37  # what is seen of one tile
+WIDE, LONG = 0.202, 0.37  # what is seen of one tile
 _STEP = 0.016  # from one course up to the next
-_ROLL = 0.040
+_ROLL, _BROAD = 0.050, 0.76  # how high a roll is, and its share of the width
 _THICK = 0.05  # of everything below the tiles
 _BACK = 0.008  # the first course steps back, because its end leans out over the eaves
 # Across one tile, from 0 to 1, and how high it is there: first the roll, then the hollow.
-_ACROSS = np.array([0, 0.05, 0.16, 0.34, 0.52, 0.63, 0.68, 0.84])
+_ACROSS = np.array([0, 0.137, 0.274, 0.38, 0.486, 0.623, _BROAD, 0.88])
 _WAVE = np.where(
-    _ACROSS < 0.68,
-    _ROLL * np.sin(np.pi * np.clip(_ACROSS / 0.68, 0, 1)) ** 0.75,
-    -0.007 * np.sin(np.pi * np.clip((_ACROSS - 0.68) / 0.32, 0, 1)),
+    _ACROSS < _BROAD,
+    _ROLL * np.sin(np.pi * np.clip(_ACROSS / _BROAD, 0, 1)) ** 0.75,
+    -0.007 * np.sin(np.pi * np.clip((_ACROSS - _BROAD) / (1 - _BROAD), 0, 1)),
 )
 _MIDDLE = np.interp(np.arange(400) / 400, [*_ACROSS, 1], [*_WAVE, _WAVE[0]]).mean()
+_HOLLOW = ((_ROLL - _WAVE) / (_ROLL - _WAVE.min())) ** 1.3  # how much dirt lies there
+_UNLIKE = 0.28  # and how much that differs from one hollow to the next
 # Up one tile, from 0 to 1, and how much more dirt lies there: most below the end of the next one.
-_ALONG = np.array([0, 0.86, 1])
-_SHADE = np.array([0.1, 0, 0.5])
+_ALONG = np.array([0, 1])
+_SHADE = np.array([0, 0.15])
+# Black growth in the hollow of one tile of fifteen, and less of it in twice as many others.
+_GROWS = 0.8, 1.5  # above the first there is some, up to the second more and more
+_DOWNHILL = 0.3  # how much of it goes on to the tile below
+_EAVES = np.array([1.6, 0.4])  # more of it on the lowest courses, where the rain is slow
+_CLIMBS = np.array([1, 0.8, 0.4, 0.1])  # from the hollow up the roll on each side of it
+_WANDER, _EVERY = 0.008, 2.5  # how far the columns leave their line, and on what length
 
 _RIDGE = 0.24, 0.074, 0.365  # width, height and what is seen of the length of a tile
-_JOINT = 0.04
+_JOINT = 0.03, 0.09  # how wide the mortar between two of them is, from one joint to another
+_SEAM = 0.04  # how far they are apart below it
 _OVER = 0.006
 
-_FLOOR = 2  # courses from one place to the next below the tiles
-_GRID = 0.25  # metres from one place to the next of its mean surface
-_CORNER = radians(36)  # what is sharper is an edge. The crest of a roll has 32 degrees
-_LIGHTEST = 2.0  # the tone of a single tile. The others are between -1 and 1
+_FLOOR = 4, 2  # columns and courses from one place to the next below the tiles
+_BENDS = 8  # as many places across at least, or one for each column, where a narrow roof bends
+_GRID = 0.2  # metres from one place to the next of its mean surface
+_CORNER = radians(26)  # what is sharper is an edge. A roll bends by 20 degrees at each place
+_LIGHTEST = 1.6  # the tone of a single tile. The others are between -1 and 1
 _CLEANEST = 0.2  # how much less dirt lies on it, all over the tile
+_PANE = 2.0  # the tone of glass
+_OVER_TILE = 0.002, 0.008  # its lower and its upper side, over the clay of the tile
 
 
 @dataclass(frozen=True)
 class Roof:
-    """Its slopes in the order they were asked for. Ridge and mortar hang below the first."""
+    """Its slopes and its panes in the order they were asked for. Ridge and mortar hang below the
+    first slope."""
 
     slopes: tuple[Any, ...]
     ridge: Any | None
     mortar: Any | None
+    panes: tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -81,6 +98,7 @@ def tiled_roof(
     seed: int = 0,
     heights: Sequence[Face | None] | None = None,
     singles: Sequence[Single] = (),
+    panes: Sequence[Place] = (),
 ) -> Roof:
     """Slopes of tiles, and a ridge along a line.
 
@@ -91,6 +109,10 @@ def tiled_roof(
     `heights` are for slopes that sag, one for each slope or None. It is a `Face` that lies down: at
     places of x and y it says how high the tiles are, its rows from the highest y to the lowest. The
     tiles move straight up or down to there, so their columns and courses stay straight from above.
+
+    `panes` are places, seen from above, where a tile of glass lies instead of one of clay, and how
+    far it stands out over its neighbours. It is a thing of its own over the clay, which nobody sees
+    through it.
     """
     uneven = [None] * len(slopes) if heights is None else heights
     laid = [
@@ -102,12 +124,19 @@ def tiled_roof(
             raise RefusedError(
                 f"the single tile at {single.x:g}, {single.y:g} lies on no slope of its roof"
             )
+    glass = []
+    for x, y, proud in panes:
+        found = [pane for slope in laid if (pane := slope.pane(x, y, proud)) is not None]
+        if not found:
+            raise RefusedError(f"the pane at {x:g}, {y:g} lies on no slope of its roof")
+        glass.append(found[0])
     line = None if ridge is None else _ridge(ridge, seed)
     things = []
     for slope in laid:
         thing = mesh_object(slope.tiles)
         attributes.write(thing.data, stone.LOW, "FLOAT", "POINT", slope.low)
         attributes.write(thing.data, stone.TONE, "FLOAT", "FACE", slope.tone)
+        attributes.write(thing.data, stone.GROWTH, "FLOAT", "POINT", slope.growth)
         _cut(thing.data, slope.cuts)
         slope.settle(thing.data)
         finish(thing, Material.ROOF_TILE)
@@ -115,7 +144,7 @@ def tiled_roof(
         mean.state(thing, slope.mean())
         things.append(thing)
     if line is None:
-        return Roof(tuple(things), None, None)
+        return Roof(tuple(things), None, None, tuple(glass))
     tiles, low, tone, mortar = line
     top = mesh_object(tiles)
     attributes.write(top.data, stone.LOW, "FLOAT", "POINT", low)
@@ -125,7 +154,7 @@ def tiled_roof(
     attributes.write(bed.data, stone.DUST, "FLOAT", "POINT", np.ones(len(mortar.vertices)))
     finish(bed, Material.CEMENT)
     top.parent = bed.parent = things[0]
-    return Roof(tuple(things), top, bed)
+    return Roof(tuple(things), top, bed, tuple(glass))
 
 
 @dataclass(frozen=True)
@@ -134,6 +163,7 @@ class _Slope:
 
     tiles: Shape
     low: np.ndarray  # for each corner
+    growth: np.ndarray  # for each corner
     tone: np.ndarray  # for each face
     owner: np.ndarray  # the course and the column of the tile of each face, or -1
     cuts: list[Cut]
@@ -144,26 +174,69 @@ class _Slope:
     count: np.ndarray  # columns and courses
     face: Face | None
 
-    def has(self, single: Single) -> bool:
-        """Give the tile at a place its own tone, if the place is on this slope."""
+    def tile(self, x: float, y: float) -> tuple[int, int] | None:
+        """The course and the column of the tile at a place, if the place is on this slope."""
         # In turn around a slope that faces up, the inside is on the left as seen from above.
         ways = np.roll(self.outline, -1, axis=0) - self.outline
-        x, y = single.x - self.outline[:, 0], single.y - self.outline[:, 1]
-        if (ways[:, 0] * y - ways[:, 1] * x).min() < 0:
-            return False
-        place = np.array([single.x, single.y, 0.0])
+        if (
+            ways[:, 0] * (y - self.outline[:, 1]) - ways[:, 1] * (x - self.outline[:, 0])
+        ).min() < 0:
+            return None
+        place = np.array([x, y, 0.0])
         place[2] = self.plane(place[None])[0]
         column, course = np.minimum(
             (self.axes[:2] @ (place - self.start) / self.size * self.count).astype(int),
             self.count - 1,
-        )
-        self.tone[(self.owner == (course, column)).all(axis=1)] = _LIGHTEST * single.light
-        # Its bloom and its dirt too, only at places where no other tile begins.
+        ).tolist()
+        return course, column
+
+    def corners(self, tile: tuple[int, int]) -> np.ndarray:
+        """The corners of a tile, along its lower end and along its upper one. The last one of each
+        is the first one of the tile beside it."""
+        course, column = tile
         around, across = self.count[0] * len(_ACROSS) + 1, len(_ACROSS)
         first = course * len(_ALONG) * around + column * across
-        inside = np.arange(1, across)
-        for row in range(len(_ALONG) - 1):
-            self.low[first + row * around + inside] -= _CLEANEST * single.light
+        return first + np.arange(len(_ALONG))[:, None] * around + np.arange(across + 1)
+
+    def pane(self, x: float, y: float, proud: float) -> Any | None:
+        """A tile of glass over the one at a place, if the place is on this slope."""
+        tile = self.tile(x, y)
+        if tile is None:
+            return None
+        places = np.asarray(self.tiles.vertices)[self.corners(tile)]
+        under, over = _OVER_TILE
+        # The hollow below one that stands out is seen by nobody.
+        low, high = (places + up * self.axes[2] for up in (under + proud / 2, over + proud))
+        rings = np.concatenate([low, high[:, ::-1]], axis=1)
+        thing = mesh_object(lofted("Pane", [self.settled(ring) for ring in rings]))
+        attributes.write(thing.data, stone.LOW, "FLOAT", "POINT", np.full(rings[..., 0].size, 0.1))
+        tone = np.full(len(thing.data.polygons), _PANE)
+        attributes.write(thing.data, stone.TONE, "FLOAT", "FACE", tone)
+        finish(thing, Material.ROOF_TILE)
+        thing.data.set_sharp_from_angle(angle=_CORNER)
+        # The scan shows no wave there either.
+        course, column = tile
+        ends = [
+            (column, course),
+            (column + 1, course),
+            (column + 1, course + 1),
+            (column, course + 1),
+        ]
+        flat = np.array(ends) / self.count * self.size @ self.axes[:2] + self.start
+        flat += proud * self.axes[2]
+        mean.state(thing, Shape("Mean", self.settled(flat), [(0, 1, 2), (0, 2, 3)]))
+        return thing
+
+    def has(self, single: Single) -> bool:
+        """Give the tile at a place its own tone, if the place is on this slope."""
+        tile = self.tile(single.x, single.y)
+        if tile is None:
+            return False
+        self.tone[(self.owner == tile).all(axis=1)] = _LIGHTEST * single.light
+        # Its dirt and its growth too, only at places where no other tile begins.
+        inside = self.corners(tile)[:, 1:-1].ravel()
+        self.low[inside] -= _CLEANEST * single.light
+        self.growth[inside] = max(0.0, -single.light)
         return True
 
     def plane(self, places: np.ndarray) -> np.ndarray:
@@ -235,11 +308,12 @@ def _slope(corners: Sequence[Place], seed: int, face: Face | None) -> _Slope:
         _check_cover(face, outline)
     count = np.array([round(width / WIDE), round(height / LONG)])
     columns, courses = count.tolist()
-    shape, low, tone, owner = _tiles(width, height, columns, courses, seed)
+    shape, low, growth, tone, owner = _tiles(width, height, columns, courses, seed)
     start = np.array([left, foot, 0]) @ axes + outline[0]
     return _Slope(
         Shape("Tiles", shape.vertices @ axes + start, shape.faces),
         low,
+        growth,
         tone,
         owner,
         _cuts(flat, (left, foot, right, top), axes, outline[0]),
@@ -267,10 +341,10 @@ def _check_cover(face: Face, outline: np.ndarray) -> None:
 
 def _tiles(
     width: float, height: float, columns: int, courses: int, seed: int
-) -> tuple[Shape, np.ndarray, np.ndarray, np.ndarray]:
-    """Lying flat, with `low` for each corner and `tone` and the tile for each face.
+) -> tuple[Shape, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Lying flat, with `low` and `growth` for each corner, `tone` and the tile for each face.
 
-    It is one closed body: the tiles above, a flat side below with a place every few courses, so
+    It is one closed body: the tiles above, and a flat side below with a place every few tiles, so
     that it can bend with them.
     """
     chance = np.random.default_rng(seed)
@@ -286,34 +360,86 @@ def _tiles(
     course = np.arange(courses)[:, None, None]
     y = (course + t) * height / courses + slip[:-1, None] * (1 - t) + slip[1:, None] * t
     z = wave + lift[:, :1] * (1 - t) + lift[:, 1:] * t + _STEP * (0.5 - t) - _MIDDLE
-    rows = np.stack([np.broadcast_to(x * width / columns, y.shape), y, z], axis=-1)
-    rows = rows.reshape(-1, len(x), 3)
+    aside = _wandering(chance, x * width / columns, width, height, courses)
+    across = x * width / columns + aside[:-1, None] * (1 - t) + aside[1:, None] * t
+    rows = np.stack([across, y, z], axis=-1).reshape(-1, len(x), 3)
     rows[0, :, 1] += _BACK
-    below = np.arange(0, courses, _FLOOR)[::-1]
-    floor = rows[[-1, *(len(_ALONG) * i for i in below)]].copy()
+    count, n = len(rows), len(x)
+    a = (np.arange(count - 1)[:, None] * n + np.arange(n - 1)).ravel()
+    faces = np.stack([a, a + 1, a + n + 1, a + n], axis=1).tolist()
+
+    # Below, from the top of the slope back to the eaves.
+    every = min(_FLOOR[0], max(1, columns // _BENDS))
+    places = np.append(np.arange(0, columns, every) * len(_ACROSS), n - 1)
+    behind = len(_ALONG) * np.arange(0, courses, _FLOOR[1])[::-1]
+    floor = rows[np.array([count - 1, *behind])[:, None], places]
     floor[:, :, 2] = -_THICK
-    # Around the body: up over the tiles, and back below them.
-    rings = np.concatenate([rows, floor])
-    count, n = len(rings), len(x)
-    a = np.arange(count)[:, None] * n + np.arange(n - 1)
-    b = np.roll(a, -1, axis=0)
-    quads = np.stack([a, a + 1, b + 1, b], axis=-1).reshape(-1, 4)
-    ends = np.arange(count) * n
-    faces = [tuple(face) for face in quads.tolist()]
-    faces += [tuple(ends.tolist()), tuple((ends[::-1] + n - 1).tolist())]
+    wide, first, last = len(places), count * n, count * n + (len(floor) - 1) * len(places)
+    a = (first + np.arange(len(floor) - 1)[:, None] * wide + np.arange(wide - 1)).ravel()
+    faces += np.stack([a, a + 1, a + wide + 1, a + wide], axis=1).tolist()
+    # Then upright along the eaves and along the top, and on both sides.
+    for i, (start, end) in enumerate(pairwise(places.tolist())):
+        faces.append([*range(end, start - 1, -1), last + i, last + i + 1])
+        faces.append([*range((count - 1) * n + start, (count - 1) * n + end + 1),
+                      first + i + 1, first + i])  # fmt: skip
+    around = np.arange(count) * n, first + np.arange(len(floor)) * wide
+    left, right = np.concatenate(around), np.concatenate([around[0] + n - 1, around[1] + wide - 1])
+    faces += [left.tolist(), right[::-1].tolist()]
+
     baked = np.clip(chance.normal(0, 0.55, (courses, columns)), -1, 1)
     # The end of a tile that lies on the course below belongs to the tile above.
-    owner = np.full((count, n - 1, 2), -1)
-    top = len(rows)
-    owner[:top, :, 0] = np.minimum((np.arange(top) + 1) // len(_ALONG), courses - 1)[:, None]
-    owner[:top, :, 1] = column[:-1]
-    owner = np.concatenate([owner.reshape(-1, 2), np.full((2, 2), -1)])
+    owner = np.full((len(faces), 2), -1)
+    rows_of = np.minimum((np.arange(count - 1) + 1) // len(_ALONG), courses - 1)
+    owner[: (count - 1) * (n - 1), 0] = np.repeat(rows_of, n - 1)
+    owner[: (count - 1) * (n - 1), 1] = np.tile(column[:-1], count - 1)
     tone = np.where(owner[:, 0] < 0, 0, baked[owner[:, 0], owner[:, 1]])
-    # Dirt gathers in the hollow and thins out up the roll, whose top is at 0.34.
-    hollow = 0.5 - 0.5 * np.cos(2 * np.pi * (x - 0.34))
-    low = hollow + np.tile(_SHADE, courses)[:, None]
-    low = np.concatenate([low, np.ones((len(floor), n))])
-    return Shape("Tiles", rings.reshape(-1, 3), faces), low.ravel(), tone, owner
+    # Dirt gathers in the hollow, in some more than in others, and thins out up the roll.
+    unlike = np.clip(chance.normal(1, _UNLIKE, (courses, columns)), 0, 2)[:, column]
+    is_deep = np.append(np.tile(_WAVE < 0, columns), False)
+    hollow = np.append(np.tile(_HOLLOW, columns), _HOLLOW[0])
+    low = (hollow * np.where(is_deep, unlike, 1))[:, None] + _SHADE[:, None]
+    hidden = np.ones(len(floor) * wide)
+    low = np.concatenate([low.ravel(), hidden])
+    growth = np.concatenate([_growth(chance, courses, columns).ravel(), hidden])
+    corners = np.concatenate([rows.reshape(-1, 3), floor.reshape(-1, 3)])
+    return Shape("Tiles", corners, [tuple(face) for face in faces]), low, growth, tone, owner
+
+
+def _wandering(
+    chance: np.random.Generator, x: np.ndarray, width: float, height: float, courses: int
+) -> np.ndarray:
+    """How far each place across the slope lies beside its line, for the lower end of each course.
+
+    The two outermost columns stay where they are, because they end at a wall.
+    """
+    wide, high = (max(2, round(length / _EVERY)) for length in (width, height))
+    knots = chance.normal(0, _WANDER, (high + 1, wide + 1))
+    knots[:, [0, -1]] = 0
+    of_knots = np.stack([np.interp(x, np.linspace(0, width, wide + 1), row) for row in knots])
+    at = np.linspace(0, high, courses + 1)
+    below = np.minimum(at.astype(int), high - 1)
+    share = (0.5 - 0.5 * np.cos(np.pi * (at - below)))[:, None]
+    return of_knots[below] * (1 - share) + of_knots[below + 1] * share
+
+
+def _growth(chance: np.random.Generator, courses: int, columns: int) -> np.ndarray:
+    """How much black growth sits at each corner of the tiles, from 0 to 1: at both ends of each
+    course, from the first column to the last. It sits in the hollows and follows the water."""
+    own = chance.normal(0, 1, (courses, columns))
+    for course in range(courses - 2, -1, -1):
+        own[course] = _DOWNHILL * own[course + 1] + np.sqrt(1 - _DOWNHILL**2) * own[course]
+    lowest = min(courses, len(_EAVES))
+    own[:lowest] += _EAVES[:lowest, None]
+    own = np.clip((own - _GROWS[0]) / (_GROWS[1] - _GROWS[0]), 0, 1)
+    # A hollow is the last place of its tile. What climbs on lies on this tile and on the next one.
+    across, reach = len(_ACROSS), len(_CLIMBS)
+    result = np.zeros((courses, len(_ALONG), columns * across + 1))
+    ends = own[:, None] * chance.uniform(0.1, 1, (courses, len(_ALONG), columns))
+    hollows = np.arange(columns) * across + across - 1
+    for step in range(1 - reach, reach):
+        at = np.minimum(hollows + step, columns * across)
+        result[..., at] = np.maximum(result[..., at], ends * _CLIMBS[abs(step)])
+    return result
 
 
 def _cuts(
@@ -397,21 +523,22 @@ def _ridge(line: Sequence[Place], seed: int) -> tuple[Shape, np.ndarray, np.ndar
         a, b, way = joints[i], joints[i + 1], ways[i]
         up = _place(np.cross(np.cross(way, [0, 0, 1]), way))
         # The outermost ones stand out a little over the ends of the slopes.
-        starts_at = a + (_JOINT / 2 if i else -_OVER) * way
+        starts_at = a + (_SEAM / 2 if i else -_OVER) * way
         ends_at = b + (_OVER if i == count - 1 else 0) * way
         ends = [_place(starts_at), _place(ends_at)]
         tiles.append(swept("Ridge", arch(0, float(lifted[i])), ends, up))
-        # Dirt gathers along the edges, where the tiles below begin.
+        # They are dirtier than the rolls all over, and most along the edges, where those begin.
         aside = (tiles[-1].vertices - a) @ _aside(way)
-        lows.append(0.3 + 1.1 * np.abs(aside / half) ** 3)
+        lows.append(0.6 + 0.8 * np.abs(aside / half) ** 3)
         if i:
             over = arch(0.003, float(lifted[i - 1 : i + 1].max()))
-            collar = [_place(a - _JOINT / 2 * way), _place(a + (_JOINT / 2 + 0.01) * way)]
+            wide = max(_SEAM + 0.01, float(chance.uniform(*_JOINT)))
+            collar = [_place(a - _SEAM / 2 * way), _place(a + (wide - _SEAM / 2) * way)]
             band = swept("Mortar", over, collar, up)
             # Smeared on by hand, so its edges are no straight lines.
             around = np.linspace(0, 5, len(band.vertices) // 2)
             ends = [np.interp(around, range(6), chance.uniform(-1, 1, 6)) for _ in range(2)]
-            places = band.vertices + 0.009 * np.concatenate(ends)[:, None] * way
+            places = band.vertices + 0.012 * np.concatenate(ends)[:, None] * way
             mortar.append(Shape("Mortar", places, band.faces))
     # The bed lies behind the edges of the tiles, and is seen in the hollows below them.
     bed = np.array(
@@ -436,7 +563,7 @@ def _ridge(line: Sequence[Place], seed: int) -> tuple[Shape, np.ndarray, np.ndar
             ],
         )
     )
-    baked = np.clip(chance.normal(0.3, 0.55, count), -1, 1)
+    baked = np.clip(chance.normal(-0.5, 0.6, count), -1, 1)
     tone = np.repeat(baked, [len(tile.faces) for tile in tiles])
     return joined("Ridge", tiles), np.concatenate(lows), tone, joined("Mortar", mortar)
 

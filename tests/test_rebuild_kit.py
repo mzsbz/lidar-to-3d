@@ -690,7 +690,7 @@ result["at"] = [[float(wanted(x, y)) for x, y, _ in row] for row in result["abov
     off = z - np.array(seen["wanted"])
     assert np.abs(off).max() < 0.005
     middle = np.hypot(x - 2, y - 3).argmin()
-    assert z[middle] == pytest.approx(11 - 0.1, abs=0.005)
+    assert z[middle] - (12 - x[middle] / 2) < -0.08
     # Its edges have not moved.
     is_edge = np.isclose(x, 0) | np.isclose(x, 4) | np.isclose(y, 0) | np.isclose(y, 6)
     np.testing.assert_allclose(z[is_edge], 12 - x[is_edge] / 2, atol=1e-3)
@@ -821,13 +821,14 @@ bpy.ops.wm.save_as_mainfile(filepath=f"{path}/roof.blend")
 
     assert seen["same"]
     x, y, tone = np.array(seen["changed"]).T
+    # A roll stands out of the slope, so from above it reaches a little over the ends of its tile.
     long, wide = 4 / 12, 0.2
-    assert 2.5 - 0.55 * long < x.min() < x.max() < 2.5 + 0.55 * long
+    assert 2.5 - 0.57 * long < x.min() < x.max() < 2.5 + 0.57 * long
     assert 1.9 - 0.5 * wide < y.min() < y.max() < 1.9 + 0.5 * wide
     assert len(set(tone)) == 1 and tone[0] > seen["most"]
     # Nor does any other tile get cleaner, because none has one of these corners.
     x, y = np.array(seen["cleaner"]).T
-    assert 2.5 - 0.55 * long < x.min() < x.max() < 2.5 + 0.55 * long
+    assert 2.5 - 0.57 * long < x.min() < x.max() < 2.5 + 0.57 * long
     assert 1.8 + 0.005 < y.min() < y.max() < 2.0 - 0.005
     view = View("roof", Side.TOP, Box.of([1.9, 1.5, 9, 3.1, 2.3, 13]), 400)
     shown = tmp_path / "roof.png"
@@ -855,6 +856,58 @@ from rebuild.church.kit.builders import Single
 from rebuild.for_blender.site import RefusedError
 try:
     builders.tiled_roof([slope], singles=[Single(2.5, 1.9, 1.0), Single(4.25, 1.5, 1.0)])
+except RefusedError as error:
+    result["message"] = str(error)
+result["left"] = [thing.name for thing in bpy.data.objects]
+"""
+    )
+
+    assert re.search(r"4\.25, 1\.5.*no slope", seen["message"]), seen["message"]
+    assert seen["left"] == []
+
+
+def test_a_tile_of_glass(kit: Kit) -> None:
+    seen = kit(
+        SAGGING
+        + """
+places_of = [(2.5, 1.9, 0.0), (2.5, 4.1, 0.03)]
+pane, proud = builders.tiled_roof([slope], heights=[table()], panes=places_of).panes
+places, _, _ = mean_of(proud)
+result["proud"] = [z - float(wanted(x, y)) for x, y, z in places.tolist()]
+result["pane"] = measured(pane)
+places, _, up = mean_of(pane)
+result["mean"], result["up"] = places.tolist(), float(up)
+result["wanted"] = [float(wanted(x, y)) for x, y, _ in places]
+at = [(x, y) for x in (2.36, 2.5, 2.64) for y in (1.83, 1.9, 1.97)]
+result["with"] = [seen_from(Side.TOP, x, y, 0)[1] for x, y in at]
+bpy.data.objects.remove(pane)
+result["without"] = [seen_from(Side.TOP, x, y, 0)[1] for x, y in at]
+"""
+    )
+
+    assert seen["pane"]["faults"] == []
+    # It covers the fifth course from below and the tenth column from the left, and no other tile.
+    long, wide = 4 / 12, 0.2
+    x0, y0, _, x1, y1, _ = seen["pane"]["box"]
+    assert [x0, y0, x1, y1] == pytest.approx(
+        [2.5 - long / 2, 1.9 - wide / 2, 2.5 + long / 2, 1.9 + wide / 2], abs=0.025
+    )
+    # It lies just over the clay, and states the sagging surface of the roof.
+    above = np.array(seen["with"]) - np.array(seen["without"])
+    assert above.min() > 0.001 and above.max() < 0.02
+    assert seen["up"] > 0
+    assert np.array(seen["mean"])[:, 2] == pytest.approx(np.array(seen["wanted"]), abs=0.005)
+    # The other one stands 3 cm out of the slope, which falls by half a metre for each metre.
+    assert seen["proud"] == pytest.approx([0.03 * np.hypot(1, 0.5)] * 4, abs=0.006)
+
+
+def test_a_tile_of_glass_beside_the_roof(kit: Kit) -> None:
+    seen = kit(
+        SAGGING
+        + """
+from rebuild.for_blender.site import RefusedError
+try:
+    builders.tiled_roof([slope], panes=[(4.25, 1.5, 0.0)])
 except RefusedError as error:
     result["message"] = str(error)
 result["left"] = [thing.name for thing in bpy.data.objects]
