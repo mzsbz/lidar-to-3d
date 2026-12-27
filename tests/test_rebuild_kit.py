@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -899,6 +900,49 @@ result["without"] = [seen_from(Side.TOP, x, y, 0)[1] for x, y in at]
     assert np.array(seen["mean"])[:, 2] == pytest.approx(np.array(seen["wanted"]), abs=0.005)
     # The other one stands 3 cm out of the slope, which falls by half a metre for each metre.
     assert seen["proud"] == pytest.approx([0.03 * np.hypot(1, 0.5)] * 4, abs=0.006)
+
+
+def test_courses_lie_where_they_were_measured(kit: Kit) -> None:
+    seen = kit(
+        SAGGING
+        + """
+from rebuild.church.kit.roofs import Courses
+
+rows = Courses(0.4, ((0, 0.5), (6, 0.2)))
+places_of = [(2.5, 0.5, 0.0), (2.5, 5.5, 0.0)]
+roof = builders.tiled_roof([slope], heights=[table()], panes=places_of, courses=[rows])
+result["roof"] = measured(roof.slopes[0])
+result["panes"] = [measured(pane)["box"] for pane in roof.panes]
+result["means"] = [mean_of(pane)[0][:, 0].tolist() for pane in roof.panes]
+"""
+    )
+
+    assert seen["roof"]["faults"] == []
+    assert seen["roof"]["box"][3] == pytest.approx(4, abs=0.02)
+    slant = np.hypot(4, 2) / 4  # what lies up the slope is as much shorter from above
+    for y, box, mean_x in zip((0.5, 5.5), seen["panes"], seen["means"], strict=True):
+        second = 0.5 - 0.05 * y
+        ends = [4 - (second + i * 0.4) / slant for i in range(12)]
+        (upper, lower) = next((a, b) for b, a in pairwise(ends) if a < 2.5 <= b)
+        assert [box[0], box[3]] == pytest.approx([upper, lower], abs=0.025)
+        assert [min(mean_x), max(mean_x)] == pytest.approx([upper, lower], abs=0.01)
+
+
+@pytest.mark.parametrize("second", [0.0, 5.0])
+def test_courses_that_leave_the_slope(kit: Kit, second: float) -> None:
+    seen = kit(
+        SAGGING
+        + f"""
+from rebuild.church.kit.roofs import Courses
+from rebuild.for_blender.site import RefusedError
+try:
+    builders.tiled_roof([slope], courses=[Courses(0.4, ((0, 0.5), (6, {second})))])
+except RefusedError as error:
+    result["message"] = str(error)
+"""
+    )
+
+    assert re.search(r"second course", seen["message"]), seen["message"]
 
 
 def test_a_tile_of_glass_beside_the_roof(kit: Kit) -> None:

@@ -10,7 +10,7 @@ from rebuild.church.kit.low_walls import Pier, low_wall
 from rebuild.church.kit.mouldings import moulding
 from rebuild.church.kit.objects import Spot, hand_over
 from rebuild.church.kit.relief import arc
-from rebuild.church.kit.roofs import Single, tiled_roof
+from rebuild.church.kit.roofs import Courses, Single, tiled_roof
 from rebuild.church.kit.windows import (
     Bar,
     Disc,
@@ -28,6 +28,7 @@ BUILDERS = (window, round_window, balcony, door, leaf, moulding, low_wall, tiled
 __all__ = [
     "BUILDERS",
     "Bar",
+    "Courses",
     "Disc",
     "Frame",
     "Leaf",

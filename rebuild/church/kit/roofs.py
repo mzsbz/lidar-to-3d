@@ -1,9 +1,11 @@
 """Tiled roofs. Runs in Blender only.
 
 From the scan: the columns run down the slope, 20.2 cm apart, and wander by about 1 cm. The ends of
-the tiles lie in straight lines, 37 cm apart. The ridge is 24 cm wide, its tiles are 36.5 cm long,
-and light mortar lies between them. The rolls are very even in tone. The hollows differ much more:
-one of twelve is dark with growth, and most of those of the lowest course are.
+the tiles lie in straight lines, about 37 cm apart. In the mean of many of them, each tile falls by
+1 cm less than the roof, so the ends can be measured: 33 cm apart on the nave, as its `courses` say.
+The ridge is 24 cm wide, its tiles are 36.5 cm long, and light mortar lies between them. The
+rolls are very even in tone. The hollows differ much more: one of twelve is dark with growth, and
+most of those of the lowest course are.
 
 Partly seen: the wave of a tile. The points on the roof are 2 to 4 cm apart and show no wave at all.
 But the sun stood across it, and its light and shade are in the colours, on each slope another one.
@@ -51,11 +53,12 @@ _UNLIKE = 0.28  # and how much that differs from one hollow to the next
 _ALONG = np.array([0, 1])
 _SHADE = np.array([0, 0.15])
 # Black growth in the hollow of one tile of fifteen, and less of it in twice as many others.
-_GROWS = 0.8, 1.5  # above the first there is some, up to the second more and more
-_DOWNHILL = 0.3  # how much of it goes on to the tile below
+_GROWS = 0.72, 1.4  # above the first there is some, up to the second more and more
+_DOWNHILL = 0.45  # how much of it goes on to the tile below
 _EAVES = np.array([1.6, 0.4])  # more of it on the lowest courses, where the rain is slow
 _CLIMBS = np.array([1, 0.8, 0.4, 0.1])  # from the hollow up the roll on each side of it
 _WANDER, _EVERY = 0.008, 2.5  # how far the columns leave their line, and on what length
+_SHORTEST = 0.02  # what has to be left of a course that was cut
 
 _RIDGE = 0.24, 0.074, 0.365  # width, height and what is seen of the length of a tile
 _JOINT = 0.03, 0.09  # how wide the mortar between two of them is, from one joint to another
@@ -92,6 +95,33 @@ class Single:
     light: float  # from -1, much darker than the others, to 1, much lighter
 
 
+@dataclass(frozen=True)
+class Courses:
+    """Where the ends of a slope's tiles were measured. All in metres.
+
+    `long` is how far it is up the slope from one course to the next. `second` says how far up the
+    slope the second course begins, at places along the eaves, from their left end. The first course
+    and the last one take what is left.
+    """
+
+    long: float
+    second: Sequence[tuple[float, float]]
+
+    def ends(self, along: np.ndarray, height: float) -> np.ndarray:
+        """How far up the slope each course begins at these places, and last where the top is."""
+        second = np.interp(along, *np.array(self.second, float).T)
+        count = int((height - _SHORTEST - second.max()) / self.long) + 1
+        if second.min() < _SHORTEST or count < 1:
+            raise RefusedError(
+                f"the second course of a tiled roof begins {second.min():.2f} to {second.max():.2f}"
+                f" m up its slope of {height:.2f} m, so nothing is left of the first or the last"
+            )
+        between = second + np.arange(count)[:, None] * self.long
+        return np.concatenate(
+            [np.zeros((1, len(along))), between, np.full((1, len(along)), height)]
+        )
+
+
 def tiled_roof(
     slopes: Sequence[Sequence[Place]],
     ridge: Sequence[Place] | None = None,
@@ -99,6 +129,7 @@ def tiled_roof(
     heights: Sequence[Face | None] | None = None,
     singles: Sequence[Single] = (),
     panes: Sequence[Place] = (),
+    courses: Sequence[Courses | None] | None = None,
 ) -> Roof:
     """Slopes of tiles, and a ridge along a line.
 
@@ -113,11 +144,15 @@ def tiled_roof(
     `panes` are places, seen from above, where a tile of glass lies instead of one of clay, and how
     far it stands out over its neighbours. It is a thing of its own over the clay, which nobody sees
     through it.
+
+    `courses` say for each slope where its tiles end, or None. Then they are equally long from the
+    eaves to the top.
     """
     uneven = [None] * len(slopes) if heights is None else heights
+    ends = [None] * len(slopes) if courses is None else courses
     laid = [
-        _slope(corners, seed + i, face)
-        for i, (corners, face) in enumerate(zip(slopes, uneven, strict=True))
+        _slope(corners, seed + i, face, own)
+        for i, (corners, face, own) in enumerate(zip(slopes, uneven, ends, strict=True))
     ]
     for single in singles:
         if not any([slope.has(single) for slope in laid]):
@@ -171,7 +206,7 @@ class _Slope:
     axes: np.ndarray  # along the eaves, up the slope and out of it
     start: np.ndarray  # the lower left corner of all tiles
     size: np.ndarray  # along the eaves and up the slope
-    count: np.ndarray  # columns and courses
+    ends: np.ndarray  # how far up each course begins, on both sides of each column, and the top
     face: Face | None
 
     def tile(self, x: float, y: float) -> tuple[int, int] | None:
@@ -184,17 +219,17 @@ class _Slope:
             return None
         place = np.array([x, y, 0.0])
         place[2] = self.plane(place[None])[0]
-        column, course = np.minimum(
-            (self.axes[:2] @ (place - self.start) / self.size * self.count).astype(int),
-            self.count - 1,
-        ).tolist()
+        along, up = (self.axes[:2] @ (place - self.start)).tolist()
+        columns = self.ends.shape[1] - 1
+        column = min(int(along / self.size[0] * columns), columns - 1)
+        course = int((self.ends[1:-1, column : column + 2].mean(axis=1) <= up).sum())
         return course, column
 
     def corners(self, tile: tuple[int, int]) -> np.ndarray:
         """The corners of a tile, along its lower end and along its upper one. The last one of each
         is the first one of the tile beside it."""
         course, column = tile
-        around, across = self.count[0] * len(_ACROSS) + 1, len(_ACROSS)
+        around, across = (self.ends.shape[1] - 1) * len(_ACROSS) + 1, len(_ACROSS)
         first = course * len(_ALONG) * around + column * across
         return first + np.arange(len(_ALONG))[:, None] * around + np.arange(across + 1)
 
@@ -216,13 +251,10 @@ class _Slope:
         thing.data.set_sharp_from_angle(angle=_CORNER)
         # The scan shows no wave there either.
         course, column = tile
-        ends = [
-            (column, course),
-            (column + 1, course),
-            (column + 1, course + 1),
-            (column, course + 1),
-        ]
-        flat = np.array(ends) / self.count * self.size @ self.axes[:2] + self.start
+        wide = self.size[0] / (self.ends.shape[1] - 1)
+        around = [(0, 0), (1, 0), (1, 1), (0, 1)]
+        corners = [((column + i) * wide, self.ends[course + j, column + i]) for i, j in around]
+        flat = np.array(corners) @ self.axes[:2] + self.start
         flat += proud * self.axes[2]
         mean.state(thing, Shape("Mean", self.settled(flat), [(0, 1, 2), (0, 2, 3)]))
         return thing
@@ -284,7 +316,9 @@ class _Slope:
         return Shape("Mean", self.settled(places), triangles)
 
 
-def _slope(corners: Sequence[Place], seed: int, face: Face | None) -> _Slope:
+def _slope(
+    corners: Sequence[Place], seed: int, face: Face | None, courses: Courses | None
+) -> _Slope:
     outline = np.array(corners, float)
     along = outline[1] - outline[0]
     along /= np.linalg.norm(along)
@@ -306,9 +340,12 @@ def _slope(corners: Sequence[Place], seed: int, face: Face | None) -> _Slope:
         raise RefusedError(f"a tiled roof {height:g} m long is shorter than a tile, {LONG:g} m")
     if face is not None:
         _check_cover(face, outline)
-    count = np.array([round(width / WIDE), round(height / LONG)])
-    columns, courses = count.tolist()
-    shape, low, growth, tone, owner = _tiles(width, height, columns, courses, seed)
+    along = np.linspace(0, width, round(width / WIDE) + 1)
+    if courses is None:
+        ends = np.linspace(0, height, round(height / LONG) + 1)[:, None].repeat(len(along), axis=1)
+    else:
+        ends = courses.ends(along, height)
+    shape, low, growth, tone, owner = _tiles(width, height, ends, seed)
     start = np.array([left, foot, 0]) @ axes + outline[0]
     return _Slope(
         Shape("Tiles", shape.vertices @ axes + start, shape.faces),
@@ -321,7 +358,7 @@ def _slope(corners: Sequence[Place], seed: int, face: Face | None) -> _Slope:
         axes,
         start,
         np.array([width, height]),
-        count,
+        ends,
         face,
     )
 
@@ -340,7 +377,7 @@ def _check_cover(face: Face, outline: np.ndarray) -> None:
 
 
 def _tiles(
-    width: float, height: float, columns: int, courses: int, seed: int
+    width: float, height: float, ends: np.ndarray, seed: int
 ) -> tuple[Shape, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Lying flat, with `low` and `growth` for each corner, `tone` and the tile for each face.
 
@@ -348,6 +385,7 @@ def _tiles(
     that it can bend with them.
     """
     chance = np.random.default_rng(seed)
+    courses, columns = ends.shape[0] - 1, ends.shape[1] - 1
     x = np.append((np.arange(columns)[:, None] + _ACROSS).ravel(), columns)
     wave = np.append(np.tile(_WAVE, columns), _WAVE[0])
     column = np.minimum(np.arange(len(x)) // len(_ACROSS), columns - 1)
@@ -357,8 +395,8 @@ def _tiles(
     slip[[0, -1]] = 0
     lift = 0.0025 * chance.uniform(-1, 1, (courses, 2, columns))[:, :, column] * held
     t = _ALONG[None, :, None]
-    course = np.arange(courses)[:, None, None]
-    y = (course + t) * height / courses + slip[:-1, None] * (1 - t) + slip[1:, None] * t
+    end = np.stack([np.interp(x, np.arange(columns + 1), row) for row in ends]) + slip
+    y = end[:-1, None] * (1 - t) + end[1:, None] * t
     z = wave + lift[:, :1] * (1 - t) + lift[:, 1:] * t + _STEP * (0.5 - t) - _MIDDLE
     aside = _wandering(chance, x * width / columns, width, height, courses)
     across = x * width / columns + aside[:-1, None] * (1 - t) + aside[1:, None] * t
