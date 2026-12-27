@@ -36,8 +36,8 @@ _BAND_SOFT = 0.012
 _BAND_END = 9.95  # around the corner it goes on into the raised strip of the rear wing
 
 
-def build(site: Site) -> dict[Side, tuple[Any, list[Any]]]:
-    """Each wall and the bands at its foot."""
+def build(site: Site) -> dict[Side, tuple[Any, list[Any], Any]]:
+    """Each wall, the bands at its foot, and what of them goes on around the corner at the back."""
     built = {}
     for side, own, sign in SIDES:
         top = float(own.CORNICE.corners([18.0])[0, [0, -1], 1].mean())  # inside the cornice
@@ -55,7 +55,7 @@ def build(site: Site) -> dict[Side, tuple[Any, list[Any]]]:
         for i, band in enumerate(bands, 1):
             site.add(band, f"Foot band of the nave, {side} {i}", entry=84, seen="seen")
         site.add(around, f"Foot band of the nave around the corner, {side}", parent=bands[-1])
-        built[side] = thing, bands
+        built[side] = thing, bands, around
     return built
 
 

@@ -79,7 +79,7 @@ Tables of numbers stand in `rebuild/church/nave/` and `rebuild/church/rear_wing/
 
 | Folder | Files |
 | --- | --- |
-| `nave/` | `left.py`, `right.py`, `roof_heights.py` (measures only), `walls.py` (81 to 90, 212), `windows.py` (91 to 95, 102), `doors.py` (96 to 100), `top.py` (103 to 107, 110), `roof.py` (108, 109, 111 to 113), `back.py` (83, 114, 115, 118, 203, 213), `lines.py` |
+| `nave/` | `left.py`, `right.py`, `roof_heights.py` (measures only), `walls.py` (81 to 90, 212), `windows.py` (91 to 95, 102), `doors.py` (96 to 100), `top.py` (103 to 107, 110), `dirt.py` (how much dirt lies on them), `roof.py` (108, 109, 112, 113), `behind_towers.py` (111 and the roof at the towers), `middle.py` and `back_tones.py` (measures only), `back.py` (83, 114, 115, 118, 203, 213), `paint.py`, `lines.py` |
 | `rear_wing/` | the same way: measures, walls, windows with bars, pipes, low walls, roofs, gable |
 
 `modeller` may divide a file further.
@@ -122,6 +122,8 @@ Measured at the scan. The towers' numbers are only read.
 | Low roofs at that wall | left z 7.10 to 8.36, right 6.92 to 8.28 | dark gaps in the scan's mesh here are holes, not marks |
 | Upper roof at that wall | z 11.94 to 13.48 left, 11.89 to 13.46 right | the slatted opening (115) stands above |
 | Low roofs at the upper walls | measured in group 2 | mortar strips |
+| Paving at the left rear door | in the section at y 27.0 it rises from z 1.38 at x -12 over 1.46 to 1.49 at x -11.4 to 1.555 at x -10.92, and to 1.57 at the leaves (x -10.63), whose foot is at z 1.585 | belongs to the surroundings: the rough path (172) lies about 10 cm too low there and leaves a black gap below the leaves. It has to rise to them |
+| Paving at the other side doors | left front z 1.217 to 1.28 before the step (268, foot at z 1.15). Right front, y 8.3: z 1.21 to 1.23 from x 10.6 to 11.97. Right rear, y 26.9: z 1.38 from x 10.62 to 10.9, falling to 1.17 at x 12 | the surroundings meet these heights |
 
 **Entry 30** fails today at its hidden back, with the reason that the nave's roof is missing. With a trial roof between the towers 170 of its 291 squares were still more than 3 cm off, so the failure will probably stay. Then its reason is written new, after a look at a section. The same holds for any other reason that names the nave.
 

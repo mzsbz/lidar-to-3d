@@ -7,6 +7,7 @@ from typing import Any
 
 from rebuild.church.nave import (
     back,
+    behind_towers,
     doors,
     left,
     left_openings,
@@ -27,12 +28,15 @@ type Whites = dict[str, Any]  # what wear has to be put on, by the arguments of 
 
 def build(site: Site) -> None:
     long_walls = walls.build(site)
-    back.build(site)
-    strings = top.build(site)
-    roof.build(site)
+    back_wall = back.build(site)
+    tops = top.build(site)
+    tiles = roof.build(site)
+    behind_towers.build(site, tiles)
     whites = fill_openings(site)
-    paint.on_the_left(site, *long_walls[Side.LEFT], strings[Side.LEFT])
-    paint.on_the_right(site, *long_walls[Side.RIGHT], strings[Side.RIGHT])
+    (left_wall, left_bands, first), (right_wall, right_bands, second) = long_walls.values()
+    paint.on_the_left(site, left_wall, left_bands, tops[Side.LEFT])
+    paint.on_the_right(site, right_wall, right_bands, tops[Side.RIGHT])
+    paint.on_the_back(site, back_wall, [first, second])
     for side, own in whites.items():
         paint.openings(site, side, **own)
 

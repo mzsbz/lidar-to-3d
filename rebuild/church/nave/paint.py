@@ -1,19 +1,22 @@
-"""What lies on the long walls of the nave: their tones, their scored lines, and what was traced
-from the scan. Runs in Blender only.
+"""What lies on the walls of the nave: their tones, their scored lines, and what was traced from
+the scan. Runs in Blender only.
 
-Entries 85, 86, 88 and 212 of the parts list, and the marks that belong to the walls (81 and 82),
-to the bands at their foot (84), to the narrow moulding (103), and to what fills the openings.
+Entries 85, 86, 88, 118, 203, 212 and 213 of the parts list, and the marks that belong to the walls
+(81 to 83), to the bands at their foot (84), to what runs along their top (103 to 106), and to what
+fills the openings.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from rebuild.church.kit import cracks, plaster, red_wall, traced, worn_plaster
 from rebuild.church.kit.worn_plaster import Spot, Wash
-from rebuild.church.nave import left_tones, lines, right_tones
+from rebuild.church.nave import back_tones, left_tones, lines, right_tones
 from rebuild.for_blender.nodes import srgb
 from rebuild.for_blender.site import Site
 from rebuild.views import Side
+
+type Things = Mapping[int, Sequence[Any]]  # by their number in the parts list
 
 # Dust and dirt from the ground, on the blocks below the frames of the doors. As in plaster.Tint.
 _FEET = {
@@ -37,40 +40,61 @@ _STEP = ((8.7, 1.40, 2.0, 0.04, 0.9, -0.35, 0.0), (8.6, 1.28, 2.0, 0.05, 0.0, 0.
 _CELL = 0.05  # metres: 4 pixels of the nearest film camera, which has 80 for each metre
 
 
-def on_the_left(site: Site, wall: Any, bands: Sequence[Any], string: Any) -> None:
+def on_the_left(site: Site, wall: Any, bands: Sequence[Any], tops: Things) -> None:
+    """The wall, the bands at its foot, and `tops`, what runs along its upper edge. These are white,
+    so they get only the marks."""
     own = left_tones
     tints = [*own.TINTS, *own.HIDDEN_TINTS]
-    _tone(Side.LEFT, wall, bands, tints, [*own.ORANGE, *own.HIDDEN_ORANGE], own)
+    _tone(Side.LEFT, [wall, *bands], tints, own.WASHES)
+    _coat(Side.LEFT, [wall, *bands], [*own.ORANGE, *own.HIDDEN_ORANGE], own.ORANGE_REACH)
+    worn_plaster.ochre([wall], Side.LEFT, [Spot(*values) for values in own.OCHRE])
     lines.on_the_left_wall(site, wall)
-    walls = {81: [wall], 84: bands, 103: [string]}
-    traced.put(site, [wall, *bands, string], ["nave-left"], walls, plaster.crack(), _CELL)
+    _marks(site, Side.LEFT, {81: [wall], 84: bands, **tops})
 
 
-def on_the_right(site: Site, wall: Any, bands: Sequence[Any], string: Any) -> None:
+def on_the_right(site: Site, wall: Any, bands: Sequence[Any], tops: Things) -> None:
+    """As `on_the_left`."""
     own = right_tones
-    _tone(Side.RIGHT, wall, bands, [*own.TINTS, *red_wall.TINTS], own.ORANGE, own)
+    _tone(Side.RIGHT, [wall, *bands], [*own.TINTS, *red_wall.TINTS], own.WASHES)
+    _coat(Side.RIGHT, [wall, *bands], own.ORANGE, own.ORANGE_REACH)
+    worn_plaster.ochre([wall], Side.RIGHT, [Spot(*values) for values in own.OCHRE])
     lines.on_the_right_wall(site, wall)
-    walls = {82: [wall], 84: bands, 103: [string]}
-    traced.put(site, [wall, *bands, string], ["nave-right"], walls, plaster.crack(), _CELL)
+    _marks(site, Side.RIGHT, {82: [wall], 84: bands, **tops})
+
+
+def _marks(site: Site, side: Side, walls: Things) -> None:
+    things = [thing for some in walls.values() for thing in some]
+    traced.put(site, things, [f"nave-{side}"], walls, plaster.crack(), _CELL)
+
+
+def on_the_back(site: Site, wall: Any, bands: Sequence[Any]) -> None:
+    red = [wall, *bands]
+    _tone(Side.BACK, red, back_tones.TINTS, back_tones.WASHES)
+    for thing in red:
+        thing.data.materials[0] = worn_plaster.rained()
+    walls = {83: [wall], 84: bands}
+    whole = 118, 203  # the mended cracks and the word are one thing each
+    traced.put(site, red, ["nave-back"], walls, plaster.crack(), _CELL, whole)
 
 
 def _tone(
     side: Side,
-    wall: Any,
-    bands: Sequence[Any],
+    red: Sequence[Any],
     tints: Sequence[Sequence[float]],
-    orange: Sequence[tuple[float, float, float]],
-    own: Any,
+    washes: Sequence[Sequence[float]],
 ) -> None:
-    red = [wall, *bands]
     plaster.tint(red, side, [plaster.Tint(*values) for values in tints])
     for thing in red:
         thing.data.materials[0] = worn_plaster.flaked()
-    reach = own.ORANGE_REACH
+    worn_plaster.wash(red, side, [Wash(*values) for values in washes])
+
+
+def _coat(
+    side: Side, red: Sequence[Any], orange: Sequence[tuple[float, float, float]], reach: float
+) -> None:
+    """The strong orange, which only the long walls have."""
     spots = [Spot(y, z, reach, reach, share) for y, z, share in orange]
     worn_plaster.orange(red, side, spots)
-    worn_plaster.ochre([wall], side, [Spot(*values) for values in own.OCHRE])
-    worn_plaster.wash(red, side, [Wash(*values) for values in own.WASHES])
 
 
 def openings(

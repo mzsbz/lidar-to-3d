@@ -1,5 +1,5 @@
-# The marks on the left wall of the nave and on the bands at its foot, as y and z in metres of the
-# building.
+# The marks on the left wall of the nave, on the bands at its foot, and on the mouldings and the low
+# wall along its top, as y and z in metres of the building.
 #
 # Read on this wall alone, none taken over from the right one. The sun burnt most of its colours in
 # the photos. Three pictures were used: the scan with its light taken off, where the wall lies in
@@ -14,6 +14,11 @@
 # nave-left-frames.toml and nave-left-doors.toml. Left out are the shadows of the tree, of the tower
 # and of the slabs, the border between two photos at y 19.55, and the white targets of the surveyors
 # at (4.59, 7.03), (4.59, 9.07), (4.68, 3.97), (5.36, 2.98), (6.65, 2.99) and (6.80, 2.55).
+#
+# The last ones, from 181 on, are those above the narrow moulding. Water that comes over the lip has
+# left dark spots on the cornice. Left out there are two stretches with one flat colour in the scan,
+# on the wall, both mouldings and the low wall alike: y 14.7 to 15.7 and 20.0 to 21.5. A tree hid
+# them, and the photos show nothing of them.
 side = "left"
 
 [[outline]]  # grey strip at the tower
@@ -1699,3 +1704,107 @@ seen = "seen"
 tone = 0
 edge = 1
 points = [[30.365, 1.850], [30.405, 1.850], [30.445, 1.805], [30.445, 1.400], [30.310, 1.400], [30.300, 1.800]]
+
+[[outline]]  # dark spot
+number = 181
+kind = "stain"
+entry = 104
+seen = "seen"
+tone = 0
+edge = 0.6
+points = [[5.570, 10.515], [5.728, 10.519], [5.885, 10.515], [6.020, 10.511], [5.966, 10.482], [5.930, 10.448], [5.876, 10.420], [5.732, 10.425], [5.678, 10.458], [5.606, 10.486]]
+
+[[outline]]  # dark spot
+number = 182
+kind = "stain"
+entry = 104
+seen = "seen"
+tone = 0
+edge = 0.6
+points = [[7.550, 10.512], [7.669, 10.516], [7.788, 10.512], [7.890, 10.508], [7.849, 10.476], [7.822, 10.439], [7.781, 10.408], [7.672, 10.413], [7.632, 10.450], [7.577, 10.481]]
+
+[[outline]]  # long dark spot
+number = 183
+kind = "stain"
+entry = 104
+seen = "seen"
+tone = 0
+edge = 0.6
+points = [[25.930, 10.622], [26.081, 10.626], [26.231, 10.622], [26.360, 10.618], [26.308, 10.587], [26.274, 10.552], [26.222, 10.522], [26.085, 10.527], [26.033, 10.562], [25.964, 10.592]]
+
+[[outline]]  # slanting dark spot
+number = 184
+kind = "stain"
+entry = 104
+seen = "seen"
+tone = 0.05
+edge = 0.7
+points = [[24.410, 10.612], [24.520, 10.615], [24.600, 10.600], [24.655, 10.565], [24.600, 10.550], [24.540, 10.575], [24.460, 10.595]]
+
+[[outline]]  # faint dark spot
+number = 185
+kind = "stain"
+entry = 104
+seen = "seen"
+tone = 0.08
+edge = 0.8
+points = [[30.260, 10.700], [30.440, 10.705], [30.610, 10.695], [30.560, 10.665], [30.500, 10.620], [30.420, 10.615], [30.380, 10.650], [30.310, 10.670]]
+
+[[outline]]  # drop below the lip
+number = 186
+kind = "stain"
+entry = 103
+seen = "seen"
+tone = 0.05
+edge = 0.6
+points = [[7.905, 10.095], [7.960, 10.095], [7.955, 10.050], [7.940, 10.010], [7.915, 10.015], [7.910, 10.050]]
+
+[[outline]]  # dark hollow in the edge of the pier
+number = 187
+kind = "stain"
+entry = 106
+seen = "seen"
+tone = 0
+edge = 0.5
+points = [[26.120, 11.225], [26.155, 11.235], [26.195, 11.225], [26.205, 11.190], [26.190, 11.160], [26.155, 11.150], [26.125, 11.165], [26.112, 11.195]]
+
+[[outline]]  # crack below the cornice
+number = 188
+kind = "crack"
+entry = 81
+seen = "seen"
+line = [[6.145, 10.340], [6.150, 10.280], [6.140, 10.250], [6.190, 10.215], [6.245, 10.190]]
+width = 0.003
+
+[[outline]]  # open joint of the second pier
+number = 189
+kind = "crack"
+entry = 105
+seen = "seen"
+line = [[10.437, 11.440], [10.434, 11.300], [10.440, 11.180], [10.435, 11.020]]
+width = 0.01
+
+[[outline]]  # open joint of the last pier, on its rear side
+number = 190
+kind = "crack"
+entry = 105
+seen = "seen"
+line = [[26.700, 11.500], [26.696, 11.380], [26.702, 11.270], [26.697, 11.100], [26.700, 10.960]]
+width = 0.013
+
+[[outline]]  # and on its front side
+number = 191
+kind = "crack"
+entry = 105
+seen = "seen"
+line = [[26.082, 11.490], [26.086, 11.420], [26.080, 11.340], [26.084, 11.260]]
+width = 0.013
+
+[[outline]]  # mortar beside that joint
+number = 192
+kind = "repair"
+entry = 105
+seen = "seen"
+tone = 0.86
+edge = 0.9
+points = [[26.085, 11.470], [26.030, 11.450], [25.990, 11.380], [26.000, 11.310], [25.955, 11.220], [25.925, 11.120], [25.940, 11.020], [25.900, 10.950], [25.915, 10.880], [25.960, 10.850], [26.085, 10.850]]

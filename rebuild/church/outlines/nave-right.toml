@@ -1,5 +1,5 @@
-# The marks on the right wall of the nave, on the bands at its foot and on the narrow moulding under
-# its cornice, as y and z in metres of the building.
+# The marks on the right wall of the nave, on the bands at its foot, and on the mouldings and the low
+# wall along its top, as y and z in metres of the building.
 #
 # Numbers 1 to 108 are those of the sample "red-wall", y 18.71 to 23.80 and z 2.04 to 6.61, and were
 # read by eye. From 109 on comes the rest of the wall. There a program proposed the edge of the large
@@ -14,6 +14,11 @@
 # shade under the cornice and beside the tower, the three slanting fans of the railings, which begin
 # at (18.8, 4.6), (22.85, 5.0) and (28.4, 5.3) and end near z 2.7, the light beside them, the shade
 # below the balconies, the shadows of leaves at both ends, and the borders between two photos.
+#
+# The last ones, from 379 on, are those above the narrow moulding. Repairs and cracks of the wall go
+# on there; the moulding hides a strip of the wall between the two parts. Left out are the thin lines
+# on the cornice at y 27.3 to 28.0 and the white and dark pieces at 28.4 and 30.7 to 31.0: they cross
+# every moulding in a straight line, so they are twigs and leaves of the tree.
 side = "right"
 
 [[outline]]  # large patch under the balconies
@@ -2861,3 +2866,190 @@ seen = "seen"
 tone = 0.7
 edge = 0.6
 points = [[18.215, 5.462], [18.262, 5.452], [18.283, 5.424], [18.318, 5.412], [18.338, 5.372], [18.372, 5.352], [18.386, 5.312], [18.424, 5.286], [18.432, 5.238], [18.462, 5.226], [18.470, 5.180], [18.487, 5.150], [18.480, 5.118], [18.500, 5.080], [18.478, 5.060], [18.452, 5.128], [18.424, 5.196], [18.382, 5.268], [18.330, 5.338], [18.268, 5.402], [18.205, 5.446]]
+
+[[outline]]  # long light repair
+number = 379
+kind = "repair"
+entry = 82
+seen = "seen"
+tone = 0.74
+edge = 0.55
+points = [[8.060, 10.085], [8.300, 10.085], [8.600, 10.085], [8.970, 10.085], [8.985, 10.030], [8.970, 9.985], [9.015, 9.940], [9.030, 9.880], [9.020, 9.800], [8.600, 9.800], [8.200, 9.800], [8.040, 9.800], [8.050, 9.880], [8.075, 9.930], [8.055, 9.990], [8.070, 10.040]]
+
+[[outline]]  # left repair of a pair
+number = 380
+kind = "repair"
+entry = 82
+seen = "seen"
+tone = 0.58
+edge = 0.5
+points = [[12.940, 10.115], [13.140, 10.115], [13.170, 10.070], [13.235, 10.030], [13.290, 9.980], [13.300, 9.920], [13.340, 9.870], [13.330, 9.800], [12.860, 9.800], [12.870, 9.890], [12.900, 9.940], [12.895, 10.000], [12.935, 10.050]]
+
+[[outline]]  # and its end on the cornice
+number = 381
+kind = "repair"
+entry = 104
+seen = "seen"
+tone = 0.26
+edge = 0.45
+points = [[12.950, 10.275], [13.040, 10.280], [13.155, 10.275], [13.160, 10.245], [13.195, 10.225], [13.180, 10.195], [13.115, 10.165], [13.165, 10.145], [13.130, 10.125], [13.145, 10.100], [12.955, 10.100], [12.950, 10.120], [12.970, 10.145], [12.915, 10.165], [12.925, 10.190], [12.945, 10.225], [12.935, 10.250]]
+
+[[outline]]  # right repair of a pair
+number = 382
+kind = "repair"
+entry = 82
+seen = "seen"
+tone = 0.58
+edge = 0.5
+points = [[13.600, 10.130], [13.870, 10.130], [13.890, 10.080], [13.875, 10.030], [13.890, 9.960], [13.865, 9.900], [13.880, 9.800], [13.550, 9.800], [13.565, 9.880], [13.550, 9.950], [13.585, 10.020], [13.580, 10.080]]
+
+[[outline]]  # and its end on the cornice
+number = 383
+kind = "repair"
+entry = 104
+seen = "seen"
+tone = 0.26
+edge = 0.45
+points = [[13.560, 10.270], [13.630, 10.285], [13.760, 10.285], [13.875, 10.285], [13.865, 10.260], [13.900, 10.235], [13.875, 10.205], [13.885, 10.175], [13.850, 10.165], [13.895, 10.150], [13.850, 10.130], [13.800, 10.115], [13.680, 10.110], [13.655, 10.130], [13.605, 10.150], [13.600, 10.175], [13.580, 10.210], [13.600, 10.235], [13.545, 10.250]]
+
+[[outline]]  # faint repair
+number = 384
+kind = "repair"
+entry = 82
+seen = "seen"
+tone = 0.55
+edge = 0.85
+points = [[17.160, 10.145], [17.360, 10.145], [17.390, 10.080], [17.365, 10.020], [17.380, 9.950], [17.340, 9.880], [17.360, 9.800], [17.140, 9.800], [17.170, 9.900], [17.150, 9.980], [17.175, 10.060]]
+
+[[outline]]  # slanting faint repair
+number = 385
+kind = "repair"
+entry = 82
+seen = "seen"
+tone = 0.58
+edge = 0.8
+points = [[17.880, 10.150], [18.020, 10.150], [18.050, 10.100], [18.110, 10.060], [18.160, 10.000], [18.240, 9.950], [18.280, 9.880], [18.310, 9.800], [18.000, 9.800], [18.000, 9.880], [17.960, 9.960], [17.980, 10.030], [17.920, 10.090]]
+
+[[outline]]  # repair of the crack
+number = 386
+kind = "repair"
+entry = 82
+seen = "seen"
+tone = 0.66
+edge = 0.75
+points = [[23.330, 10.180], [23.460, 10.180], [23.470, 10.100], [23.500, 10.030], [23.480, 9.950], [23.500, 9.850], [23.300, 9.850], [23.320, 9.940], [23.310, 10.010], [23.350, 10.090]]
+
+[[outline]]  # slanting faint repair
+number = 387
+kind = "repair"
+entry = 82
+seen = "partly seen"
+tone = 0.72
+edge = 0.95
+points = [[25.300, 10.180], [25.410, 10.180], [25.360, 10.100], [25.300, 10.030], [25.270, 9.960], [25.130, 9.960], [25.180, 10.030], [25.240, 10.100]]
+
+[[outline]]  # slanting faint repair
+number = 388
+kind = "repair"
+entry = 82
+seen = "partly seen"
+tone = 0.72
+edge = 0.95
+points = [[25.600, 10.180], [25.730, 10.180], [25.680, 10.100], [25.620, 10.030], [25.580, 9.960], [25.440, 9.960], [25.490, 10.030], [25.550, 10.100]]
+
+[[outline]]  # crack through the whole edge: the narrow moulding
+number = 389
+kind = "crack"
+entry = 103
+seen = "seen"
+line = [[23.415, 9.660], [23.425, 9.720], [23.418, 9.790], [23.428, 9.860]]
+width = 0.007
+
+[[outline]]  # the wall
+number = 390
+kind = "crack"
+entry = 82
+seen = "partly seen"
+line = [[23.420, 9.860], [23.432, 9.950], [23.425, 10.050], [23.440, 10.170]]
+width = 0.004
+
+[[outline]]  # the cornice
+number = 391
+kind = "crack"
+entry = 104
+seen = "seen"
+line = [[23.436, 10.190], [23.448, 10.250], [23.440, 10.330], [23.455, 10.380], [23.440, 10.440], [23.460, 10.500]]
+width = 0.009
+
+[[outline]]  # and the low wall
+number = 392
+kind = "crack"
+entry = 105
+seen = "partly seen"
+line = [[23.500, 11.030], [23.510, 11.120], [23.498, 11.220], [23.515, 11.310], [23.510, 11.380]]
+width = 0.004
+
+[[outline]]  # dark line on the cornice
+number = 393
+kind = "crack"
+entry = 104
+seen = "seen"
+line = [[15.770, 10.315], [15.735, 10.270], [15.725, 10.220], [15.690, 10.180]]
+width = 0.006
+
+[[outline]]  # slanting crack with growth
+number = 394
+kind = "crack"
+entry = 105
+seen = "seen"
+line = [[22.655, 11.370], [22.670, 11.300], [22.680, 11.240], [22.750, 11.185], [22.820, 11.130], [22.880, 11.090], [22.950, 11.045], [23.005, 10.985]]
+width = 0.013
+
+[[outline]]  # and a second one
+number = 395
+kind = "crack"
+entry = 105
+seen = "seen"
+line = [[22.905, 11.215], [22.965, 11.165], [23.030, 11.110], [23.075, 11.040], [23.095, 10.970]]
+width = 0.011
+
+[[outline]]  # crack in the last panel
+number = 396
+kind = "crack"
+entry = 105
+seen = "partly seen"
+line = [[29.700, 11.230], [29.690, 11.160], [29.700, 11.100], [29.672, 11.030]]
+width = 0.007
+
+[[outline]]  # open joint of the third pier
+number = 397
+kind = "crack"
+entry = 105
+seen = "seen"
+line = [[15.085, 11.200], [15.082, 11.080], [15.088, 10.950], [15.083, 10.780]]
+width = 0.01
+
+[[outline]]  # open joint of the fourth pier
+number = 398
+kind = "crack"
+entry = 105
+seen = "seen"
+line = [[20.565, 11.210], [20.568, 11.120], [20.563, 11.020]]
+width = 0.006
+
+[[outline]]  # open joint of the last pier
+number = 399
+kind = "crack"
+entry = 105
+seen = "seen"
+line = [[26.497, 11.300], [26.495, 11.150], [26.500, 11.000], [26.494, 10.850], [26.500, 10.660]]
+width = 0.012
+
+[[outline]]  # broad dark run on the last pier
+number = 400
+kind = "stain"
+entry = 106
+seen = "seen"
+tone = 0.03
+edge = 0.85
+points = [[26.260, 11.250], [26.350, 11.255], [26.450, 11.245], [26.435, 11.150], [26.420, 11.000], [26.400, 10.880], [26.370, 10.740], [26.330, 10.720], [26.325, 10.850], [26.335, 10.980], [26.300, 11.080], [26.285, 11.170]]
