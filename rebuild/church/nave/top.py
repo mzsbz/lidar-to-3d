@@ -5,6 +5,8 @@ around the corner at the back, the low wall over them with its piers and corner 
 gutter behind it.
 """
 
+from typing import Any
+
 from rebuild.church.kit import Material
 from rebuild.church.kit.gutters import gutter
 from rebuild.church.kit.objects import joined, made
@@ -28,7 +30,9 @@ _ROOF_END = 31.80  # inside the back wall
 _BLEACHED = 0.9  # how much of the red paint of the low walls is gone
 
 
-def build(site: Site) -> None:
+def build(site: Site) -> dict[Side, Any]:
+    """The narrow moulding of each side."""
+    strings = {}
     for side, own, sign in SIDES:
         string, cornice = _ENDS[side]
         edges = [Edge(s, r, _INTO, _BELOW) for s, r in _around(side, own.STRING, own.STRING_BACK)]
@@ -36,6 +40,7 @@ def build(site: Site) -> None:
         shape = joined("Moulding", bodies("Moulding", edges, at))
         thing = made(shape, Material.WHITE_PLASTER)
         site.add(thing, f"Narrow moulding of the nave, {side}", entry=103, seen="seen")
+        strings[side] = thing
 
         around = _around(side, own.CORNICE, own.CORNICE_BACK)
         edges = [Edge(s, r, own.CORNICE_TOP, _BELOW) for s, r in around]
@@ -77,6 +82,7 @@ def build(site: Site) -> None:
         shape = gutter(EAVES[side], heights, own.GUTTER, own.LOW_WALL, ends)
         thing = made(shape, cement)
         site.add(thing, f"Gutter of the nave, {side}", entry=110, seen="seen")
+    return strings
 
 
 def _around(side: Side, run: object, back: object) -> tuple:

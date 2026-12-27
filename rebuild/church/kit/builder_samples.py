@@ -298,7 +298,7 @@ def side_door(stage: Any) -> None:
         spot, 1.70, 3.905, 0.30, frame, leaves_at=0.185, leaf=leaf, leaves_to=3.01, fan=fan
     )
     stage.add(door.frame, "Side door")
-    for piece in marks.put(door.leaves, stage.outlines("nave-right"), 0.01, paint.crack()):
+    for piece in marks.put(door.leaves, stage.outlines("nave-right-doors"), 0.01, paint.crack()):
         stage.add(piece.thing, piece.name)
 
 

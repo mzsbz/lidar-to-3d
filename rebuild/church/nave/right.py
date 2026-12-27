@@ -79,23 +79,13 @@ BAND = Face(4.2, 1, (1.4, 0.4), (
         10805, 10809, 10806, 10808, 10812, 10812, 10806, 10797,
     ),
 ))
-BANDS = ((4.3, 7.6), (9.3, 26.2), (27.9, 32))
+BANDS = ((4.3, 7.616), (9.271, 26.217), (27.902, 32))
 # Along, and how high its upper edge is there. Then its face on the back wall, along y.
 BAND_TOP = (
     (4.6, 1.812), (7.25, 1.832), (9.4, 1.85), (11.25, 1.875), (13.5, 1.913), (16.5, 1.922),
     (18.25, 1.935), (20.25, 1.951), (23.5, 1.988), (25.8, 2), (28, 1.99), (31.75, 2.001),
 )
 BAND_BACK = 32.125
-
-# Holes: both ends, the foot, and the height of the top at both ends.
-WINDOWS = (
-    (7.83, 8.935, 6.7, 8.813, 8.84), (12.52, 13.615, 6.8, 8.95, 8.99),
-    (17.19, 18.3, 6.89, 9.054, 9.038), (21.843, 22.95, 6.9, 9.074, 9.1),
-    (26.49, 27.6, 6.94, 9.112, 9.094),
-)
-# The middle, half the width, the foot, and where the round arch begins.
-DOORS = ((8.45, 0.66, 1.27, 4.26), (27.05, 0.639, 1.38, 4.43))
-ROUND_WINDOW = (17.769, 4.89, 0.529)  # its middle and its radius
 
 # The narrow moulding and the large cornice, and what returns of them on the back wall.
 STRING = Run(

@@ -164,7 +164,7 @@ rail = tube("rail", [(0, 0, 1), (0, -0.4, 1), (1, -0.4, 1)], 0.015)
 
 ## Marks on the walls
 
-Repairs, faded areas, stains, writing and cracks are copied where the scan shows them, as measured outlines. A wall has one file, such as `church/outlines/nave-right.toml`:
+Repairs, faded areas, stains, writing and cracks are copied where the scan shows them, as measured outlines. A wall has one file, such as `church/outlines/nave-right.toml`. All its marks go on everything that it is laid on, so the frames and the doors in the wall have files of their own:
 
 ```toml
 side = "right"                # seen from here. Points are y, z for left and right, x, z for front and
@@ -248,7 +248,7 @@ SAMPLES = [
 ]
 ```
 
-`kit/plaster.py` makes painted plaster. The church has four: `RED_PLASTER`, `WHITE_PLASTER`, `BLUE_PLASTER` and `CREAM_PLASTER`, which is only on the two spires. Each comes from a `Paint`, which names its colours and says how worn it is, and another one is another `Paint`. The first lines of the file say what `tone` and `edge` of an outline mean on it. Writing has to be an area there, because as a line it gets the material of the cracks. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
+`kit/plaster.py` makes painted plaster. The church has four: `RED_PLASTER`, `WHITE_PLASTER`, `BLUE_PLASTER` and `CREAM_PLASTER`, which is only on the two spires. Each comes from a `Paint`, which names its colours and says how worn it is, and another one is another `Paint`. The long walls of the nave have two of their own: `flaked()` is the red that scales off in long ledges, and `worn_white()` the white of the frames, where a repair is a flake with a clear border and thin cement is rust. The first lines of the file say what `tone` and `edge` of an outline mean on it. Writing has to be an area there, because as a line it gets the material of the cracks. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
 
 ```python
 lines = [plaster.Scored(((18.7, 2.14, 0.9), (23.8, 2.17, 0.4)))]  # y, z, how clear it is there
@@ -367,7 +367,7 @@ def build(site: Site) -> None:
 
   ```python
   made = door(spot, 1.70, 3.90, 0.30, frame, leaves_at=0.185, leaf=leaf, leaves_to=3.01)
-  for piece in marks.put(made.leaves, site.outlines("nave-right"), 0.01, paint.crack()):
+  for piece in marks.put(made.leaves, site.outlines("nave-right-doors"), 0.01, paint.crack()):
       site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen)
   ```
 - Frames, rings and slabs are of white plaster, unless a region gives them another `material`. The plaster is as clean as the builder's shapes: the lime along the lip of a cornice and the dirt below it are outlines too.
