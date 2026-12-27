@@ -24,8 +24,8 @@ from rebuild.volumes import Volumes
 LEFT_OUT = ["car", "people", "poles", "signs", "scanned trees", "the main door"]
 
 # So that the whole church stays quick to build and to draw.
-MOST_TRIANGLES = {Region.FRONT: 500_000}
-IN_WORK = [Region.TOWERS]  # some of their entries are not built yet
+MOST_TRIANGLES = {Region.FRONT: 500_000, Region.TOWERS: 700_000}
+MOST_OF_ALL = 1_200_000  # with the rough shapes of the other regions
 
 
 @pytest.fixture(scope="module")
@@ -621,7 +621,8 @@ def test_the_ground_rises_towards_the_back(volumes: Volumes) -> None:
 def test_every_region_that_is_modelled_is_complete(parts: PartsList, tmp_path: Path) -> None:
     church = assembly.build(Building.read(CHURCH), tmp_path / "out")
 
-    assert church.built == [*MOST_TRIANGLES, *IN_WORK]
+    assert church.built == list(MOST_TRIANGLES)
+    assert len(church.part_of) <= MOST_OF_ALL
     for region, most in MOST_TRIANGLES.items():
         numbers = [i for i, part in enumerate(church.parts) if part.region == region]
         own = [church.parts[i] for i in numbers]
