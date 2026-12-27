@@ -1,0 +1,171 @@
+"""Walls with an uneven face, on any side of the church."""
+
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pytest
+from in_blender import look_at
+
+from rebuild.church.kit.faces import Face
+from rebuild.views import Side
+
+pytestmark = pytest.mark.blender
+
+ROOT = Path(__file__).parents[1]
+# How far from the middle, in millimetres: it leans outwards, and bulges towards higher places.
+ROWS = [(9040, 9070, 9100), (9020, 9035, 9060), (9000, 9010, 9020)]
+FACE = Face(-10.0, 0.0, (10.0, 3.0), ROWS)
+OUTLINE = [(-8.0, 0.5), (7.0, 0.5), (7.5, 5.5), (-8.0, 6.0)]
+HOLE = [(2.0, 2.0), (3.5, 2.0), (3.5, 4.0), (2.0, 4.0)]
+
+LOOK = f"""
+sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
+
+
+def look(path):
+    from rebuild.church.kit import Material
+    from rebuild.church.kit.faces import Face
+    from rebuild.church.kit.walls import upright, wall
+    from rebuild.views import Side
+
+    face = Face({FACE.left}, {FACE.foot}, {FACE.step}, {ROWS})
+    side = Side.SIDE
+    shape = wall("Wall", side, face, {OUTLINE}, 8.4, [{HOLE}], soft=(0, 0.02, 0.02, 0))
+    thing = upright(shape, side, Material.RED_PLASTER)
+    behind = [p for p in thing.data.polygons if p.normal.dot(side.outwards) < -0.999]
+    return {{
+        "corners": shape.vertices.tolist(),
+        "faces": [list(map(int, face)) for face in shape.faces],
+        "volume": float(shape.volume),
+        "behind": len(behind),
+        "in_all": len(thing.data.polygons),
+    }}
+"""
+
+
+@pytest.mark.parametrize("side", ["LEFT", "RIGHT", "BACK", "FRONT"])
+def test_a_wall_of_any_side_stands_where_the_church_has_it(side: str, tmp_path: Path) -> None:
+    seen = look_at(tmp_path, LOOK.replace("SIDE", side), tmp_path)
+
+    corners = np.array(seen["corners"])
+    way, outwards = np.abs(Side[side].right), Side[side].outwards
+    along, out, up = corners @ way, corners @ outwards, corners[:, 2]
+    # As wide and as high as the outline, whichever way one looks at it.
+    assert [along.min(), along.max(), up.min(), up.max()] == pytest.approx([-8, 7.5, 0.5, 6.0])
+    # Its back is flat, and its face follows the table but for the round edges, whose radius grows
+    # from the left to the right.
+    face = out > 8.41
+    assert out[~face] == pytest.approx(8.4)
+    sharp = face & (along < 6.95) & (up > 0.53) & (up < 5.45)
+    assert out[sharp] == pytest.approx(FACE.at(along[sharp], up[sharp]), abs=1e-6)
+    drop = FACE.at(along[face], up[face]) - out[face]
+    assert drop.min() > -1e-6
+    assert drop.max() == pytest.approx(0.02, abs=1e-6)
+    # Nothing in the hole.
+    inside = (along > 2.001) & (along < 3.499) & (up > 2.001) & (up < 3.999)
+    assert not inside.any()
+
+
+@pytest.mark.parametrize("side", ["LEFT", "BACK"])
+def test_a_wall_is_closed_and_looks_outwards(side: str, tmp_path: Path) -> None:
+    seen = look_at(tmp_path, LOOK.replace("SIDE", side), tmp_path)
+
+    edges = Counter()
+    for face in seen["faces"]:
+        edges.update(zip(face, [*face[1:], face[0]], strict=True))
+    assert set(edges.values()) == {1}
+    assert all((b, a) in edges for a, b in edges)
+    # About as large as its outline without the hole, and 63 cm thick.
+    assert seen["volume"] == pytest.approx((15.25 * 5.25 - 3.0) * 0.63, rel=0.02)
+    # Nobody sees its back, so it has few faces.
+    assert 0 < seen["behind"] < 40 < seen["in_all"]
+
+
+BEHIND = f"""
+sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
+
+
+def look(path):
+    from rebuild.church.kit.faces import Face
+    from rebuild.church.kit.walls import behind, wall
+    from rebuild.views import Side
+
+    long = Face(0.0, 0.0, (10.0, 3.0), [[9000] * 2] * 2)
+    back = Face({FACE.left}, {FACE.foot}, {FACE.step}, {ROWS})
+    shape = wall("Wall", Side.RIGHT, long, [(2, 1), (9.05, 1), (9.05, 5), (2, 5)], 8.0)
+    return [shape.vertices.tolist(), behind(shape, Side.BACK, back, 0.01).vertices.tolist()]
+"""
+
+
+def test_a_wall_ends_before_the_uneven_face_of_the_next_one(tmp_path: Path) -> None:
+    before, after = (np.array(v) for v in look_at(tmp_path, BEHIND, tmp_path))
+
+    limit = FACE.at(before[:, 0], before[:, 2]) - 0.01
+    assert (before[:, 1] > limit).any()  # Without it a part of the end would stand out.
+    assert (before[:, 1] < limit).any()
+    assert after[:, 1] == pytest.approx(np.minimum(before[:, 1], limit))
+    assert np.array_equal(after[:, [0, 2]], before[:, [0, 2]])
+
+
+COATS = f"""
+sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
+
+
+def look(path):
+    from rebuild.church.kit import Material
+    from rebuild.church.kit.objects import joined
+    from rebuild.church.kit.runs import Edge, Run, bodies, starts
+    from rebuild.church.kit.walls import coated
+    from rebuild.views import Side
+
+    # A step of 10 cm, and a lip over it.
+    run = Run((((1000, 0),), ((1100, 0),), ((1100, 100),)), ((0, 1000, 0, 1100, 0, 1100, 100),))
+    edges = [Edge(side, run, ((300, 0),), ((200, 0),)) for side in (Side.LEFT, Side.RIGHT)]
+    _, second, _, top, foot, count = starts(edges)
+    shape = joined("Lip", [body for e in edges for body in bodies("Lip", [e], [[0, 1, 2]])])
+    white, blue, cement = Material.WHITE_PLASTER, Material.BLUE_PLASTER, Material.CEMENT
+    thing = coated(shape, count, (white, 0), (blue, second), (cement, top), (white, foot))
+    names = [material.name for material in thing.data.materials]
+    return [
+        [names[p.material_index], *p.normal[:], *p.center[:]] for p in thing.data.polygons
+    ]
+"""
+
+
+def test_the_paint_of_a_run_changes_along_its_outline(tmp_path: Path) -> None:
+    faces = look_at(tmp_path, COATS, tmp_path)
+
+    outer = [face for face in faces if abs(face[4]) > 1.05]
+    under = [face for face in faces if face[3] < -0.99 and abs(face[4]) > 1.0]
+    above = [face for face in faces if face[3] > 0.99]
+    assert {face[0] for face in outer if abs(face[1]) > 0.99} == {"blue plaster"}
+    assert {face[0] for face in under} == {"white plaster"}
+    assert {face[0] for face in above} == {"blue plaster"}  # from the lip on to the first point
+    assert {face[0] for face in faces} == {"white plaster", "blue plaster", "cement"}
+    assert {np.sign(face[4]) for face in outer} == {-1, 1}
+
+
+ABOVE = f"""
+sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
+
+
+def look(path):
+    from rebuild.church.kit import Material
+    from rebuild.church.kit.runs import block
+    from rebuild.church.kit.walls import coated
+
+    shape = block("Block", (1, 2, 1.5, 2.6), ((0, 0), (0, 400), (50, 450), (50, 500), (20, 520)))
+    thing = coated(shape, 4, (Material.WHITE_PLASTER, 0), above=Material.CEMENT)
+    names = [material.name for material in thing.data.materials]
+    return [[names[p.material_index], p.normal.z, p.center.z] for p in thing.data.polygons]
+"""
+
+
+def test_what_faces_up_can_have_a_material_of_its_own(tmp_path: Path) -> None:
+    faces = look_at(tmp_path, ABOVE, tmp_path)
+
+    # The lid and the edge around it that falls off a little, and nothing else.
+    assert {name for name, _, height in faces if height > 0.505} == {"cement"}
+    assert {name for name, _, height in faces if height < 0.505} == {"white plaster"}
+    assert sum(name == "cement" for name, _, _ in faces) == 5

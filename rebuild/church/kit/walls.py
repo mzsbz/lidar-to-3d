@@ -1,0 +1,103 @@
+"""Uneven walls on any side of the church, and the paint of what runs along them. Blender only.
+
+A `slab` of `kit/bodies.py` looks to the front. Here a wall is given as it stands: *along* is x or
+y, *out* is how far from the middle of the church it is, and z is up.
+"""
+
+from collections.abc import Sequence
+from typing import Any
+
+import numpy as np
+
+from rebuild.church.kit.bodies import plain, slab
+from rebuild.church.kit.faces import Face
+from rebuild.church.kit.objects import finish
+from rebuild.church.kit.relief import Pair
+from rebuild.for_blender.site import mesh_object
+from rebuild.views import Side
+from rebuild.volumes import Shape
+
+
+def wall(
+    name: str,
+    side: Side,
+    face: Face,
+    outline: Sequence[Pair],
+    back: float,
+    holes: Sequence[Sequence[Pair]] = (),
+    soft: float | Sequence[float] = 0.0,
+    cell: float = 0.1,
+    lines: Sequence[Sequence[Pair]] = (),
+) -> Shape:
+    """An upright body on one side of the church.
+
+    `face` says for places along and up how far out the wall is, and `back` where it ends inside.
+    `outline` and `holes` are places along and up, against the clock where along goes to the right.
+    The rest is as in `slab`, and `soft` may have one number for each corner of the outline.
+    """
+    sense = round(sum(side.right))  # seen from the left and the back, along goes to the left
+
+    def turned(corners: Sequence[Pair]) -> list[Pair]:
+        return [(sense * a, z) for a, z in corners][::sense]
+
+    radii = np.broadcast_to(np.array(soft, float), len(outline))[::sense].tolist()
+    shape = slab(
+        name,
+        turned(outline),
+        lambda x, z: -face.at(sense * x, z),
+        -back,
+        [turned(hole) for hole in holes],
+        cell,
+        radii,
+        [turned(line) for line in lines],
+    )
+    x, y, z = shape.vertices.T[..., None]
+    return Shape(name, x * side.right - y * side.outwards + z * side.up, shape.faces)
+
+
+def behind(shape: Shape, side: Side, face: Face, gap: float) -> Shape:
+    """The same body, but it ends a little before the face of the wall on another side.
+
+    So the end of one wall does not stand out of the next one where that is uneven.
+    """
+    places = np.array(shape.vertices, float)
+    along, out = places @ np.abs(side.right), places @ side.outwards
+    over = out - (face.at(along, places[:, 2]) - gap)
+    return Shape(shape.name, places - np.maximum(over, 0)[:, None] * side.outwards, shape.faces)
+
+
+def coated(
+    shape: Shape,
+    around: int,
+    *coats: tuple[str, int],
+    ends: str | None = None,
+    above: str | None = None,
+) -> Any:
+    """An object of bodies from `kit/runs.py`, whose material changes along their outline.
+
+    `around` is how many points that outline has. Each coat is a material and the point where it
+    begins, the first one at 0. The ends have that one too, unless `ends` says another. What faces
+    up can have a material of its own, `above`.
+    """
+    thing = mesh_object(shape)
+    others = [ends or coats[0][0], *([above] if above else [])]
+    kinds = list(dict.fromkeys([*(material for material, _ in coats), *others]))
+    begins = np.array([start for _, start in coats])
+    slots = [kinds.index(material) for material, _ in coats]
+    for polygon in thing.data.polygons:
+        points = {corner % around for corner in polygon.vertices}
+        if above and polygon.normal.z > 0.5:
+            polygon.material_index = kinds.index(above)
+        elif len(points) == 2:
+            first = around - 1 if points == {0, around - 1} else min(points)
+            polygon.material_index = slots[int((begins <= first).sum()) - 1]
+        else:
+            polygon.material_index = kinds.index(ends or coats[0][0])
+    finish(thing, *kinds)
+    return thing
+
+
+def upright(shape: Shape, side: Side, material: str) -> Any:
+    """An object of such a wall, with few faces at its back."""
+    back = -side.outwards
+    return plain(shape, material, hidden=(back[0], back[1], back[2]))
