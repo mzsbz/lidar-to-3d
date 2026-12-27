@@ -330,6 +330,16 @@ class Ledge:
 
 
 @dataclass(frozen=True)
+class Plank:
+    """A straight board that lies across a trough of the roof."""
+
+    ends: tuple[Place, Place]  # the middle of its upper side there, the higher one first
+    wide: float
+    thick: float
+    falls: float  # how much lower it lies 1 m to the right, as one looks down along it
+
+
+@dataclass(frozen=True)
 class Measures:
     name: str
     shared: volumes.Tower
@@ -350,3 +360,4 @@ class Measures:
     conductor: Conductor
     irons: Sequence[Iron]
     ledges: Sequence[Ledge]
+    plank: Plank | None = None  # on the roof

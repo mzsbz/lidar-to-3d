@@ -2489,3 +2489,12 @@ action = "leave out"
 seen = "partly seen"
 places = [[-9.9, 0.5, 15.1, -9.45, 0.88, 15.47], [-10.98, 2.08, 15.25, -10.85, 2.24, 15.34]]
 note = "Funnels like the other one (71). One hangs in the front opening. Of another one in the opening on the left side only a dark curved piece is seen. Left out because the user left out that one"
+
+[[part]]
+number = 221
+name = "Board on the roof of the right tower"
+region = "towers"
+action = "build"
+seen = "partly seen"
+places = [[10.6, 3.03, 17.51, 11.23, 4.18, 18.1]]
+note = "It lies across the trough from the drum to the back right corner. About 12 cm wide, straight within 2 cm and turned a little, as the roof slopes at its upper end. The points from the ground and from the air show its upper side and its right edge, and the roof below it, but not how thick it is: 2 to 4 cm fit equally well, and 2.5 cm is a choice. It has the colour of the roof, so it was painted with it. The left tower has none. What it was put there for is not known"

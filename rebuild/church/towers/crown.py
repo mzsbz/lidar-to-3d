@@ -1,7 +1,7 @@
 """What stands on the bell chambers, up to the rods. Runs in Blender only.
 
-Entries 56 to 63 of the parts list. gables.py has the line and the outline of the gabled cornices,
-and irons.py the lightning conductors.
+Entries 56 to 63 and 221 of the parts list. gables.py has the line and the outline of the gabled
+cornices, and irons.py the lightning conductors.
 """
 
 from collections.abc import Callable, Sequence
@@ -12,7 +12,7 @@ from rebuild.church import kit, volumes
 from rebuild.church.kit.bodies import At, floor
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.towers import gables
-from rebuild.church.towers.measures import DrumEdge, Eight, Measures, Rod
+from rebuild.church.towers.measures import DrumEdge, Eight, Measures, Plank, Rod
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted, tube
 from rebuild.views import Side
@@ -25,6 +25,7 @@ _FILL = 0.2  # the most mortar that lies where two slopes meet. More would be in
 _ABOVE = 0.15  # so far do the ridges rise at most above the tips, on their way to the drum
 _SOFT = 0.012  # the radius of the corners of the eight-sided parts
 _FLAT = 0.03  # a narrow strip beside each corner keeps its round shading from the flat side
+_SAWN = 0.005  # the edges of a board
 _HOLLOW = 0.12  # how thick the drum's wall is. Its foot is open, above the ceiling of the room
 _DEEP = 0.75  # how far up that is
 _AROUND, _UP = 48, 24  # pieces of a ball
@@ -37,6 +38,12 @@ def build(site: Site, tower: Measures) -> None:
     site.add(thing, f"Gabled cornice of the {name} tower", entry=56, seen="seen")
     thing = made(_roof(tower), kit.Material.WHITE_PLASTER)
     site.add(thing, f"Roof of the {name} tower", entry=57, seen="partly seen")
+
+    if tower.plank:
+        # It has the colour of the roof, so it was painted with it.
+        thing = made(_plank(tower.plank), kit.Material.WHITE_PLASTER)
+        shown = f"Board on the roof of the {name} tower"
+        site.add(thing, shown, entry=221, seen="partly seen")
 
     rings = _rings(tower, tower.drum)
     foot, half = tower.drum.rings[0]
@@ -198,6 +205,24 @@ def roof_top(tower: Measures) -> At:
         return lips * (1 - behind) + filled * behind
 
     return top
+
+
+def _plank(plank: Plank) -> Shape:
+    start, end = np.array(plank.ends)
+    way = (end - start) / np.linalg.norm(end - start)
+    right = np.cross(way, (0, 0, 1))
+    right = right / np.linalg.norm(right) - (0, 0, plank.falls)
+    right -= way * (right @ way)
+    right /= np.linalg.norm(right)
+    up = np.cross(right, way)
+    half, thick = plank.wide / 2, plank.thick
+    outline = [
+        (-half, -_SAWN), (-half + _SAWN, 0), (half - _SAWN, 0), (half, -_SAWN),
+        (half, _SAWN - thick), (half - _SAWN, -thick), (_SAWN - half, -thick),
+        (-half, _SAWN - thick),
+    ]  # fmt: skip
+    section = np.array([a * right + b * up for a, b in outline])
+    return lofted("Board", [start + section, end + section])
 
 
 def _turned(name: str, middle: Sequence[float], profile: Sequence[tuple[float, float]]) -> Shape:

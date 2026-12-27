@@ -15,6 +15,7 @@ from rebuild.building import CHURCH, Building
 from rebuild.church.front.faces import WALL
 from rebuild.church.kit.faces import Face
 from rebuild.church.towers.measures import Measures
+from rebuild.church.volumes import AXIS_AT
 from rebuild.parts import Entry, PartsList, Region
 from rebuild.views import Side
 from rebuild.volumes import Volumes
@@ -512,6 +513,20 @@ def test_a_rod_stands_on_its_ball_and_the_ball_on_its_spire(tower: Measures) -> 
     assert np.linalg.norm(np.subtract(rod.lower[0], ball.middle)) < ball.radius
     assert np.linalg.norm(np.subtract(rod.lower[1], ball.middle)) > ball.radius
     assert rod.upper[0][2] < rod.lower[-1][2]
+
+
+def test_a_board_on_a_roof_leads_from_the_drum_to_a_corner() -> None:
+    left, right = (
+        import_module(f"rebuild.church.towers.{side}").MEASURES for side in ("left", "right")
+    )
+    assert left.plank is None  # the scan shows one on the right tower only
+    upper, lower = np.array(right.plank.ends)
+
+    # It begins beside the drum and ends at the back right corner of the gabled cornices.
+    lean = np.array(right.shared.axis_lean) * (upper[2] - AXIS_AT)
+    out = (upper[:2] - right.shared.axis - lean).sum() / np.sqrt(2)
+    assert 0 < out - right.drum.rings[0][1] < 0.1
+    assert lower[2] - right.plank.thick == pytest.approx(right.gables.corners[2], abs=0.08)
 
 
 def test_a_conductor_goes_down_without_a_gap(tower: Measures) -> None:

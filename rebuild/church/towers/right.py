@@ -29,6 +29,7 @@ from rebuild.church.towers.measures import (
     Moulding,
     Opening,
     Panel,
+    Plank,
     Plinth,
     Rod,
     Room,
@@ -623,6 +624,8 @@ _BELFRY = Belfry(
     ),
 )
 
+# The points show it from 0.2 m below the upper end on, and it is straight within 2 cm.
+_PLANK = Plank(((10.660, 3.072, 18.056), (11.183, 4.158, 17.567)), 0.12, 0.025, 0.6)
 _GABLES = Gables(
     outline=(
         (
@@ -1176,4 +1179,5 @@ MEASURES = Measures(
     conductor=_CONDUCTOR,
     irons=_IRONS,
     ledges=_LEDGES,
+    plank=_PLANK,
 )

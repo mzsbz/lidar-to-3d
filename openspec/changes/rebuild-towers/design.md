@@ -241,6 +241,7 @@ Found while building, and dated. The decisions above stay as they were written.
 | the clamps (75, 211), 2026-12-27 | Seven clamps are seen, four on the left tower and three on the right one, 2 to 4 m apart, and between them the wire hangs free. So only six of the sixteen that the user agreed to are added, three on each spire and drum. The other ten would stand where the scan shows bare wire. The user is told, and can still ask for them |
 | the short irons and level pieces (77, 78), 2026-12-27 | The irons are straight and round, each in a collar of plaster, and stand square to the wall. The level pieces are no irons but edges of plaster, 8 to 12 mm high, where the wall below the side openings was plastered again |
 | the loose wire at the right drum (76), 2026-12-27 | There is none. It is a bubble of the mesh on the edge of the cornice. No line of points lies there from whatever side one looks, so the entry is left out |
+| 3, a board on the roof of the right tower (221, new), 2026-12-27 | It was missing in the list. It lies across the trough from the drum to the back right corner. The points show its upper side and also the roof below it, so there is air between them. Only its two ends rest on the roof. The left tower has none |
 | 7, the valleys of the roofs (57), 2026-12-27 | They are no sharp valleys. Mortar fills them to round troughs, up to 35 cm deep where they meet the drum |
 
 ## Risks / Trade-offs
