@@ -1,6 +1,7 @@
 """Views and sections are to scale: a place is on the pixel where the calculation puts it."""
 
 import json
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +22,7 @@ from rebuild.views import Axis, Section, Side, View
 
 HOUSE = Box.of([-7, -6, -0.5, 7, 12, 6.5])
 BLACK, RED, METRE = (0, 0, 0), (225, 0, 0), (165, 175, 215)
+MAGENTA = (255, 0, 255)
 
 
 def surface(*names: str, moved: tuple[float, float, float] = (0, 0, 0)) -> Surface:
@@ -255,3 +257,183 @@ def test_the_commands_for_any_place(
     assert path.parent == made.folder.parent / "drawings"
     # The rebuild lies on the scan here, so its red covers the black.
     assert where(path, RED).size > 0
+
+
+# --- the scan's own points
+
+
+@pytest.fixture(scope="module")
+def data(tmp_path_factory: pytest.TempPathFactory) -> Blueprint:
+    """The blueprint of the house without its pictures, which needs no Blender."""
+    folder = tmp_path_factory.mktemp("data")
+    scan, model = scene.write_scan(folder / "h.ply"), scene.write_model(folder / "h.glb")
+    building = Building.read(scene.FOLDER)
+    return blueprint.make(building, scan, model, folder / "out", with_pictures=False)
+
+
+WALL, WIRE, BEHIND = (235, 225, 200), (40, 40, 40), (30, 160, 60)
+# A piece of the front wall, above the ledge and up to its right upper corner.
+PIECE = Box.of([1.8, -0.5, 4.8, 3.2, 0.2, 6.2])
+IN_BOX = ["--box", *map(str, PIECE.numbers), "--side", "front", "--scale", "250"]
+
+
+def grid(x: tuple[float, float], z: tuple[float, float], y: float, step: float) -> np.ndarray:
+    """Points on an upright sheet that faces the front. They reach to its borders."""
+    across, up = (np.linspace(a, b, round((b - a) / step) + 1) for a, b in (x, z))
+    places = np.stack(np.meshgrid(across, [y], up), axis=-1).reshape(-1, 3)
+    return places
+
+
+def scanned(folder: Path, made: Blueprint, *things: tuple[np.ndarray, tuple]) -> list[str]:
+    """An output folder whose blueprint has these points in place of the house's.
+
+    Returns the options for a view of the piece of wall.
+    """
+    out = folder / "out"
+    shutil.copytree(made.folder, out / blueprint.NAME)
+    places = np.concatenate([places for places, _ in things])
+    colours = np.concatenate([np.tile(colour, (len(places), 1)) for places, colour in things])
+    rows = scans.columns(scene.to_scan(places), colours.astype(np.uint8))
+    path = scans.write(folder / "own.ply", rows, "binary_little_endian")
+    frame = Building.read(scene.FOLDER).frame
+    points.write(out / blueprint.NAME, path, ingest.check_scan(path), frame)
+    return ["view", "--building", str(scene.FOLDER), "--out", str(out), *IN_BOX]
+
+
+def picture(path: Path) -> np.ndarray:
+    return np.array(Image.open(path).convert("RGB"))
+
+
+def is_colour(pixels: np.ndarray, colour: tuple[int, int, int], within: int = 0) -> np.ndarray:
+    return (np.abs(pixels.astype(int) - colour) <= within).all(axis=-1)
+
+
+@pytest.mark.blender
+def test_the_points_show_a_wire_that_the_mesh_does_not_have(
+    made: Blueprint, tmp_path: Path
+) -> None:
+    wall = grid((1.8, 3.0), (4.8, 6.0), 0.0, 0.004)
+    wire = grid((2.4, 2.404), (4.8, 6.0), -0.1, 0.004)
+    options = scanned(tmp_path, made, (wall, WALL), (wire, WIRE))
+
+    assert main([*options, "--points", "--to", str(tmp_path / "points.png")]) == 0
+    assert main([*options, "--to", str(tmp_path / "mesh.png")]) == 0
+
+    shown, mesh = (picture(tmp_path / f"{name}.png") for name in ("points", "mesh"))
+    is_wire = is_colour(shown, WIRE)
+    rows, columns = np.nonzero(is_wire)
+    # In every row from the foot of the box to the top of the wall, and only a centimetre wide.
+    assert rows.max() == len(shown) - 1 and len(np.unique(rows)) >= 1.2 * 250 - 1
+    assert [columns.min(), columns.max()] == pytest.approx([(2.402 - 1.8) * 250] * 2, abs=3)
+    at_the_wire = mesh[rows, columns]
+    assert is_colour(at_the_wire, WALL, within=8).all()
+
+
+def test_the_points_behind_a_wall_are_hidden(data: Blueprint, tmp_path: Path) -> None:
+    wall = grid((1.8, 3.0), (4.8, 6.0), 0.0, 0.004)
+    # As far apart as 0.5 mm and 15 cm, and one of them before the wall in the file.
+    near = grid((1.9, 2.2), (5.0, 5.3), 0.0005, 0.004)
+    far = grid((1.9, 3.1), (5.0, 6.1), 0.15, 0.004)
+    options = scanned(tmp_path, data, (far, BEHIND), (wall, WALL), (near, BEHIND))
+    target = tmp_path / "points.png"
+
+    assert main([*options, "--points", "--to", str(target)]) == 0
+
+    shown = picture(target)
+    (right, top), _ = View("", Side.FRONT, PIECE, 250).pixels(np.array([[3, 0, 6], [0, 0, 0]]))
+    on_the_wall = shown[int(top) + 2 :, : int(right) - 2]
+    assert is_colour(on_the_wall, WALL).all()
+    # Beside the wall and above it nothing hides them.
+    assert is_colour(shown[: int(top) - 2], BEHIND).any()
+    assert is_colour(shown[:, int(right) + 2 :], BEHIND).any()
+
+
+@pytest.mark.blender
+def test_the_points_put_a_corner_where_the_mesh_has_it(made: Blueprint, tmp_path: Path) -> None:
+    options = scanned(tmp_path, made, (grid((1.8, 3.0), (4.8, 6.0), 0.0, 0.004), WALL))
+
+    assert main([*options, "--points", "--to", str(tmp_path / "points.png")]) == 0
+    assert main([*options, "--to", str(tmp_path / "mesh.png")]) == 0
+
+    shown, mesh = (Image.open(tmp_path / f"{name}.png") for name in ("points", "mesh"))
+    assert shown.size == mesh.size == (350, 350)
+    corners = []
+    for is_there in (~is_colour(np.array(shown), MAGENTA), np.array(mesh)[:, :, 3] > 127):
+        rows, columns = np.nonzero(is_there)
+        corners.append([columns.max() + 1, rows.min()])
+    assert corners[0] == pytest.approx(corners[1], abs=0.01 * 250)
+    expected = View("", Side.FRONT, PIECE, 250).pixels(np.array([3, 0, 6]))
+    assert corners[0] == pytest.approx(expected.tolist(), abs=0.01 * 250)
+
+
+def test_a_gap_between_the_points_is_magenta(data: Blueprint, tmp_path: Path) -> None:
+    """The laser did not get past an iron in front of a white wall."""
+    white = (255, 255, 255)
+    left = grid((1.8, 2.3), (4.8, 6.0), 0.0, 0.004)
+    right = grid((2.34, 3.0), (4.8, 6.0), 0.0, 0.004)
+    options = scanned(tmp_path, data, (left, white), (right, white))
+    target = tmp_path / "points.png"
+
+    assert main([*options, "--points", "--to", str(target)]) == 0
+
+    shown = picture(target)
+    below = shown[60:]  # the wall ends 50 pixels below the upper border
+    strip = below[:, round((2.305 - 1.8) * 250) + 1 : round((2.335 - 1.8) * 250) - 1]
+    assert strip.size and is_colour(strip, MAGENTA).all()
+    assert is_colour(below[:, :120], white).all() and is_colour(below[:, 140:295], white).all()
+
+
+@pytest.mark.parametrize("side", list(Side))
+def test_single_points_are_on_their_pixels(data: Blueprint, tmp_path: Path, side: Side) -> None:
+    """From every side, also where one point lies in another cube of the file than the next."""
+    places = np.array([[1.95, -0.31, 5.95], [2.05, 0.11, 6.05], [2.9, -0.11, 5.05]])
+    colours = [(200, 10, 30), (10, 200, 30), (30, 10, 200)]
+    things = zip(places[:, None], colours, strict=True)
+    options = scanned(tmp_path, data, *things)
+    target = tmp_path / "points.png"
+
+    assert main([*options, "--side", side, "--points", "--to", str(target)]) == 0
+
+    shown = picture(target)
+    view = View("", side, PIECE, 250)
+    assert shown.shape == (*reversed(view.size), 3)
+    for place, colour in zip(places, colours, strict=True):
+        rows, columns = np.nonzero(is_colour(shown, colour))
+        # Squares of 6 mm, which are 1.5 pixels here.
+        assert (len(np.unique(rows)), len(np.unique(columns))) == (2, 2)
+        middle = np.array([columns.mean(), rows.mean()]) + 0.5
+        assert middle == pytest.approx(view.pixels(place), abs=0.51)
+
+
+def test_points_are_at_least_one_pixel(data: Blueprint, tmp_path: Path) -> None:
+    options = scanned(tmp_path, data, (np.array([[2.5, 0.0, 5.5]]), WIRE))
+    target = tmp_path / "points.png"
+
+    assert main([*options, "--scale", "20", "--points", "--to", str(target)]) == 0
+
+    assert np.count_nonzero(is_colour(picture(target), WIRE)) == 1
+
+
+@pytest.mark.parametrize(
+    ("more", "message"),
+    [
+        (["--of", "rebuild"], "only the scan has points"),
+        (["--grey"], "points have no light of their own"),
+    ],
+)
+def test_views_of_points_that_are_refused(
+    data: Blueprint,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    more: list[str],
+    message: str,
+) -> None:
+    options = scanned(tmp_path, data, (np.array([[2.5, 0.0, 5.5]]), WIRE))
+    target = tmp_path / "points.png"
+
+    with pytest.raises(SystemExit) as caught:
+        main([*options, "--points", *more, "--to", str(target)])
+
+    assert caught.value.code == 2
+    assert message in capsys.readouterr().err
+    assert not target.exists()

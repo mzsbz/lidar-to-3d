@@ -125,6 +125,17 @@ class Solid:
                 row, other = row[chosen], other[chosen]
                 triangle[row] = other
                 there[row], distance[row] = closest(self._surface.corners[other], places[row])
+            # Further away the cells do not hold everything that may be as near. There the
+            # triangles count that touch each other at the nearest place.
+            far = np.flatnonzero(distance > SETTLED)
+            for row, other in self._cells.near(there[far]):
+                row = far[row]
+                _, away = closest(self._surface.corners[other], there[row])
+                row, other = row[away <= TOUCHING], other[away <= TOUCHING]
+                chosen = _first(row, np.zeros(len(row)), self._kind_of(other), other)
+                row, other = row[chosen], other[chosen]
+                triangle[row] = other
+                there[row], distance[row] = closest(self._surface.corners[other], places[row])
         return there, triangle, distance
 
     def first_hit(self, places: np.ndarray, direction: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -176,7 +187,7 @@ class Solid:
 
 # Metres. Differences up to this count as none: a corner in single precision is about as exact.
 TOUCHING = 1e-5
-SETTLED = 0.025  # up to this distance it is settled which of several triangles counts
+SETTLED = 0.025  # up to this distance triangles that do not touch each other are compared too
 _CELL = 0.1
 _GRAZED = 1e-6  # a triangle at a smaller angle than this is not met by a ray
 

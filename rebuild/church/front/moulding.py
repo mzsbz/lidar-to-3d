@@ -10,10 +10,9 @@ import numpy as np
 
 from rebuild.church import kit
 from rebuild.church.front import faces
-from rebuild.church.front.bodies import fade, layer, stretches, wander, worn
-from rebuild.church.kit import stone
+from rebuild.church.kit.bodies import fade, layer, stretches, wander, worn
+from rebuild.church.kit.faces import curve
 from rebuild.church.kit.objects import made
-from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted
 from rebuild.volumes import Shape
@@ -66,19 +65,17 @@ _RIGHT_END = (7.60, -1.25)
 _LEDGE_ENDS = (-7.556, 7.705)  # where its nose meets the towers
 
 # From here to the right a gap runs along it, as x and the heights of its upper and lower edge. What
-# hangs below is loose. The scan has no point in the gap and only shows that it is dark, so what is
-# behind it is a guess: the rough brown core of the moulding, a hand's width behind its front.
+# hangs below is loose. The gap is nearly straight, and wider only at its left end. The scan has no
+# point in it and only shows that it is dark, so what is behind it is a guess: the moulding's core.
 _BREAK = 5.95
 _GAP = (
-    (5.956, 12.573, 12.495), (5.985, 12.575, 12.530), (6.010, 12.577, 12.555),
-    (6.070, 12.578, 12.563), (6.130, 12.577, 12.565), (6.180, 12.574, 12.551),
-    (6.205, 12.573, 12.557), (6.270, 12.572, 12.562), (6.330, 12.575, 12.562),
-    (6.400, 12.567, 12.557), (6.490, 12.562, 12.542), (6.550, 12.568, 12.543),
-    (6.575, 12.570, 12.557), (6.640, 12.570, 12.556), (6.670, 12.569, 12.543),
-    (6.710, 12.568, 12.556), (6.800, 12.570, 12.560), (6.860, 12.571, 12.543),
-    (6.910, 12.574, 12.529), (6.960, 12.577, 12.521), (7.000, 12.576, 12.543),
-    (7.100, 12.572, 12.532), (7.140, 12.571, 12.543), (7.210, 12.570, 12.544),
-    (7.250, 12.569, 12.541),
+    (5.956, 12.573, 12.495), (5.985, 12.575, 12.518), (6.010, 12.576, 12.531),
+    (6.060, 12.577, 12.543), (6.130, 12.576, 12.548), (6.200, 12.574, 12.550),
+    (6.270, 12.573, 12.552), (6.340, 12.572, 12.551), (6.410, 12.569, 12.549),
+    (6.490, 12.567, 12.547), (6.560, 12.568, 12.548), (6.640, 12.570, 12.550),
+    (6.720, 12.569, 12.549), (6.800, 12.570, 12.550), (6.880, 12.573, 12.549),
+    (6.960, 12.575, 12.546), (7.040, 12.574, 12.547), (7.110, 12.572, 12.549),
+    (7.180, 12.571, 12.548), (7.250, 12.569, 12.546),
 )  # fmt: skip
 
 _LOOSE_DEEP = 0.24  # from the face to the wall, on which it still hangs
@@ -89,7 +86,8 @@ _CRACK = (
     (12.505, -0.002), (12.520, -0.011), (12.535, -0.004), (12.550, -0.013), (12.565, -0.006),
     (12.578, 0.0),
 )  # fmt: skip
-_CORE = (0.055, 0.014)  # how far behind the front it lies, and how far that strays
+_CORE = (0.088, 0.008)  # how far behind the front it lies, and how far that strays
+_CORE_AT = 0.225  # it lies at most so far behind the face. From there on the wall begins
 _RIGHT_FOOT = -0.178  # on the right level part the foot ends 2 cm higher than elsewhere
 _STEP = 0.12  # between two sections
 _PIECES = 4  # from the last of them to a tower
@@ -139,8 +137,6 @@ def build(site: Site) -> None:
     loose = made(_loose(line), kit.Material.BLUE_PLASTER)
     site.add(loose, "Loose edge of the gable moulding", entry=32, seen="partly seen")
     core = made(_core(line), kit.Material.CEMENT)
-    earth = np.ones(len(core.data.vertices))
-    attributes.write(core.data, stone.DUST, "FLOAT", "POINT", earth)
     site.add(core, "Core of the moulding behind the gap", parent=loose, seen="invented")
 
 
@@ -169,7 +165,7 @@ def _line() -> _Line:
     angle, away, deep = np.array(_ARCH[::-1]).T
     # The sections beside the two corners keep so far away that the mitres have room.
     turns = np.array([angle[-1], *np.linspace(174.9, 3.7, 108), angle[0]])
-    away, deep = faces.curve(turns, angle, np.stack([away, deep], axis=1)).T
+    away, deep = curve(turns, angle, np.stack([away, deep], axis=1)).T
     arch = np.stack(
         [x0 + away * np.cos(np.radians(turns)), z0 + away * np.sin(np.radians(turns)), deep]
     )
@@ -323,6 +319,7 @@ def _core(line: _Line) -> Shape:
         front = line.profile(i)[1:16]
         up = np.linspace(line.foot[i] + 0.03, -0.025, 9)
         deep = np.interp(up, front[:, 1], front[:, 0]) + behind + rng.uniform(-strays, strays, 9)
+        deep = np.minimum(deep, _CORE_AT)
         ring = line.section(i, [(0.3, up[0]), *zip(deep, up, strict=True), (0.3, up[-1])])
         ring[:, 0] = x
         rings.append(ring)

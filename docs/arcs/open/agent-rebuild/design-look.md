@@ -111,7 +111,7 @@ On 2026-12-26 the user saw the sheet of all samples and approved it, together wi
 And these are left to the regions:
 
 - **The front in the late afternoon:** blue turns greyish purple and white turns beige. When the front stands, the user sees it in two or three warmths of light and chooses. Its smears run sideways in the scan; those of the sample ran down, until the front taught the kit to do both (2026-12-27).
-- **The towers:** the crumbled lime on the edge of the cornices is built as real shape, and some panes of the round windows are light.
+- **The towers:** the crumbled lime on the edge of the cornices is built as real shape, and some panes of the round windows are light. (2026-12-27: the scan shows that the edges are whole. Only the thin white layer is gone in a few places, and that comes as paint. The panes are light.)
 - **The rear wing:** the pale yellow patches at the foot of its right wall are marks and not a fifth colour of plaster.
 
 ## The warmth of the afternoon
@@ -129,6 +129,20 @@ And these are left to the regions:
 - **The red wall is not what decides.** It is deeper than in the overcast light in all three: red minus blue is 110, 97 and 83, against 59.
 - **The front's own blue behaves the same.** On the fields under the large cornice, seen straight on, blue minus red is 7, 18 and 28, against 37.
 - **The user chooses after the towers are built,** from the same pictures drawn again. Until then 3700 K stays recorded, as one number in `rebuild/for_blender/pictures.py`.
+
+**2026-12-27: the same three, drawn again with finished towers.** Measured as before in *main*, with the kit's plasters on the nave and asphalt on the ground, which are still rough shapes. The blue is now that of the finished shaft of the right tower, beside its panel.
+
+| Sun | Blue plaster | White plaster | Red plaster |
+| --- | --- | --- | --- |
+| overcast, for comparison | 134, 140, 169 | 208, 206, 202 | 161, 120, 102 |
+| 3700 K, as recorded | 114, 108, 125 | 184, 169, 158 | 196, 125, 86 |
+| 4300 K | 115, 115, 135 | 184, 175, 167 | 196, 132, 99 |
+| 5000 K | 116, 121, 146 | 184, 179, 175 | 195, 139, 112 |
+
+- **4300 K stays the recommendation.** The finished towers change nothing about it: blue minus red is 11, 20 and 30, against 35 in the overcast light, and it was 10, 20 and 30 before. White and red are the same to the last number.
+- **The side of the tower that faces the sun** is where the blue suffers most. Blue minus red is -8, 5 and 15 there. At 3700 K the shaft is a warm grey there, and at 4300 K a cool one.
+- **What the user sees** are the pictures of the church as it is, with a plain white ground and nave. There the ground throws more light back: at 4300 K the same places have 123, 123, 145 and 189, 181, 174. The steps between the three are alike.
+- **The user has not chosen yet**, and 3700 K stays recorded until then.
 
 ## Left to other steps
 

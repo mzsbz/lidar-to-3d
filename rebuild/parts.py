@@ -145,8 +145,8 @@ class Reason:
 
     check: Check
     why: str
-    entry: int | None = None  # for the parts list and a thin surface
-    region: Region | None = None  # for the distance
+    entry: int | None = None  # for the parts list, a thin surface, and the distance of its things
+    region: Region | None = None  # for the distance of a region
     facing: Facing | None = None  # for a thin surface
 
     @property
@@ -173,7 +173,12 @@ def _reason(table: Table) -> Reason:
     check = table.word("check", Check)
     why = table.text("why")
     if check is Check.DISTANCE:
-        result = Reason(check, why, region=table.word("region", Region))
+        if table.has("region") == table.has("entry"):
+            raise table.refuse("a distance needs either a 'region' or an 'entry'")
+        if table.has("entry"):
+            result = Reason(check, why, entry=table.whole("entry"))
+        else:
+            result = Reason(check, why, region=table.word("region", Region))
     elif check is Check.PARTS_LIST:
         result = Reason(check, why, entry=table.whole("entry"))
     else:

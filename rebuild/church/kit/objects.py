@@ -49,6 +49,16 @@ def made(shape: Shape, material: str, spot: Spot | None = None, soft: float = 0.
     return thing
 
 
+def together(*things: Any) -> Any:
+    """Several objects as one that keeps their materials. It is the first of them."""
+    first = things[0]
+    with bpy.context.temp_override(
+        active_object=first, object=first, selected_editable_objects=list(things)
+    ):
+        bpy.ops.object.join()
+    return first
+
+
 def finish(thing: Any, *materials: str) -> None:
     """Its materials, and round surfaces that look round."""
     for material in materials:

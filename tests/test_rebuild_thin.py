@@ -110,7 +110,10 @@ def test_a_ledge_that_follows_the_points_passes() -> None:
 
 
 def shelf(squares: int, off: int, reasons: tuple[Reason, ...] = ()) -> Report:
-    """A shelf of so many squares, some of them 5 cm too high, before a well scanned wall."""
+    """A shelf of so many squares, some of them 5 cm too high, before a well scanned wall.
+
+    Its front is right and well scanned, so the shelf as a whole is not off: only its top is.
+    """
     wall = scene.slab((-1, 0, 0, 3, 0.4, 2))
     boards = [
         Made(
@@ -126,6 +129,10 @@ def shelf(squares: int, off: int, reasons: tuple[Reason, ...] = ()) -> Report:
     points = [
         wall.points,
         *(spread(50, 0.2 * i, -0.2, i) + np.array([0, 0, 1]) for i in range(squares)),
+        *(
+            spread(200, 0.2 * i, 0, i)[:, [0, 2, 1]] * (1, 1, 0.5) + np.array([0, -0.2, 0.9])
+            for i in range(squares)
+        ),
     ]
     place = Box.of([0, -0.2, 0.9, 0.2 * squares, 0, 1.0])
     parts = PartsList(

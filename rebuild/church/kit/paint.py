@@ -54,6 +54,14 @@ def freshen(*things: Any, share: float = 1.0) -> None:
         attributes.write(thing.data, _FRESH, "FLOAT", "POINT", values)
 
 
+def bare(*things: Any, tone: float) -> None:
+    """Wood that has no paint at all, such as old beams. The tone is that of a faded place."""
+    for thing in things:
+        for name, value in ((Mark.FADED, 1.0), (f"{Mark.FADED}_tone", tone)):
+            values = np.full(len(thing.data.vertices), value, float)
+            attributes.write(thing.data, str(name), "FLOAT", "POINT", values)
+
+
 def wood() -> Any:
     """Smooth old paint, whole except where it is marked."""
     return _wood("Painted wood", is_flaked=False)

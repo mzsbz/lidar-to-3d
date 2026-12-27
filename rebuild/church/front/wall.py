@@ -9,9 +9,9 @@ from collections.abc import Sequence
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import faces, lines, traced
-from rebuild.church.front.bodies import along, plain, slab
-from rebuild.church.kit import plaster, stone
+from rebuild.church.front import faces, lines
+from rebuild.church.kit import plaster, stone, traced
+from rebuild.church.kit.bodies import along, plain, slab
 from rebuild.church.kit.objects import made
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
@@ -82,12 +82,17 @@ _MORTAR = {
     0.20: (583, 554, 548, 550, 557, 530, 541, 535, 551, 548, 553, 568, 555, 550, 554),
 }  # fmt: skip
 
+# Beside the right tower, from one x to the other, it sinks by so many metres into the mortar of the
+# tower's cornice, which goes on at the same height. Else its end stood as a step on that.
+_MORTAR_ENDS = (7.2, 7.45), (0, 0.015)
+
 _DUST = 0.25  # how much of the red dust of the tiles lies on it
 
 # Where the low band at the foot of the gable lies along y, in millimetres, every 80 cm from -7.2.
 _FOOT = (
     225, 222, 220, 222, 229, 233, 234, 229, 228, 229, 226, 226, 227, 222, 215, 207, 201, 202, 206,
 )  # fmt: skip
+_WHITE = 0.07  # how much of that face is white, below its upper edge
 
 
 def build(site: Site) -> None:
@@ -116,6 +121,10 @@ def build(site: Site) -> None:
     site.add(mortar, "Top of the large cornice", entry=29, seen="partly seen")
     traced.put(site, [mortar], ["front-cornice-top"], {29: [mortar]}, cell=0.05)
     foot = made(along("Foot of the gable", _GABLE_PLACES, _gable_foot), kit.Material.WHITE_PLASTER)
+    foot.data.materials.append(kit.material(kit.Material.LIGHT_BLUE_PLASTER))
+    for face in foot.data.polygons:
+        _, top = _face_of_the_foot(face.center.x)
+        face.material_index = int(face.center.z < top - _WHITE)
     site.add(foot, "Foot of the gable", entry=215, seen="partly seen")
 
 
@@ -197,6 +206,7 @@ def _mortar(x: float) -> list[Pair]:
     foot, face = _cornice_foot(x)
     out = face - _uneven(_LIP_OUT, x)
     lip = [(0.40, 0.45), (0.458, 0.472), (0.4575, 0.480), (0.452, 0.487), (0.440, 0.4915)]
+    foot -= float(np.interp(x, *_MORTAR_ENDS))
     heights = [float(np.interp(x, range(-7, 8), row)) / 1000 for row in _MORTAR.values()]
     return [
         *((out - far, foot + up) for far, up in lip),
@@ -217,10 +227,16 @@ def _cornice_foot(x: float) -> tuple[float, float]:
     return foot, float(faces.WALL.at(x, foot - 0.05))
 
 
+def _face_of_the_foot(x: float) -> Pair:
+    """Where the upright face of the gable's foot lies along y, and z of its upper edge."""
+    ends = -volumes.FRONT_EDGE, volumes.FRONT_EDGE
+    face = float(np.interp(x, np.linspace(*ends, len(_FOOT)), _FOOT)) / 1000
+    return face, float(np.interp(x, ends, volumes.GABLE_FOOT_TOP))
+
+
 def _gable_foot(x: float) -> list[Pair]:
-    edge = volumes.FRONT_EDGE
-    top = float(np.interp(x, (-edge, edge), volumes.GABLE_FOOT_TOP))
-    face = float(np.interp(x, np.linspace(-edge, edge, len(_FOOT)), _FOOT)) / 1000
+    """Its face is light blue up to a corner below its edge. At the towers it goes on as high."""
+    face, top = _face_of_the_foot(x)
     # It begins inside the cornice. At the right that of the tower beside it lies 5 cm lower.
     start = float(np.interp(x, *_columns(volumes.CORNICE_RUN))) + 0.44
     # Its upper edge is worn round, and mortar slopes up from it to the gable, 8 cm behind its face.
@@ -234,6 +250,7 @@ def _gable_foot(x: float) -> list[Pair]:
     return [
         (face + 0.086, start),
         (face, start),
+        (face, top - _WHITE),
         *((face + back, top + up) for back, up in edge_points),
         (face + 0.086, top + high),
     ]

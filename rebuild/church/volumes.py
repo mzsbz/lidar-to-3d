@@ -141,15 +141,48 @@ WING_BACK = 47.57
 WING_RIDGE = 13.98
 
 
+class Plane(NamedTuple):
+    """One face of a tower: where it lies, along x or y, and how it turns and leans."""
+
+    at: float  # at the middle of its walls
+    along: float  # how much more that is for each metre to the right or to the back
+    up: float  # and for each metre up
+
+
+class Walls(NamedTuple):
+    """The four faces of a shaft or a bell chamber. Each was measured on its own.
+
+    They are flat within 1 cm. What they are uneven by is in towers/left.py and towers/right.py.
+    """
+
+    middle: tuple[float, float, float]
+    front: Plane
+    right: Plane
+    back: Plane
+    left: Plane
+
+    def corners(self, z: float) -> list[tuple[float, float]]:
+        """Their four corners at a height, from the front left one on, against the clock."""
+        pairs = [(self.front, self.left), (self.front, self.right)]
+        pairs += [(self.back, self.right), (self.back, self.left)]
+        x0, y0, z0 = self.middle
+        result = []
+        for level, upright in pairs:
+            y, x = (plane.at + plane.up * (z - z0) for plane in (level, upright))
+            far = (y - y0 + level.along * (x - x0)) / (1 - level.along * upright.along)
+            result.append((x + upright.along * far, y0 + far))
+        return result
+
+
 class Tower(NamedTuple):
     """The towers are twins, but the right one is 25 cm lower. So each has its own numbers."""
 
-    shaft: tuple[float, float, float, float]  # x0, y0, x1, y1 at half its height
-    lean: tuple[float, float]  # how far x and y move from the shaft's foot to its top
-    axis: tuple[float, float]  # x and y of the middle of drum and spire
+    shaft: Walls
+    belfry: Walls  # the bell chamber
+    axis: tuple[float, float]  # x and y of the middle of drum and spire, at the height AXIS_AT
+    axis_lean: tuple[float, float]  # and how much more they are for each metre up
     plinth: float  # its top, with the rounded moulding
     cornice: float  # the top of the large cornice
-    belfry: tuple[float, float, float, float]  # x0, y0, x1, y1 of the bell chamber
     string: float  # the narrow moulding over the bell chamber
     eaves: float  # the top of the gabled cornice at the corners
     gable: float  # the tops of the four gables
@@ -159,33 +192,60 @@ class Tower(NamedTuple):
     rod: float  # the top of the rod
 
 
+AXIS_AT = 23.0  # half the height of the spires
+
+# Of the sides towards the nave only a strip 5 cm wide is seen at the shafts, beside the front.
 LEFT_TOWER = Tower(
-    shaft=(-11.77, -0.11, -7.20, 4.48),
-    lean=(0.0, -0.10),
-    axis=(-9.51, 1.96),
+    shaft=Walls(
+        (-9.52, 1.91, 6.5),
+        front=Plane(-0.1141, -0.0010, -0.0151),
+        right=Plane(-7.2130, 0.0, 0.0016),
+        back=Plane(4.4553, -0.0055, -0.0135),
+        left=Plane(-11.7520, 0.0007, -0.0013),
+    ),
+    belfry=Walls(
+        (-9.52, 1.91, 14.5),
+        front=Plane(0.0922, -0.0049, -0.0214),
+        right=Plane(-7.5612, -0.0027, 0.0020),
+        back=Plane(3.9950, -0.0096, -0.0126),
+        left=Plane(-11.4380, -0.0041, -0.0084),
+    ),
+    axis=(-9.52, 1.91),
+    axis_lean=(-0.003, -0.011),
     plinth=2.20,
     cornice=11.68,
-    belfry=(-11.44, 0.08, -7.555, 4.06),
     string=17.05,
     eaves=17.65,
-    gable=19.15,
+    gable=19.16,
     drum=20.36,
-    spire=21.70,
+    spire=21.75,
     tip=25.62,
     rod=27.43,
 )
 RIGHT_TOWER = Tower(
-    shaft=(7.25, -0.14, 11.79, 4.43),
-    lean=(0.11, -0.10),
-    axis=(9.79, 1.97),
+    shaft=Walls(
+        (9.80, 1.94, 6.5),
+        front=Plane(-0.1479, -0.0028, -0.0130),
+        right=Plane(11.7945, -0.0057, 0.0177),
+        back=Plane(4.3859, 0.0134, -0.0126),
+        left=Plane(7.2670, 0.0, 0.0200),
+    ),
+    belfry=Walls(
+        (9.80, 1.94, 14.5),
+        front=Plane(0.0878, -0.0025, -0.0200),
+        right=Plane(11.5984, 0.0031, 0.0254),
+        back=Plane(3.9760, 0.0039, -0.0052),
+        left=Plane(7.7056, 0.0075, 0.0118),
+    ),
+    axis=(9.80, 1.94),
+    axis_lean=(0.022, -0.012),
     plinth=2.03,
     cornice=11.50,
-    belfry=(7.705, 0.07, 11.61, 4.01),
     string=16.80,
-    eaves=17.40,
-    gable=18.90,
+    eaves=17.50,
+    gable=18.99,
     drum=20.05,
-    spire=21.45,
+    spire=21.50,
     tip=25.37,
     rod=27.25,
 )
@@ -348,34 +408,45 @@ def _octagon(middle: tuple[float, float], half: float) -> Outline:
 
 
 def _tower(side: str, tower: Tower) -> list[Shape]:
-    x0, y0, x1, y1 = tower.shaft
-    a0, b0, a1, b1 = tower.belfry
-    axis, middle = tower.axis, ((a0 + a1) / 2, (b0 + b1) / 2)
-    # How far the large cornice stands out at both ends. It returns over the front.
-    ends = (0.41, 0.40) if side == "left" else (0.31, 0.54)
+    a0, b0, a1, b1 = _ends(tower.belfry.corners(tower.eaves))
+    middle = ((a0 + a1) / 2, (b0 + b1) / 2)
     eaves = (a0 - 0.24, b0 - 0.30, a1 + 0.24, b1 + 0.20)
     gables = [(-1.13, tower.eaves), (1.13, tower.eaves), (0.0, tower.gable)]
     wide = [[(centre + offset, z) for offset, z in gables] for centre in middle]
     name = f"Rough {side}"
+    x0, y0, x1, y1 = _ends(tower.shaft.corners(tower.plinth))
     left, right = x0 - 0.13, x1 + 0.13
     if side == "left":
         right = PLINTH_SIDE.left
     else:
         left = PLINTH_SIDE.right
+    lip = CORNICE_PROFILE[-1][0]
+    foot = tower.cornice - 0.55
+    shaft = tower.shaft.corners(foot)
+
+    def upright(part: str, walls: Walls, foot: float, top: float) -> Shape:
+        return loft(f"{name} {part}", Axis.Z, [(z, walls.corners(z)) for z in (foot, top)])
+
+    def eight(z: float, half: float) -> tuple[float, Outline]:
+        x, y = (
+            at + lean * (z - AXIS_AT) for at, lean in zip(tower.axis, tower.axis_lean, strict=True)
+        )
+        return z, _octagon((x, y), half)
+
     return [
-        box(f"{name} plinth", (left, y0 - 0.12, 0.6, right, y1 + 0.2, tower.plinth)),
-        box(f"{name} shaft", (x0, y0, 0.6, x1, y1, tower.cornice - 0.1)),
+        box(f"{name} plinth", (left, y0 - 0.14, 0.6, right, y1 + 0.18, tower.plinth)),
+        upright("shaft", tower.shaft, 0.6, tower.cornice - 0.1),
         loft(
             f"{name} cornice",
             Axis.Z,
             [
-                (tower.cornice - 0.55, _square((x0, y0, x1, y1))),
-                (tower.cornice - 0.30, _square(_wider(tower.shaft, ends, 0.7))),
-                (tower.cornice - 0.08, _square(_wider(tower.shaft, ends, 1.0))),
-                (tower.cornice, _square(_wider(tower.shaft, ends, 1.0))),
+                (foot, shaft),
+                (tower.cornice - 0.30, _wider(shaft, 0.7 * lip)),
+                (tower.cornice - 0.08, _wider(shaft, lip)),
+                (tower.cornice, _wider(shaft, lip)),
             ],
         ),
-        box(f"{name} belfry", (a0, b0, tower.cornice - 0.2, a1, b1, tower.eaves - 0.1)),
+        upright("belfry", tower.belfry, tower.cornice - 0.2, tower.eaves - 0.1),
         box(f"{name} eaves", (eaves[0], eaves[1], tower.eaves - 0.25, *eaves[2:], tower.eaves)),
         extruded(f"{name} gables to the front", wide[0], Axis.Y, eaves[1], eaves[3]),
         extruded(f"{name} gables to the sides", wide[1], Axis.X, eaves[0], eaves[2]),
@@ -383,39 +454,43 @@ def _tower(side: str, tower: Tower) -> list[Shape]:
             f"{name} drum",
             Axis.Z,
             [
-                (tower.eaves, _octagon(axis, 1.47)),
-                (tower.drum - 0.34, _octagon(axis, 1.47)),
-                (tower.drum - 0.14, _octagon(axis, 1.64)),
-                (tower.drum, _octagon(axis, 1.64)),
+                eight(tower.eaves, 1.43),
+                eight(tower.drum - 0.34, 1.43),
+                eight(tower.drum - 0.14, 1.64),
+                eight(tower.drum, 1.64),
             ],
         ),
         loft(
             f"{name} spire",
             Axis.Z,
             [
-                (tower.drum, _octagon(axis, 1.33)),
-                (tower.drum + 0.27, _octagon(axis, 1.32)),
-                (tower.drum + 0.45, _octagon(axis, 1.10)),
-                (tower.drum + 0.65, _octagon(axis, 0.94)),
-                (tower.drum + 0.85, _octagon(axis, 0.87)),
-                (tower.drum + 1.00, _octagon(axis, 0.88)),
-                (tower.spire - 0.18, _octagon(axis, 1.02)),
-                (tower.spire, _octagon(axis, 1.02)),
-                (tower.tip - 0.47, _octagon(axis, 0.16)),
-                (tower.tip - 0.36, _octagon(axis, 0.23)),
-                (tower.tip - 0.12, _octagon(axis, 0.23)),
-                (tower.tip, _octagon(axis, 0.08)),
+                eight(tower.drum, 1.31),
+                eight(tower.drum + 0.27, 1.31),
+                eight(tower.drum + 0.45, 1.10),
+                eight(tower.drum + 0.65, 0.94),
+                eight(tower.drum + 0.85, 0.87),
+                eight(tower.drum + 1.00, 0.88),
+                eight(tower.spire - 0.20, 1.00),
+                eight(tower.spire, 0.99),
+                eight(tower.tip - 0.47, 0.15),
+                eight(tower.tip - 0.36, 0.22),
+                eight(tower.tip - 0.12, 0.22),
+                eight(tower.tip, 0.08),
             ],
         ),
     ]
 
 
-def _wider(
-    shaft: tuple[float, float, float, float], ends: tuple[float, float], share: float
-) -> tuple[float, float, float, float]:
-    """The outline of the large cornice, of which this share stands out from the shaft."""
-    x0, y0, x1, y1 = shaft
-    return (x0 - ends[0] * share, y0 - 0.51 * share, x1 + ends[1] * share, y1 + 0.43 * share)
+def _ends(corners: Outline) -> tuple[float, float, float, float]:
+    """The box around an outline: its lowest x and y and its highest."""
+    x, y = zip(*corners, strict=True)
+    return min(x), min(y), max(x), max(y)
+
+
+def _wider(corners: Outline, out: float) -> Outline:
+    """Four corners, from the front left one on, moved outwards along both sides."""
+    ways = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    return [(x + a * out, y + b * out) for (x, y), (a, b) in zip(corners, ways, strict=True)]
 
 
 def _square(ends: tuple[float, float, float, float]) -> Outline:
@@ -445,7 +520,8 @@ def _nave_roof(y: float, left: float, right: float) -> Outline:
 
 
 def _nave() -> list[Shape]:
-    start = LEFT_TOWER.shaft[3] - 0.05
+    start = 4.43  # of the roof
+    inside = RIGHT_TOWER.shaft.corners(10.6)[2][1] - 0.03  # the towers, whose backs lean forward
     foot, top = NAVE_RIGHT, NAVE_RIGHT_TOP
     end = NAVE_BACK - 0.1  # the low walls end inside the back wall, which closes the gutters
     walls = [
@@ -461,7 +537,7 @@ def _nave() -> list[Shape]:
         (-11.0, 11.62),
     ]  # fmt: skip
     return [
-        extruded("Rough nave walls", walls, Axis.Y, start, NAVE_BACK),
+        extruded("Rough nave walls", walls, Axis.Y, inside, NAVE_BACK),
         loft(
             "Rough nave roof between the towers",
             Axis.Y,
@@ -479,7 +555,7 @@ def _nave() -> list[Shape]:
             loft(
                 f"Rough cornice of the nave, {side}",
                 Axis.Y,
-                [(start, low), (NAVE_BACK + 0.2, [(x, z + 0.08) for x, z in low])],
+                [(inside, low), (NAVE_BACK + 0.2, [(x, z + 0.08) for x, z in low])],
             )
             for side, low in (("left", left), ("right", right))
         ),
@@ -489,7 +565,7 @@ def _nave() -> list[Shape]:
                 Axis.Y,
                 [
                     (y, [(x0, foot), (x1, foot), (x1, top), (x0, top)])
-                    for y, top in ((start, tops[0]), (end, tops[1]))
+                    for y, top in ((inside, tops[0]), (end, tops[1]))
                 ],
             )
             for side, x0, x1, foot, tops in (

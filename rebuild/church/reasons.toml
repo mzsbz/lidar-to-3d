@@ -65,3 +65,199 @@ check = "thin surface"
 entry = 215
 facing = "up"
 why = "Mortar slopes up from the edge of the band to the gable, as the sections show. The points are single ones inside the band, 3 to 5 cm behind its face and some 10 cm below that slope."
+
+[[reason]]
+check = "thin surface"
+entry = 41
+facing = "up"
+why = "Two of three squares are the flat top of the blue shaft, hidden inside the narrow moulding (45). The others are the foot of the hole for the sunk panel, hidden behind that panel (42). The points are single ones inside the masonry, 4 to 10 cm behind its face."
+
+[[reason]]
+check = "thin surface"
+entry = 42
+facing = "front"
+why = "The panel is a body as thick as the wall, and these are its edges, which lie inside the shaft (41) beside it. The points are single ones inside the shaft, 4 to 5 cm behind its face, all along the edge at y 1. A few on the right side lie behind the panel."
+
+[[reason]]
+check = "thin surface"
+entry = 42
+facing = "back"
+why = "The other edge of the same panels, at y 3.3, also inside the shaft (41). The points are single ones there, 4 to 5 cm behind its face. A few on the right side lie behind the panel."
+
+[[reason]]
+check = "thin surface"
+entry = 42
+facing = "left"
+why = "The left edges of the panels at the front, inside the shaft (41) beside them. The points are single ones there, 4 to 7 cm behind its face."
+
+[[reason]]
+check = "thin surface"
+entry = 42
+facing = "up"
+why = "Many of these squares are the flat top of the panels, inside the shaft (41), and the points are single ones there, 5 to 10 cm behind its face. The others are the foot of the holes for the round windows. There the points lie on the panes and up to 5 cm behind them, inside the tower."
+
+[[reason]]
+check = "thin surface"
+entry = 46
+facing = "back"
+why = "The blue is paint on the wall, built 2 cm thick. The points are single ones inside the wall, 4 to 9 cm behind its face."
+
+[[reason]]
+check = "distance"
+entry = 13
+why = "The door stood open when it was scanned, and it is built closed. Four of five points that are nearest to the left leaf lie at its hinge, x -1.35 to -1.29, on the side of the opening that the closed leaf covers. The scan has next to nothing where its face is."
+
+[[reason]]
+check = "thin surface"
+entry = 49
+facing = "back"
+why = "Nine of ten points in these squares are from the air. They lie 4 to 13 cm behind the backs of both chambers, everywhere and to the same side, while the points from the ground lie 1 mm from the walls."
+
+[[reason]]
+check = "thin surface"
+entry = 50
+facing = "back"
+why = "At the backs of both towers the points are from the air and lie 3 to 14 cm too far back, while those from the ground lie 3 mm from the foot. The others are single ones inside the front walls, near the hidden inner side of the foot."
+
+[[reason]]
+check = "thin surface"
+entry = 50
+facing = "up"
+why = "The slope of the white edge is seen by few points, nearly all from the air. They lie 2 to 6 cm behind it in the wall, on the right tower also too low. The points from the ground lie 3 mm from the foot."
+
+[[reason]]
+check = "thin surface"
+entry = 50
+facing = "right"
+why = "Two of five squares are the hidden inner side of the foot, at the left side of the left tower, and the points are single ones in the wall. The others lie at the right side of the right tower, where the foot meets the mortar (48), with points from the air 3 cm in front of both."
+
+[[reason]]
+check = "thin surface"
+entry = 50
+facing = "down"
+why = "The under side of the rounded edge is 1 cm wide. The points are from the air and lie 2 to 4 cm beside it, inside the foot and the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 51
+facing = "back"
+why = "The stones are paint on the wall, built 2 cm thick. At the fronts these squares are their hidden inner sides, with points from the air 3 to 6 cm behind them. At the backs the points from the air lie 5 to 12 cm too far back, while those from the ground lie less than 1 mm from the stones."
+
+[[reason]]
+check = "thin surface"
+entry = 52
+facing = "back"
+why = "These are the narrow jambs of the openings at the sides. The points are nearly all from the air and lie 4 to 8 cm behind them, in the wall. The points from the ground lie 2 to 9 mm from the openings."
+
+[[reason]]
+check = "thin surface"
+entry = 53
+facing = "up"
+why = "Only points from the air show the floors. Most of them lie within 2 cm of 13.69 m on the left and 13.52 m on the right. Above that they scatter by 4 to 15 cm, most near the walls, so there is probably dirt on the floor. It is built level."
+
+[[reason]]
+check = "thin surface"
+entry = 58
+facing = "front"
+why = "At both towers the points from the air lie 4 to 10 cm too far back and 2 to 7 cm too near to the nave. Moved back by this much, those of these squares lie 1 cm from the drums. The points from the ground lie 2 to 3 mm from them, and these squares have few of those."
+
+[[reason]]
+check = "thin surface"
+entry = 58
+facing = "left"
+why = "At both towers the points from the air lie 4 to 10 cm too far back and 2 to 7 cm too near to the nave. Moved back by this much, those of these squares lie 1 cm from the drums. The points from the ground lie 2 to 3 mm from them, and these squares have few of those."
+
+[[reason]]
+check = "thin surface"
+entry = 58
+facing = "up"
+why = "This is the flat top of the drums, hidden under their cornices (59) and the feet of the spires (60). The points lie on top of the cornices, some 16 cm above."
+
+[[reason]]
+check = "thin surface"
+entry = 60
+facing = "up"
+why = "Nobody on the ground sees the tops of the feet, so only points from the air show them. At both towers the points from the air lie 4 to 10 cm too far back and 2 to 7 cm too near to the nave. Moved back by this much, they lie 2 to 2.5 cm from the feet, instead of 6 cm."
+
+[[reason]]
+check = "thin surface"
+entry = 60
+facing = "front"
+why = "At both towers the points from the air lie 4 to 10 cm too far back and 2 to 7 cm too near to the nave. Moved back by this much, those of these squares lie 1.2 cm from the feet. The points from the ground lie 2 to 5 mm from them, and these squares have few of those."
+
+[[reason]]
+check = "thin surface"
+entry = 60
+facing = "back"
+why = "At both towers the points from the air lie 4 to 10 cm too far back and 2 to 7 cm too near to the nave. Moved back by this much, those of these squares lie 1.2 to 1.7 cm from the feet. The points from the ground lie 2 to 5 mm from them, and these squares have few of those."
+
+[[reason]]
+check = "thin surface"
+entry = 60
+facing = "left"
+why = "At both towers the points from the air lie 4 to 10 cm too far back and 2 to 7 cm too near to the nave. Moved back by this much, those of these squares lie 1 to 1.8 cm from the feet. The points from the ground lie 2 to 5 mm from them, and these squares have few of those."
+
+[[reason]]
+check = "thin surface"
+entry = 60
+facing = "right"
+why = "At both towers the points from the air lie 4 to 10 cm too far back and 2 to 7 cm too near to the nave. Moved back by this much, those of these squares lie 1.1 to 1.4 cm from the feet. The points from the ground lie 2 to 5 mm from them, and these squares have few of those."
+
+[[reason]]
+check = "thin surface"
+entry = 216
+facing = "back"
+why = "Only points from the air show these beams. They scatter by 3 to 10 cm around them, to all sides alike, so no other place fits them better."
+
+[[reason]]
+check = "thin surface"
+entry = 216
+facing = "front"
+why = "As at their backs: only points from the air, which scatter by 3 to 10 cm to all sides alike."
+
+[[reason]]
+check = "distance"
+entry = 51
+why = "At the corner of the right tower between its back and the nave, half of the points are from the air and lie 6 cm too far back, as at all of the backs. The points from the ground lie 1 mm from the stones."
+
+[[reason]]
+check = "distance"
+entry = 66
+why = "In the front bell of the right tower the scan shows two lumps side by side. One clapper is built, at the lump that hangs in the middle, and the points there lie 5 mm from it. The other lump, 7 to 18 cm to the right of it, is left out, and most of the points are its."
+
+[[reason]]
+check = "distance"
+entry = 73
+why = "The wire is 9 mm thick, and about half of the points nearest to it on the spire, the drum and the bell chamber are not its own. They are from the air, belong to the walls behind it and lie up to 8 cm outside them, as at all of the backs. The points from the ground lie 6 to 7 mm from the wire. On the shaft the points are those of the side wall of the nave, which touches the wire and is not built yet. Without them the median is 3 mm."
+
+[[reason]]
+check = "distance"
+entry = 74
+why = "The wire is 9 mm thick, and about half of the points nearest to it on the spire, the drum and the bell chamber are not its own. They are from the air, belong to the walls behind it and lie up to 8 cm outside them, as at all of the backs. The points from the ground lie 7 to 13 mm from the wire. On the shaft the points are those of the side wall of the nave, which touches the wire and is not built yet. Without them the median is 3 mm."
+
+[[reason]]
+check = "distance"
+entry = 216
+why = "Only points from the air show these beams. They scatter by 3 to 10 cm around them, to all sides alike, so no other place fits them better."
+
+[[reason]]
+check = "distance"
+entry = 218
+why = "The points from the ground lie 1 to 8 mm from the three posts that they show. The points from the air scatter by 4 to 10 cm around all four, and the one at the back right is seen by nothing else."
+
+[[reason]]
+check = "distance"
+entry = 222
+why = "The vane of the right tower turned between the scans. It is built as the position with the most points shows it, and those 130 lie 4 mm from the sheet. Another 30 show it 21 degrees further round, 8 cm away, and the 110 from the air scatter by 2 cm. No single position fits all of them."
+
+# These two go when the side walls of the nave are built (the change rebuild-nave).
+[[reason]]
+check = "distance"
+entry = 75
+why = "Clamps 3 and 4 of the left tower and clamp 3 of the right one hold the conductor in the corner between the shaft and the side wall of the nave. That wall touches them and is not built yet (the change rebuild-nave), so its points, 3 to 7 cm away, count as theirs. This reason goes when the nave is merged."
+
+[[reason]]
+check = "thin surface"
+entry = 73
+facing = "right"
+why = "Beside the shaft the wire touches the side wall of the nave, which is not built yet (the change rebuild-nave). The points of these squares are that wall's. This reason goes when the nave is merged."

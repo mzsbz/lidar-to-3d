@@ -9,10 +9,9 @@ from typing import Any, NamedTuple
 import numpy as np
 
 from rebuild.church import kit, volumes
-from rebuild.church.front import traced
-from rebuild.church.front.bodies import At, along, floor, inset, nearest, plain
-from rebuild.church.front.faces import Face, curve
-from rebuild.church.kit import stone
+from rebuild.church.kit import stone, traced
+from rebuild.church.kit.bodies import At, along, floor, inset, nearest, plain
+from rebuild.church.kit.faces import Face, curve
 from rebuild.church.kit.objects import made
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
@@ -137,7 +136,8 @@ def build(site: Site) -> None:
     cement = kit.Material.CEMENT
     platform = made(_platform(), cement)
     site.add(platform, "Platform", entry=4, seen="seen")
-    landing = _cast(_landing(), len(_STEPS) + 1)
+    # The scan shows no joint between the landing and the platform, so their clouds run on.
+    landing = _cast(_landing(), 0)
     site.add(landing, "Landing before the door", entry=4, seen="seen")
     # Each step was cast by itself.
     steps = [_cast(_step(i), i + 1) for i in range(len(_STEPS))]

@@ -206,6 +206,25 @@ def test_reasons(tmp_path: Path) -> None:
     ]
 
 
+def test_a_reason_for_the_distance_of_a_thing_names_its_entry(tmp_path: Path) -> None:
+    path = tmp_path / "reasons.toml"
+    path.write_text(REASONS.replace('region = "rear_wing"', "entry = 13"))
+
+    reason = read_reasons(path)[0]
+
+    assert reason == Reason(Check.DISTANCE, "A tree hides this wall", entry=13)
+    assert reason.subject == (Check.DISTANCE, 13, None, None)
+
+
+@pytest.mark.parametrize("subject", ["", 'region = "front"\nentry = 13'], ids=["none", "both"])
+def test_a_reason_for_the_distance_of_a_region_or_a_thing(tmp_path: Path, subject: str) -> None:
+    path = tmp_path / "reasons.toml"
+    path.write_text(REASONS.replace('region = "rear_wing"', subject))
+
+    with pytest.raises(LidarTo3dError, match=r"\[\[reason\]\] 1: .*'region' or an 'entry'"):
+        read_reasons(path)
+
+
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [

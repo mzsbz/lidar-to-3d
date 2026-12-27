@@ -83,6 +83,10 @@ SAMPLES: list[Sample] = [
         360, (11.0, -3.3, 2.9), (9.45, -0.1, 2.6),
     ),
     _of_a_plaster(
+        "light-blue-plaster", "Light blue foot of a bell chamber",
+        (-11.5, -0.1, 11.6, -9.7, 0.4, 12.9), 500, (-9.6, -2.6, 12.9), (-10.6, 0.05, 12.25),
+    ),
+    _of_a_plaster(
         "cream-plaster", "Cream plaster of a spire", (-10.65, 0.8, 21.4, -8.4, 2.2, 23.4), 400,
         (-7.9, -2.3, 22.0), (-9.5, 1.3, 22.4),
     ),
@@ -90,6 +94,11 @@ SAMPLES: list[Sample] = [
         "cornice", "Cornice, where white meets blue", Side.FRONT,
         (10.15, -1.0, 10.45, 12.5, 0.3, 11.6), 400, (13.0, -2.9, 10.3), (11.3, -0.2, 11.0),
         42,
+    ),
+    _of_a_builder(
+        "crumbled-cornice", "Cornice with crumbled lime", Side.TOP,
+        (8.9, -0.75, 11.2, 10.4, -0.1, 11.6), 400, (10.75, -1.7, 11.95), (9.82, -0.6, 11.4),
+        45,
     ),
     _of_a_builder(
         "front-window", "Front window with its balcony", Side.FRONT,
@@ -108,6 +117,11 @@ SAMPLES: list[Sample] = [
     ),
     _of_a_builder(
         "tower-window", "Round window of a tower", Side.FRONT,
+        (-10.1, -0.3, 8.6, -8.85, 0.2, 9.85), 400, (-8.7, -2.4, 9.0), (-9.484, -0.1, 9.233),
+        50,
+    ),
+    _of_a_builder(
+        "tower-window-panes", "The same with its light panes", Side.FRONT,
         (-10.1, -0.3, 8.6, -8.85, 0.2, 9.85), 400, (-8.7, -2.4, 9.0), (-9.484, -0.1, 9.233),
         50,
     ),

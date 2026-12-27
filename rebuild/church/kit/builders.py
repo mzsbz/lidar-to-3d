@@ -6,7 +6,7 @@ A builder returns objects in a hierarchy of their own. The region gives the topm
 
 from rebuild.church.kit.balconies import balcony
 from rebuild.church.kit.doors import Leaf, Panel, Strip, door, leaf
-from rebuild.church.kit.mouldings import moulding
+from rebuild.church.kit.mouldings import Broken, moulding
 from rebuild.church.kit.objects import Spot, hand_over
 from rebuild.church.kit.relief import arc
 from rebuild.church.kit.roofs import tiled_roof
@@ -27,6 +27,7 @@ BUILDERS = (window, round_window, balcony, door, leaf, moulding, tiled_roof)
 __all__ = [
     "BUILDERS",
     "Bar",
+    "Broken",
     "Disc",
     "Frame",
     "Leaf",
