@@ -51,7 +51,7 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 2. List, seams and large shapes of both regions (`modeller`)
 
-- [ ] 2.1 Go over both regions in close views and views of the points, and compare with their entries. Name what the list does not have, such as cables, hooks and pipes. A thing gets the next free number from 260 on with a note, a mark is kept for its wall. Settle what is on the building and what is only in the scan (design 1).
+- [x] 2.1 Go over both regions in close views and views of the points, and compare with their entries. Name what the list does not have, such as cables, hooks and pipes. A thing gets the next free number from 260 on with a note, a mark is kept for its wall. Settle what is on the building and what is only in the scan (design 1).
   Verify: the report lists every find with a picture and what became of it, `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_parts.py` passes, and `git diff 997bb91 -- rebuild/church/parts.toml` changes neither `reviewed` nor an old number.
 - [ ] 2.2 Measure walls, roofs and each seam of design 6. First adapt the tests that compare the volumes, then correct the numbers and rough shapes of nave and wing in `rebuild/church/volumes.py`, and nothing of the towers.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py` fails before the volumes change and passes after it. The report has a table with the old and new value of each number and the section that it comes from.
