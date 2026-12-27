@@ -123,7 +123,9 @@ Measured at the scan. The towers' numbers are only read.
 | Upper roof at that wall | z 11.94 to 13.48 left, 11.89 to 13.46 right | the slatted opening (115) stands above |
 | Low roofs at the upper walls | measured in group 2 | mortar strips |
 | Paving at the left rear door | in the section at y 27.0 it rises from z 1.38 at x -12 over 1.46 to 1.49 at x -11.4 to 1.555 at x -10.92, and to 1.57 at the leaves (x -10.63), whose foot is at z 1.585 | belongs to the surroundings: the rough path (172) lies about 10 cm too low there and leaves a black gap below the leaves. It has to rise to them |
-| Paving at the other side doors | left front z 1.217 to 1.28 before the step (268, foot at z 1.15). Right front, y 8.3: z 1.21 to 1.23 from x 10.6 to 11.97. Right rear, y 26.9: z 1.38 from x 10.62 to 10.9, falling to 1.17 at x 12 | the surroundings meet these heights |
+| Paving at the right rear door | in the section at y 26.9 it lies at z 1.38 from the leaves (x 10.62) to x 10.9, and falls over 1.33 at x 11.1 and 1.27 at x 11.5 to 1.17 at x 12. The leaves end at z 1.385 | belongs to the surroundings, as on the left: the rough ground begins only at x 10.8 and lies 10 cm too low there, which leaves a black gap below these leaves too |
+| Paving at the other side doors | left front z 1.217 to 1.28 before the step (268, foot at z 1.15). Right front, y 8.3: z 1.21 to 1.23 from x 10.6 to 11.97 | the surroundings meet these heights |
+| Ledge behind the cover of the curved gable (33) | in *belfry* the scan shows it shaded, with a light edge. The front built it clean and light | belongs to the front, whose region this change does not touch. For a later step, when the user has judged the front |
 
 **Entry 30** fails today at its hidden back, with the reason that the nave's roof is missing. With a trial roof between the towers 170 of its 291 squares were still more than 3 cm off, so the failure will probably stay. Then its reason is written new, after a look at a section. The same holds for any other reason that names the nave.
 
@@ -237,6 +239,27 @@ Each group of `modeller` goes through the table of what makes a picture look unr
 Tools and kit are tested as always, first failing. The regions are tested as a whole in the test of the real church, marked `blender`: every entry as often as it has places, a material for each part, and the budgets. Without Blender: left and right share no table, and the volumes fit. `test_the_empty_regions_of_the_church` fails as soon as one of the regions builds a part, so group 2 repairs it.
 
 After each group run only `ruff`, `pyright`, the tests of the touched files and `build --twice`, as the user settled. The full gates run once, in group 10.
+
+### 15. Settled while building
+
+**An exception to the check of task 5.1.** It asks for sections of the roof at y 6, 14, 22 and 30 in which the lines of scan and church lie within 2 cm of each other. They do, at the edges, the ridge and the slopes. The lower 30 to 50 cm of the outer faces of the low walls (105) do not: there the scan's line lies further in.
+
+| Section | Left, scan further in by | Right |
+| --- | --- | --- |
+| y 6 | 4.6 cm | 5 cm |
+| y 14 | 5 cm | 5 cm |
+| y 22 | 3 cm | 4.6 cm |
+| y 30 | 3 cm | 4 cm |
+
+Only the scanner in the air saw that strip, from steeply above. The one on the ground did not, because the cornice hides it: the step lies exactly at its line of sight. Where both saw a face they differ by the same amount, as on the left wall behind the tree at y 14, where the air alone puts the whole height 4.5 cm further in, while the face beside it, seen from the ground too, fits within 5 mm. So the step is a difference between two scanners and not a groove in the wall, and the face stays where both saw it. Decided by the parent on 2026-12-28.
+
+**Found in the pictures of group 5, and done later:**
+
+| What | Where |
+| --- | --- |
+| Low walls, outside: in the scan the upper part of the panels is mostly light, and the lower part above the moulding an almost closed dark band with an uneven upper edge. The church has dark runs over the full height | at the start of group 7, because the low walls of the wing use the same recipe. First measure how the dark share changes with the height, on both sides |
+| Tiles with growth: in the scan the dark patches are short and blocky, often one tile wide and one or two rows deep, and gather in some areas. The church has thin long dashes, spread evenly. The amount is right | in the rounds of group 9: only shape and grouping |
+| The rows of the tiles in *belfry* are fainter than in the scan | stays |
 
 ## Risks / Trade-offs
 
