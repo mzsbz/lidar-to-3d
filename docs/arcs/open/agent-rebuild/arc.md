@@ -1,7 +1,7 @@
 status: filling
 opened: 2026-12-25
 map: map.md
-amendments: 0
+amendments: 1
 
 # Agent rebuild
 
@@ -58,6 +58,12 @@ The same day, with the kit:
 2026-12-27, with the front:
 
 - What was invented on it, what stayed in doubt and what was decided in the user's place is listed in [2026-12-27-front.md](2026-12-27-front.md).
+
+The same day, with the plan of the nave:
+
+- Nave and rear wing are built at the same time as the towers, by a second `modeller`, and before the user judges front and towers. This is the first [amendment of the map](map.md#amendments).
+- Both regions are one change, `rebuild-nave`, and the back gets the full standard too.
+- The full gates run only at the end of the change, and there are no questions in between.
 
 ## Progress
 
