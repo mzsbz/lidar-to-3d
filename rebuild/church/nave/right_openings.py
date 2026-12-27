@@ -220,9 +220,9 @@ DOORS = (
 )
 
 ROUND_WINDOW = Round(
-    outer=(17.785, 4.898, 0.707), inner=(17.767, 4.897, 0.516),
+    outer=(17.768, 4.910, 0.712), inner=(17.767, 4.897, 0.516),
     face=(10.8715, 0.0009, 0.0174), proud=0.043, bars_at=0.080,
-    crossing=(17.771, 4.896), spacing=0.2586,
+    crossing=(17.771, 4.896), spacing=0.2586, bars=(0.0165, 0.0125),
 )
 
 # Where the hooks sit on the frames of the windows, along and up, and the number of the window.

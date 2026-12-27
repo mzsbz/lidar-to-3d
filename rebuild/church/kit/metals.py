@@ -2,7 +2,10 @@
 
 Where each colour comes from:
 
-- bare metal: the diagonal bars of the round window in the right nave wall
+- bare metal: the diagonal bars of the round window in the right nave wall, as the scan's mesh shows
+  them, where they are mixed with the dark behind them
+- grey metal: the same bars in the scan's points. They have 0.33, 0.31 and 0.34 times the light of
+  the white ring around them
 - bronze: the front bell of the left tower. It hangs in the shade, so all that is sure is that it is
   dark and brown.
 
@@ -31,6 +34,27 @@ def bare() -> Any:
     colour = s.shaken(colour, s.times(mottle, 0.05), s.times(grain, 0.04))
     height = s.total(s.times(mottle, 0.00008), s.times(grain, 0.00002))
     n.finish(colour, 0.62, n.bump(height, 1.0), Metallic=0.45, Specular_IOR_Level=0.4)
+    return result
+
+
+def grey() -> Any:
+    """The bars of the nave's round windows: dull and grey, with traces of rust."""
+    name = "Grey metal"
+    result = bpy.data.materials.get(name)
+    if result is not None:
+        return result
+    result = bpy.data.materials.new(name)
+    s = Patterns(result)
+    n = s.n
+    patch = s.clouds(7, 311, 6, 0.6)
+    mottle = s.clouds(60, 312, 6, 0.66)
+    grain = s.clouds(300, 313, 2, 0.5)
+    colour = n.mix(n.step(patch, -2.0, 2.0), srgb(164, 163, 160), srgb(140, 139, 137))
+    rust = s.total(patch, s.times(mottle, 0.8))
+    colour = s.veil(colour, srgb(122, 104, 92), rust, 1.0, 3.2, 0.5)
+    colour = s.shaken(colour, s.times(mottle, 0.05), s.times(grain, 0.04))
+    height = s.total(s.times(mottle, 0.00008), s.times(grain, 0.00002))
+    n.finish(colour, 0.7, n.bump(height, 1.0), Metallic=0.0, Specular_IOR_Level=0.3)
     return result
 
 

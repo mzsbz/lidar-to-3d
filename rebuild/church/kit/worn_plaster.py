@@ -1,0 +1,295 @@
+"""The plaster of the nave, which nobody has painted for a long time. Runs in Blender only.
+
+It is made like the other ones in plaster.py, with what their walls do not have:
+
+- `flaked`, the red of the long walls. Near the ground a strong orange covers it, and higher up that
+  lies in patches between the paler reds. In a few places the wall was scraped down to an old ochre.
+  `orange` and `ochre` say where.
+- The repairs in it have soft rims, and thin paint ran or was brushed over many of them. `wash` says
+  how much, and how light the mortar is there.
+- `worn_white`, the frames of its windows and doors. Its repairs are flakes with a clear border, and
+  its thin cement is rust. `chip` says where small flakes came off as well.
+
+Which place has how much of each was read from the scan. How a patch is torn, and where in it the
+small flakes are, is invented.
+"""
+
+from collections.abc import Sequence
+from dataclasses import astuple, dataclass, replace
+from functools import cached_property
+from typing import Any
+
+import bpy  # pyright: ignore[reportMissingImports]
+import numpy as np
+
+from rebuild.church.kit import plaster
+from rebuild.church.kit.plaster import RED, WHITE, Paint, Plaster
+from rebuild.for_blender.nodes import srgb
+from rebuild.outlines import Mark
+from rebuild.views import Side
+
+# Beside a white frame in the same photo the orange has 5 to 7 times as much red as blue light in
+# it, and the usual red 2.5 to 3. Seen at y 13.55, z 2.58 and y 14.7, z 1.75 of the right wall.
+_ORANGE = srgb(202, 120, 73), srgb(187, 103, 61)
+_WASHED = srgb(170, 78, 56)  # where the orange is gone from the red below it, near the ground
+_OCHRE = srgb(198, 158, 112)
+# Its tones come from the scan, as tints, so its own clouds are weaker than those of the sample.
+_FLAKED = replace(RED, name="flaked red", stir=0.6)
+_CLIMB = 35  # degrees, of its ledges
+# Rust ran from three bars of the first balcony on the right of the nave. The darkest quarter of its
+# points has 0.49, 0.40 and 0.36 times the red, green and blue light of the white beside it, and the
+# photo is blurred there, so the colour is a little deeper.
+_WORN_WHITE = replace(WHITE, name="worn white", slurry=srgb(150, 118, 94))
+_UNDER = srgb(134, 124, 115), srgb(146, 119, 98)  # below its small flakes: old mortar, and a brown
+
+
+@dataclass(frozen=True)
+class Spot:
+    """How much of something there is around a place, 0 to 1. As in `plaster.Tint`: across, up, and
+    how far it reaches both ways. A share of a half lies in patches that cover half of the wall."""
+
+    across: float
+    up: float
+    wide: float
+    high: float
+    share: float
+
+
+@dataclass(frozen=True)
+class Wash:
+    """What lies on the repairs around a place."""
+
+    across: float
+    up: float
+    wide: float
+    high: float
+    paint: float  # how much of the paint beside it shows on the mortar, 0 to 1
+    light: float = 0.0  # added to the tone of the repairs
+
+
+# All of these come before `marks.put`, which passes the numbers on to its parts.
+
+
+def orange(walls: Sequence[Any], side: Side, spots: Sequence[Spot]) -> None:
+    """Where the strong orange is left on the red."""
+    _spread(walls, side, spots, ("coat_orange",))
+
+
+def ochre(walls: Sequence[Any], side: Side, spots: Sequence[Spot]) -> None:
+    """Where the red was scraped off."""
+    _spread(walls, side, spots, ("coat_ochre",))
+
+
+def chip(walls: Sequence[Any], side: Side, spots: Sequence[Spot]) -> None:
+    """Where the white came off in small flakes."""
+    _spread(walls, side, spots, ("chipped",))
+
+
+def wash(walls: Sequence[Any], side: Side, washes: Sequence[Wash]) -> None:
+    _spread(walls, side, washes, ("wash_paint", "wash_light"))
+
+
+def _spread(walls: Sequence[Any], side: Side, spots: Sequence[Any], names: Sequence[str]) -> None:
+    values = np.array([astuple(spot) for spot in spots])
+    plaster.spread(walls, side, values[:, :4], values[:, 4:], names)
+
+
+class _Flaked(Plaster):
+    """Coats that scale off in long ledges, which climb to the right by about 35 degrees.
+
+    The ledges are 10 to 25 cm long, with quiet ground between them. Seen at y 19.6 to 21.3, z 3.0
+    to 4.6 of the right wall.
+    """
+
+    cement = 0.45
+    curled = 0.25  # the scan shows hardly any on this wall
+    proud = 0.35
+
+    # --- colours
+
+    def paint(self, rough: Any) -> Any:
+        n = self.n
+        colour = super().paint(rough)
+        # A patch is 20 to 60 cm large, and water washed its border a little downwards.
+        torn = self.clouds(2.3, 61, 7, 0.62, warp=0.35)
+        torn = self.total(torn, self.times(self.brush, 0.3), self.times(self.flecks, 0.12))
+        # Between the patches a part of it is left everywhere.
+        left = n.mix(0.35, self._left("coat_orange", torn, 1.0), n.attribute("coat_orange"))
+        tone = self.total(self.clouds(3.3, 62, 4, 0.55), self.times(self.brush, 0.5))
+        orange = n.mix(n.step(tone, -1.6, 1.9), *_ORANGE)
+        orange = self.scale(orange, n.add(1, self.times(n.attribute("tint_light"), 0.16)))
+        orange = self.scale(orange, n.add(1, self.times(self.clouds(9, 13, 4, 0.55), 0.03)))
+        # In some places a deep red looks through.
+        gone = self.total(self.clouds(3.1, 69, 7, 0.6, warp=0.3), self.times(self.flecks, 0.2))
+        orange = n.mix(n.step(gone, 0.75, 1.9, 0.0, 0.75), orange, _WASHED)
+        # It is a thin coat, so what is below shows in the hollows of the grain.
+        thin = n.step(self.total(self.flecks, self.grain), -2.6, 0.4, 0.62, 0.93)
+        colour = n.mix(self.times(left, thin), colour, orange)
+        # The scraper went up and down and to the side, and left the ochre in streaks.
+        side = self.clouds(3.2, 65, 7, 0.68, (1, 1, 2.6), warp=0.2)
+        down = self.clouds(9, 66, 6, 0.66, (2.6, 2.6, 0.55))
+        bare = self._left(
+            "coat_ochre", self.total(self.times(side, 0.75), self.times(down, 0.6)), 0.55
+        )
+        ochre = self.scale(_OCHRE, n.step(self.mottle, -2.0, 1.6, 0.86, 1.04))
+        return n.mix(self.times(bare, 0.85), colour, ochre)
+
+    def _left(self, name: str, clouds: Any, soft: float) -> Any:
+        """Where there is some of it: a share of the wall that is as large as the number stored."""
+        n = self.n
+        share = n.attribute(name)
+        found = n.step(self.total(clouds, self.between(share, -2.5, 2.5)), -soft, soft)
+        return self.times(found, n.step(share, 0.01, 0.08))
+
+    @cached_property
+    def trowel(self) -> Any:
+        """Where a rim is soft, and how far it wanders: longer waves than those of torn paint."""
+        return self.clouds(3.1, 63, 2, 0.5)
+
+    def repair(self) -> Any:
+        """The mortar was wiped off at most rims, more here and less there. A sunk one is broken."""
+        n = self.n
+        edge = n.attribute(f"{Mark.REPAIR}_edge")
+        depth = self.depth(Mark.REPAIR)
+        # Its outline is uneven in all sizes, from the grain to the hand that led the float.
+        torn = self.times(self.clouds(13, 70, 6, 0.66), n.step(edge, 0.12, 0.3, 0.004, 0.0065))
+        away = self.total(depth, torn, self.times(self.trowel, self.between(edge, 0.001, 0.009)))
+        wiped = n.step(self.clouds(1.9, 64, 3, 0.55), -1.3, 1.3, 0.25, 1.6)
+        width = self.times(self.between(edge, 0.002, 0.045), wiped)
+        found = n.step(away, self.times(width, -1), width)
+        return self.times(found, n.step(depth, -0.098, -0.07))
+
+    def repaired(self, colour: Any, share: Any) -> Any:
+        n = self.n
+        # Paint ran over the mortar in streaks, and was rubbed off where it stands out.
+        ran = self.total(
+            self.times(self.brush, 0.55), self.times(self.clouds(5.5, 67, 5, 0.6), 0.6)
+        )
+        wash = n.attribute("wash_paint")
+        wash = n.add(wash, self.times(ran, self.between(wash, 0.03, 0.2)))
+        wash = n.smaller(n.larger(wash, 0), 0.9)
+        mortar = self.mortar()
+        # Dirt gathered in the seam where the mortar ends with an edge.
+        # A shadow of it is left where the rim was wiped.
+        rim = self.times(n.math("ABSOLUTE", n.subtract(share, 0.45)), 2.2)
+        near = n.step(n.math("ABSOLUTE", self.depth(Mark.REPAIR)), 0.035, 0.012)
+        seam = self.times(n.step(rim, 0.95, 0.1), near)
+        seam = self.times(seam, n.step(self.clouds(2.7, 68, 4, 0.6), -0.6, 1.2, 0.02, 0.26))
+        found = n.mix(self.times(share, n.subtract(1, wash)), colour, mortar)
+        return self.scale(found, n.subtract(1, seam))
+
+    def batch(self) -> Any:
+        return self.n.add(super().batch(), self.n.attribute("wash_light"))
+
+    def mortar(self) -> Any:
+        """Beside the towers it is darker than any other: there its tone falls below 0."""
+        return self.scale(super().mortar(), self.n.step(self.batch(), -0.5, 0.0, 0.55, 1.0))
+
+    def written(self, colour: Any) -> Any:
+        """Lime that got on the wall when a frame was painted. The weather left it in shreds."""
+        n = self.n
+        torn = self.total(
+            self.depth(Mark.WRITING),
+            self.times(self.clouds(30, 75, 6, 0.68), 0.005),
+            self.times(self.clouds(7, 76, 3, 0.5), 0.005),
+        )
+        left = self.total(self.clouds(16, 77, 6, 0.66), self.times(self.flecks, 0.5))
+        left = n.step(left, -2.2, -0.3, 0.15, 0.95)
+        share = self.times(n.step(torn, 0.0, 0.004), left)
+        tone = n.step(n.attribute(f"{Mark.WRITING}_tone"), 0.4, 1.0, 0.7, 1.0)
+        return n.mix(share, colour, self.scale(WHITE.lime, tone))
+
+    # --- shape
+
+    @cached_property
+    def climbing(self) -> Any:
+        """The place on an upright wall. Patterns are long along the ledges, short across them."""
+        n, level = self.n, self.n.add(self.x, self.y)
+        rise, run = np.sin(np.radians(_CLIMB)), np.cos(np.radians(_CLIMB))
+        along = n.add(self.times(level, run), self.times(self.z, rise))
+        across = n.subtract(self.times(self.z, run), self.times(level, rise))
+        return n.vector(self.times(along, 0.45), self.times(across, 1.25), 0.0)
+
+    def long_ledges(self, scale: float, seed: float, high: float, part: float) -> Any:
+        coat = self.clouds(scale, seed, 2, 0.4, warp=0.6, place=self.climbing)
+        return self.broken(coat, self.clouds(scale * 1.2, seed + 50, 2, 0.5), high, part)
+
+    def scaled(self) -> Any:
+        few = self.n.step(self.bays, -0.6, 0.8)
+        return self.total(
+            self.times(self.clouds(9, 25, 4, 0.55), 0.0006),
+            self.times(self.crumbs, 0.0004),
+            self.long_ledges(3.4, 24, 0.0070, -0.1),
+            self.long_ledges(6.2, 37, 0.0050, 0.3),
+            self.times(self.long_ledges(11, 44, 0.0040, 0.6), few),
+        )
+
+
+class _WornWhite(Plaster):
+    """Paint that came off jambs and boards in upright slivers, 3 to 20 mm wide."""
+
+    cement = 0.0
+
+    @cached_property
+    def slivers(self) -> Any:
+        return self.clouds(34, 71, 6, 0.68, (1, 1, 0.3), warp=0.15)
+
+    @cached_property
+    def splinters(self) -> Any:
+        return self.clouds(105, 72, 4, 0.6, (1, 1, 0.24))
+
+    @cached_property
+    def small(self) -> Any:
+        """Where small flakes came off. They are as ragged as the slivers of the scan, and crowd
+        together."""
+        n = self.n
+        lost = n.attribute("chipped")
+        crowd = self.clouds(6.5, 73, 3, 0.55, (1, 1, 0.45))
+        found = self.total(
+            self.times(self.slivers, 0.8), self.times(self.splinters, 0.4), self.times(crowd, 0.75)
+        )
+        found = self.total(found, self.between(lost, -3.4, 0.9))
+        # Around them the paint is worn thin.
+        found = n.larger(n.step(found, -0.1, 0.1), n.step(found, -1.0, -0.4, 0.0, 0.3))
+        return self.times(found, n.step(lost, 0.01, 0.05))
+
+    def repair(self) -> Any:
+        # A flake is so narrow that no corner of a face lies inside, so it begins 2 mm further out.
+        # Its border is torn like the small ones, by about 5 mm.
+        torn = self.total(
+            self.depth(Mark.REPAIR),
+            self.times(self.slivers, 0.0045),
+            self.times(self.splinters, 0.0022),
+        )
+        return self.n.larger(self.n.step(torn, -0.003, -0.001), self.small)
+
+    def mortar(self) -> Any:
+        """Old mortar below the paint, browner in some places."""
+        n = self.n
+        brown = n.step(
+            self.total(self.clouds(8, 74, 4, 0.55), self.times(self.mottle, 0.4)), -0.6, 1.6
+        )
+        under = n.mix(brown, *_UNDER)
+        under = self.scale(under, n.step(self.total(self.mottle, self.grain), -2.4, 2.0, 0.78, 1.1))
+        return n.mix(
+            n.step(self.depth(Mark.REPAIR), -0.004, 0.004, 0, 0.6), under, super().mortar()
+        )
+
+
+def flaked() -> Any:
+    """The red of the long walls."""
+    return _once(_FLAKED, _Flaked)
+
+
+def worn_white() -> Any:
+    """The white of their windows and doors."""
+    return _once(_WORN_WHITE, _WornWhite)
+
+
+def _once(paint: Paint, kind: type[Plaster]) -> Any:
+    name = f"{paint.name} plaster"
+    found = bpy.data.materials.get(name)
+    if found is None:
+        found = plaster.make(paint, kind)
+        found.name = name
+    return found

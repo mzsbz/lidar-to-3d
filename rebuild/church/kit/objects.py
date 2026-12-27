@@ -36,11 +36,16 @@ class Spot:
         return Matrix(axes.tolist())
 
 
-def made(shape: Shape, material: str, spot: Spot | None = None, soft: float = 0.0) -> Any:
-    """An object of one material. `soft` is the radius of its outer edges, in metres."""
+def made(
+    shape: Shape, material: str, spot: Spot | None = None, soft: float = 0.0, cell: float = 0.0
+) -> Any:
+    """An object of one material. `soft` is the radius of its outer edges, in metres. With a `cell`
+    what looks outside is cut into pieces of that size, for tones that change along it."""
     thing = mesh_object(shape)
     if soft:
         _soften(thing.data, soft)
+    if cell:
+        _cut(thing.data, cell)
     finish(thing, material)
     if soft:
         _straighten(thing)
@@ -131,5 +136,26 @@ def _soften(mesh: Any, radius: float) -> None:
     bmesh.ops.bevel(
         form, geom=edges, offset=radius, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True
     )
+    form.to_mesh(mesh)
+    form.free()
+
+
+def _cut(mesh: Any, cell: float) -> None:
+    form = bmesh.new()
+    form.from_mesh(mesh)
+    for axis in (0, 2):
+        way = np.eye(3)[axis]
+        ends = [corner.co[axis] for corner in form.verts]
+        for place in np.arange(min(ends) + cell, max(ends), cell):
+            faces = [face for face in form.faces if face.normal.y < -0.05]
+            edges = {edge for face in faces for edge in face.edges}
+            corners = {corner for face in faces for corner in face.verts}
+            # In the order of the mesh, so that each build cuts alike.
+            parts = [
+                *(corner for corner in form.verts if corner in corners),
+                *(edge for edge in form.edges if edge in edges),
+                *faces,
+            ]
+            bmesh.ops.bisect_plane(form, geom=parts, plane_co=way * place, plane_no=way)
     form.to_mesh(mesh)
     form.free()

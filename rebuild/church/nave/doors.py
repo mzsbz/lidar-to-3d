@@ -35,6 +35,7 @@ from rebuild.volumes import Shape, box
 
 _DEPTH = 0.32  # how far a frame reaches into the wall
 _SOFT = 0.004
+_CELL = 0.13  # its faces are small enough to say for each how much paint is left
 _ARCH = -0.020  # where it lies in the flat drawing, before its own measures
 _ROUND = 0.065  # the corner of a block in the opening
 _SLOPE = 0.045  # how high the slanting top of a block is
@@ -89,7 +90,7 @@ def _frame(place: Place, it: Door) -> tuple[Any, list[Any]]:
         Layer(place.flat(arch), _ARCH),
         Layer(fine(place.flat(inside)), None),
     ]
-    thing = made(relief("Frame", layers, _DEPTH), Material.WHITE_PLASTER, soft=_SOFT)
+    thing = made(relief("Frame", layers, _DEPTH), Material.WHITE_PLASTER, soft=_SOFT, cell=_CELL)
     turn = np.linspace(0, 180, len(it.before))
 
     def measured(corners: np.ndarray) -> np.ndarray:

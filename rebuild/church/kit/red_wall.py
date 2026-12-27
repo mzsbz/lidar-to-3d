@@ -220,9 +220,9 @@ def build(stage: Any) -> None:
 
 def flaked(stage: Any) -> None:
     """The same piece as the whole wall has it, where the ledges are longer and slant."""
-    from rebuild.church.kit import plaster
+    from rebuild.church.kit import worn_plaster
 
-    _build(stage, plaster.flaked(), ", flaked")
+    _build(stage, worn_plaster.flaked(), ", flaked")
 
 
 def _build(stage: Any, material: Any, more: str = "") -> None:

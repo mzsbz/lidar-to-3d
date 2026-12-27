@@ -33,6 +33,22 @@ _HANGING, _STANDING = 0.16, 0.12  # how long the pointed irons are
 
 
 @dataclass(frozen=True)
+class _Fineness:
+    """How many faces the irons get around them, and how many places along them."""
+
+    bar: int
+    thin: int
+    along: int
+    ring: int
+    boss: tuple[int, int]
+
+
+_NEAR = _Fineness(bar=8, thin=6, along=25, ring=24, boss=(10, 5))
+# From a camera that shows a bar 1 to 2 pixels wide, one cannot tell it from the other.
+_FAR = _Fineness(bar=6, thin=4, along=17, ring=16, boss=(6, 3))
+
+
+@dataclass(frozen=True)
 class Balcony:
     """The spout and the railing hang below the slab."""
 
@@ -82,6 +98,7 @@ def balcony(
     railing_material: str = Material.PAINTED_METAL,
     spout_material: str = Material.BARE_METAL,
     handrail: Pair | None = None,
+    is_far: bool = False,
 ) -> Balcony:
     """A balcony on the wall. The spot is the middle of the slab's foot, and all heights count from
     there. `height` goes to the top of the handrail.
@@ -95,7 +112,8 @@ def balcony(
     edge it is, and the height. `rings_at` is the height of the band of rings.
 
     `handrail` is for a heavy one with round edges: how deep and how high it is. Without it the
-    handrail is a flat iron.
+    handrail is a flat iron. `is_far` is for one that no camera comes close to: its irons get
+    fewer faces.
     """
     if bow >= width:
         raise RefusedError(f"the bow of a balcony is {bow:g} m wide, and its slab only {width:g} m")
@@ -119,7 +137,16 @@ def balcony(
     neck = max(max(slab[1:-1] or slab)[1], 0.05)  # where the slab is slimmest, above its foot
     bead = out - min(inset for inset, z in slab if z < neck)
     spout = made(_spout(bead, neck), spout_material)
-    irons = _railing(height, rail_width, rail_out, bars, np.array(bulge, float), rings_at, handrail)
+    irons = _railing(
+        height,
+        rail_width,
+        rail_out,
+        bars,
+        np.array(bulge, float),
+        rings_at,
+        handrail,
+        _FAR if is_far else _NEAR,
+    )
     railing = made(joined("Railing", irons), railing_material)
     below(top, spout, railing)
     return Balcony(top, spout, railing)
@@ -163,6 +190,7 @@ def _railing(
     bulge: np.ndarray,
     rings_at: float | None,
     handrail: Pair | None,
+    fine: _Fineness,
 ) -> list[Shape]:
     rail = _Bow.over(width, 0.0, out)
     deep, high = handrail or _FLAT
@@ -180,23 +208,23 @@ def _railing(
         return np.column_stack([rail.at(np.broadcast_to(angle, z.shape), grown), z])
 
     # Smooth between the measured points.
-    heights = np.linspace(under, foot, 25)
+    heights = np.linspace(under, foot, fine.along)
     shapes = [
         _flat("Handrail", rail, rail.reach(-_IN_WALL, -deep / 2), -deep / 2, under, top),
         _flat(
             "Foot rail", rail, reach + 0.01, float(bulge[-1, 0]), foot - 0.004, _iron(0.016, 0.008)
         ),
     ]
-    shapes += [_line("Bar", along(angle, heights), _BAR, 8) for angle in angles]
+    shapes += [_line("Bar", along(angle, heights), _BAR, fine.bar) for angle in angles]
     share, down = np.array(_POINTED).T
     for a, b in pairwise(angles):
         half = (b - a) / 2
         for side in (-1, 1):
             way = (a + b) / 2 - side * half * (1 - share)
-            shapes.append(_line("Iron", along(way, under - _HANGING * down), _THIN, 6))
-            shapes.append(_line("Iron", along(way, foot + _STANDING * down), _THIN, 6))
+            shapes.append(_line("Iron", along(way, under - _HANGING * down), _THIN, fine.thin))
+            shapes.append(_line("Iron", along(way, foot + _STANDING * down), _THIN, fine.thin))
     if rings_at is not None:
-        shapes += _rings(rail, angles, along, rings_at)
+        shapes += _rings(rail, angles, along, rings_at, fine)
     return shapes
 
 
@@ -226,15 +254,15 @@ def _rounded(wide: float, thick: float) -> list[Pair]:
     return [*edge, *((-x, z) for x, z in reversed(edge))]
 
 
-def _rings(rail: _Bow, angles: np.ndarray, along: Any, at: float) -> list[Shape]:
+def _rings(rail: _Bow, angles: np.ndarray, along: Any, at: float, fine: _Fineness) -> list[Shape]:
     shapes = []
-    turn = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    turn = np.linspace(0, 2 * np.pi, fine.ring, endpoint=False)
     for a, b in pairwise(angles):
         half = (b - a) / 2
         places = along((a + b) / 2 + 0.86 * half * np.cos(turn), at + 0.044 * np.sin(turn))
-        shapes.append(_ring(places, _THIN))
+        shapes.append(_ring(places, _THIN, fine.thin))
     for angle in angles:
-        shapes.append(_boss(along(angle, np.array([at]))[0], 0.013, 0.03))
+        shapes.append(_boss(along(angle, np.array([at]))[0], 0.013, 0.03, *fine.boss))
     return shapes
 
 
@@ -242,7 +270,7 @@ def _line(name: str, places: np.ndarray, radius: float, sides: int) -> Shape:
     return tube(name, [tuple(place) for place in places.tolist()], radius, sides)
 
 
-def _ring(places: np.ndarray, radius: float, sides: int = 6) -> Shape:
+def _ring(places: np.ndarray, radius: float, sides: int) -> Shape:
     """A round bar that ends in itself."""
     way = np.roll(places, -1, axis=0) - np.roll(places, 1, axis=0)
     way /= np.linalg.norm(way, axis=1)[:, None]
@@ -260,10 +288,10 @@ def _ring(places: np.ndarray, radius: float, sides: int = 6) -> Shape:
     return lofted("Ring", corners, is_closed=True)
 
 
-def _boss(middle: np.ndarray, radius: float, half: float, sides: int = 10) -> Shape:
+def _boss(middle: np.ndarray, radius: float, half: float, sides: int, levels: int) -> Shape:
     """A knob, higher than wide."""
     turn = 2 * np.pi * np.arange(sides) / sides
-    rise = np.radians([-65, -35, 0, 35, 65])
+    rise = np.radians(np.linspace(-65, 65, levels))
     rings = np.stack(
         [
             np.column_stack([r * np.cos(turn), r * np.sin(turn), np.full(sides, half * np.sin(up))])

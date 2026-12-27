@@ -154,6 +154,8 @@ class Round:
     bars_at: float  # how far they lie behind the face of the ring
     crossing: Pair
     spacing: float
+    # How wide the bars are that fall and that rise towards the back of the church.
+    bars: Pair
 
 
 def at(line: Line, up: float, zero: float) -> float:

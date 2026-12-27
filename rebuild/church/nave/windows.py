@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-from rebuild.church.kit import Material, builders
+from rebuild.church.kit import Material, builders, metals
 from rebuild.church.kit.builders import Bar, chords
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, disc, rectangle, relief
@@ -49,7 +49,7 @@ _SPOUT_TOP = 0.118  # above the foot of the slab
 _IN_WALL = 0.040  # how far the slabs reach into it, so that none gapes where the wall is turned
 
 _RING_DEPTH = 0.25
-_IRON = (0.018, 0.010)  # the bars of the round window: how wide and how thick
+_IRON = 0.010  # how thick the bars of the round window are
 
 
 def build(
@@ -148,6 +148,7 @@ def _balcony(site: Site, side: Side, window: Window, heights: Sequence[float]) -
         rings_at=it.rings - it.foot,
         railing_material=Material.RUSTY_METAL,
         handrail=_HANDRAIL,
+        is_far=True,
     )
     top = max(z for _, _, z in _corners(thing.spout))
 
@@ -215,18 +216,20 @@ def round_window(site: Site, side: Side, it: Round) -> Any:
     x, z = place.x(it.crossing[0]), it.crossing[1]
     # The crossing is not quite the middle of the ring, so all bars reach a little into it.
     bars = [
-        Bar((a[0] + x, a[1] + z), (b[0] + x, b[1] + z), _IRON[0])
-        for bar in chords(free + HELD, it.spacing, 45, _IRON[0])
+        Bar((a[0] + x, a[1] + z), (b[0] + x, b[1] + z), wide)
+        for bar in chords(free + HELD, it.spacing, 45, max(it.bars))
         for a, b in [(bar.start, bar.end)]
+        for wide in [it.bars[0 if (b[0] - a[0]) * (b[1] - a[1]) * place.sense < 0 else 1]]
     ]
     layers = [Layer(disc((0.0, z1), free + HELD), it.bars_at)]
     layers += [
         Layer(disc((0.0, z1), free + 2 * HELD), None),
         *(bar.layer(it.bars_at) for bar in bars),
     ]
-    irons = made(relief("Bars", layers, it.bars_at + _IRON[1]), Material.BARE_METAL)
+    irons = made(relief("Bars", layers, it.bars_at + _IRON), Material.BARE_METAL)
+    irons.data.materials[0] = metals.grey()
     tones = np.random.default_rng(921)
-    sheet = Layer(disc((0.0, z1), free + 0.004), it.bars_at + _IRON[1] + 0.006)
+    sheet = Layer(disc((0.0, z1), free + 0.004), it.bars_at + _IRON + 0.006)
     panes = single_panes(
         sheet, layers, lambda _: (Material.DARK_GLASS, float(tones.uniform(-1, 1)))
     )
