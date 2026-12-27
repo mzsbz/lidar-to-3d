@@ -1,0 +1,16 @@
+# The mark on the front of the right bell chamber, as x and z in metres.
+#
+# It lies on a patch of plaster that stands out by up to 12 mm. The grey below it, down to z 13.53, is
+# the shadow of its lower edge.
+# Left out is a soft grey over the arch, at x 9.7, z 16.5, which is 2 % darker than the wall and may be
+# its shape.
+side = "front"
+
+[[outline]]  # grey mortar of the patch, white at its top
+number = 1
+kind = "repair"
+entry = 80
+seen = "seen"
+tone = 0.45
+edge = 0.6
+points = [[9.555, 13.688], [9.566, 13.685], [9.586, 13.668], [9.614, 13.662], [9.634, 13.673], [9.643, 13.700], [9.668, 13.703], [9.683, 13.690], [9.681, 13.604], [9.615, 13.598], [9.560, 13.592], [9.553, 13.640]]

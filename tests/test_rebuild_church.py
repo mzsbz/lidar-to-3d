@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from rebuild import assembly
+from rebuild import assembly, outlines
 from rebuild.building import CHURCH, Building
 from rebuild.church.front.faces import WALL
 from rebuild.church.kit.faces import Face
@@ -449,6 +449,38 @@ def test_each_corner_of_a_bell_chamber_has_sixteen_stones(tower: Measures) -> No
         # The highest ends at the narrow moulding, and the lowest in the edge around the foot.
         assert min(z for _, z in tower.belfry.string.foot[Side.FRONT]) < stones.joints[-1] + 0.1
         assert tower.belfry.foot < stones.joints[0] < tower.belfry.foot + 0.85
+
+
+def test_the_joints_of_the_stones_are_not_alike(tower: Measures) -> None:
+    """Some are plain to see and some hardly show. Only what the points show is in the measures."""
+    seen = [groove for stones in tower.belfry.corners.values() for groove in stones.grooves]
+    assert len(seen) >= 8
+    assert all(1 <= groove.number <= 15 for groove in seen)
+    assert all(3 <= groove.wide <= 15 and 0.04 <= groove.dark <= 0.5 for groove in seen)
+    assert np.ptp([groove.wide for groove in seen]) >= 5
+    assert max(groove.dark for groove in seen) > 2 * min(groove.dark for groove in seen)
+
+
+def test_no_two_marks_on_the_towers_are_alike(parts: PartsList) -> None:
+    """No copy, also not a turned one, and no row of them at equal distances."""
+    walls = outlines.read_all(Building.read(CHURCH).outlines, parts)
+    towers = {name: wall for name, wall in walls.items() if name.startswith(("left-", "right-"))}
+    assert len(towers) == 10
+    shapes = []
+    for name, wall in towers.items():
+        middles = []
+        for mark in wall.outlines:
+            points = np.array(mark.points or mark.line)
+            middles.append(points.mean(axis=0))
+            shapes.append((f"{name} {mark.number}", points - points.mean(axis=0)))
+        for one, two, three in zip(middles, middles[1:], middles[2:], strict=False):
+            assert np.linalg.norm((three - two) - (two - one)) > 0.01, name
+    for i, (one, shape) in enumerate(shapes):
+        for other, twin in shapes[:i]:
+            if len(shape) == len(twin):
+                for way in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                    away = np.abs(np.sort(shape * way, axis=0) - np.sort(twin, axis=0))
+                    assert away.max() > 0.002, f"{one} is a copy of {other}"
 
 
 def test_a_bell_has_a_wall_from_its_rim_to_its_top(tower: Measures) -> None:
