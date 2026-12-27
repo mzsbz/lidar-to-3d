@@ -13,7 +13,7 @@ from rebuild.church.kit.runs import Run
 
 # fmt: off
 
-# The wall, and the band at its foot, which stops at the doors.
+# The wall, and the band at its foot, which ends behind the blocks of the doors.
 FACE = Face(4.2, 2, (1, 1.05), (
     (
         10851, 10852, 10862, 10866, 10866, 10857, 10851, 10848, 10849, 10851, 10851, 10849, 10865,
@@ -79,7 +79,7 @@ BAND = Face(4.2, 1.1, (1.4, 0.4), (
         10884, 10882, 10886, 10889, 10890, 10889, 10888, 10887,
     ),
 ))
-BANDS = ((4.3, 7.63), (9.42, 26.14), (27.95, 32))
+BANDS = ((4.3, 7.69), (9.42, 26.18), (27.88, 32))
 # Along, and how high its upper edge is there. Then its face on the back wall, along y.
 BAND_TOP = (
     (4.6, 1.97), (7.25, 1.996), (9.6, 2.04), (12.25, 2.063), (15.5, 2.08), (17.25, 2.089),

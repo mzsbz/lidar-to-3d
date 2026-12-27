@@ -16,6 +16,14 @@ from rebuild.building import CHURCH, Building, Room
 from rebuild.church.front.faces import WALL
 from rebuild.church.kit.faces import Face
 from rebuild.church.nave import left as nave_left
+from rebuild.church.nave import (
+    left_lines,
+    left_openings,
+    left_tones,
+    right_lines,
+    right_openings,
+    right_tones,
+)
 from rebuild.church.nave import middle as nave_back
 from rebuild.church.nave import right as nave_right
 from rebuild.church.rear_wing import left as wing_left
@@ -277,7 +285,15 @@ def measures(module: ModuleType) -> dict[tuple[float, ...], str]:
 
 
 @pytest.mark.parametrize(
-    ("left", "right"), [(nave_left, nave_right), (wing_left, wing_right)], ids=["nave", "wing"]
+    ("left", "right"),
+    [
+        (nave_left, nave_right),
+        (left_openings, right_openings),
+        (left_lines, right_lines),
+        (left_tones, right_tones),
+        (wing_left, wing_right),
+    ],
+    ids=["nave", "openings of the nave", "lines of the nave", "tones of the nave", "wing"],
 )
 def test_the_two_sides_share_no_table(left: ModuleType, right: ModuleType) -> None:
     """Each side was measured. So nothing in one is a copy of the other, mirrored or not."""

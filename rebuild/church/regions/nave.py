@@ -22,7 +22,7 @@ from rebuild.church.nave import (
 from rebuild.for_blender.site import Site
 from rebuild.views import Side
 
-type Whites = dict[str, Any]  # what wear has to be put on, by the arguments of paint.py
+type Whites = dict[str, Any]  # what wear has to be put on, by the arguments of paint.openings
 
 
 def build(site: Site) -> None:
@@ -31,8 +31,10 @@ def build(site: Site) -> None:
     strings = top.build(site)
     roof.build(site)
     whites = fill_openings(site)
+    paint.on_the_left(site, *long_walls[Side.LEFT], strings[Side.LEFT])
     paint.on_the_right(site, *long_walls[Side.RIGHT], strings[Side.RIGHT])
-    paint.openings_on_the_right(site, **whites[Side.RIGHT])
+    for side, own in whites.items():
+        paint.openings(site, side, **own)
 
 
 def fill_openings(site: Site) -> dict[Side, Whites]:
@@ -42,6 +44,8 @@ def fill_openings(site: Site) -> dict[Side, Whites]:
         Side.RIGHT: _openings(site, Side.RIGHT, right_openings),
     }
     front, rear = left_openings.DOORS
+    step = doors.step(site, Side.LEFT, front, left_openings.DOORSTEP)
+    whites[Side.LEFT]["steps"] = [step]
     doors.bolt(site, Side.LEFT, front, left_openings.BOLT)
     doors.hasp(site, Side.LEFT, rear, left_openings.HASP, left_openings.STAPLE)
     doors.bolt(site, Side.RIGHT, right_openings.DOORS[0], right_openings.BOLT)
@@ -57,7 +61,7 @@ def _openings(site: Site, side: Side, own: Any) -> Whites:
     small.hooks(site, side, own.HOOKS, own.WINDOWS)
     return {
         "frames": frames, "slabs": slabs, "ring": ring,
-        "doors": door_frames, "feet": feet, "leaves": leaves,
+        "doors": door_frames, "feet": feet, "leaves": leaves, "steps": [],
     }  # fmt: skip
 
 

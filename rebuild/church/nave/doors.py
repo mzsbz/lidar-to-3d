@@ -1,8 +1,9 @@
-"""The side doors of the nave: frames with a round arch, two leaves, a fan of glass, and the bolt of
-the front one and the hasp of the left rear one. Runs in Blender only.
+"""The side doors of the nave: frames with a round arch, two leaves, a fan of glass, the bolt of the
+front ones, the hasp of the left rear one, and the step below the left front one. Runs in Blender
+only.
 
-Entries 96 to 100 of the parts list. No jamb is upright, and no two leaves hang alike: each stands a
-little askew, up to 4 cm, so each has its own measures in `left_openings.py` and
+Entries 96 to 100 and 268 of the parts list. No jamb is upright, and no two leaves hang alike: each
+stands a little askew, up to 4 cm, so each has its own measures in `left_openings.py` and
 `right_openings.py`.
 
 What lies behind the leaves is a guess: a dark sheet, so that nothing shines through between them.
@@ -24,6 +25,7 @@ from rebuild.church.nave.openings import (
     Block3,
     Bolt,
     Door,
+    Doorstep,
     Leaf,
     Way,
     around_door,
@@ -49,6 +51,8 @@ _THICK = 0.045  # a leaf
 _PANEL, _GROOVE = 0.0115, 0.0195  # how deep a panel lies behind its leaf, and the groove in it
 _BORDER = 0.018  # around the glass of a fan
 _SPOKE = 0.036
+_STEP_BACK = 10.6  # a doorstep goes on so far below the leaves, from the middle of the church
+_NOSE = 0.013  # the round upper edge of a doorstep
 _LEVELLED = 0.45  # so high over a transom that rises, its fan is level again
 
 
@@ -120,8 +124,9 @@ def _block(place: Place, it: Door, block: Block) -> Shape:
     jamb = at(it.inner[0 if is_left else 1], block.top, DOOR_AT) - sign * 0.002
     round_from = block.top - _ROUND
     steps = np.radians(np.linspace(0, 90, 9))
-    count = int(np.ceil((round_from - it.foot) / _LEVEL))
-    levels = [(float(z), free, block.out) for z in np.linspace(it.foot, round_from, count + 1)]
+    foot = it.foot if block.foot is None else block.foot
+    count = int(np.ceil((round_from - foot) / _LEVEL))
+    levels = [(float(z), free, block.out) for z in np.linspace(foot, round_from, count + 1)]
     levels += [
         (
             round_from + _ROUND * float(np.sin(a)),
@@ -238,6 +243,49 @@ def bolt(site: Site, side: Side, it: Door, own: Bolt) -> None:
         plates = joined("Plates", [box("Plate", around) for around in own.painted])
         plates = _on_the_leaves(it, side, plates, Material.PAINTED_WOOD)
         site.add(plates, f"Plates of the bolt on the {it.name} side door, {side}", parent=thing)
+
+
+def step(site: Site, side: Side, it: Door, own: Doorstep) -> Any:
+    """The doorstep: a slab on a base, both of bare mortar."""
+    place = Place(side, it.middle)
+
+    def body(name: str, ways: Sequence[tuple[float, Sequence[Pair]]]) -> Shape:
+        """Through what one sees from the side at some places along: how far out, and how high."""
+        return lofted(name, [np.array([(place.x(y), -x, z) for x, z in way]) for y, way in ways])
+
+    turn = np.radians(np.linspace(0, 90, 5))
+    nose = np.stack([np.cos(turn) - 1, np.sin(turn) - 1], axis=1) * _NOSE
+    slab = [
+        (
+            along,
+            [
+                (_STEP_BACK, own.under), (out - 0.004, own.under), (out, own.under + 0.006),
+                *((out + x, top + z) for x, z in nose.tolist()), (_STEP_BACK, top),
+            ],
+        )
+        for along, out, top in own.slab
+    ]  # fmt: skip
+    inside = own.under + 0.012  # it reaches into the slab
+    base = [
+        (
+            along,
+            [
+                (_STEP_BACK, own.foot), (low, own.foot), (low, own.under - 0.07), (high, inside),
+                (_STEP_BACK, inside),
+            ],
+        )
+        for along, high, low in own.base
+    ]  # fmt: skip
+    start, end, out, top = own.joint
+    foot = own.under
+    joint = [
+        (along, [(_STEP_BACK, foot), (out, foot), (out, top), (_STEP_BACK, top)])
+        for along in (start, end)
+    ]
+    shape = joined("Step", [body("Slab", slab), body("Base", base), body("Joint", joint)])
+    thing = made(shape, Material.RED_PLASTER, place.spot, cell=_CELL)
+    site.add(thing, f"Step below the {it.name} side door, {side}", entry=268, seen="seen")
+    return thing
 
 
 def hasp(site: Site, side: Side, it: Door, plate: Sequence[Block3], staple: Way) -> None:

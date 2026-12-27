@@ -96,6 +96,19 @@ class Block:
     out: float  # before the jamb
     # How its top goes back to the jamb: how high over that, and how far out it is there.
     cap: Sequence[Pair]
+    foot: float | None = None  # if it does not reach down to the foot of the frame
+
+
+@dataclass(frozen=True)
+class Doorstep:
+    """A slab with a round edge on a base of mortar. One block of the frame stands on the slab, and
+    the other one beside it on the base."""
+
+    foot: float  # below the ground
+    under: float  # the foot of the slab
+    slab: Sequence[tuple[float, float, float]]  # along, out, and its top there
+    base: Sequence[tuple[float, float, float]]  # along, out just below the slab, and 7 cm lower
+    joint: tuple[float, float, float, float]  # below the block: from, to, how far out, and its top
 
 
 @dataclass(frozen=True)

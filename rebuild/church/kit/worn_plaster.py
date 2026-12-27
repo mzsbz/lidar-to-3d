@@ -9,6 +9,7 @@ It is made like the other ones in plaster.py, with what their walls do not have:
   how much, and how light the mortar is there.
 - `worn_white`, the frames of its windows and doors. Its repairs are flakes with a clear border, and
   its thin cement is rust. `chip` says where small flakes came off as well.
+- `bare`, mortar without paint.
 
 Which place has how much of each was read from the scan. How a patch is torn, and where in it the
 small flakes are, is invented.
@@ -33,6 +34,12 @@ from rebuild.views import Side
 _ORANGE = srgb(202, 120, 73), srgb(187, 103, 61)
 _WASHED = srgb(170, 78, 56)  # where the orange is gone from the red below it, near the ground
 _OCHRE = srgb(198, 158, 112)
+# The stripes of the left wall, where cracks were filled. In the shade they have 1.4 to 1.7 times
+# as much red against blue light in them as the wall beside them. Seen at y 24.7 and 30.4.
+_STRIPE = srgb(186, 134, 102)
+# The damp foot of the left wall, as the share of light that is left of the paint beside it. Seen at
+# y 10.95 to 11.4, 12.4 and 13.1, z 1.3 to 1.5.
+_DAMP = srgb(164, 184, 220)
 # Its tones come from the scan, as tints, so its own clouds are weaker than those of the sample.
 _FLAKED = replace(RED, name="flaked red", stir=0.6)
 _CLIMB = 35  # degrees, of its ledges
@@ -40,6 +47,23 @@ _CLIMB = 35  # degrees, of its ledges
 # points has 0.49, 0.40 and 0.36 times the red, green and blue light of the white beside it, and the
 # photo is blurred there, so the colour is a little deeper.
 _WORN_WHITE = replace(WHITE, name="worn white", slurry=srgb(150, 118, 94))
+# Mortar that never had any paint, dirty from the ground, on the step of the left front door. Its
+# base has 0.74, 0.71 and 0.67 times the red, green and blue light of a grey repair beside it, and
+# its slab 0.59, 0.51 and 0.56 times. Seen at y 8.1 to 9.4, z 1.28 to 1.40.
+_BARE = replace(
+    RED,
+    name="bare mortar",
+    main=srgb(135, 128, 120),
+    second=srgb(121, 110, 109),
+    older=srgb(146, 134, 120),
+    kept=srgb(92, 82, 76),
+    dust=srgb(163, 156, 148),
+    traces=srgb(140, 122, 112),
+    worn=0.4,
+    stir=0.7,
+    below=0.2,
+    above=0.3,
+)
 _UNDER = srgb(134, 124, 115), srgb(146, 119, 98)  # below its small flakes: old mortar, and a brown
 
 
@@ -185,8 +209,66 @@ class _Flaked(Plaster):
         """Beside the towers it is darker than any other: there its tone falls below 0."""
         return self.scale(super().mortar(), self.n.step(self.batch(), -0.5, 0.0, 0.55, 1.0))
 
+    def stained(self, colour: Any) -> Any:
+        """A stain of tone 0 is damp that rises from the ground. It darkens the paint and has no
+        grain of its own."""
+        found = self.n.step(self.n.attribute(f"{Mark.STAIN}_tone"), 0.005, 0.015)
+        return self.n.mix(found, self.damp(colour), super().stained(colour))
+
+    def damp(self, colour: Any) -> Any:
+        n = self.n
+        torn = self.total(
+            self.depth(Mark.STAIN),
+            self.times(self.clouds(6, 80, 6, 0.62, warp=0.2), 0.018),
+            self.times(self.clouds(21, 81, 5, 0.62, (1, 1, 0.45)), 0.009),
+        )
+        wet = self.total(self.clouds(4, 82, 5, 0.6), self.times(self.mottle, 0.4))
+        share = self.times(n.step(torn, -0.012, 0.03), n.step(wet, -2.2, 1.2, 0.6, 1.0))
+        return n.mix(share, colour, _DAMP, "MULTIPLY")
+
     def written(self, colour: Any) -> Any:
-        """Lime that got on the wall when a frame was painted. The weather left it in shreds."""
+        """What was brushed onto the red, by its tone. 0 is the dark blue of letters and a quarter
+        the ochre of the stripes. From 0.4 on it is lime that got on the wall when a frame was
+        painted, and that the weather left in shreds."""
+        n = self.n
+        kind = n.attribute(f"{Mark.WRITING}_tone")
+        letters = super().written(colour)
+        lime = self.limed_over(colour)
+        striped = n.mix(self.times(self.stripe, self.stripe_left), colour, self.stripe_paint)
+        found = n.mix(n.step(kind, 0.12, 0.14), letters, striped)
+        return n.mix(n.step(kind, 0.36, 0.38), found, lime)
+
+    @cached_property
+    def stripe(self) -> Any:
+        """Where a stripe is. The brush ran along a line, but its edge is torn by now."""
+        n = self.n
+        torn = self.total(
+            self.depth(Mark.WRITING),
+            self.times(self.clouds(13, 78, 6, 0.66), 0.006),
+            self.times(self.trowel, 0.004),
+        )
+        soft = self.between(n.attribute(f"{Mark.WRITING}_edge"), 0.001, 0.03)
+        kind = n.attribute(f"{Mark.WRITING}_tone")
+        found = n.step(torn, self.times(soft, -1), soft)
+        return self.times(found, self.times(n.step(kind, 0.12, 0.14), n.step(kind, 0.38, 0.36)))
+
+    @cached_property
+    def stripe_left(self) -> Any:
+        """The rain washed it thin in long streaks."""
+        run = self.total(self.brush, self.times(self.clouds(3.1, 79, 5, 0.6, (1, 1, 0.5)), 0.7))
+        thin = self.total(run, self.times(self.flecks, 0.35))
+        return self.n.step(thin, -2.6, -0.4, 0.3, 0.93)
+
+    @property
+    def stripe_paint(self) -> Any:
+        n = self.n
+        light = self.total(
+            self.times(self.clouds(2.3, 8, 3, 0.5), 0.035), self.times(self.mottle, 0.02)
+        )
+        light = n.add(light, self.times(n.attribute("tint_light"), 0.1))
+        return self.scale(_STRIPE, n.add(1, light))
+
+    def limed_over(self, colour: Any) -> Any:
         n = self.n
         torn = self.total(
             self.depth(Mark.WRITING),
@@ -200,6 +282,10 @@ class _Flaked(Plaster):
         return n.mix(share, colour, self.scale(WHITE.lime, tone))
 
     # --- shape
+
+    def shape(self, repair: Any, lime: Any, rough: Any) -> Any:
+        """The mortar below a stripe stands out by 2 to 4 mm."""
+        return self.n.add(super().shape(repair, lime, rough), self.times(self.stripe, 0.003))
 
     @cached_property
     def climbing(self) -> Any:
@@ -284,6 +370,11 @@ def flaked() -> Any:
 def worn_white() -> Any:
     """The white of their windows and doors."""
     return _once(_WORN_WHITE, _WornWhite)
+
+
+def bare() -> Any:
+    """The mortar of a doorstep."""
+    return _once(_BARE, Plaster)
 
 
 def _once(paint: Paint, kind: type[Plaster]) -> Any:

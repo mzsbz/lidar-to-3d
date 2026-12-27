@@ -61,6 +61,15 @@ assert worn_plaster.flaked() is worn_plaster.flaked()
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
+BARE = """
+for name, y, material in (("flaked", 0, worn_plaster.flaked()), ("bare", 3, worn_plaster.bare())):
+    thing = wall(name, y, material)
+    # What a doorstep has: one part of it is darker.
+    plaster.tint([thing], Side.RIGHT, [plaster.Tint(y + 1, 0.4, 3, 0.3, hue=1, light=-0.35),
+                                       plaster.Tint(y + 1, 1.6, 3, 0.3)])
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
 COATS = """
 for i, share in enumerate((0.0, 0.5, 1.0)):
     thing = wall(f"orange {i}", 3 * i, worn_plaster.flaked())
@@ -137,6 +146,18 @@ def test_the_long_flakes_of_the_nave_climb_to_the_right(tmp_path: Path) -> None:
     assert 20 < lean["flaked"] < 50
     assert lean["flaked"] > lean["usual"] + 8
     assert length["flaked"] > 1.05 * length["usual"]
+
+
+def test_bare_mortar_is_grey_and_takes_the_tones_of_a_wall(tmp_path: Path) -> None:
+    in_blender(tmp_path, BARE)
+    flaked, bare = (
+        seen(tmp_path, name, [0.5, start + 0.2, 0.2, 1.5, start + 1.8, 1.8], 100)
+        for name, start in (("flaked", 0), ("bare", 3))
+    )
+
+    assert np.median(bare[..., 0] / bare[..., 2]) < 0.8 * np.median(flaked[..., 0] / flaked[..., 2])
+    upper, lower = (np.median(part, axis=(0, 1)) for part in (bare[:40], bare[-40:]))
+    assert np.all(lower < 0.95 * upper)
 
 
 def test_the_orange_covers_as_much_as_its_share_says(tmp_path: Path) -> None:

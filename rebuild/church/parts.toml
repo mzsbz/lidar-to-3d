@@ -886,14 +886,14 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-10.95, 4.3, 0.5, -10.7, 7.63, 2.0],
-  [-10.93, 9.42, 0.5, -10.7, 26.14, 2.18],
-  [-10.93, 27.95, 0.5, -9.95, 32.17, 2.25],
+  [-10.95, 4.3, 0.5, -10.7, 7.69, 2.0],
+  [-10.93, 9.42, 0.5, -10.7, 26.18, 2.18],
+  [-10.93, 27.88, 0.5, -9.95, 32.17, 2.25],
   [10.7, 4.3, 0.5, 10.94, 7.6, 1.83],
   [10.7, 9.3, 0.5, 10.9, 26.2, 2.0],
   [9.95, 27.9, 0.5, 10.87, 32.12, 2.0],
 ]
-note = "Red and darker, 4 cm thick. They stop at the doors"
+note = "Red and darker, 4 cm thick. They stop at the doors, on the left behind the blocks at their feet. There a strip of mortar is left without paint along three of the four blocks. Beside the left tower, up to y 5.87, the band is pale render, with the letters (116) on it"
 
 [[part]]
 number = 85
@@ -901,7 +901,7 @@ name = "Grey strips on the nave walls near the towers"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-10.97, 4.55, 2.05, -10.8, 4.9, 5.4], [10.89, 4.51, 1.83, 10.93, 5.0, 5.35]]
+places = [[-10.91, 4.51, 2.07, -10.9, 4.9, 5.32], [10.89, 4.51, 1.83, 10.93, 5.0, 5.35]]
 note = "Flat, so colour only. Each begins in the corner behind the lightning conductor, bends away to 30 cm beside the corner and goes down to the foot band. At its beginning the wall has a lump of 1.5 cm that the conductor touches"
 
 [[part]]
@@ -911,17 +911,17 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-11.0, 5.79, 2.1, -10.82, 6.11, 9.9],
-  [-11.0, 11.71, 2.1, -10.82, 12.03, 9.9],
-  [-11.0, 19.46, 2.1, -10.82, 19.78, 9.9],
-  [-11.0, 24.56, 2.1, -10.82, 24.88, 9.9],
-  [-11.0, 30.26, 2.1, -10.82, 30.58, 9.9],
+  [-10.92, 5.85, 2.11, -10.88, 6.08, 9.82],
+  [-10.86, 11.55, 2.12, -10.83, 12.04, 9.82],
+  [-10.86, 19.46, 2.12, -10.83, 19.7, 9.82],
+  [-10.9, 24.59, 2.12, -10.84, 24.85, 9.82],
+  [-10.89, 30.2, 2.27, -10.87, 30.56, 9.82],
   [10.89, 5.37, 2.57, 10.99, 6.24, 9.33],
   [10.84, 11.16, 1.37, 11.05, 12.14, 9.62],
   [10.79, 18.78, 1.23, 10.97, 20.02, 9.65],
   [10.8, 24.24, 1.24, 10.98, 25.52, 9.65],
 ]
-note = "Bare plaster or peeled paint, tan or grey, 25 cm wide and up to 1 m at the foot. Five on the left side and four on the right: where the fifth would be, y 30.3 to 30.6, only a strip of the older orange coat shows between two mauve ones, and it belongs to the paint of the wall. Flat to a few millimetres, so colour only"
+note = "Bare plaster or peeled paint, tan or grey, 25 cm wide and up to 1 m at the foot. Five on the left side and four on the right: where the fifth would be, y 30.3 to 30.6, only a strip of the older orange coat shows between two mauve ones, and it belongs to the paint of the wall. Flat to a few millimetres, so colour only. Those on the left are 28 to 34 cm wide and painted ochre over filled cracks, whose mortar stands out by 2 to 4 mm. In the glare only that shows them, up to the cornice"
 
 [[part]]
 number = 87
@@ -930,7 +930,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-11.05, 24.66, 1.41, -10.85, 24.82, 1.56],
+  [-10.88, 24.69, 1.43, -10.64, 24.79, 1.54],
   [-11.05, 30.38, 1.5, -10.85, 30.57, 1.68],
   [10.69, 11.71, 1.15, 10.84, 11.82, 1.26],
   [10.66, 19.26, 1.21, 10.81, 19.37, 1.33],
@@ -945,8 +945,8 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-11.02, 5.3, 1.2, -10.85, 26.15, 1.75],
-  [-11.02, 27.95, 1.5, -10.85, 32.1, 1.95],
+  [-10.94, 5.88, 1.16, -10.83, 25.99, 1.88],
+  [-10.93, 27.98, 1.38, -10.87, 32.12, 2.01],
   [10.87, 5.89, 1.11, 10.93, 7.62, 1.81],
   [10.79, 9.48, 1.11, 10.9, 26.21, 1.75],
   [10.81, 27.93, 1.19, 10.86, 32.06, 1.69],
@@ -959,7 +959,7 @@ name = "Long crack beside the left tower"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-10.98, 5.62, 2.9, -10.82, 5.95, 6.45]]
+places = [[-10.92, 5.6, 3.39, -10.9, 5.88, 6.45]]
 note = "Upright, beside the first stripe. Built as the scan shows it"
 
 [[part]]
@@ -978,18 +978,18 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-10.95, 7.67, 6.86, -10.82, 9.26, 9.32],
-  [-10.95, 12.35, 6.96, -10.82, 13.89, 9.43],
-  [-10.95, 17.01, 6.98, -10.82, 18.51, 9.45],
-  [-10.95, 21.65, 7.05, -10.82, 23.15, 9.53],
-  [-10.95, 26.26, 7.13, -10.82, 27.77, 9.58],
+  [-10.87, 7.72, 6.83, -10.52, 9.24, 9.29],
+  [-10.84, 12.35, 6.96, -10.53, 13.89, 9.4],
+  [-10.86, 16.99, 6.98, -10.53, 18.53, 9.4],
+  [-10.85, 21.66, 7.07, -10.54, 23.17, 9.49],
+  [-10.88, 26.24, 7.1, -10.55, 27.8, 9.54],
   [10.57, 7.6, 6.62, 11.0, 9.15, 9.08],
   [10.57, 12.32, 6.78, 10.97, 13.85, 9.22],
   [10.55, 16.98, 6.83, 10.97, 18.51, 9.32],
   [10.59, 21.63, 6.87, 10.96, 23.16, 9.35],
   [10.58, 26.3, 6.88, 10.97, 27.81, 9.34],
 ]
-note = "Flat and painted. Glare hides most edges on the left side"
+note = "Flat and painted. Glare hides most edges on the left side, and all marks on their paint: those there are invented"
 
 [[part]]
 number = 92
@@ -998,18 +998,18 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-10.9, 7.86, 6.86, -10.55, 9.07, 9.07],
-  [-10.9, 12.54, 6.96, -10.55, 13.7, 9.18],
-  [-10.9, 17.2, 6.98, -10.55, 18.32, 9.2],
-  [-10.9, 21.84, 7.05, -10.55, 22.96, 9.28],
-  [-10.9, 26.45, 7.13, -10.55, 27.58, 9.33],
+  [-10.66, 7.92, 6.83, -10.58, 9.05, 9.07],
+  [-10.66, 12.52, 6.96, -10.6, 13.71, 9.19],
+  [-10.66, 17.2, 6.98, -10.6, 18.34, 9.2],
+  [-10.66, 21.84, 7.07, -10.6, 22.98, 9.28],
+  [-10.68, 26.45, 7.1, -10.61, 27.58, 9.32],
   [10.62, 7.81, 6.62, 10.78, 8.97, 8.85],
   [10.61, 12.51, 6.78, 10.75, 13.65, 9.01],
   [10.63, 17.18, 6.83, 10.76, 18.32, 9.06],
   [10.63, 21.83, 6.87, 10.76, 22.97, 9.11],
   [10.65, 26.48, 6.88, 10.76, 27.61, 9.12],
 ]
-note = "Two leaves with diagonal bars, down to the slab"
+note = "Two leaves with diagonal bars, down to the slab. On the left, leaves of a tree hide the upper part of the third one, half of the second and a little of the fourth"
 
 [[part]]
 number = 93
@@ -1018,11 +1018,11 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-11.17, 7.7, 6.66, -10.85, 9.35, 6.87],
-  [-11.17, 12.33, 6.77, -10.85, 14.05, 6.98],
-  [-11.17, 17.0, 6.79, -10.85, 18.62, 6.99],
-  [-11.17, 21.67, 6.87, -10.85, 23.25, 7.07],
-  [-11.17, 26.12, 6.93, -10.85, 27.82, 7.14],
+  [-11.09, 7.68, 6.64, -10.6, 9.3, 6.89],
+  [-11.06, 12.32, 6.78, -10.61, 13.96, 7.02],
+  [-11.08, 16.95, 6.8, -10.61, 18.6, 7.04],
+  [-11.06, 21.62, 6.9, -10.62, 23.2, 7.13],
+  [-11.08, 26.22, 6.93, -10.63, 27.79, 7.16],
   [10.64, 7.57, 6.44, 11.14, 9.23, 6.68],
   [10.64, 12.28, 6.59, 11.11, 13.89, 6.83],
   [10.65, 16.94, 6.65, 11.1, 18.57, 6.89],
@@ -1038,11 +1038,11 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-11.22, 8.44, 6.68, -11.02, 8.56, 6.84],
-  [-11.22, 13.11, 6.74, -11.02, 13.23, 6.9],
-  [-11.22, 17.74, 6.8, -11.02, 17.86, 6.96],
-  [-11.22, 22.36, 6.86, -11.02, 22.48, 7.02],
-  [-11.22, 26.94, 6.92, -11.02, 27.06, 7.08],
+  [-11.07, 8.47, 6.69, -10.91, 8.49, 6.78],
+  [-11.05, 13.13, 6.82, -10.88, 13.15, 6.91],
+  [-11.08, 17.77, 6.84, -10.92, 17.79, 6.93],
+  [-11.07, 22.39, 6.93, -10.9, 22.42, 7.02],
+  [-11.07, 26.99, 6.96, -10.91, 27.02, 7.05],
   [10.95, 8.39, 6.47, 11.12, 8.42, 6.57],
   [10.91, 13.07, 6.63, 11.08, 13.1, 6.72],
   [10.91, 17.74, 6.69, 11.07, 17.77, 6.78],
@@ -1078,8 +1078,8 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-11.0, 7.62, 1.38, -10.6, 9.42, 5.37],
-  [-11.0, 26.13, 1.55, -10.6, 27.95, 5.5],
+  [-10.98, 7.67, 1.2, -10.55, 9.43, 5.34],
+  [-10.94, 26.16, 1.35, -10.53, 27.89, 5.48],
   [10.52, 7.58, 1.0, 10.93, 9.28, 5.15],
   [10.49, 26.2, 1.1, 10.9, 27.92, 5.3],
 ]
@@ -1106,7 +1106,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-10.75, 7.88, 4.42, -10.55, 9.18, 5.12],
+  [-10.7, 7.88, 4.39, -10.6, 9.16, 5.11],
   [-10.75, 26.4, 4.6, -10.55, 27.67, 5.27],
   [10.6, 7.78, 4.21, 10.74, 9.08, 4.93],
   [10.6, 26.41, 4.38, 10.7, 27.7, 5.07],
@@ -1119,7 +1119,7 @@ name = "Bars with a padlock on the side doors"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-10.82, 8.25, 2.55, -10.65, 8.72, 2.8], [10.62, 8.04, 2.35, 10.69, 8.54, 2.48]]
+places = [[-10.7, 8.24, 2.57, -10.64, 8.69, 2.77], [10.62, 8.04, 2.35, 10.69, 8.54, 2.48]]
 note = "On the two doors near the towers. The padlock on the left hangs at its right end"
 
 [[part]]
@@ -1128,8 +1128,8 @@ name = "Locks and old holes on the left rear door"
 region = "nave"
 action = "build"
 seen = "partly seen"
-places = [[-10.8, 26.55, 2.8, -10.66, 27.25, 3.3]]
-note = "Handle, lock plate and patched holes"
+places = [[-10.8, 26.7, 2.9, -10.66, 27.1, 3.1], [-10.72, 26.72, 2.07, -10.66, 27.16, 3.4]]
+note = "A hasp with its staple, the bare place of a lock plate, a round hole and three patched ones. The white knob on the hasp is a ball of the surveyors (199)"
 
 [[part]]
 number = 101
@@ -1146,7 +1146,7 @@ name = "Round windows of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-10.95, 17.07, 4.3, -10.45, 18.52, 5.74], [10.61, 17.08, 4.19, 10.89, 18.49, 5.61]]
+places = [[-10.89, 17.1, 4.34, -10.63, 18.51, 5.75], [10.61, 17.08, 4.19, 10.89, 18.49, 5.61]]
 note = "A raised ring with diagonal bars"
 
 [[part]]
@@ -1296,7 +1296,7 @@ region = "nave"
 action = "build"
 seen = "partly seen"
 places = [
-  [-11.1, 6.22, 6.74, -10.88, 6.42, 6.92],
+  [-11.04, 6.29, 6.78, -10.88, 6.32, 6.86],
   [-11.06, 5.26, 6.74, -10.9, 5.32, 6.8],
   [-10.97, 6.13, 10.2, -10.87, 6.19, 10.27],
   [-10.95, 5.14, 10.2, -10.86, 5.22, 10.27],
@@ -2437,9 +2437,9 @@ places = [
   [10.82, 14.44, 5.1, 10.94, 15.27, 8.78],
   [10.79, 19.5, 2.65, 10.81, 24.56, 3.56],
   [10.85, 9.84, 2.01, 10.87, 11.11, 4.66],
-  [-10.97, 27.5, 6.9, -10.82, 31.4, 7.3],
-  [-10.95, 31.0, 3.0, -10.82, 32.0, 4.1],
-  [-10.95, 26.8, 5.4, -10.82, 28.0, 6.3],
+  [-10.9, 27.95, 6.67, -10.88, 31.7, 7.31],
+  [-10.9, 30.88, 2.72, -10.87, 32.07, 4.29],
+  [-10.88, 26.74, 5.16, -10.86, 27.95, 6.9],
   [5.6, 31.95, 9.4, 7.6, 32.08, 12.9],
   [2.9, 31.88, 12.2, 4.3, 32.02, 14.5],
   [-2.9, 31.88, 14.0, -0.7, 32.02, 15.4],
@@ -2562,6 +2562,15 @@ action = "build"
 seen = "seen"
 places = [[-4.91, 47.28, 8.35, -4.34, 47.75, 9.35], [4.34, 47.24, 8.35, 4.93, 47.73, 9.25]]
 note = "They stand 6 to 7 cm out of the low walls (155), at the upper walls, and their caps are level like those of the corner blocks (127). The mortar that closes the gap to the upper wall is partly invented. White under dark dirt"
+
+[[part]]
+number = 268
+name = "Step below the front side door, left"
+region = "nave"
+action = "build"
+seen = "seen"
+places = [[-10.98, 7.67, 1.15, -10.6, 9.48, 1.42]]
+note = "A slab of cement 6 cm thick with a round edge, on a base of the same cement 1 cm behind it. The rear block of the frame stands on the slab, and the front one beside it on the base. Dirty. The scan sees 28 cm of its depth, up to the leaves"
 
 [[part]]
 number = 215
