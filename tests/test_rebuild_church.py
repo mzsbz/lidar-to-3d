@@ -7,11 +7,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from rebuild import assembly
-from rebuild.building import CHURCH, Building
+from rebuild import assembly, rooms
+from rebuild.box import Box
+from rebuild.building import CHURCH, Building, Room
 from rebuild.church.front.faces import WALL
 from rebuild.church.kit.faces import Face
 from rebuild.parts import Entry, PartsList, Region
+from rebuild.surface import Solid, Surface
 from rebuild.volumes import Volumes
 
 # What the user settled before the list was written: it is not built, but it is on the list.
@@ -42,6 +44,24 @@ def corners(volumes: Volumes, region: Region, prefix: str = "") -> tuple[np.ndar
 def test_the_list_has_things_to_build_in_every_region(parts: PartsList) -> None:
     for region in Region:
         assert [entry for entry in parts.entries if entry.is_built and entry.region is region]
+
+
+def test_the_church_records_three_rooms() -> None:
+    assert Building.read(CHURCH).rooms == [
+        Room("nave", Region.NAVE, Box.of([-9.5, 6, 2, 9.5, 31, 10.7])),
+        Room("rear-wing-low", Region.REAR_WING, Box.of([-8.5, 33, 2, 8.5, 46.5, 6.8])),
+        Room("rear-wing-upper", Region.REAR_WING, Box.of([-3.8, 33, 8, 3.8, 46.5, 11.6])),
+    ]
+
+
+def test_no_light_falls_into_a_room_of_the_rough_church(volumes: Volumes) -> None:
+    shapes = [shape for region in Region for shape in volumes.rough[region]]
+    starts = np.cumsum([0, *(len(shape.vertices) for shape in shapes)])
+    triangles = [s.triangles + start for s, start in zip(shapes, starts, strict=False)]
+    church = Surface(np.concatenate([s.vertices for s in shapes]), np.concatenate(triangles))
+
+    for room in Building.read(CHURCH).rooms:
+        assert rooms.leaving(room, Solid(church)) == (0, [])
 
 
 def test_the_list_names_what_is_left_out(parts: PartsList) -> None:

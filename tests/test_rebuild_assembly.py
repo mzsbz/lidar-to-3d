@@ -117,6 +117,16 @@ def test_a_part_with_another_stored_value() -> None:
     ]
 
 
+def test_a_part_with_another_mean_surface() -> None:
+    low, high = (scene.slab((0, 0, 0, 1, 1, z), "lrfbd", cells=1) for z in (1.5, 1.6))
+
+    assert differences(two_parts(mean=low), two_parts(mean=low)) == []
+    for other in (two_parts(mean=high), two_parts()):
+        assert differences(two_parts(mean=low), other) == [
+            "the part 'Bar' states another mean surface"
+        ]
+
+
 def test_a_material_with_another_value() -> None:
     other = two_parts()
     other.materials["Plaster"]["nodes"]["Noise"]["values"][0]["value"] = 3.5
@@ -498,6 +508,55 @@ def test_a_region_gets_outlines_by_the_name_of_their_wall(house: House, tmp_path
     assert "Bell of right, right" in [part.name for part in church.parts]
 
 
+def waves(mean: str) -> str:
+    """A turned piece of a wavy roof, 2 by 1 m, that states this mean surface."""
+    return script(
+        "import numpy as np",
+        "from rebuild.for_blender import mean",
+        "from rebuild.volumes import Shape",
+        "bpy.data.objects.remove(thing)",
+        "def sheet(z, end=2.0, waves=0.0):",
+        "    x, y = np.meshgrid(np.linspace(0, end, 41), [0.0, 1.0])",
+        "    places = np.stack([x, y, z + waves * np.sin(10 * np.pi * x)], axis=-1)",
+        "    faces = [(i, i + 1, i + 42, i + 41) for i in range(40)]",
+        "    return Shape('Tiles', places.reshape(-1, 3), faces)",
+        "roof = mesh_object(sheet(0.0, waves=0.02))",
+        "roof.location, roof.rotation_euler = (0, 1, 5), (0, 0, np.pi / 2)",
+        f"mean.state(roof, {mean})",
+        "site.add(roof, 'Wavy roof', entry=2, seen='seen')",
+    )
+
+
+@pytest.mark.blender
+def test_the_mean_surface_of_a_part_goes_where_the_part_is(house: House, tmp_path: Path) -> None:
+    building = house(towers=waves("sheet(0.0)"))
+
+    church = assembly.build(building, tmp_path / "out", twice=True)
+
+    number = [part.name for part in church.parts].index("Wavy roof")
+    assert set(church.mean_of.tolist()) == {number}
+    places = church.means.vertices
+    np.testing.assert_allclose(places.min(axis=0), [-1, 1, 5], atol=1e-6)
+    np.testing.assert_allclose(places.max(axis=0), [0, 3, 5], atol=1e-6)
+    assert (church.means.normals[:, 2] > 0.99).all()
+    assert np.ptp(church.triangles_of(number)[:, :, 2]) == pytest.approx(0.04, abs=1e-3)
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize(
+    ("mean", "far"),
+    [("sheet(-0.1)", "12 cm"), ("sheet(0.0, end=1.0)", "100 cm")],
+    ids=["elsewhere", "half of it"],
+)
+def test_a_mean_surface_that_does_not_fit_its_part_stops_the_build(
+    house: House, tmp_path: Path, mean: str, far: str
+) -> None:
+    with pytest.raises(LidarTo3dError, match=rf"part 'Wavy roof'.*{far}.*mean surface"):
+        assembly.build(house(towers=waves(mean)), tmp_path / "out")
+
+    assert not list((tmp_path / "out").iterdir())
+
+
 SMEAR = """side = "front"
 [[outline]]
 number = 1
@@ -628,6 +687,27 @@ def test_the_written_church_reads_back(tmp_path: Path) -> None:
 
     assert differences(Church.read(tmp_path), two_parts()) == []
     assert json.loads((tmp_path / "church.json").read_text())["parts"][5]["name"] == "Wall"
+
+
+def test_a_written_mean_surface_reads_back(tmp_path: Path) -> None:
+    flat = scene.slab((0, 0, 0, 1, 1, 1.5), "lrfbd", cells=1)
+    churches.write(two_parts(mean=flat), tmp_path)
+
+    church = Church.read(tmp_path)
+
+    assert differences(church, two_parts(mean=flat)) == []
+    assert church.mean_of.tolist() == [6, 6]
+
+
+def test_a_church_without_a_word_about_mean_surfaces_is_refused(tmp_path: Path) -> None:
+    """One that an earlier version built."""
+    made = two_parts()
+    churches.write(made, tmp_path)
+    vertices, triangles = made.surface.vertices, made.surface.triangles
+    np.savez(tmp_path / "church.npz", vertices=vertices, triangles=triangles, part=made.part_of)
+
+    with pytest.raises(LidarTo3dError, match=r"earlier version.*python -m rebuild build"):
+        Church.read(tmp_path)
 
 
 def test_a_missing_church_is_explained(tmp_path: Path) -> None:

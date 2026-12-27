@@ -128,3 +128,25 @@ Tried while planning, on the scan's points of the spires against eight planes, w
 - **The share within 2 cm is shown and not judged.** A correct spire has 79 %, which a limit of 85 % would refuse.
 - **On the finished front** it finds one of 62 things, the left leaf of the main door with 1.35 cm. The leaf stood open and is built closed, so entry 13 has a reason. The next highest are the loose edge of the gable's moulding (32) with 0.71 cm and the plate with the year (17) with 0.69 cm. Nine things have too few points: the three spouts, the five hooks and one crack.
 - **What has hardly any points of its own**, such as a lightning conductor, is still found only by the parts list.
+
+**2026-12-27, from planning the nave and making its tools: a mean surface for tiles, closed rooms, and a quicker search.** No limit changed.
+
+*Roofs are measured at the mean surface of their tiles.* The wave of a tile is 4.7 cm high and invented, because the scan shows none. Tried on the scan's points with the measured heights of the roofs:
+
+| Roof | Without waves | With the waves | 2 cm too low, with the waves |
+| --- | --- | --- | --- |
+| nave, left and right | 0.62 and 0.88 cm | 1.45 and 1.47 cm | 1.69 and 1.79 cm |
+| low roofs of the rear wing | 0.71 and 0.89 cm | 1.50 and 1.56 cm | 1.77 and 1.76 cm |
+| upper roofs of the rear wing | 0.46 and 0.54 cm | 1.47 and 1.47 cm | 1.60 and 1.59 cm |
+
+- With the waves every right roof fails, and a wrong one is hardly worse. At the mean surface the limit of 1 cm holds, and a flat slope of the nave fails with 2.31 and 1.82 cm.
+- A written reason for each roof lost, because it would excuse a wrong roof too. So did a looser limit, and a flatter wave, which would look wrong and still have 0.89 to 1.15 cm.
+- **A part cannot excuse itself with it:** the build stops when a place of the part lies more than 6 cm from the mean surface that it states. The underside of the tiles is 5 cm below theirs. That the tiles lie around it within 5 mm is a test of the kit.
+- The other direction is not checked: a mean surface may be larger than its part. It would then catch points of its neighbours, which shows in their distance and not as an error.
+
+*No light may fall into a closed room.* From random places in each recorded room 2 million rays go level or upwards. From five that leave on it is a hole; fewer are named and not judged, because a ray can slip through the shared edge of two triangles.
+
+- A hole of 10 by 10 cm in a roof lets out 24 to 130 rays, and an unfinished church with open sides 313,000 to 834,000. The closed rough church lets out none.
+- **What it does not find:** a narrow gap below the eaves of a large room. Measured on a hall of the size of the nave with a gap 1 m long: 2 cm lets out 1 ray past a wall 10 cm thick and none past a thicker one; 5 cm lets out 26 past 10 cm, 10 past 30 cm and 2 past 80 cm; 10 cm lets out 98, 33 and 15. With a room that ends 1 m below the eaves it is 60 % of that or less, so the rooms of the church reach up to them.
+
+*The search measures only what can be nearest.* A cell of 10 cm in a marked wall has hundreds of small triangles, and each point was measured against all of them. Now a ball around each one says first whether it can be near enough, and the lists are made for 200,000 triangles at a time. The report is the same, byte for byte. The full check of the church with the finished front took 8 min 59 s and 5.3 GB before and 7 min 48 s and 4.0 GB after. In the plan's trial with 1.95 million triangles it was 15 min 28 s and 14.2 GB before, and 6 min 46 s and 4.3 GB after. The limit for the finished church is 15 minutes and 10 GB.

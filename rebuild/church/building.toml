@@ -500,6 +500,7 @@ size = [1600, 1200]
 
 # The pictures on which the look is judged, settled with the user in
 # docs/arcs/open/agent-rebuild/design-look.md. Three are framed so that the front is whole in them.
+# The last three show the left side and the back, so that every side is judged in this light.
 [[film]]
 name = "main"
 position = [29.0, -31.0, 1.5]
@@ -541,6 +542,45 @@ position = [-34.0, -36.0, 32.0]
 target = [0.0, 17.0, 7.0]
 lens = 32
 size = [1920, 1080]
+
+[[film]]
+name = "left-side"
+position = [-26.0, 34.0, 2.8]
+target = [-9.5, 13.0, 7.0]
+lens = 24
+size = [1920, 1080]
+
+[[film]]
+name = "back-right"
+position = [27.0, 66.0, 5.0]
+target = [2.0, 41.0, 7.0]
+lens = 28
+size = [1920, 1080]
+
+[[film]]
+name = "back-left"
+position = [-27.0, 64.0, 5.0]
+target = [-3.0, 41.0, 7.0]
+lens = 28
+size = [1920, 1080]
+
+# Rooms into which no light may fall past all parts, each away from its walls and its floor. A box
+# reaches up to the eaves, 15 cm or more below the tiles: one sees a gap below the roof only from
+# about its height. The rear wing has two, because its middle is higher.
+[[room]]
+name = "nave"
+region = "nave"
+box = [-9.5, 6.0, 2.0, 9.5, 31.0, 10.7]
+
+[[room]]
+name = "rear-wing-low"
+region = "rear_wing"
+box = [-8.5, 33.0, 2.0, 8.5, 46.5, 6.8]
+
+[[room]]
+name = "rear-wing-upper"
+region = "rear_wing"
+box = [-3.8, 33.0, 8.0, 3.8, 46.5, 11.6]
 
 [frame]
 front = 44.2919

@@ -16,6 +16,7 @@ from rebuild.box import Box
 from rebuild.building import CHURCH, Building
 from rebuild.drawings import Light, Shot
 from rebuild.parts import PartsList, Region
+from rebuild.surface import Solid, Surface
 from rebuild.views import Camera, Side, View
 from rebuild.volumes import Volumes
 
@@ -35,7 +36,7 @@ def without_film(folder: Path) -> Building:
 # --- the cameras
 
 
-def test_the_six_cameras_of_the_church() -> None:
+def test_the_nine_cameras_of_the_church() -> None:
     """As docs/arcs/open/agent-rebuild/design-look.md has them."""
     size = (1920, 1080)
 
@@ -46,6 +47,9 @@ def test_the_six_cameras_of_the_church() -> None:
         Camera("door", (3.8, -12.5, 1.2), (-0.4, 0, 4.4), 23, size),
         Camera("belfry", (-4, -19, 19), (-9.3, 2, 17.5), 52, size),
         Camera("air", (-34, -36, 32), (0, 17, 7), 32, size),
+        Camera("left-side", (-26, 34, 2.8), (-9.5, 13, 7), 24, size),
+        Camera("back-right", (27, 66, 5), (2, 41, 7), 28, size),
+        Camera("back-left", (-27, 64, 5), (-3, 41, 7), 28, size),
     ]
 
 
@@ -97,6 +101,69 @@ def test_nothing_of_the_front_is_cut_off(name: str) -> None:
     assert (found <= np.array(camera.size) - 10).all()
 
 
+@pytest.fixture(scope="module")
+def shares() -> dict[tuple[str, str], float]:
+    """How much of each picture shows a surface, by the camera and what is seen of the rough church.
+
+    That is a region alone, or a region and where its surface faces.
+    """
+    building = Building.read(CHURCH)
+    rough = Volumes.read(building.volumes).rough
+    shapes = [(region, shape) for region in Region for shape in rough[region]]
+    starts = np.cumsum([0, *(len(shape.vertices) for _, shape in shapes)])
+    surface = Surface(
+        np.concatenate([shape.vertices for _, shape in shapes]),
+        np.concatenate(
+            [shape.triangles + start for (_, shape), start in zip(shapes, starts, strict=False)]
+        ),
+    )
+    region_of = np.repeat(
+        [str(region) for region, _ in shapes], [len(shape.triangles) for _, shape in shapes]
+    )
+    solid, result = Solid(surface), {}
+    for camera in building.film:
+        axes = camera.for_blender()
+        right, up = np.array(axes["right"]), np.array(axes["up"])
+        width, height = camera.size
+        # Every tenth pixel, both ways.
+        x, y = np.meshgrid(np.arange(5, width, 10), np.arange(5, height, 10))
+        ways = (
+            np.cross(up, right) * camera.lens / 36 * width
+            + (x.ravel() - width / 2)[:, None] * right
+            + (height / 2 - y.ravel())[:, None] * up
+        )
+        ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+        length, triangle = solid.first_hit(np.tile(camera.position, (len(ways), 1)), ways)
+        is_hit = np.isfinite(length)
+        normal, region = surface.normals[triangle[is_hit]], region_of[triangle[is_hit]]
+        for name in Region:
+            is_seen = region == str(name)
+            result[camera.name, str(name)] = is_seen.sum() / len(ways)
+            for side, faces in (("left", -normal[:, 0]), ("right", normal[:, 0])):
+                share = (is_seen & (faces > 0.9)).sum() / len(ways)
+                result[camera.name, f"{name} {side}"] = share
+            result[camera.name, f"{name} roof"] = (
+                is_seen & (normal[:, 2] > 0.8) & (normal[:, 2] < 0.95)
+            ).sum() / len(ways)
+    return result
+
+
+@pytest.mark.parametrize(
+    ("camera", "what", "least"),
+    [
+        ("right-side", "nave right", 0.25),
+        ("left-side", "nave left", 0.25),
+        ("back-right", "rear_wing", 0.10),
+        ("back-left", "rear_wing", 0.10),
+        ("belfry", "nave roof", 0.05),
+    ],
+)
+def test_the_film_cameras_show_every_side(
+    shares: dict[tuple[str, str], float], camera: str, what: str, least: float
+) -> None:
+    assert shares[camera, what] > least
+
+
 def test_a_film_camera_stands_somewhere(house: Path) -> None:
     with (house / "building.toml").open("a") as file:
         file.write(
@@ -110,10 +177,10 @@ def test_a_film_camera_stands_somewhere(house: Path) -> None:
 def test_every_camera_in_both_lights(tmp_path: Path) -> None:
     shots = film.shots(Building.read(CHURCH), tmp_path)
 
-    assert len(shots) == 12
+    assert len(shots) == 18
     assert {shot.light for shot in shots} == {Light.AFTERNOON, Light.OVERCAST}
     assert shots[0].path == tmp_path / "film" / "main-afternoon.png"
-    assert len({shot.path for shot in shots}) == 12
+    assert len({shot.path for shot in shots}) == 18
 
 
 def test_one_camera_and_one_light(tmp_path: Path) -> None:
@@ -123,7 +190,7 @@ def test_one_camera_and_one_light(tmp_path: Path) -> None:
 
     assert (shot.camera.name, shot.light) == ("door", Light.OVERCAST)
     assert len(film.shots(building, tmp_path, ["door", "air"])) == 4
-    with pytest.raises(InputError, match=r"no film camera 'roof'.*'main', .* or 'air'"):
+    with pytest.raises(InputError, match=r"no film camera 'roof'.*'main', .* or 'back-left'"):
         film.shots(building, tmp_path, ["roof"])
 
 

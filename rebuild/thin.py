@@ -60,7 +60,8 @@ class Squares:
     """Counts, for each square, the points that belong to it and those that are off."""
 
     def __init__(self, church: Church) -> None:
-        self._church = church
+        # A relief that the scan cannot show is measured at its mean surface.
+        church = self._church = church.measured
         normals = church.surface.normals
         # At exactly 45 degrees rounding would decide, and two triangles of one plane could
         # differ. So the upright axis goes first there, then y.

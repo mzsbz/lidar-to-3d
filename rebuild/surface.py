@@ -88,6 +88,15 @@ def cut(surface: Surface, axis: int, at: float) -> np.ndarray:
     return np.stack(ends, axis=1)
 
 
+def farthest(corners: np.ndarray, other: Surface) -> tuple[float, np.ndarray]:
+    """How far triangles go away from another surface, and where that is."""
+    pieces, _ = _split(corners.astype(np.float64), _CELL)
+    places = pieces.reshape(-1, 3)
+    distance = Solid(other).nearest(places)[2]
+    most = int(distance.argmax())
+    return float(distance[most]), places[most]
+
+
 class Solid:
     """Finds what is near to a place or in the way of a ray.
 
@@ -105,6 +114,12 @@ class Solid:
         self._surface = surface
         self._kind = kind
         self._cells = None if kind is None else _Cells(surface, kind)
+        # A ball around each triangle, for a rough test.
+        corners = surface.corners
+        middle = (corners.min(axis=1) + corners.max(axis=1)) / 2
+        away = corners - middle[:, None]
+        self._middle = middle.astype(np.float32)
+        self._radius = np.sqrt(_dot(away, away).max(axis=1)).astype(np.float32)
         self._scene = o3d.t.geometry.RaycastingScene()
         self._scene.add_triangles(
             _tensor(surface.vertices.astype(np.float32)),
@@ -118,7 +133,7 @@ class Solid:
         there, distance = closest(self._surface.corners[triangle], places)
         if self._cells is not None:
             close = np.flatnonzero(distance <= SETTLED)
-            for row, other in self._cells.near(places[close]):
+            for row, other in self._within(places[close], distance[close]):
                 row = close[row]
                 _, away = closest(self._surface.corners[other], places[row])
                 chosen = _first(row, away, self._kind_of(other), away, other)
@@ -128,7 +143,7 @@ class Solid:
             # Further away the cells do not hold everything that may be as near. There the
             # triangles count that touch each other at the nearest place.
             far = np.flatnonzero(distance > SETTLED)
-            for row, other in self._cells.near(there[far]):
+            for row, other in self._within(there[far], np.zeros(len(far))):
                 row = far[row]
                 _, away = closest(self._surface.corners[other], there[row])
                 row, other = row[away <= TOUCHING], other[away <= TOUCHING]
@@ -167,7 +182,7 @@ class Solid:
 
         there = start.copy()
         there[:, axis] += sign * along_the_ray()
-        for row, other in self._cells.near(there):
+        for row, other in self._within(there, np.zeros(len(there))):
             _, away = closest(self._surface.corners[other], there[row])
             along = self._surface.normals[other, axis]
             touches = (away <= TOUCHING) & (np.abs(along) > _GRAZED)
@@ -180,6 +195,21 @@ class Solid:
         is_met = length <= reach
         return rows[is_met], length[is_met], triangle[is_met]
 
+    def _within(
+        self, places: np.ndarray, reach: np.ndarray
+    ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+        """Pairs of a place and a triangle from the cells that can be within its reach.
+
+        Where there are many small triangles nearly all are further away. The ball around each says
+        so much quicker than the exact distance, which is only for those that are left.
+        """
+        assert self._cells is not None
+        roughly, reach = places.astype(np.float32), (reach + _ROUGH).astype(np.float32)
+        for row, other in self._cells.near(places):
+            away = roughly[row] - self._middle[other]
+            can_be = _dot(away, away) <= (reach[row] + self._radius[other]) ** 2
+            yield row[can_be], other[can_be]
+
     def _kind_of(self, triangle: np.ndarray) -> np.ndarray:
         assert self._kind is not None
         return self._kind[triangle]
@@ -188,7 +218,9 @@ class Solid:
 # Metres. Differences up to this count as none: a corner in single precision is about as exact.
 TOUCHING = 1e-5
 SETTLED = 0.025  # up to this distance triangles that do not touch each other are compared too
+_ROUGH = 1e-4  # more than TOUCHING and all rounding in single precision
 _CELL = 0.1
+_PIECE = 200_000  # triangles whose cells are made at once. For all of a church they take 13 GB
 _GRAZED = 1e-6  # a triangle at a smaller angle than this is not met by a ray
 
 
@@ -196,21 +228,41 @@ class _Cells:
     """The triangles near each cube of 10 cm, for those cubes that have several kinds of them."""
 
     def __init__(self, surface: Surface, kind: np.ndarray) -> None:
-        self._corners, self._kind = surface.corners, kind
-        corners, triangle = _split(surface.corners, 2 * _CELL)
-        lower = np.floor((corners.min(axis=1) - SETTLED) / _CELL).astype(np.int64)
-        size = np.floor((corners.max(axis=1) + SETTLED) / _CELL).astype(np.int64) - lower + 1
-        piece, nth = _each(size.prod(axis=1))
-        size = size[piece]
+        # What is near each other goes into one piece, so that the pieces share few cubes.
+        order = np.lexsort(np.floor(surface.corners[:, 0] / 2).T)
+        pieces = [order[start : start + _PIECE] for start in range(0, len(order), _PIECE)]
+        found = []
+        for piece in pieces:
+            name, row = self._around(surface.corners[piece])
+            kinds = kind[piece[row]]
+            found.append(_lowest_and_highest(name, kinds, kinds))
+        names, lowest, highest = (np.concatenate(part) for part in zip(*found, strict=True))
+        names, lowest, highest = _lowest_and_highest(names, lowest, highest)
+        self._names = names[lowest < highest]
+        # Then the lists of those cubes alone. Each entry is one number, which sorts quickly.
+        entries = [np.empty(0, np.int64)]
+        for piece in pieces if len(self._names) else []:
+            name, row = self._around(surface.corners[piece])
+            cell = np.minimum(np.searchsorted(self._names, name), len(self._names) - 1)
+            is_mixed = self._names[cell] == name
+            entries.append(cell[is_mixed] * len(kind) + piece[row[is_mixed]])
+        entry = np.sort(np.concatenate(entries))
+        self._triangle = (entry % len(kind)).astype(np.int32)
+        self._count = np.bincount(entry // len(kind), minlength=len(self._names))
+        self._first = np.cumsum(self._count) - self._count
+
+    @classmethod
+    def _around(cls, corners: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Pairs of a cube, by its name, and a triangle near it, by its row. Sorted, each once."""
+        small, triangle = _split(corners, 2 * _CELL)
+        lower = np.floor((small.min(axis=1) - SETTLED) / _CELL).astype(np.int64)
+        size = np.floor((small.max(axis=1) + SETTLED) / _CELL).astype(np.int64) - lower + 1
+        one, nth = _each(size.prod(axis=1))
+        size = size[one]
         steps = [nth // (size[:, 1] * size[:, 2]), nth // size[:, 2] % size[:, 1], nth % size[:, 2]]
-        name = self._name(lower[piece] + np.column_stack(steps))
-        name, triangle = np.unique(np.column_stack([name, triangle[piece]]), axis=0).T
-        names, first, count = np.unique(name, return_index=True, return_counts=True)
-        kinds = kind[triangle]
-        if len(names):
-            is_mixed = np.minimum.reduceat(kinds, first) < np.maximum.reduceat(kinds, first)
-            names, first, count = names[is_mixed], first[is_mixed], count[is_mixed]
-        self._names, self._first, self._count, self._triangle = names, first, count, triangle
+        names, cell = np.unique(cls._name(lower[one] + np.column_stack(steps)), return_inverse=True)
+        pairs = np.unique(cell * len(corners) + triangle[one])
+        return names[pairs // len(corners)], pairs % len(corners)
 
     @staticmethod
     def _name(cells: np.ndarray) -> np.ndarray:
@@ -232,6 +284,15 @@ class _Cells:
         for part in np.split(np.arange(len(cell)), np.flatnonzero(np.diff(parts)) + 1):
             row, nth = _each(self._count[cell[part]])
             yield inside[part][row], self._triangle[self._first[cell[part]][row] + nth]
+
+
+def _lowest_and_highest(
+    name: np.ndarray, low: np.ndarray, high: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Each name once, with the lowest of its `low` and the highest of its `high`."""
+    order = np.argsort(name, kind="stable")
+    names, first = np.unique(name[order], return_index=True)
+    return names, np.minimum.reduceat(low[order], first), np.maximum.reduceat(high[order], first)
 
 
 def _first(row: np.ndarray, distance: np.ndarray, *order: np.ndarray) -> np.ndarray:

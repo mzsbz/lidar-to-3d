@@ -76,6 +76,16 @@ Places are in metres of the church frame, lenses for a sensor 36 mm wide, and pi
 
 **Pictures 4 and 5 are the closest, so they decide how fine the detail has to be.** Things that no picture shows closely may be simpler.
 
+**2026-12-27: three more, for the left side and the back.** Traced through the rough church, the six showed the left wall of the nave at its best in 3.5 % of a picture, and the right side and the back of the rear wing nowhere in more than 0.3 %. So a fault there could not be judged in the light of the film. The six stay as they are.
+
+| Picture | Stands at | Looks at | Lens | Shows |
+| --- | --- | --- | --- | --- |
+| 7. Left side, the mirror image of 3 | -26, 34, 2.8 | -9.5, 13, 7 | 24 mm | the left wall of the nave, 40 % of the picture |
+| 8. Right rear corner | 27, 66, 5 | 2, 41, 7 | 28 mm | the rear wing, 21 %, with 58 pixels for each metre |
+| 9. Left rear corner | -27, 64, 5 | -3, 41, 7 | 28 mm | the rear wing, 23 %, with 62 pixels for each metre |
+
+A test holds that each long side fills a quarter of one picture and the rear wing a tenth of 8 and of 9.
+
 These pictures are for judging the look. The cameras that compare the church with the scan stay as they are.
 
 ## Order
