@@ -1,7 +1,7 @@
 """The two long walls of the nave with their openings, and the bands at their foot.
 
 Entries 81, 82 and 84 of the parts list. Each side has its own numbers in `left.py` and
-`right.py`. Runs in Blender only.
+`left_openings.py`, and in `right.py` and `right_openings.py`. Runs in Blender only.
 """
 
 from collections.abc import Sequence
@@ -14,7 +14,7 @@ from rebuild.church.kit import Material
 from rebuild.church.kit.faces import Face
 from rebuild.church.kit.relief import Pair
 from rebuild.church.kit.walls import behind, upright, wall
-from rebuild.church.nave import left, middle, right, right_openings, small
+from rebuild.church.nave import left, left_openings, middle, right, right_openings, small
 from rebuild.church.nave.openings import holes
 from rebuild.for_blender.site import Site
 from rebuild.views import Side
@@ -22,6 +22,7 @@ from rebuild.views import Side
 SIDES: tuple[tuple[Side, ModuleType, int], ...] = ((Side.LEFT, left, -1), (Side.RIGHT, right, 1))
 START = 4.25  # inside the towers, whose backs lie between 4.38 and 4.51
 
+OPENINGS: dict[Side, ModuleType] = {Side.LEFT: left_openings, Side.RIGHT: right_openings}
 _NUMBERS = {Side.LEFT: 81, Side.RIGHT: 82}
 _FOOT = 0.5  # below the ground
 _INSIDE = 10.3  # how far from the middle the inner side of the long walls is
@@ -65,22 +66,8 @@ def corner(sign: int, z: float) -> float:
 
 
 def _openings(side: Side) -> list[list[Pair]]:
-    if side is Side.RIGHT:
-        own = right_openings
-        return [*holes(own.WINDOWS, own.DOORS, own.ROUND_WINDOW), *small.mouth_holes(own.MOUTHS)]
-    own = left  # rough holes, until its windows and doors are built
-    windows = [[(a, z), (b, z), (b, there), (a, here)] for a, b, z, here, there in own.WINDOWS]
-    doors = []
-    for at, half, foot, springing in own.DOORS:
-        arch = [(at + half * np.cos(a), springing + half * np.sin(a)) for a in _angles(0, 180, 24)]
-        doors.append([(at - half, foot), (at + half, foot), *arch])
-    at, z, radius = own.ROUND_WINDOW
-    ring = [(at + radius * np.cos(a), z + radius * np.sin(a)) for a in _angles(0, 360, 48)[:-1]]
-    return [*windows, *doors, ring]
-
-
-def _angles(first: float, last: float, count: int) -> np.ndarray:
-    return np.radians(np.linspace(first, last, count + 1))
+    own = OPENINGS[side]
+    return [*holes(own.WINDOWS, own.DOORS, own.ROUND_WINDOW), *small.mouth_holes(own.MOUTHS)]
 
 
 def _bands(side: Side, own: ModuleType, sign: int) -> tuple[list[Any], Any]:
@@ -96,8 +83,8 @@ def _bands(side: Side, own: ModuleType, sign: int) -> tuple[list[Any], Any]:
         outline = [(start, _FOOT), (end, _FOOT), *reversed(tops)]
         soft = [0, 0, *(_BAND_SOFT for _ in tops)]
         name = "Band"
-        mouths = right_openings.MOUTHS if side is Side.RIGHT else ()
-        inside = small.mouth_holes([mouth for mouth in mouths if start < mouth.along < end])
+        mouths = [mouth for mouth in OPENINGS[side].MOUTHS if start < mouth.along < end]
+        inside = small.mouth_holes(mouths)
         shape = wall(name, side, own.BAND, outline, _BAND_INSIDE, inside, soft=soft, cell=_CELL)
         if is_last:
             out = sign * (float(own.BAND.at(end, 1.8)) - _BESIDE)

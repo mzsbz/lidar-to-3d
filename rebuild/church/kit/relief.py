@@ -12,6 +12,8 @@ from rebuild.volumes import Shape
 
 type Pair = tuple[float, float]
 
+_THIN = 1e-7  # metres
+
 
 @dataclass(frozen=True)
 class Layer:
@@ -38,7 +40,36 @@ def relief(name: str, layers: Sequence[Layer], back: float) -> Shape:
         inside = _inside(layer.outline, middles)
         level[inside] = -1 if layer.front is None else fronts.index(layer.front)
     level[~_inside(layers[0].outline, middles)] = -1
+    _drop_slivers(corners[triangles], triangles, level)
     return _body(name, corners, triangles[level >= 0], level[level >= 0], np.array(fronts))
+
+
+def _drop_slivers(corners: np.ndarray, triangles: np.ndarray, level: np.ndarray) -> None:
+    """Points on a straight edge are off it by the rounding. A triangle between them that lies
+    outside, but counts as inside, would tear the body."""
+    sides = np.roll(corners, -1, axis=1) - corners
+    area = np.abs(sides[:, 0, 0] * sides[:, 1, 1] - sides[:, 0, 1] * sides[:, 1, 0])
+    thin = np.flatnonzero(area / np.linalg.norm(sides, axis=2).max(axis=1) < _THIN)
+    thin = [i for i in thin.tolist() if level[i] >= 0]
+    while thin:  # one after the other, because the next one may lie behind the last
+        own = triangles[level >= 0]
+        edges = {(p, q) for corner in own.tolist() for p, q in _around(corner)}
+        free = {(p, q) for p, q in edges if (q, p) not in edges}
+        at_edge = {p for edge in free for p in edge}
+        for i in thin:
+            open_ = [edge for edge in _around(triangles[i].tolist()) if edge in free]
+            third = set(triangles[i].tolist()) - {p for edge in open_ for p in edge}
+            # Where its third corner is at an edge too, it holds two pieces together.
+            if open_ and not third & at_edge:
+                level[i] = -1
+                thin.remove(i)
+                break
+        else:
+            return
+
+
+def _around(corner: Sequence[int]) -> list[tuple[int, int]]:
+    return list(zip(corner, [*corner[1:], corner[0]], strict=True))
 
 
 def is_open(layers: Sequence[Layer], places: np.ndarray) -> np.ndarray:

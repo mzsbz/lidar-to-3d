@@ -1,8 +1,9 @@
-"""The small things on the long walls of the nave: the round mouths at the foot, the two bent irons,
-the nails, and the hooks on the frames of the windows. Runs in Blender only.
+"""The small things on the long walls of the nave: the round mouths at the foot, bent irons and
+nails, the hooks on the frames of the windows, and a loop of wire. Runs in Blender only.
 
-Entries 87, 90, 260 and 261 of the parts list. The scan has a few points of each. How the hooks are
-bent is a guess, and so is the upper half of the slope of earth in the mouths.
+Entries 87, 90, 117 and 260 to 262 of the parts list. The scan has a few points of each. Guessed
+are how the hooks are bent, the upper half of the slope of earth in the mouths, and the nail that
+holds the wire.
 """
 
 from collections.abc import Sequence
@@ -13,19 +14,17 @@ import numpy as np
 from rebuild.church.kit import Material
 from rebuild.church.kit.faces import Face
 from rebuild.church.kit.objects import joined, made
-from rebuild.church.nave.openings import WINDOW_AT, Mouth, Pair, Window, out_of
+from rebuild.church.nave.openings import WINDOW_AT, Mouth, Pair, Way, Window, out_of
 from rebuild.church.nave.shaping import Place
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted, tube
 from rebuild.views import Side
 from rebuild.volumes import Shape, box
 
-type Way = Sequence[tuple[float, float, float]]
-
 _PIPE = 0.006  # the wall of a pipe
 _DEEP = 0.14
 _TURN = np.linspace(0, 2 * np.pi, 25)[:-1]
-_NAIL = 0.004
+_BESIDE = 0.03  # a pipe goes on so far behind the earth in it
 
 
 def mouth_holes(mouths: Sequence[Mouth]) -> list[list[Pair]]:
@@ -40,13 +39,14 @@ def mouth_holes(mouths: Sequence[Mouth]) -> list[list[Pair]]:
 
 
 def mouths(site: Site, side: Side, face: Face, places: Sequence[Mouth]) -> None:
-    """Pieces of pipe whose ends are flush with the band."""
+    """Pieces of pipe. Most end flush with the band."""
     for i, it in enumerate(places, 1):
         place = Place(side, it.along)
-        out = float(face.at(it.along, it.up)) - 0.002
+        out = float(face.at(it.along, it.up)) + it.proud - 0.002
+        end = _end(it)
         ways = (
-            (it.radius + 0.002, 0.0), (it.radius + 0.002, _DEEP),
-            (it.radius - _PIPE, _DEEP), (it.radius - _PIPE, 0.0),
+            (it.radius + 0.002, 0.0), (it.radius + 0.002, end),
+            (it.radius - _PIPE, end), (it.radius - _PIPE, 0.0),
         )  # fmt: skip
         rings = [
             np.column_stack(
@@ -60,6 +60,10 @@ def mouths(site: Site, side: Side, face: Face, places: Sequence[Mouth]) -> None:
         site.add(earth, f"Earth in round mouth {i}, {side}", seen="partly seen", parent=pipe)
 
 
+def _end(it: Mouth) -> float:
+    return max(_DEEP, *(deep + _BESIDE for _, deep in it.earth))
+
+
 def _earth(it: Mouth, out: float) -> Shape:
     """It slopes back into the pipe, and fills it behind that."""
     radius = it.radius - _PIPE / 2
@@ -69,7 +73,8 @@ def _earth(it: Mouth, out: float) -> Shape:
     rings = []
     for z, front in zip(levels, begins, strict=True):
         half = np.sqrt(radius**2 - (z - it.up) ** 2)
-        way = [(-half, _DEEP - 0.002), (-half, front), (half, front), (half, _DEEP - 0.002)]
+        back = _end(it) - 0.002
+        way = [(-half, back), (-half, front), (half, front), (half, back)]
         rings.append(np.array([(x, deep - out, z) for x, deep in way]))
     return lofted("Earth", rings)
 
@@ -81,10 +86,24 @@ def irons(site: Site, side: Side, face: Face, ways: Sequence[Way], thick: float)
         site.add(thing, f"Bent iron {i} on the nave, {side}", entry=90, seen="partly seen")
 
 
-def nails(site: Site, side: Side, face: Face, ways: Sequence[Way]) -> None:
+def nails(
+    site: Site, side: Side, face: Face, ways: Sequence[Way], thick: float, entry: int
+) -> None:
     for i, way in enumerate(ways, 1):
-        thing = _on_the_wall("Nail", side, face, way, _NAIL, Material.BARE_METAL)
-        site.add(thing, f"Nail {i} on the nave, {side}", entry=261, seen="partly seen")
+        thing = _on_the_wall("Nail", side, face, way, thick, Material.BARE_METAL)
+        site.add(thing, f"Nail {i} on the nave, {side}", entry=entry, seen="partly seen")
+
+
+def wire(site: Site, side: Side, face: Face, ways: Sequence[Way], nail: Way, thick: float) -> None:
+    """A loop of white wire that hangs on a nail."""
+    first, *others = (
+        _on_the_wall("Wire", side, face, way, thick, Material.PAINTED_WOOD) for way in ways
+    )
+    site.add(first, f"Loop of wire on the nave, {side}", entry=262, seen="seen")
+    for i, thing in enumerate(others, 2):
+        site.add(thing, f"Loop of wire on the nave, {side}, part {i}", parent=first)
+    held = _on_the_wall("Nail", side, face, nail, thick, Material.RUSTY_METAL)
+    site.add(held, f"Nail of the loop of wire, {side}", seen="invented", parent=first)
 
 
 def _on_the_wall(name: str, side: Side, face: Face, way: Way, thick: float, material: str) -> Any:

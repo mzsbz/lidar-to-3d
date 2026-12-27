@@ -88,16 +88,6 @@ BAND_TOP = (
 )
 BAND_BACK = 32.17
 
-# Holes: both ends, the foot, and the height of the top at both ends.
-WINDOWS = (
-    (7.924, 9.03, 6.86, 9.028, 9.064), (12.52, 13.69, 6.96, 9.16, 9.182),
-    (17.205, 18.31, 6.98, 9.186, 9.198), (21.849, 22.957, 7.05, 9.265, 9.292),
-    (26.457, 27.56, 7.13, 9.318, 9.314),
-)
-# The middle, half the width, the foot, and where the round arch begins.
-DOORS = ((8.525, 0.634, 1.42, 4.474), (27.02, 0.632, 1.555, 4.649))
-ROUND_WINDOW = (17.812, 5.03, 0.525)  # its middle and its radius
-
 # The narrow moulding and the large cornice, and what returns of them on the back wall.
 STRING = Run(
     pieces=(

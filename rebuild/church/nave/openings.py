@@ -5,6 +5,7 @@ its own: where it is at a height of 8 m, or 3 m for a door, and how much it move
 upwards. What runs across is a line as well, from the middle of the opening on.
 
 *Along* is y, *up* is z, and *out* is the distance from the middle of the church, all in metres.
+*Left* is always the end near the towers, as one sees it on the right side of the church.
 """
 
 from collections.abc import Sequence
@@ -14,12 +15,16 @@ import numpy as np
 
 type Pair = tuple[float, float]
 type Line = tuple[float, float]
+type Way = Sequence[tuple[float, float, float]]  # along, before a face, and up
 # How far out a flat face lies in the middle of the opening, then how much that grows for each metre
 # along and for each metre up.
 type Plane = tuple[float, float, float]
 
 WINDOW_AT = 8.0  # the height at which the lines of a window count
 DOOR_AT = 3.0
+# The heights above its foot at which every slab was measured, in metres.
+SLAB = (0.0, 0.011, 0.022, 0.035, 0.050, 0.066, 0.082, 0.098, 0.112, 0.125, 0.138, 0.150, 0.163,
+        0.176, 0.186)  # fmt: skip
 _UNDER = 0.002  # the hole in the wall is so much smaller than the frame in it
 
 
@@ -78,6 +83,7 @@ class Window:
     seed: int  # of the tones of all others
     balcony: Balcony
     boarded: Sequence[Sequence[Pair]] = ()  # panes with a board instead of glass
+    over: float = 0.0  # how far the top board of the frame ends beside its right jamb
 
 
 @dataclass(frozen=True)
@@ -86,8 +92,10 @@ class Block:
 
     start: float
     end: float
-    top: float
+    top: float  # of its upright face
     out: float  # before the jamb
+    # How its top goes back to the jamb: how high over that, and how far out it is there.
+    cap: Sequence[Pair]
 
 
 @dataclass(frozen=True)
@@ -99,10 +107,12 @@ class Leaf:
     foot: float
     top: float
     panel: tuple[float, float, float, float]  # from its left foot to its right top
-    groove: tuple[float, float, float]  # between its two boards: left, right and top
+    groove: tuple[float, float, float, float]  # the same of the groove between its two boards
     # How far it stands before the plane of the leaves, in millimetres: the height, and that at the
     # hinge and at the free edge.
     askew: Sequence[tuple[float, float, float]]
+    # A board that is nailed over its foot: how high it reaches, and how far it stands out.
+    board: Pair | None = None
 
 
 @dataclass(frozen=True)
@@ -130,6 +140,24 @@ class Door:
     transom: Sequence[tuple[float, int]]
     boss: tuple[float, float, float]  # the round block at the foot of the fan, and its radius
     bars: Sequence[tuple[Pair, Pair]]
+    rises: float = 0.0  # the transom, for each metre along
+
+
+type Sleeve = tuple[float, float, float]  # both its ends along, and how far out it is
+type Block3 = tuple[float, float, float, float, float, float]
+
+
+@dataclass(frozen=True)
+class Bolt:
+    """An iron rod across both leaves of a door, with a padlock at its end."""
+
+    rod: Way
+    handle: Way  # how its end is bent down
+    sleeves: Sequence[Sleeve]  # in which it lies
+    # The hasp, the plate of the staple and the padlock as boxes: along, before the leaves and up.
+    boxes: Sequence[Block3]
+    shackle: Way
+    painted: Sequence[Block3] = ()  # plates with the paint of the leaves
 
 
 @dataclass(frozen=True)
@@ -141,6 +169,7 @@ class Mouth:
     radius: float
     # How far behind the end of the pipe the earth begins, at some heights from below.
     earth: Sequence[Pair]
+    proud: float = 0.0  # how far its end stands before the wall
 
 
 @dataclass(frozen=True)
@@ -171,8 +200,13 @@ def out_of(
 
 
 def around_window(it: Window, grown: float = 0.0) -> list[Pair]:
-    """The outer edge of its frame."""
-    return _four(it, it.outer, it.top, it.foot, grown)
+    """The outer edge of its frame, from the left foot over the right one to the top."""
+    left, right, high, far = _four(it, it.outer, it.top, it.foot, grown)
+    if not it.over:
+        return [left, right, high, far]
+    foot = it.head[0] + it.head[1] * (right[0] - it.middle) - grown  # the top board begins there
+    side = at(it.outer[1], foot, WINDOW_AT) + grown
+    return [left, right, (side, foot), (side + it.over, foot), (high[0] + it.over, high[1]), far]
 
 
 def inside_window(it: Window, grown: float = 0.0, foot: float | None = None) -> list[Pair]:
@@ -226,14 +260,12 @@ def inside_door(it: Door, grown: float = 0.0, foot: float | None = None) -> list
             for side in (arch[: half + 1], arch[: half - 1 : -1])
         ]
         return [(ends[1], foot), (ends[0], foot), *over]
+    ends = [(at(left, foot, DOOR_AT) - grown, foot), (at(right, foot, DOOR_AT) + grown, foot)]
     low = min(it.joints)
-    return [
-        (at(left, foot, DOOR_AT) - grown, foot),
-        (at(right, foot, DOOR_AT) + grown, foot),
-        (at(right, low, DOOR_AT) + grown, low),
-        *arch,
-        (at(left, low, DOOR_AT) - grown, low),
-    ]
+    if foot >= low - 0.002:
+        return [*ends, *arch]
+    high = [(at(right, low, DOOR_AT) + grown, low), (at(left, low, DOOR_AT) - grown, low)]
+    return [*ends, high[0], *arch, high[1]]
 
 
 def arch_of(it: Door, radii: Sequence[int], grown: float = 0.0, count: int = 49) -> list[Pair]:

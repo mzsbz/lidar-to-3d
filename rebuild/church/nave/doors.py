@@ -1,8 +1,9 @@
 """The side doors of the nave: frames with a round arch, two leaves, a fan of glass, and the bolt of
-the front one. Runs in Blender only.
+the front one and the hasp of the left rear one. Runs in Blender only.
 
-Entries 96 to 99 of the parts list. No jamb is upright, and no two leaves hang alike: each stands a
-little askew, up to 3 cm, so each has its own measures in `right_openings.py`.
+Entries 96 to 100 of the parts list. No jamb is upright, and no two leaves hang alike: each stands a
+little askew, up to 4 cm, so each has its own measures in `left_openings.py` and
+`right_openings.py`.
 
 What lies behind the leaves is a guess: a dark sheet, so that nothing shines through between them.
 """
@@ -20,8 +21,11 @@ from rebuild.church.kit.windows import GLASS, HELD, WOOD, panes
 from rebuild.church.nave.openings import (
     DOOR_AT,
     Block,
+    Block3,
+    Bolt,
     Door,
     Leaf,
+    Way,
     around_door,
     at,
     inside_door,
@@ -38,7 +42,6 @@ _SOFT = 0.004
 _CELL = 0.13  # its faces are small enough to say for each how much paint is left
 _ARCH = -0.020  # where it lies in the flat drawing, before its own measures
 _ROUND = 0.065  # the corner of a block in the opening
-_SLOPE = 0.045  # how high the slanting top of a block is
 _EDGE = 0.005  # of a block
 _BLOCK_BACK = 0.26  # behind the face of the leaves
 _LEVEL = 0.1  # its faces are small enough for soft tones
@@ -46,6 +49,7 @@ _THICK = 0.045  # a leaf
 _PANEL, _GROOVE = 0.0115, 0.0195  # how deep a panel lies behind its leaf, and the groove in it
 _BORDER = 0.018  # around the glass of a fan
 _SPOKE = 0.036
+_LEVELLED = 0.45  # so high over a transom that rises, its fan is level again
 
 
 def build(site: Site, side: Side, doors: Sequence[Door]) -> tuple[list[Any], list[Any], list[Any]]:
@@ -126,10 +130,9 @@ def _block(place: Place, it: Door, block: Block) -> Shape:
         )
         for a in steps[1:]
     ]
-    levels += [
-        (block.top + 0.004, jamb, block.out - 0.003),
-        (block.top + _SLOPE, jamb, -0.004),
-    ]
+    levels.append((block.top + 0.003, jamb, block.out - 0.003))
+    levels += [(block.top + up, jamb, out) for up, out in block.cap]
+    levels.append((block.top + block.cap[-1][0] + 0.003, jamb, -0.004))
     rings = []
     for z, inner, out in levels:
         inner = min(sign * inner, sign * free) * sign
@@ -145,14 +148,16 @@ def _block(place: Place, it: Door, block: Block) -> Shape:
 
 
 def _leaf(place: Place, it: Door, leaf: Leaf) -> Any:
-    (left, foot, right, top), (start, end, high) = leaf.panel, leaf.groove
-    fields = (
-        (leaf.hinge, leaf.free, leaf.foot, leaf.top, 0.0),
-        (left, right, foot, top, _PANEL),
-        (start, end, foot, high, _GROOVE),
-    )
+    fields = [
+        (leaf.hinge, leaf.foot, leaf.free, leaf.top, 0.0),
+        (*leaf.panel, _PANEL),
+        (*leaf.groove, _GROOVE),
+    ]
+    if leaf.board:
+        high, proud = leaf.board
+        fields.append((leaf.hinge, leaf.foot, leaf.free, high, -proud))
     layers = []
-    for a, b, low, up, deep in fields:
+    for a, low, b, up, deep in fields:
         x0, x1 = sorted((place.x(a), place.x(b)))
         layers.append(Layer(fine(rectangle(x0, low, x1, up)), deep))
     shape = relief("Leaf", layers, _THICK)
@@ -186,7 +191,15 @@ def _fan(site: Site, place: Place, it: Door, name: str) -> None:
     moulding = made(_moulding(place, it, steps[:-1]), Material.PAINTED_WOOD)
     sheet = Layer(place.flat(inside_door(it, 0.004, board)), GLASS - out)
     dark = panes([sheet], glass=Material.DARK_GLASS)
+    foot = steps[0][0]
+
+    def risen(corners: np.ndarray) -> np.ndarray:
+        x, deep, z = corners.T
+        share = np.clip(1 - (z - foot) / _LEVELLED, 0, 1)
+        return np.stack([x, deep, z + it.rises * place.sense * x * share], axis=1)
+
     for part in (fan, moulding, dark):
+        move(part, risen)
         place.stand(part, _plane(it))
     site.add(fan, f"Fan of the {name}", entry=98, seen="seen")
     site.add(moulding, f"Moulding below the fan of the {name}", parent=fan)
@@ -205,46 +218,44 @@ def _moulding(place: Place, it: Door, steps: Sequence[Pair]) -> Shape:
     return lofted("Moulding", rings)
 
 
-def bolt(site: Site, side: Side, it: Door) -> None:
-    """A rod in four sleeves across both leaves, with a handle, and a padlock at its left end.
-
-    Along, before the plane of the leaves, and up.
-    """
-    rod = [
-        (8.126, 0.018, 2.464),
-        (8.340, 0.022, 2.4655),
-        (8.400, 0.027, 2.466),
-        (8.533, 0.034, 2.467),
-    ]
-    handle = [
-        (8.126, 0.018, 2.464),
-        (8.122, 0.016, 2.450),
-        (8.122, 0.013, 2.378),
-        (8.114, 0.012, 2.366),
-    ]
-    shapes = [tube("Rod", rod, 0.0055, 10), tube("Handle", handle, 0.0045, 8)]
-    sleeves = (
-        (8.135, 8.176, 0.018), (8.355, 8.392, 0.0235), (8.425, 8.462, 0.029),
-        (8.500, 8.537, 0.0335),
-    )  # fmt: skip
-    for start, end, out in sleeves:
-        shapes.append(tube("Sleeve", [(start, out, 2.4655), (end, out, 2.466)], 0.0088, 12))
+def bolt(site: Site, side: Side, it: Door, own: Bolt) -> None:
+    """A rod in its sleeves across both leaves, with a handle, and a padlock at its end."""
+    shapes = [tube("Rod", own.rod, 0.0055, 10), tube("Handle", own.handle, 0.0045, 8)]
+    along, _, up = np.array(own.rod).T
+    order = np.argsort(along)
+    for start, end, out in own.sleeves:
+        low, high = np.interp((start, end), along[order], up[order]).tolist()
+        shapes.append(tube("Sleeve", [(start, out, low), (end, out, high)], 0.0088, 12))
         # What holds it on the leaf.
-        shapes.append(box("Foot", (start + 0.004, -0.02, 2.461, end - 0.004, out, 2.470)))
-    shapes += [
-        box("Hasp", (8.046, -0.020, 2.391, 8.098, 0.003, 2.431)),
-        box("Staple plate", (8.150, -0.020, 2.389, 8.171, 0.002, 2.421)),
-        box("Padlock", (8.060, 0.004, 2.352, 8.091, 0.019, 2.390)),
-        tube(
-            "Shackle",
-            [(8.065, 0.010, 2.386), (8.065, 0.012, 2.412), (8.075, 0.013, 2.422),
-             (8.086, 0.013, 2.412), (8.086, 0.010, 2.386)],
-            0.003,
-            8,
-        ),
-    ]  # fmt: skip
+        z = (low + high) / 2
+        shapes.append(box("Foot", (start + 0.004, -0.02, z - 0.0045, end - 0.004, out, z + 0.0045)))
+    shapes += [box("Plate or padlock", around) for around in own.boxes]
+    shapes.append(tube("Shackle", own.shackle, 0.003, 8))
+    name = f"Bolt with a padlock on the {it.name} side door, {side}"
+    thing = _on_the_leaves(it, side, joined("Bolt", shapes), Material.BARE_METAL)
+    site.add(thing, name, entry=99, seen="seen")
+    if own.painted:
+        plates = joined("Plates", [box("Plate", around) for around in own.painted])
+        plates = _on_the_leaves(it, side, plates, Material.PAINTED_WOOD)
+        site.add(plates, f"Plates of the bolt on the {it.name} side door, {side}", parent=thing)
+
+
+def hasp(site: Site, side: Side, it: Door, plate: Sequence[Block3], staple: Way) -> None:
+    """What is left of an iron lock: a plate with a strap on one leaf, and a staple on the other."""
+    name = f"on the {it.name} side door, {side}"
+    iron = joined("Hasp", [box("Plate", around) for around in plate])
+    thing = _on_the_leaves(it, side, iron, Material.BARE_METAL)
+    site.add(thing, f"Hasp {name}", entry=100, seen="partly seen")
+    ring = _on_the_leaves(it, side, tube("Staple", staple, 0.0045, 10), Material.BARE_METAL)
+    site.add(ring, f"Staple {name}", parent=thing)
+
+
+def _on_the_leaves(it: Door, side: Side, shape: Shape, material: str) -> Any:
+    """Its corners count along, before the plane of the leaves, and up."""
     place, plane = Place(side, it.middle), _plane(it)
-    thing = made(joined("Bolt", shapes), Material.BARE_METAL)
+    if place.sense > 0:  # it is turned over, and its faces have to look outwards again
+        shape = Shape(shape.name, shape.vertices, [face[::-1] for face in shape.faces])
+    thing = made(shape, material)
 
     def moved(corners: np.ndarray) -> np.ndarray:
         y, before, z = corners.T
@@ -252,6 +263,4 @@ def bolt(site: Site, side: Side, it: Door) -> None:
 
     move(thing, moved)
     thing.matrix_world = place.spot.matrix
-    site.add(
-        thing, f"Bolt with a padlock on the {it.name} side door, {side}", entry=99, seen="seen"
-    )
+    return thing

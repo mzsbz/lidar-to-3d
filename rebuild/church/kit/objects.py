@@ -143,6 +143,8 @@ def _soften(mesh: Any, radius: float) -> None:
 def _cut(mesh: Any, cell: float) -> None:
     form = bmesh.new()
     form.from_mesh(mesh)
+    # A plane that crosses a bent face more than twice would tear a hole into it.
+    bmesh.ops.connect_verts_concave(form, faces=form.faces[:])
     for axis in (0, 2):
         way = np.eye(3)[axis]
         ends = [corner.co[axis] for corner in form.verts]
@@ -156,6 +158,6 @@ def _cut(mesh: Any, cell: float) -> None:
                 *(edge for edge in form.edges if edge in edges),
                 *faces,
             ]
-            bmesh.ops.bisect_plane(form, geom=parts, plane_co=way * place, plane_no=way)
+            bmesh.ops.bisect_plane(form, geom=parts, dist=1e-5, plane_co=way * place, plane_no=way)
     form.to_mesh(mesh)
     form.free()

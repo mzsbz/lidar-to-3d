@@ -2,7 +2,8 @@
 railings, and the round window. Runs in Blender only.
 
 Entries 91 to 95 and 102 of the parts list. The windows of one side are of one kind, but each leans
-and sits in the wall in its own way, so each has its own measures in `right_openings.py`.
+and sits in the wall in its own way, so each has its own measures in `left_openings.py` and
+`right_openings.py`.
 
 What nobody sees from below is a guess: the floor behind each slab, the foot of the leaves, and the
 back edge and the upper side of the handrails. The irons are 1 cm thick, as on the front.
@@ -20,11 +21,13 @@ from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, disc, rectangle, relief
 from rebuild.church.kit.windows import GLASS, HELD, WOOD, single_panes
 from rebuild.church.nave.openings import (
+    SLAB,
     WINDOW_AT,
     Pair,
     Round,
     Window,
     around_window,
+    at,
     inside_window,
     out_of,
 )
@@ -37,6 +40,7 @@ from rebuild.volumes import Shape
 _DEPTH = 0.30  # how far a frame reaches into the wall
 _SOFT = 0.004
 _JOINT = (0.004, 0.003)  # where the top board lies on the jambs: how wide and how deep
+_BEYOND = 0.006
 _BAR = 0.022
 _COVER = 0.015  # how far the strip on the stile stands out
 _SUNK = 0.005  # the boards behind the rail over them
@@ -53,27 +57,30 @@ _IRON = 0.010  # how thick the bars of the round window are
 
 
 def build(
-    site: Site, side: Side, windows: Sequence[Window], heights: Sequence[float]
+    site: Site, side: Side, windows: Sequence[Window]
 ) -> tuple[list[Any], list[Any], list[Any]]:
-    """The frames, their leaves and the slabs. `heights` are those at which the slabs were
-    measured."""
+    """The frames, their leaves and the slabs."""
     frames, leaves, slabs = [], [], []
     for it in windows:
         frame, leaf = _window(site, side, it)
         frames.append(frame)
         leaves.append(leaf)
-        slabs.append(_balcony(site, side, it, heights))
+        slabs.append(_balcony(site, side, it))
     return frames, leaves, slabs
 
 
 def _window(site: Site, side: Side, it: Window) -> tuple[Any, Any]:
     place, name = Place(side, it.middle), f"{it.name} window on the {side}"
     around, inside = around_window(it), inside_window(it, foot=it.foot - 1)
-    # The top board lies on both jambs.
-    joints = [
-        Bar((place.x(a[0]), b[1]), (place.x(b[0]), b[1]), _JOINT[0], out=-_JOINT[1]).layer(0)
-        for a, b in ((around[3], inside[3]), (around[2], inside[2]))
-    ]
+    # The top board lies on both jambs. Each joint goes on a little into the free wall and into the
+    # opening, so that it ends at their edges and not in a corner.
+    joints = []
+    for (a, _), (b, _), into in ((around[-1], inside[3], 1), (around[-2], inside[2], -1)):
+        start, end = (
+            (place.x(y), at(it.head, y, it.middle) - _JOINT[0] / 2)
+            for y in (a - into * _BEYOND, b + into * _BEYOND)
+        )
+        joints.append(Bar(start, end, _JOINT[0], out=-_JOINT[1]).layer(0))
     layers = [Layer(place.flat(around), 0.0), *joints, Layer(place.flat(inside), None)]
     frame = made(relief("Frame", layers, _DEPTH), Material.WHITE_PLASTER, soft=_SOFT)
     place.stand(frame, lambda y, z: out_of(it.face, y, z, it.middle, WINDOW_AT))
@@ -130,9 +137,9 @@ def _lattice(
     return result
 
 
-def _balcony(site: Site, side: Side, window: Window, heights: Sequence[float]) -> Any:
+def _balcony(site: Site, side: Side, window: Window) -> Any:
     it, place = window.balcony, Place(side, window.balcony.middle)
-    profile = [(inset / 1000, z) for inset, z in zip(it.insets, heights, strict=True)]
+    profile = [(inset / 1000, z) for inset, z in zip(it.insets, SLAB, strict=True)]
     thing = builders.balcony(
         place.spot,
         it.wide,
@@ -180,7 +187,7 @@ def _balcony(site: Site, side: Side, window: Window, heights: Sequence[float]) -
     site.add(thing.spout, f"Spout below the {name}", entry=94, seen="seen")
     site.add(thing.railing, f"Railing of the {name}", entry=95, seen="seen")
     before = Place(side, window.middle)
-    floor = made(_floor(before, window, heights[-1]), Material.WHITE_PLASTER, before.spot)
+    floor = made(_floor(before, window, SLAB[-1]), Material.WHITE_PLASTER, before.spot)
     site.add(floor, f"Floor before the {name}", seen="invented", parent=thing.slab)
     return thing.slab
 
