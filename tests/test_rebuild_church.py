@@ -266,25 +266,31 @@ def test_the_platform_has_its_shared_heights(volumes: Volumes) -> None:
 
 
 def test_the_cornices_of_the_towers_return_over_the_front(volumes: Volumes) -> None:
-    """They stand 16 cm further out than the front, so their inner ends are seen beside it."""
-    lip = max(out for out, _ in volumes.module.CORNICE_PROFILE)
+    """They stand further out than the front's, so their inner ends are seen beside it."""
+    shared = volumes.module
+    lip = max(out for out, _ in shared.CORNICE_PROFILE)
     left = corners(volumes, Region.TOWERS, "Rough left cornice")[1][0]
     right = corners(volumes, Region.TOWERS, "Rough right cornice")[0][0]
+    _, (left_side, _), *_ = shared.LEFT_TOWER.shaft.corners(shared.CORNICE_RUN[0][1])
+    (right_side, _), *_ = shared.RIGHT_TOWER.shaft.corners(shared.CORNICE_RUN[-1][1])
 
-    # Not closer, because the shafts lean and the numbers of a tower are those at half its height.
-    assert left == pytest.approx(volumes.module.LEFT_TOWER.shaft[2] + lip, abs=0.16)
-    assert right == pytest.approx(volumes.module.RIGHT_TOWER.shaft[0] - lip, abs=0.16)
+    assert left == pytest.approx(left_side + lip, abs=0.03)
+    assert right == pytest.approx(right_side - lip, abs=0.03)
+    # How far they reach over the front: 45 cm at the left, and less at the right, which leans away.
+    assert shared.FRONT_EDGE + left == pytest.approx(0.45, abs=0.03)
+    assert shared.FRONT_EDGE - right == pytest.approx(0.30, abs=0.03)
 
 
 def test_the_gable_reaches_into_the_bell_chambers(volumes: Volumes) -> None:
     shared = volumes.module
-    left, right = shared.LEFT_TOWER.belfry[2], shared.RIGHT_TOWER.belfry[0]
     lower, upper = corners(volumes, Region.FRONT, "Rough gable")
 
-    assert (left, right) == pytest.approx((-7.555, 7.705), abs=0.03)  # they lean by 3 cm
     assert (lower[0], upper[0]) == pytest.approx(shared.GABLE_REACH)
-    assert shared.GABLE_REACH.left < left - 0.05
-    assert shared.GABLE_REACH.right > right + 0.05
+    for z in (11.7, 13.6):  # from the foot of the chambers to where the gable ends
+        _, (left, _), *_ = shared.LEFT_TOWER.belfry.corners(z)
+        (right, _), *_ = shared.RIGHT_TOWER.belfry.corners(z)
+        assert shared.GABLE_REACH.left < left - 0.05
+        assert shared.GABLE_REACH.right > right + 0.05
 
 
 def test_the_plinths_end_where_the_blue_band_meets_them(volumes: Volumes) -> None:
@@ -293,17 +299,74 @@ def test_the_plinths_end_where_the_blue_band_meets_them(volumes: Volumes) -> Non
     right = corners(volumes, Region.TOWERS, "Rough right plinth")[0][0]
 
     assert (left, right) == pytest.approx(shared.PLINTH_SIDE)
-    assert shared.LEFT_TOWER.shaft[2] < left < -7.0
-    assert 7.0 < right < shared.RIGHT_TOWER.shaft[0]
+    assert shared.LEFT_TOWER.shaft.corners(shared.LEFT_TOWER.plinth)[1][0] < left < -7.0
+    assert 7.0 < right < shared.RIGHT_TOWER.shaft.corners(shared.RIGHT_TOWER.plinth)[0][0]
+
+
+# Where the faces of the towers lie, read off sections: the height, then x or y at two of them.
+FACES = {
+    ("left", "shaft", "front"): ((3.0, -0.065), (10.0, -0.164)),
+    ("left", "shaft", "left"): ((3.0, -11.745), (10.0, -11.750)),
+    ("left", "shaft", "back"): ((3.0, 4.504), (10.0, 4.404)),
+    ("left", "shaft", "right"): ((3.0, -7.223), (10.0, -7.207)),
+    ("left", "belfry", "front"): ((13.0, 0.124), (16.7, 0.041)),
+    ("left", "belfry", "left"): ((13.0, -11.427), (16.7, -11.461)),
+    ("left", "belfry", "back"): ((13.0, 4.014), (16.7, 3.968)),
+    ("left", "belfry", "right"): ((15.0, -7.560), (16.7, -7.557)),
+    ("right", "shaft", "front"): ((3.0, -0.100), (10.0, -0.191)),
+    ("right", "shaft", "right"): ((3.0, 11.729), (10.0, 11.851)),
+    ("right", "shaft", "back"): ((3.0, 4.426), (10.0, 4.342)),
+    ("right", "shaft", "left"): ((3.0, 7.203), (10.0, 7.337)),
+    ("right", "belfry", "front"): ((13.0, 0.121), (16.5, 0.048)),
+    ("right", "belfry", "right"): ((13.0, 11.559), (16.5, 11.649)),
+    ("right", "belfry", "back"): ((13.0, 3.979), (16.5, 3.961)),
+    ("right", "belfry", "left"): ((13.0, 7.690), (16.5, 7.730)),
+}
+
+
+@pytest.mark.parametrize(("tower", "part", "face"), FACES)
+def test_each_face_of_a_tower_lies_where_it_was_measured(
+    volumes: Volumes, tower: str, part: str, face: str
+) -> None:
+    """Halfway between its two corners, because it also turns a little."""
+    walls = getattr(getattr(volumes.module, f"{tower.upper()}_TOWER"), part)
+    start = ["front", "right", "back", "left"].index(face)
+    axis = 1 if face in ("front", "back") else 0
+    for z, place in FACES[tower, part, face]:
+        around = walls.corners(z)
+        ends = around[start], around[(start + 1) % 4]
+        # The faces are flat within 1 cm.
+        assert (ends[0][axis] + ends[1][axis]) / 2 == pytest.approx(place, abs=0.01)
 
 
 @pytest.mark.parametrize("side", ["left", "right"])
 def test_a_tower_has_its_shared_dimensions(volumes: Volumes, side: str) -> None:
     tower = getattr(volumes.module, f"{side.upper()}_TOWER")
-    lower, upper = corners(volumes, Region.TOWERS, f"Rough {side} shaft")
 
-    np.testing.assert_allclose([*lower[:2], *upper[:2]], tower.shaft)
+    for part, walls in (("shaft", tower.shaft), ("belfry", tower.belfry)):
+        lower, upper = corners(volumes, Region.TOWERS, f"Rough {side} {part}")
+        for z in (lower[2], upper[2]):
+            (shape,) = [
+                shape
+                for shape in volumes.rough[Region.TOWERS]
+                if shape.name == f"Rough {side} {part}"
+            ]
+            there = shape.vertices[np.isclose(shape.vertices[:, 2], z), :2]
+            np.testing.assert_allclose(there, walls.corners(z), atol=1e-9)
     assert corners(volumes, Region.TOWERS, f"Rough {side} spire")[1][2] == pytest.approx(tower.tip)
+
+
+def test_the_towers_lean_each_in_its_own_way(volumes: Volumes) -> None:
+    """The right one spreads: its shaft and its bell chamber are wider above than below."""
+    left, right = volumes.module.LEFT_TOWER, volumes.module.RIGHT_TOWER
+    for one, other in ((left.shaft, right.shaft), (left.belfry, right.belfry)):
+        for plane, twin in zip(one[1:], other[1:], strict=True):
+            assert plane.up != twin.up and abs(plane.at) != abs(twin.at)
+
+    assert right.shaft.right.up > 0.015 and right.belfry.right.up > 0.02
+    assert abs(left.shaft.left.up) < 0.003
+    for tower in (left, right):
+        assert tower.shaft.front.up < -0.01 and tower.belfry.front.up < -0.015  # they lean forward
 
 
 def test_an_uneven_face_goes_through_its_measured_places() -> None:
