@@ -104,7 +104,7 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
   Verify: `nix develop --command uv run python -m rebuild film --only main straight-on belfry air --light overcast` and `--kelvin 4300` after each round. The report has a table with the rounds: the three worst faults, what was changed, and what is left.
 - [x] 7.2 Put both towers side by side, one mirrored, and look at the front and the towers as one building: the same white, the same blue, the same wear and the same sharpness of edges. Look at *right-side* and *door* as well.
   Verify: the pictures made with `nix develop --command uv run python -m rebuild film --only right-side door` and the pair of towers are in the report, with what differs between them and what the scan says to it.
-- [ ] 7.3 Say in one sentence for each of the six pictures whether it would be taken for a photo at first sight, and if not, what exactly prevents it and which later step brings it. List what is invented, what was in doubt and what was decided. Commit and report.
+- [x] 7.3 Say in one sentence for each of the six pictures whether it would be taken for a photo at first sight, and if not, what exactly prevents it and which later step brings it. List what is invented, what was in doubt and what was decided. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region towers` and `--region front` end with 0, `build --twice` finds no difference, the towers have at most 700,000 triangles, and `git status --short` is empty.
 
 ## 8. Limits, candidates of light, whole-change check (`apply`)
