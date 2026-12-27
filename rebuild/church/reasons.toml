@@ -90,9 +90,45 @@ check = "distance"
 entry = 150
 why = "Only the air shows this mortar, in a gap 15 to 20 cm wide. Its points lie 1.5 cm above and below a smooth surface, and the one that was built goes through their middle: the median of every 3 m is 6 mm off or less."
 
-# The long wall of the nave on the right, with its openings. Behind its face the scan has single points
-# here too, and sections at y 15.9, 17.95, 22.7 and 26.85 and at z 4.9, 6.0 and 8.1 show them. The left
-# wall is not built in detail yet, so these are about the right one alone.
+# The two long walls of the nave, with their openings. Behind their faces the scan has single points here
+# too. Sections of the right one at y 15.9, 17.95, 22.7 and 26.85 and at z 4.9, 6.0 and 8.1 show them,
+# and of the left one at y 17.95 and 28.6 and at z 3.2 and 8.1. Where a reason speaks of both sides, the
+# numbers hold for each of them.
+
+[[reason]]
+check = "distance"
+entry = 262
+why = "The wire is 6 mm thick. A beam that hits it hits the wall behind it as well, so its 270 points scatter in depth, half of them by more than 1 cm. Seen from the front, half of them lie within 8 mm of the middle of the wire."
+
+[[reason]]
+check = "thin surface"
+entry = 81
+facing = "back"
+why = "These are the edges of the holes for the windows and the doors, hidden by their frames, and the end of the wall inside the corner of the building. The points are single ones inside the masonry, half of them more than 27 cm behind the face of the wall, and none lies before it."
+
+[[reason]]
+check = "thin surface"
+entry = 81
+facing = "front"
+why = "These are the edges of the holes for the windows and the doors, hidden by their frames. The points are single ones inside the masonry, half of them more than 5 cm behind the face of the wall, and none lies before it."
+
+[[reason]]
+check = "thin surface"
+entry = 81
+facing = "right"
+why = "Nobody sees the inner face of the wall, and no scanner stood in the nave. The points are single ones inside the masonry and in the closed room, 39 to 76 cm behind the outer face."
+
+[[reason]]
+check = "thin surface"
+entry = 81
+facing = "down"
+why = "These are the upper edges of the holes for the windows, hidden by their frames. The points are single ones inside the masonry, half of them more than 5 cm behind the face of the wall, and none lies before it."
+
+[[reason]]
+check = "thin surface"
+entry = 81
+facing = "up"
+why = "These are the top of the wall, which lies under the cornice, and the lower edge of the hole for the round window, hidden by its ring. The points are single ones inside the masonry, half of them more than 14 cm behind the face of the wall."
 
 [[reason]]
 check = "thin surface"
@@ -126,39 +162,21 @@ why = "These are the top of the wall, which lies under the cornice, and the lowe
 
 [[reason]]
 check = "thin surface"
-entry = 84
-facing = "up"
-why = "The band stands 2 to 5 cm before the wall and goes on inside it. The points lie above the hidden part of its upper edge: single ones inside the masonry, 2 to 8 cm behind the face of the wall."
-
-[[reason]]
-check = "thin surface"
-entry = 84
-facing = "left"
-why = "The back of the band lies inside the wall. The points are single ones inside the masonry, 2 to 16 cm behind its face."
-
-[[reason]]
-check = "thin surface"
 entry = 91
 facing = "back"
-why = "These are the outer edges of the frames, inside the wall. The points are single ones in the masonry and the plaster, 1 to 12 cm behind the face of the wall."
+why = "These are the outer edges of the frames, inside the wall. The points are single ones in the masonry and the plaster, 1 to 17 cm behind the face of the wall."
 
 [[reason]]
 check = "thin surface"
 entry = 91
 facing = "front"
-why = "These are the outer edges of the frames, inside the wall. The points are single ones in the masonry and the plaster, 2 to 8 cm behind the face of the wall."
+why = "These are the outer edges of the frames, inside the wall. The points are single ones in the masonry and the plaster, 2 to 10 cm behind the face of the wall."
 
 [[reason]]
 check = "thin surface"
 entry = 91
-facing = "left"
-why = "Nobody sees the backs of the frames, and how deep they are is a guess. The points are single ones in the closed room and the masonry, 33 to 49 cm behind the face of the wall."
-
-[[reason]]
-check = "thin surface"
-entry = 91
-facing = "up"
-why = "These are the upper edges of the frames, inside the wall. The points are single ones in the masonry and the plaster, 3 to 7 cm behind the face of the wall."
+facing = "right"
+why = "Nobody sees the backs of the frames on the left side, and how deep they are is a guess. The points are single ones in the closed room and the masonry, 19 to 48 cm behind the face of the wall."
 
 [[reason]]
 check = "thin surface"
@@ -177,9 +195,3 @@ check = "thin surface"
 entry = 102
 facing = "front"
 why = "This is the outer edge of the ring, inside the wall. The points are single ones in the masonry, 3 to 9 cm behind the face of the wall."
-
-[[reason]]
-check = "thin surface"
-entry = 102
-facing = "left"
-why = "Nobody sees the back of the ring and of the panes. The points are single ones inside the masonry and behind the glass, 2 to 17 cm behind the face of the wall."

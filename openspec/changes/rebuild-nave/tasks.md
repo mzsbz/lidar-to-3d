@@ -75,11 +75,11 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 4. Left side of the nave (`modeller`)
 
-- [ ] 4.1 Trace what the scan shows on this wall into `outlines/nave-left.toml`: the shaded lower third, the blocks' lines, the long crack, the letters, the orange stripes. Then lay out what glare and leaves hide, and mark each such outline as invented.
+- [x] 4.1 Trace what the scan shows on this wall into `outlines/nave-left.toml`: the shaded lower third, the blocks' lines, the long crack, the letters, the orange stripes. Then lay out what glare and leaves hide, and mark each such outline as invented.
   Verify: `nix develop --command uv run python -m rebuild outlines rebuild/church/outlines/nave-left.toml` draws them over the scan. The report shows which are seen and which are invented, and that none of the invented ones is a mirrored one of the right side.
-- [ ] 4.2 Finish the wall, its windows and doors as in 3.2 and 3.3, with the locks and old holes of the left rear door and the bent nail (81, 84 to 89, 91 to 100, 102, 116, 117 and 212, the left ones).
+- [x] 4.2 Finish the wall, its windows and doors as in 3.2 and 3.3, with the locks and old holes of the left rear door and the bent nail (81, 84 to 89, 91 to 100, 102, 116, 117 and 212, the left ones).
   Verify: `nix develop --command uv run python -m rebuild view` of each at 200 pixels for each metre beside the scan, and the report says for each window what is measured and what glare hides.
-- [ ] 4.3 Put both sides beside each other, one mirrored. Check, look from *left-side* and *air*, commit and report.
+- [x] 4.3 Put both sides beside each other, one mirrored. Check, look from *left-side* and *air*, commit and report.
   Verify: `nix develop --command uv run python -m rebuild film --only left-side air` beside the scan, and `nix develop --command uv run python -m rebuild check --region nave --without-pictures` finds every thing on this wall with a median of at most 1 cm or an explained reason.
 
 ## 5. Top and back of the nave (`modeller`)
