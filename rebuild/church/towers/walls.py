@@ -23,7 +23,7 @@ type Ends = tuple[float, float, float, float]  # x0, y0, x1, y1
 # A quarter circle at an outer corner. Each wall has half of it, in two pieces.
 _BEND = 1 - np.cos(np.pi / 4)  # how far its middle is behind both walls, for a radius of 1
 _PIECES = (1 - np.sin(np.pi / 8), 1.0, 2.5)  # the last one ends a narrow strip that is flat
-_FADE = 0.9  # metres: how far from a corner its lean moves the wall. Holes have to stay beyond
+_FADE = 0.9  # metres: how far from a corner its lean moves the wall
 
 
 def turned(
@@ -103,13 +103,14 @@ def ring(
     holes: Mapping[Side, Sequence[Sequence[Pair]]] | None = None,
     cell: float = 0.1,
     soft: float = 0.0,
+    fade: float = _FADE,
 ) -> Shape:
     """Four walls around a void, as one body that is open above and below.
 
     `tops` are the heights of its corners, from the front left one on, and `peaks` places of its
     upper edge between them. Its faces are made of squares of the size `cell`, and `soft` is the
-    radius of its corners. It is made flat, as if it were cut open at the front left corner, and
-    then folded.
+    radius of its corners. Holes have to stay further from the corners than `fade`. It is made
+    flat, as if it were cut open at the front left corner, and then folded.
     """
     middle = np.array([(foot + max(tops)) / 2])
     spans = [ends(walls, side, middle) for side in ROUND]
@@ -145,7 +146,7 @@ def ring(
         for surface, radius, depth in ((walls, soft, 0.0), (void, 0.0, 1.0)):
             here = (number == i) & (level == depth)
             along, z = across[here] - starts[i], up[here]
-            right, into = _on(surface, side, sides[i], along, z, radius)
+            right, into = _on(surface, side, sides[i], along, z, radius, fade)
             places[here] = turned(side, right, into, z)
     return Shape(name, places, body.faces)
 
@@ -202,7 +203,13 @@ def _folded(body: Shape, whole: float) -> Shape:
 
 
 def _on(
-    walls: Uneven, side: Side, span: Pair, along: np.ndarray, up: np.ndarray, soft: float
+    walls: Uneven,
+    side: Side,
+    span: Pair,
+    along: np.ndarray,
+    up: np.ndarray,
+    soft: float,
+    fade: float,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Where a flat place comes to lie on a side: to the right, and into the wall.
 
@@ -211,7 +218,7 @@ def _on(
     """
     start, stop = span
     first, last = ends(walls, side, up)
-    near = np.maximum(1 - along / _FADE, 0), np.maximum(1 - (stop - start - along) / _FADE, 0)
+    near = np.maximum(1 - along / fade, 0), np.maximum(1 - (stop - start - along) / fade, 0)
     shift = (first + _BEND * soft - start) * near[0] + (last - _BEND * soft - stop) * near[1]
     right = start + along + shift
     away = np.maximum(np.minimum(right - first, last - right), 0)

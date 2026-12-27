@@ -93,9 +93,8 @@ def _lining(walls: Uneven, side: Side, outline: list[Pair], room: Ends) -> Shape
 def _room(room: Room, holes: dict[Side, list[list[Pair]]]) -> Shape:
     """Its walls, which begin inside those of the chamber, and its floor."""
     foot, top = room.floor - 0.1, max(room.springs) + 0.1
-    walls = ring(
-        "Room", square(room.walls, _ROOM), square(room.walls), foot, [top] * 4, None, holes, 10.0
-    )
+    inner, outer = square(room.walls), square(room.walls, _ROOM)
+    walls = ring("Room", outer, inner, foot, [top] * 4, None, holes, 10.0, fade=0.3)
     x0, y0, x1, y1 = room.walls
     edge = _ROOM - 0.02
     ground = (x0 - edge, y0 - edge, room.floor - 0.08, x1 + edge, y1 + edge, room.floor)

@@ -42,8 +42,9 @@ def build(site: Site, tower: Measures) -> None:
     # It lies 1 to 3 cm behind the shaft, and so inside it below its top.
     frieze = Uneven(tower.shared.shaft, shaft.frieze)
     tops = [min(z for run in tower.cornice.foot.values() for _, z in run) + _FRIEZE_TOP] * 4
-    shape = ring("Frieze", frieze, inside, min(shaft.tops) - _HIDDEN, tops, soft=_SOFT)
-    thing = hollow(shape, kit.Material.WHITE_PLASTER, inside)
+    deeper = square(_inner(walls), 0.005)  # so that their inner faces do not lie in one plane
+    shape = ring("Frieze", frieze, deeper, min(shaft.tops) - _HIDDEN, tops, soft=_SOFT)
+    thing = hollow(shape, kit.Material.WHITE_PLASTER, deeper)
     site.add(thing, f"Shaft of the {name} tower, white top", parent=shaft_thing)
 
     for side, panel in shaft.panels.items():
