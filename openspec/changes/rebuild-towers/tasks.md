@@ -69,13 +69,13 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 
 ## 4. Bell chambers (`modeller`)
 
-- [ ] 4.1 Settle entries 72 and 67 with sections and views of the points from above, from the front and from the side (design 1). Correct names, places and notes. Look for ropes and wires in the same views.
+- [x] 4.1 Settle entries 72 and 67 with sections and views of the points from above, from the front and from the side (design 1). Correct names, places and notes. Look for ropes and wires in the same views.
   Verify: `nix develop --command uv run python -m rebuild view --points --side top` and `section` of both places are in the report with the decision, and `nix develop --command uv run pytest tests/test_rebuild_parts.py tests/test_rebuild_church.py` passes.
-- [ ] 4.2 Finish the chambers outside: walls, foot, painted corner stones with their joints, the edges of the openings and the narrow mouldings (49 to 52, 55). Count the stones of each corner on each tower.
+- [x] 4.2 Finish the chambers outside: walls, foot, painted corner stones with their joints, the edges of the openings and the narrow mouldings (49 to 52, 55). Count the stones of each corner on each tower.
   Verify: `nix develop --command uv run python -m rebuild view` of each of the four faces that a film camera sees, at 200 pixels for each metre beside the scan: the number of stones is the same and their borders lie within 2 cm at five places that the report lists.
-- [ ] 4.3 Finish the rooms and ceilings (53, 54), and build beams, bells, clapper, yokes, arms and what 72 is (64 to 70, 72). What the scan does not show is simple and marked.
+- [x] 4.3 Finish the rooms and ceilings (53, 54), and build beams, bells, clapper, yokes, arms and what 72 is (64 to 70, 72). What the scan does not show is simple and marked.
   Verify: `nix develop --command uv run python -m rebuild section --of both` through each bell shows its rim and wall within 2 cm where the scan has points. The report says for each thing what is measured and what is invented.
-- [ ] 4.4 Look into and through the chambers: *belfry*, and a view from the forecourt into the right one. Light falls through the openings, no wall is thinner than it is, nothing floats, and nothing behind is seen that is not there. Commit and report.
+- [x] 4.4 Look into and through the chambers: *belfry*, and a view from the forecourt into the right one. Light falls through the openings, no wall is thinner than it is, nothing floats, and nothing behind is seen that is not there. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild film --only belfry` beside `film --scan --only belfry`, and `check --region towers --without-pictures` lists entries 49 to 55, 64 to 70 and 72 as ok, with every thin surface and thing of theirs ok or explained.
 
 ## 5. Gables, spires and irons (`modeller`)

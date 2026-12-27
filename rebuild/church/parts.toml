@@ -501,7 +501,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-11.5, 0.06, 11.65, -7.48, 4.13, 12.32], [7.58, 0.04, 11.45, 11.63, 4.09, 12.09]]
-note = "A low band that stands about 8 cm in front of the walls. A white slope and a small white rounded edge lead out to it. Its upright face below them is blue, like the plinths (39) under their white edges (40). In the same kind of photo red to blue is 0.56 to 0.70 on this face at the backs, 0.59 to 0.62 on blue corner stones (51) and 0.78 to 0.93 on the white wall. From the forecourt one sees only the white edge"
+note = "A low band that stands about 8 cm in front of the walls. A white slope and a small white rounded edge lead out to it. Its upright face below them is blue, like the plinths (39) under their white edges (40). In the same kind of photo red to blue is 0.56 to 0.70 on this face at the backs, 0.59 to 0.62 on blue corner stones (51) and 0.78 to 0.93 on the white wall. At the fronts only points from the air show it, with 0.84 to 0.90, where the white wall has 0.96 and blue stones have 0.80 to 0.82. From the forecourt one sees the white edge, and at the right tower a strip of the blue 2 to 3 cm wide below it"
 
 [[part]]
 number = 51
