@@ -54,17 +54,17 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 
 ## 3. Shafts and large cornices (`modeller`)
 
-- [ ] 3.1 Give plinths, shafts and panels their waves, worn edges and round upper edge, and build the narrow mouldings and the blue fields (39 to 42, 44 to 46). Look at what entry 44 is before it is built.
+- [x] 3.1 Give plinths, shafts and panels their waves, worn edges and round upper edge, and build the narrow mouldings and the blue fields (39 to 42, 44 to 46). Look at what entry 44 is before it is built.
   Verify: `nix develop --command uv run python -m rebuild section --of both` at z 1.5, 5, 9 and 10.5 on both towers shows both lines within 2 cm.
-- [ ] 3.2 Build the four round windows with three by three panes, each measured on its own, with its light, broken or open panes (43).
+- [x] 3.2 Build the four round windows with three by three panes, each measured on its own, with its light, broken or open panes (43).
   Verify: `nix develop --command uv run python -m rebuild view` of each at 500 pixels for each metre beside the scan: the same panes are light. The report says which are seen, and what leaves hide on the right side.
-- [ ] 3.3 Write tests, marked `blender`, for the crumbled edge, one for each scenario of `rebuild-kit`, in `tests/test_rebuild_kit.py`.
+- [x] 3.3 Write tests, marked `blender`, for the crumbled edge, one for each scenario of `rebuild-kit`, in `tests/test_rebuild_kit.py`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py -k crumbled` fails.
-- [ ] 3.4 Write the builder of the crumbled edge with a sample, and build the large cornices with their returns over the front and their mortar tops (47, 48).
+- [x] 3.4 Write the builder of the crumbled edge with a sample, and build the large cornices with their returns over the front and their mortar tops (47, 48).
   Verify: the command of 3.3 passes, `nix develop --command uv run python -m rebuild samples --twice` finds no difference, and views of both lips at 300 pixels for each metre stand beside the scan in the report, with the places where lime is missing.
-- [ ] 3.5 Settle the seam at the right tower: the scored lines of the front wall and the cement beside it (design 6). Correct the front only there.
+- [x] 3.5 Settle the seam at the right tower: the scored lines of the front wall and the cement beside it (design 6). Correct the front only there.
   Verify: `nix develop --command uv run python -m rebuild view --points` of x 6.3 to 7.5, z 0.8 to 11.2 beside the church, and `check --region front --without-pictures` still ends with 0.
-- [ ] 3.6 Check, look from *main*, *straight-on* and *door* at both towers and the ends of the cornices, commit and report.
+- [x] 3.6 Check, look from *main*, *straight-on* and *door* at both towers and the ends of the cornices, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region towers --without-pictures` lists entries 39 to 48 as ok, with every thin surface and thing of theirs ok or explained.
 
 ## 4. Bell chambers (`modeller`)
