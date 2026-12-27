@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 
 from rebuild.church import volumes
-from rebuild.church.kit.bodies import with_few_faces
+from rebuild.church.kit.bodies import inset, nearest, with_few_faces
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, rectangle, relief
 from rebuild.church.towers.measures import ROUND, Uneven
@@ -23,6 +23,8 @@ type Ends = tuple[float, float, float, float]  # x0, y0, x1, y1
 # A quarter circle at an outer corner. Each wall has half of it, in two pieces.
 _BEND = 1 - np.cos(np.pi / 4)  # how far its middle is behind both walls, for a radius of 1
 _PIECES = (1 - np.sin(np.pi / 8), 1.0, 2.5)  # the last one ends a narrow strip that is flat
+# The same at the edge of a hole or of a floor, all of it: how far each line lies from the edge.
+_ARRIS = (0.076, 0.293, 0.617, 1.0, 2.5)
 _FADE = 0.9  # metres: how far from a corner its lean moves the wall
 
 
@@ -104,14 +106,17 @@ def ring(
     cell: float = 0.1,
     soft: float = 0.0,
     fade: float = _FADE,
+    arris: float = 0.0,
 ) -> Shape:
     """Four walls around a void, as one body that is open above and below.
 
     `tops` are the heights of its corners, from the front left one on, and `peaks` places of its
-    upper edge between them. Its faces are made of squares of the size `cell`, and `soft` is the
-    radius of its corners. Holes have to stay further from the corners than `fade`. It is made
-    flat, as if it were cut open at the front left corner, and then folded.
+    upper edge between them. Its faces are made of squares of the size `cell`. `soft` is the
+    radius of its corners, and `arris` that of the outer edges of its holes. Holes have to stay
+    further from the corners than `fade`. It is made flat, as if it were cut open at the front left
+    corner, and then folded.
     """
+    holes = holes or {}
     middle = np.array([(foot + max(tops)) / 2])
     spans = [ends(walls, side, middle) for side in ROUND]
     sides = [(float(start[0]), float(stop[0])) for start, stop in spans]
@@ -136,7 +141,9 @@ def ring(
     pairs = zip_longest(*[iter(rows)] * 2, fillvalue=100.0)
     layers += [Layer(rectangle(0.0, a, whole, b), 0.0) for a, b in pairs]
     for i, side in enumerate(ROUND):
-        layers += [Layer(flat(i, hole), None) for hole in (holes or {}).get(side, ())]
+        for hole in holes.get(side, ()):
+            layers += [Layer(flat(i, line), 0.0) for line in around(hole, arris) if arris]
+        layers += [Layer(flat(i, hole), None) for hole in holes.get(side, ())]
     body = _folded(relief(name, layers, 1.0), whole)
 
     across, level, up = body.vertices.T
@@ -147,8 +154,70 @@ def ring(
             here = (number == i) & (level == depth)
             along, z = across[here] - starts[i], up[here]
             right, into = _on(surface, side, sides[i], along, z, radius, fade)
+            if surface is walls and arris:
+                into += sum(rounded(hole, right, z, arris) for hole in holes.get(side, ()))
             places[here] = turned(side, right, into, z)
     return Shape(name, places, body.faces)
+
+
+def around(edge: Sequence[Pair], radius: float) -> list[list[Pair]]:
+    """Lines beside an edge, outside of it, along which a face gets corners for `rounded`.
+
+    With a radius below zero they lie inside."""
+    return [inset(edge, -radius * away) for away in _ARRIS]
+
+
+def rounded(edge: Sequence[Pair], right: np.ndarray, up: np.ndarray, radius: float) -> np.ndarray:
+    """How far a face falls back at places near an edge, so that this is a quarter circle."""
+    away, _ = nearest(edge, right, up, np.zeros(len(edge)))
+    return _drop(away, radius)
+
+
+def plate(
+    name: str,
+    walls: Uneven,
+    side: Side,
+    start: float,
+    stop: float,
+    borders: Callable[[Side, float], Pair],
+    soft: float,
+    proud: float = 0.001,
+    thick: float = 0.02,
+    cell: float = 0.1,
+) -> Shape:
+    """A thin layer around the corner between a side and the next one, that stands out so `proud`.
+
+    It goes from `start` on this side to `stop` on the next one. `borders` gives its foot and its
+    top at a place of a side, and `soft` is the radius of the corner of the walls.
+    """
+    after = ROUND[(ROUND.index(side) + 1) % 4]
+    radius = soft + proud
+    faces = (_moved(walls, proud), radius), (_moved(walls, proud - thick), 0.0)
+    middle = np.array([sum(borders(side, start)) / 2])
+    here, there = ([float(end[0]) for end in ends(faces[0][0], s, middle)] for s in (side, after))
+    # How far from the corner: less than zero on this side, and more on the next one.
+    near = [radius * (piece - _BEND) for piece in _PIECES]
+    before, beyond = here[1] - start, stop - there[0]
+    columns = [
+        *np.linspace(-before, -near[-1], round(before / cell) + 1),
+        *(-near[1], -near[0], 0.0, near[0], near[1]),
+        *np.linspace(near[-1], beyond, round(beyond / cell) + 1),
+    ]
+    foot, top = borders(side, start)
+    count = round((top - foot) / cell) + 1
+
+    def outline(at: float) -> np.ndarray:
+        wall, right = (after, there[0] + at) if at > 0 else (side, here[1] + at)
+        up = np.linspace(*borders(wall, right), count)
+        rows = []
+        for (surface, bend), z in zip(faces, (up, up[[-1, 0]]), strict=True):
+            first, last = (float(end[0]) for end in ends(surface, wall, middle))
+            along = np.full(len(z), at if at > 0 else last - first + at)
+            place = _on(surface, wall, (first, last), along, z, bend, _FADE)
+            rows.append(turned(wall, *place, z))
+        return np.concatenate(rows)
+
+    return lofted(name, [outline(float(at)) for at in columns])
 
 
 def run(
@@ -222,5 +291,17 @@ def _on(
     shift = (first + _BEND * soft - start) * near[0] + (last - _BEND * soft - stop) * near[1]
     right = start + along + shift
     away = np.maximum(np.minimum(right - first, last - right), 0)
-    drop = soft - np.sqrt(soft**2 - np.maximum(soft - away, 0) ** 2)
-    return right, behind(walls, side, right, up) + drop
+    return right, behind(walls, side, right, up) + _drop(away, soft)
+
+
+def _drop(away: np.ndarray, radius: float) -> np.ndarray:
+    """How far back a round edge lies, so far from its end."""
+    return radius - np.sqrt(radius**2 - np.maximum(radius - away, 0) ** 2)
+
+
+def _moved(walls: Uneven, out: float) -> Uneven:
+    """The same walls, each of them so much further out."""
+    middle, *planes = walls.planes
+    ways = (-1, 1, 1, -1)  # of the front, the right, the back and the left one
+    moved = [p._replace(at=p.at + way * out) for p, way in zip(planes, ways, strict=True)]
+    return Uneven(volumes.Walls(middle, *moved), walls.by)

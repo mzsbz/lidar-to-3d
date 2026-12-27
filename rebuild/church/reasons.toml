@@ -67,6 +67,42 @@ facing = "up"
 why = "Mortar slopes up from the edge of the band to the gable, as the sections show. The points are single ones inside the band, 3 to 5 cm behind its face and some 10 cm below that slope."
 
 [[reason]]
+check = "thin surface"
+entry = 41
+facing = "up"
+why = "Two of three squares are the flat top of the blue shaft, hidden inside the narrow moulding (45). The others are the foot of the hole for the sunk panel, hidden behind that panel (42). The points are single ones inside the masonry, 4 to 10 cm behind its face."
+
+[[reason]]
+check = "thin surface"
+entry = 42
+facing = "front"
+why = "The panel is a body as thick as the wall, and these are its edges, which lie inside the shaft (41) beside it. The points are single ones inside the shaft, 4 to 5 cm behind its face, all along the edge at y 1. A few on the right side lie behind the panel."
+
+[[reason]]
+check = "thin surface"
+entry = 42
+facing = "back"
+why = "The other edge of the same panels, at y 3.3, also inside the shaft (41). The points are single ones there, 4 to 5 cm behind its face. A few on the right side lie behind the panel."
+
+[[reason]]
+check = "thin surface"
+entry = 42
+facing = "left"
+why = "The left edges of the panels at the front, inside the shaft (41) beside them. The points are single ones there, 4 to 7 cm behind its face."
+
+[[reason]]
+check = "thin surface"
+entry = 42
+facing = "up"
+why = "Many of these squares are the flat top of the panels, inside the shaft (41), and the points are single ones there, 5 to 10 cm behind its face. The others are the foot of the holes for the round windows. There the points lie on the panes and up to 5 cm behind them, inside the tower."
+
+[[reason]]
+check = "thin surface"
+entry = 46
+facing = "back"
+why = "The blue is paint on the wall, built 2 cm thick. The points are single ones inside the wall, 4 to 9 cm behind its face."
+
+[[reason]]
 check = "distance"
 entry = 13
 why = "The door stood open when it was scanned, and it is built closed. Four of five points that are nearest to the left leaf lie at its hinge, x -1.35 to -1.29, on the side of the opening that the closed leaf covers. The scan has next to nothing where its face is."

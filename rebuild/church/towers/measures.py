@@ -8,14 +8,24 @@ of what lies there at the right.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from rebuild.church import volumes
+from rebuild.church.kit import Material
 from rebuild.church.kit.faces import Face
 from rebuild.views import Side
 
 type Pair = tuple[float, float]
 
+MORTAR_AT = (
+    0.30,
+    0.20,
+    0.10,
+    0.0,
+    -0.10,
+    -0.18,
+    -0.24,
+)  # out from the frieze, where it was measured
 ROUND = (Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT)  # against the clock, as seen from above
 
 
@@ -31,10 +41,38 @@ class Uneven:
 
 
 @dataclass(frozen=True)
+class Moulding:
+    """What runs around a tower. Out is counted from the wall below it, up from its own lower edge.
+
+    A side without a profile has that of the front. All of them have equally many points.
+    """
+
+    profile: Mapping[Side, Sequence[Pair]]
+    foot: Mapping[Side, Sequence[Pair]]  # x and z of its lower edge
+    lip: Mapping[Side, Sequence[tuple[float, int, int]]]  # x, how much further out, and higher
+    loose: Pair = (0.0, 0.0)  # from which out on the lip strays, and from which on by all of that
+    # Where the thin white layer on top of the lip is gone: the middle of the place, and its length.
+    bare: Mapping[Side, Sequence[Pair]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Mortar:
+    """The mortar on top of the large cornice.
+
+    `tops` say for places of a side how high it is there above the lower edge of the cornice, in
+    millimetres, at each of the distances `MORTAR_AT`.
+    """
+
+    tops: Mapping[Side, Sequence[tuple[float, tuple[int, ...]]]]
+    dust: Pair  # how much red dust of the tiles lies on it, beside the front wall and further out
+
+
+@dataclass(frozen=True)
 class Plinth:
     walls: Uneven
     foot: float  # below the platform
     tops: tuple[float, float, float, float]  # its corners, from the front left one on
+    edge: Moulding  # the white one on top, up to the shaft
 
 
 @dataclass(frozen=True)
@@ -49,21 +87,50 @@ class Panel:
 
 
 @dataclass(frozen=True)
-class Shaft:
-    by: Mapping[Side, Face]  # its planes are in the volumes
-    tops: tuple[float, float, float, float]  # where the narrow moulding covers its end
-    # The white wall over that moulding, behind the same planes. Towards the nave it is hidden.
-    frieze: Mapping[Side, Face]
-    panels: Mapping[Side, Panel]
+class Window:
+    """The leaf in the hole of a round window, with three by three panes.
+
+    Its middle is that of the hole, and its places count from there.
+    """
+
+    upright: tuple[Pair, Pair]  # x of its two upright bars, 40 cm below the middle and above it
+    level: tuple[Pair, Pair]  # z of the two level ones, so far to the left and to the right
+    leaf: float  # how far its face lies behind the plane of the wall
+    # The glass of each pane and how light it is, from -1 to 1, from the upper left one on.
+    panes: Sequence[tuple[Material, float]]
+    turned: float = 0.0  # how much further behind it lies for each metre to the right
+    seen: str = "seen"
 
 
 @dataclass(frozen=True)
-class Cornice:
-    """The large cornice. Out is counted from the frieze, and up from its own lower edge."""
+class Lump:
+    """A drop of mortar on a panel: half its width and height, and how far its tip stands out."""
 
-    profile: Sequence[Pair]
-    foot: Mapping[Side, Sequence[Pair]]  # x and z of its lower edge
-    lip: Mapping[Side, Sequence[tuple[float, int, int]]]  # x, how much further out, and higher
+    middle: Pair
+    half: Pair
+    tip: Pair
+    out: float
+
+
+@dataclass(frozen=True)
+class Field:
+    """A blue field that goes around the corner between `side` and the next one."""
+
+    side: Side
+    start: float  # on that side
+    stop: float  # on the next one
+
+
+@dataclass(frozen=True)
+class Shaft:
+    by: Mapping[Side, Face]  # its planes are in the volumes
+    tops: tuple[float, float, float, float]  # where the narrow moulding covers its end
+    panels: Mapping[Side, Panel]
+    windows: Mapping[Side, Window]
+    string: Moulding  # the narrow one
+    frieze: Mapping[Side, Face]  # the white wall over that moulding, behind the same planes
+    fields: Sequence[Field]  # painted on the frieze
+    lumps: Mapping[Side, Lump] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -117,7 +184,8 @@ class Measures:
     shared: volumes.Tower
     plinth: Plinth
     shaft: Shaft
-    cornice: Cornice
+    cornice: Moulding
+    mortar: Mortar
     belfry: Belfry
     roof: Roof
     drum: Eight
