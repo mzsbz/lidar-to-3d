@@ -1,4 +1,5 @@
-"""What stands in the openings of the two long walls of the nave: closed bodies, right side out."""
+"""What stands in the openings of the two long walls of the nave: closed bodies, right side out, and
+flat where they are flat."""
 
 import json
 from pathlib import Path
@@ -17,6 +18,7 @@ import sys
 sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
 import bmesh
 import bpy
+import numpy as np
 from rebuild.church.regions import nave
 from rebuild.for_blender.site import Site
 from rebuild.parts import Region
@@ -51,22 +53,44 @@ def faults(thing):
     return sorted(set(found))
 
 
+def bent(thing):
+    # How far the shading of its large faces is off their own direction, in degrees.
+    mesh, most = thing.data, 0.0
+    for face in mesh.polygons:
+        if face.area > 0.05:
+            turned = [mesh.corner_normals[i].vector.dot(face.normal) for i in face.loop_indices]
+            most = max(most, float(np.degrees(np.arccos(np.clip(min(turned), -1, 1)))))
+    return most
+
+
 out = sys.argv[sys.argv.index("--") + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 site = Site(Region.NAVE, None, {{}})
 nave.fill_openings(site)
 bpy.context.view_layer.update()
 things = [thing for thing in site.parts if thing.type == "MESH"]
-json.dump({{thing.name: faults(thing) for thing in things}}, open(out, "w"))
+found = {{thing.name: [faults(thing), bent(thing)] for thing in things}}
+json.dump(found, open(out, "w"))
 """
 
 
-def test_everything_in_the_openings_is_closed_and_faces_outwards(tmp_path: Path) -> None:
-    script = tmp_path / "look.py"
-    script.write_text(LOOK, encoding="utf-8")
+@pytest.fixture(scope="module")
+def looked_at(tmp_path_factory: pytest.TempPathFactory) -> dict[str, tuple[list[str], float]]:
+    folder = tmp_path_factory.mktemp("openings")
+    (folder / "look.py").write_text(LOOK, encoding="utf-8")
+    run_script(folder / "look.py", str(folder / "found.json"))
+    return json.loads((folder / "found.json").read_text(encoding="utf-8"))
 
-    run_script(script, str(tmp_path / "faults.json"))
 
-    found = json.loads((tmp_path / "faults.json").read_text(encoding="utf-8"))
-    assert len(found) > 140
-    assert {name: faults for name, faults in found.items() if faults} == {}
+def test_everything_in_the_openings_is_closed_and_faces_outwards(
+    looked_at: dict[str, tuple[list[str], float]],
+) -> None:
+    assert len(looked_at) > 140
+    assert {name: faults for name, (faults, _) in looked_at.items() if faults} == {}
+
+
+def test_a_flat_frame_is_shaded_as_flat(looked_at: dict[str, tuple[list[str], float]]) -> None:
+    """Otherwise the board over a window looks bent, and darker than its jambs."""
+    frames = {name: most for name, (_, most) in looked_at.items() if name.startswith("Frame")}
+    assert len(frames) == 14
+    assert {name: most for name, most in frames.items() if most > 1.0} == {}

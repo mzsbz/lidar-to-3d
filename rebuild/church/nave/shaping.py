@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from rebuild.church.kit.objects import Spot
+from rebuild.church.kit.objects import Spot, straighten
 from rebuild.church.kit.relief import Pair
 from rebuild.views import Side
 
@@ -64,6 +64,8 @@ def move(thing: Any, where: Callable[[np.ndarray], np.ndarray]) -> None:
     corners.foreach_get("co", places)
     corners.foreach_set("co", where(places.reshape(-1, 3)).ravel())
     thing.data.update()
+    if thing.data.has_custom_normals:
+        straighten(thing)
 
 
 def fine(outline: Sequence[Pair], step: float = 0.3) -> list[Pair]:

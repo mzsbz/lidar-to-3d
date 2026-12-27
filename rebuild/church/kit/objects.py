@@ -16,6 +16,8 @@ from rebuild.views import Side
 from rebuild.volumes import Shape
 
 _CORNER = radians(28)  # faces that meet at less are one round surface
+_SAME = 1e-4  # metres: corners that are so near to each other are one
+_NOTHING = 2e-5  # metres: an edge as short as this is what is left of a rounding
 
 
 @dataclass(frozen=True)
@@ -48,7 +50,7 @@ def made(
         _cut(thing.data, cell)
     finish(thing, material)
     if soft:
-        _straighten(thing)
+        straighten(thing)
     if spot is not None:
         thing.matrix_world = spot.matrix
     return thing
@@ -112,8 +114,9 @@ def joined(name: str, shapes: Sequence[Shape]) -> Shape:
     return Shape(name, np.concatenate([shape.vertices for shape in shapes]), faces)
 
 
-def _straighten(thing: Any) -> None:
-    """Shade a flat face as flat, though its rounded edges are smooth: the largest face counts."""
+def straighten(thing: Any) -> None:
+    """Shade a flat face as flat, though its rounded edges are smooth: the largest face counts.
+    Whoever moves the corners afterwards has to do it again."""
     modifier = thing.modifiers.new("Straighten", "WEIGHTED_NORMAL")
     modifier.mode, modifier.weight, modifier.keep_sharp = "FACE_AREA", 100, True
     old = thing.data
@@ -126,18 +129,30 @@ def _straighten(thing: Any) -> None:
 
 
 def _soften(mesh: Any, radius: float) -> None:
+    form = _rounded(mesh, radius)
+    if min(edge.calc_length() for edge in form.edges) < _NOTHING:
+        # Somewhere there was no room, and Blender gave up the rounding of the whole thing.
+        form.free()
+        form = _rounded(mesh, radius, is_tight=True)
+    form.to_mesh(mesh)
+    form.free()
+
+
+def _rounded(mesh: Any, radius: float, is_tight: bool = False) -> Any:
     form = bmesh.new()
     form.from_mesh(mesh)
     # Flat surfaces in one piece, because an edge gives way to the smallest face beside it.
     bmesh.ops.dissolve_limit(
         form, angle_limit=radians(0.05), verts=form.verts[:], edges=form.edges[:]
     )
+    if is_tight:
+        bmesh.ops.remove_doubles(form, verts=form.verts[:], dist=_SAME)
+        radius = min(radius, 0.8 * min(edge.calc_length() for edge in form.edges))
     edges = [e for e in form.edges if e.is_convex and e.calc_face_angle(0.0) > radians(40)]
-    bmesh.ops.bevel(
-        form, geom=edges, offset=radius, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True
-    )
-    form.to_mesh(mesh)
-    form.free()
+    # The smaller radius has room everywhere, so Blender need not look for it.
+    more = {"segments": 2, "profile": 0.5, "clamp_overlap": not is_tight}
+    bmesh.ops.bevel(form, geom=edges, offset=radius, affect="EDGES", **more)
+    return form
 
 
 def _cut(mesh: Any, cell: float) -> None:
