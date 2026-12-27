@@ -1,8 +1,9 @@
 """The weather vanes on the rods. Runs in Blender only.
 
 Entry 222 of the parts list. Three scans saw them at different angles, and on both towers the points
-draw the same figure: a sheet of metal with two openings, which hangs beside its rod between two
-rings. What it shows cannot be read. Only few points show the strip along its lower opening.
+draw the same figure: a sheet of metal that hangs beside its rod between two rings. What it shows
+cannot be read. About twenty more points lie beside it and in its upper part. They may be a thin bow
+and a hole, but are too few for either, so the sheet has neither.
 """
 
 import numpy as np
@@ -27,23 +28,9 @@ _FIGURE = (
     (0.405, 1.124), (0.394, 1.100), (0.374, 1.088), (0.356, 1.073), (0.335, 1.060), (0.318, 1.041),
     (0.290, 1.025), (0.262, 1.008), (0.246, 0.988), (0.226, 0.975), (0.219, 0.945), (0.220, 0.905),
     (0.236, 0.892), (0.240, 0.862), (0.231, 0.842), (0.224, 0.812), (0.214, 0.785), (0.200, 0.770),
-    (0.182, 0.746), (0.166, 0.727), (0.150, 0.724), (0.128, 0.733), (0.130, 0.742), (0.150, 0.752),
-    (0.160, 0.775), (0.154, 0.793), (0.130, 0.799), (0.104, 0.826), (0.085, 0.842), (0.074, 0.890),
-    (0.068, 0.935), (0.066, 0.958), (0.045, 0.975), (0.008, 0.985),
-)
-_OPENINGS = (
-    (
-        (0.183, 1.178), (0.178, 1.150), (0.170, 1.120), (0.166, 1.100), (0.174, 1.068),
-        (0.172, 1.040), (0.186, 1.022), (0.203, 1.018), (0.216, 1.030), (0.222, 1.050),
-        (0.236, 1.056), (0.246, 1.080), (0.246, 1.110), (0.250, 1.140), (0.238, 1.162),
-        (0.220, 1.178), (0.200, 1.186),
-    ),
-    (
-        (0.092, 0.958), (0.125, 0.975), (0.155, 0.985), (0.172, 0.975), (0.163, 0.948),
-        (0.162, 0.915), (0.178, 0.895), (0.184, 0.870), (0.198, 0.855), (0.200, 0.826),
-        (0.190, 0.808), (0.160, 0.808), (0.140, 0.818), (0.114, 0.848), (0.101, 0.875),
-        (0.090, 0.915),
-    ),
+    (0.182, 0.746), (0.166, 0.735), (0.156, 0.750), (0.162, 0.785), (0.182, 0.806), (0.200, 0.826),
+    (0.198, 0.855), (0.184, 0.870), (0.178, 0.895), (0.162, 0.915), (0.163, 0.948), (0.172, 0.975),
+    (0.155, 0.985), (0.125, 0.975), (0.092, 0.958), (0.045, 0.975), (0.008, 0.985),
 )
 # fmt: on
 _THICK = 0.004
@@ -78,8 +65,7 @@ def _on_the_rod(tower: Measures, up: float) -> Place:
 
 def _sheet(tower: Measures) -> Shape:
     vane = tower.vane
-    layers = [Layer(_round(_FIGURE), 0.0), *(Layer(_round(gap), None) for gap in _OPENINGS)]
-    flat = relief("Sheet", layers, _THICK)
+    flat = relief("Sheet", [Layer(_round(_FIGURE), 0.0)], _THICK)
     away, back, up = flat.vertices.T
     x, y, _ = _on_the_rod(tower, sum(_sleeve(vane)) / 2)
     way, aside = np.radians(vane.way), back - _THICK / 2 - _BESIDE
