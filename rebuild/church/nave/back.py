@@ -23,7 +23,7 @@ from rebuild.views import Side
 from rebuild.volumes import Shape
 
 _FOOT = 0.5  # below the ground
-_INSIDE = 31.84  # its inner side, hidden in the cover
+_INSIDE = 31.875  # its inner side, hidden in the cover
 _LEVELS = (0.5, 2.0, 4.0, 6.0, 8.0, 9.5, 10.7)  # the last one is inside the corner blocks
 _UP = 0.06  # how far the wall goes up inside its cover
 _ENDS = (-10.54, 10.65)  # of the cover, inside the corner blocks
@@ -56,7 +56,7 @@ _SLATS = (13.965, 14.24, 14.515, 14.77)
 _SLAT = 0.31  # how high each reaches, behind the foot of the next one
 _OUT, _IN = 31.911, 31.866  # its lower edge and its upper one, along y
 _THICK = 0.018
-_BOX = (31.70, 31.845)  # the dark box behind them
+_BOX = (31.70, 31.88)  # the dark box behind them
 _BOARD = 0.03
 
 

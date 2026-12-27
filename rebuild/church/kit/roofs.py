@@ -2,10 +2,10 @@
 
 From the scan: the columns run down the slope, 20.2 cm apart, and wander by about 1 cm. The ends of
 the tiles lie in straight lines, about 37 cm apart. In the mean of many of them, each tile falls by
-1 cm less than the roof, so the ends can be measured: 33 cm apart on the nave, as its `courses` say.
-The ridge is 24 cm wide, its tiles are 36.5 cm long, and light mortar lies between them. The
-rolls are very even in tone. The hollows differ much more: one of twelve is dark with growth, and
-most of those of the lowest course are.
+1 cm less than the roof. So each lies 1 cm over the one below it, and the ends can be measured: they
+are 33 cm apart on the nave, as its `courses` say. The ridge is 24 cm wide, its tiles are 36.5 cm
+long, and light mortar lies between them. The rolls are very even in tone. The hollows differ much
+more: one of twelve is dark with growth, and most of those of the lowest course are.
 
 Partly seen: the wave of a tile. The points on the roof are 2 to 4 cm apart and show no wave at all.
 But the sun stood across it, and its light and shade are in the colours, on each slope another one.
@@ -35,7 +35,7 @@ type Place = tuple[float, float, float]
 type Cut = tuple[np.ndarray, np.ndarray]  # a place on a plane, and the way out
 
 WIDE, LONG = 0.202, 0.37  # what is seen of one tile
-_STEP = 0.016  # from one course up to the next
+_STEP = 0.011  # from one course up to the next
 _ROLL, _BROAD = 0.050, 0.76  # how high a roll is, and its share of the width
 _THICK = 0.05  # of everything below the tiles
 _BACK = 0.008  # the first course steps back, because its end leans out over the eaves
@@ -52,8 +52,8 @@ _UNLIKE = 0.28  # and how much that differs from one hollow to the next
 # Up one tile, from 0 to 1, and how much more dirt lies there: most below the end of the next one.
 _ALONG = np.array([0, 1])
 _SHADE = np.array([0, 0.15])
-# Black growth in the hollow of one tile of fifteen, and less of it in twice as many others.
-_GROWS = 0.72, 1.4  # above the first there is some, up to the second more and more
+# Black growth in the hollow of one tile of eleven, and less of it in twice as many others.
+_GROWS = 0.7, 1.35  # above the first there is some, up to the second more and more
 _DOWNHILL = 0.45  # how much of it goes on to the tile below
 _EAVES = np.array([1.6, 0.4])  # more of it on the lowest courses, where the rain is slow
 _CLIMBS = np.array([1, 0.8, 0.4, 0.1])  # from the hollow up the roll on each side of it
@@ -472,7 +472,7 @@ def _growth(chance: np.random.Generator, courses: int, columns: int) -> np.ndarr
     # A hollow is the last place of its tile. What climbs on lies on this tile and on the next one.
     across, reach = len(_ACROSS), len(_CLIMBS)
     result = np.zeros((courses, len(_ALONG), columns * across + 1))
-    ends = own[:, None] * chance.uniform(0.1, 1, (courses, len(_ALONG), columns))
+    ends = own[:, None] * chance.uniform(0.35, 1, (courses, len(_ALONG), columns))
     hollows = np.arange(columns) * across + across - 1
     for step in range(1 - reach, reach):
         at = np.minimum(hollows + step, columns * across)
