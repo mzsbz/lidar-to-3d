@@ -1687,9 +1687,11 @@ places = [
   [-4.54, 31.83, 11.41, -4.31, 32.57, 12.16],
   [-4.55, 37.0, 11.45, -4.31, 37.64, 12.2],
   [-4.55, 42.08, 11.48, -4.32, 42.68, 12.23],
+  [4.38, 31.88, 11.3, 4.63, 32.45, 12.05],
+  [4.38, 36.88, 11.3, 4.63, 37.45, 12.1],
   [4.35, 41.97, 11.35, 4.62, 42.58, 12.14],
 ]
-note = "On the right only one is seen, because the rest is thinly scanned"
+note = "On the right only the scanner in the air saw the first two"
 
 [[part]]
 number = 148
