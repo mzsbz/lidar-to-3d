@@ -16,6 +16,9 @@ Writing has to be an area to be painted like this. As a line it gets the materia
 Paint mostly fades from one tone into the next without any border. That is no outline: `tint` lays
 such tones over a wall, as spots that run into each other.
 
+Dirt that gathers in corners has no border either. `wear.soil` lays it on, and here it breaks up
+into a film and specks.
+
 Everything smaller is invented here: grain, brush marks, small lumps and the way an edge frays. All
 patterns come from the place in the world, so they run on from one part to the next.
 """
@@ -117,7 +120,8 @@ WHITE = Paint(
 # In the shade of the large cornice the blue field has 0.28, 0.27 and 0.50 times the red, green and
 # blue light of the white one beside it. In the sun the towers allow no more than 0.42, 0.48, 0.74,
 # and there the hue is the same on both of them. The dark run at x 2.44 leaves 0.73, 0.73 and
-# 0.82 times the light beside it, so dirt on this paint looks violet.
+# 0.82 times the light beside it, so dirt on this paint looks violet. On the sunny walls of the scan
+# its patches of 3 to 45 cm differ by 0.65 in a hundred.
 BLUE = Paint(
     name="blue",
     main=srgb(146, 154, 189),
@@ -133,7 +137,7 @@ BLUE = Paint(
     lip=srgb(188, 192, 214),
     crack=srgb(164, 162, 170),
     worn=0.25,
-    stir=0.95,
+    stir=0.6,
     uneven=1.0,
     below=0.2,
     above=0.12,
@@ -155,7 +159,6 @@ LIGHT_BLUE = replace(
     line=srgb(190, 191, 202),
     lip=srgb(204, 207, 222),
     crack=srgb(170, 168, 175),
-    stir=0.6,
 )
 # The two spires. In the same sun they are darker than the white below them, and against that white
 # their red is 1.05 times their blue and 1.02 to 1.03 times their green. It may be a white that has
@@ -183,6 +186,9 @@ CREAM = Paint(
 # The letters beside the left tower and the word on the back wall are a dark blue.
 _WRITING = srgb(46, 43, 74), srgb(232, 230, 224)
 _MORTAR = srgb(126, 120, 117), srgb(156, 150, 144), srgb(180, 178, 174)  # dark, usual, light
+
+
+DIRT = "tint_dirt"  # the name of the dirt on a mesh, from 0 to 1
 
 
 # --- tones without a border
@@ -349,6 +355,18 @@ class _Plaster(Marked):
         dried = n.mix(n.step(tone, 0.0, 0.5), self.of.dirt, self.of.slurry)
         return n.mix(self.times(share, cover), colour, dried)
 
+    def soiled(self, colour: Any) -> Any:
+        """What gathered below a lip: a thin film, and here and there specks and short runs."""
+        n = self.n
+        there = n.attribute(DIRT)
+        uneven = self.total(
+            self.times(self.bays, 0.07), self.times(self.brush, 0.09), self.times(self.flecks, 0.10)
+        )
+        share = n.step(n.add(there, uneven), 0.12, 1.0, 0, 0.85)
+        share = self.times(share, n.step(there, 0.0, 0.12))
+        film = n.mix(0.5, self.of.slurry, self.of.dirt)
+        return n.mix(share, colour, n.mix(n.step(share, 0.1, 0.6), film, self.of.dirt))
+
     def limed(self, colour: Any) -> tuple[Any, Any]:
         """White lime lies on top of everything. Also where it is."""
         n = self.n
@@ -492,7 +510,7 @@ def make(paint: Paint) -> Any:
     rough = s.times(rough, n.step(n.attribute(f"{Mark.FADED}_edge"), 0.25, 0.0))
     rough = n.larger(rough, n.attribute("tint_rough"))
     normal = n.bump(s.shape(repair, lime, rough), 1.0)
-    colour = s.stained(s.paint(rough))
+    colour = s.stained(s.soiled(s.paint(rough)))
     colour = s.repaired(colour, repair)
     # Dust lies on what looks up, and dirt stays below what looks down.
     slope = n.split(normal)[2]

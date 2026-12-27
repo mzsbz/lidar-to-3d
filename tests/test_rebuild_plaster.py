@@ -22,7 +22,7 @@ sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
 import bpy
 import numpy as np
 from rebuild.church import kit
-from rebuild.church.kit import plaster
+from rebuild.church.kit import plaster, wear
 from rebuild.for_blender import marks
 from rebuild.for_blender.site import RefusedError
 from rebuild.outlines import Mark, Outline, Runs, Wall
@@ -148,6 +148,41 @@ for name, y in (("white", 0), ("blue", 3), ("cream", 6), ("red", 9), ("light blu
     wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
     wall.data.materials.append(kit.material(f"{name} plaster"))
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
+DIRT = """
+def body(name, y, dirty):
+    # A step: a wall below, a ledge that looks up, and a wall that stands back above it.
+    section = [(1.0, 0.0), (1.0, 1.0), (0.8, 1.0), (0.8, 1.2), (0.8, 2.0)]
+    ends = np.arange(y, y + 2.001, 0.05)
+    corners = [(x, at, z) for at in ends for x, z in section]
+    faces = [(5 * i + k, 5 * i + 5 + k, 5 * i + 6 + k, 5 * i + 1 + k)
+             for i in range(len(ends) - 1) for k in range(4)]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(corners, [], faces)
+    thing = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(thing)
+    thing.data.materials.append(kit.material(kit.Material.WHITE_PLASTER))
+    if dirty:
+        wear.soil(thing, wear.hollows(thing))
+    return thing
+
+
+body("clean", 0, False)
+stepped = body("dirty", 3, True)
+values = np.array([v.value for v in stepped.data.attributes["tint_dirt"].data])
+places = np.array([v.co[:] for v in stepped.data.vertices])
+wear.soil(stepped, np.where(places[:, 2] < 0.1, 0.4, 0.0))
+more = np.array([v.value for v in stepped.data.attributes["tint_dirt"].data])
+count = len(stepped.data.polygons)
+ledge = wear.apart(stepped, Side.TOP)
+np.savez(f"{out}/dirt.npz", places=places, values=values, more=more,
+         counts=[count, len(ledge.data.polygons), len(stepped.data.polygons)],
+         ledge=[p.normal[2] for p in ledge.data.polygons],
+         kept=[v.value for v in ledge.data.attributes["tint_dirt"].data])
+wear.apart(stepped, Side.RIGHT).name = "right"
+bpy.data.objects.remove(stepped)
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/dirt.blend")
 """
 
 
@@ -299,3 +334,37 @@ def test_a_smear_is_a_film_that_gets_thinner_and_never_lime(tmp_path: Path) -> N
         darker.append(1 - np.median(green[35:65, 35:65]) / np.median(green[35:65, 3:12]))
 
     assert darker[0] > 1.5 * darker[1] > 1.5 * 1.5 * darker[2] > 0
+
+
+def test_dirt_gathers_where_two_faces_meet_in_a_corner(tmp_path: Path) -> None:
+    in_blender(tmp_path, DIRT)
+
+    with np.load(tmp_path / "dirt.npz") as stored:
+        places, values, more = stored["places"], stored["values"], stored["more"]
+        count, ledge, rest = stored["counts"]
+        ways, kept = stored["ledge"], stored["kept"]
+    # The corner lies at the back of the ledge, and its front edge stands out.
+    in_corner = (places[:, 0] < 0.9) & (np.abs(places[:, 2] - 1) < 0.01)
+    assert values[in_corner].min() > 0.9
+    assert np.abs(values[~in_corner]).max() == 0
+    # More dirt adds to it and washes none away.
+    assert more[in_corner].min() > 0.9
+    assert more[places[:, 2] < 0.1] == pytest.approx(0.4)
+    # The faces that look up are a thing of their own, and no face is lost or there twice.
+    assert ledge == 40 and ledge + rest == count
+    assert min(ways) > 0.99
+    assert len(kept) == 82 and max(kept) > 0.9
+
+    def picture(name: str, y: float) -> np.ndarray:
+        view = View(name, Side.RIGHT, Box.of([0.5, y + 0.1, 1.0, 1.5, y + 1.9, 1.9]), 100)
+        path = tmp_path / f"{name}.png"
+        drawings.render(tmp_path / "dirt.blend", [Shot(view, Light.OVERCAST, path)])
+        with Image.open(path) as shown:
+            return np.asarray(shown.convert("RGB"), float).mean(axis=2)
+
+    clean, dirty = picture("clean", 0), picture("dirty", 3)
+    # Low above the ledge it is darker, by more in some places than in others. High up it is clean.
+    low, high = dirty[-12:-4] / clean[-12:-4].mean(), dirty[10:30] / clean[10:30].mean()
+    assert low.mean() < 0.9
+    assert low.std() > 2 * high.std()
+    assert high.mean() == pytest.approx(1, abs=0.02)
