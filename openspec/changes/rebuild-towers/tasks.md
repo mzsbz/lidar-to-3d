@@ -34,7 +34,7 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
   Verify: the command of 1.7 passes, `nix develop --command uv run python -m rebuild samples --twice` finds no difference, and the picture of the sample *tower-window* is the same as before.
 - [x] 1.9 Describe `view --points`, what a gap means, the distance of each thing and the new places of the builders in `rebuild/README.md`. Look for loose ends of the front that point at the moved files.
   Verify: `nix develop --command uv run python -m rebuild view --help` names the option, and `grep -rn "front.bodies\|front.traced" rebuild tests` prints nothing.
-- [ ] 1.10 Run everything, commit, and report that group 2 is for `modeller`.
+- [x] 1.10 Run everything, commit, and report that group 2 is for `modeller`.
   Verify: the gates exit 0, and `git status --short` is empty.
 
 ## 2. List, seams and large shapes (`modeller`)
