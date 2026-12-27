@@ -34,6 +34,7 @@ from rebuild.church.towers.measures import (
     Shaft,
     Stones,
     Uneven,
+    Vane,
     Weight,
     Window,
     Yoke,
@@ -725,6 +726,8 @@ _ROD = Rod(
     ),
     radius=(0.012, 0.009),
 )
+# Two scans saw it, both at nearly the same place. The lowest ring binds the rod to its foot.
+_VANE = Vane(115.0, 25.379, (25.885, 26.355, 26.465))
 _CONDUCTOR = Conductor(
     side=3,
     spire=(
@@ -1219,6 +1222,7 @@ MEASURES = Measures(
     spire=_SPIRE,
     ball=_BALL,
     rod=_ROD,
+    vane=_VANE,
     conductor=_CONDUCTOR,
     irons=_IRONS,
     ledges=_LEDGES,

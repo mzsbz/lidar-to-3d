@@ -1,7 +1,7 @@
 # What the scan shows of the church, and what is built of it. rebuild/README.md explains the keys.
 # The places are in metres and come from the scan's points: x to the right when one faces the front,
 # y to the back, z up. The user's review is recorded here as 'reviewed'.
-retired = []
+retired = [201]
 reviewed = 2026-12-26
 
 [[part]]
@@ -633,7 +633,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-9.56, 1.81, 25.59, -9.5, 1.9, 27.44], [9.83, 1.9, 25.36, 9.94, 1.96, 27.25]]
-note = "24 mm thick up to z 26.66 and thinner above. The tip of the right one is bent"
+note = "24 mm thick up to z 26.66 and thinner above. The tip of the right one is bent. A weather vane (222) hangs on each"
 
 [[part]]
 number = 64
@@ -2224,15 +2224,6 @@ places = [
 note = "Paper or plastic"
 
 [[part]]
-number = 201
-name = "White clumps behind the rods of the towers"
-region = "towers"
-action = "leave out"
-seen = "partly seen"
-places = [[-9.75, 1.95, 25.85, -9.58, 2.25, 26.7], [9.7, 2.03, 25.7, 10.0, 2.36, 26.5]]
-note = "Some 20 cm behind the rod and 50 cm high. Perhaps birds, or a piece of the rod that was scanned while it moved in the wind"
-
-[[part]]
 number = 202
 name = "Bird on the front wall"
 region = "front"
@@ -2375,7 +2366,7 @@ places = [
   [10.32, 2.46, 22.11, 10.4, 2.54, 22.13],
   [10.72, 2.94, 18.89, 10.8, 3.02, 18.91],
 ]
-note = "The user agreed to more clamps than the scan shows, one about every metre and a half. Three on each tower are left, on the spire and on the drum. Below them the scan shows the real ones (75) and that the wire hangs free between them"
+note = "The user agreed to more clamps than the scan shows, one about every metre and a half. Six are built, three on each tower, on the spire and on the drum. Below them none is added, because there the scan shows seven real ones (75), 2 to 4 m apart, and that the wire hangs free between them"
 
 [[part]]
 number = 212
@@ -2498,3 +2489,12 @@ action = "build"
 seen = "partly seen"
 places = [[10.6, 3.03, 17.51, 11.23, 4.18, 18.1]]
 note = "It lies across the trough from the drum to the back right corner. About 12 cm wide, straight within 2 cm and turned a little, as the roof slopes at its upper end. The points from the ground and from the air show its upper side and its right edge, and the roof below it, but not how thick it is: 2 to 4 cm fit equally well, and 2.5 cm is a choice. It has the colour of the roof, so it was painted with it. The left tower has none. What it was put there for is not known"
+
+[[part]]
+number = 222
+name = "Weather vanes on the rods"
+region = "towers"
+action = "build"
+seen = "partly seen"
+places = [[-9.71, 1.84, 25.87, -9.5, 2.25, 26.66], [9.76, 1.9, 25.89, 9.9, 2.34, 26.46]]
+note = "Sheets of metal 34 cm wide and 55 cm high that turn on the rods between two rings, both cut to one figure. Three scans show them, each at another angle: the left one at 115 degrees twice, the right one at 80, 102 and about 105 degrees from x towards the back. Laid over each other, the points of both draw the same outline. What the figure is cannot be read. Entry 201 left them out as white clumps, perhaps birds. The strip along its lower opening is shown by few points, and the thickness is invented. Their colour is not known, because only sky is behind them, so they are of the metal of the rods"

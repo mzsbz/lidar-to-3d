@@ -515,6 +515,19 @@ def test_a_rod_stands_on_its_ball_and_the_ball_on_its_spire(tower: Measures) -> 
     assert rod.upper[0][2] < rod.lower[-1][2]
 
 
+def test_a_vane_hangs_on_its_rod(tower: Measures) -> None:
+    vane, rod = tower.vane, tower.rod
+    foot, top = rod.lower[0][2], rod.upper[-1][2]
+
+    assert len(vane.collars) >= 2
+    assert foot < min(vane.collars) and max(vane.collars) < top
+    # The figure hangs between two collars that lie 10 cm apart, and over the ball.
+    low, high = sorted(vane.collars)[-2:]
+    assert 0.08 < high - low < 0.13
+    assert low - 0.05 < vane.foot + 1.0 < high + 0.05
+    assert vane.foot + 0.72 > tower.ball.middle[2] + tower.ball.radius
+
+
 def test_a_board_on_a_roof_leads_from_the_drum_to_a_corner() -> None:
     left, right = (
         import_module(f"rebuild.church.towers.{side}").MEASURES for side in ("left", "right")

@@ -36,6 +36,7 @@ from rebuild.church.towers.measures import (
     Shaft,
     Stones,
     Uneven,
+    Vane,
     Weight,
     Window,
     Yoke,
@@ -746,6 +747,8 @@ _ROD = Rod(
     ),
     radius=(0.012, 0.0085),
 )
+# It turned from one scan to the next: 80, 102 and about 105 degrees. Most points are at 102.
+_VANE = Vane(101.5, 25.179, (26.185, 26.290))
 _CONDUCTOR = Conductor(
     side=1,
     spire=(
@@ -1176,6 +1179,7 @@ MEASURES = Measures(
     spire=_SPIRE,
     ball=_BALL,
     rod=_ROD,
+    vane=_VANE,
     conductor=_CONDUCTOR,
     irons=_IRONS,
     ledges=_LEDGES,

@@ -13,6 +13,7 @@ from rebuild.church.towers import (
     mouldings,
     right,
     shaft,
+    vanes,
     windows,
 )
 from rebuild.for_blender.site import Site
@@ -27,3 +28,4 @@ def build(site: Site) -> None:
         bells.build(site, tower)
         crown.build(site, tower)
         irons.build(site, tower)
+        vanes.build(site, tower)

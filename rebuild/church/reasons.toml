@@ -244,3 +244,8 @@ why = "Only points from the air show these beams. They scatter by 3 to 10 cm aro
 check = "distance"
 entry = 218
 why = "The points from the ground lie 1 to 8 mm from the three posts that they show. The points from the air scatter by 4 to 10 cm around all four, and the one at the back right is seen by nothing else."
+
+[[reason]]
+check = "distance"
+entry = 222
+why = "The vane of the right tower turned between the scans. It is built as the position with the most points shows it, and those 130 lie 4 mm from the sheet. Another 30 show it 21 degrees further round, 8 cm away, and the 110 from the air scatter by 2 cm. No single position fits all of them."

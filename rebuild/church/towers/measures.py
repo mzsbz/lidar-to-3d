@@ -289,6 +289,15 @@ class Rod:
 
 
 @dataclass(frozen=True)
+class Vane:
+    """A weather vane on a rod. Both are cut to one drawing, which vanes.py has."""
+
+    way: float  # degrees against the clock from x, as seen from above: where it points
+    foot: float  # z where the heights of that drawing begin
+    collars: Sequence[float]  # z of the rings on the rod
+
+
+@dataclass(frozen=True)
 class Iron:
     """A bar in a wall of a tower. Its places are to the right, up, and out from that wall."""
 
@@ -357,6 +366,7 @@ class Measures:
     spire: Eight
     ball: Ball
     rod: Rod
+    vane: Vane
     conductor: Conductor
     irons: Sequence[Iron]
     ledges: Sequence[Ledge]
