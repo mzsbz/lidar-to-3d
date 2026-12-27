@@ -1190,7 +1190,10 @@ places = [
   [10.75, 15.08, 10.85, 11.15, 15.77, 11.42],
   [10.75, 20.55, 10.85, 11.15, 21.2, 11.42],
   [10.75, 25.98, 10.85, 11.15, 26.47, 11.43],
+  [-11.1, 4.6, 10.95, -10.75, 5.1, 11.65],
+  [10.75, 4.6, 10.7, 11.15, 5.05, 11.35],
 ]
+note = "The two beside the towers are half hidden behind the towers' cornices"
 
 [[part]]
 number = 107
@@ -1207,7 +1210,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-10.75, 1.05, 10.65, 10.75, 31.65, 16.4]]
-note = "Red clay tiles. Lighter and darker ones are mixed"
+note = "Red clay tiles. Lighter and darker ones are mixed. Behind each bell chamber one more row of round tiles lies on the roof, against the chamber's wall and 15 to 33 cm higher. It goes down in steps with the roof, on the left from x -7.56 to -9.7 and on the right from 7.9 to 9.57, between y 4.1 and 4.65"
 
 [[part]]
 number = 109
@@ -1382,6 +1385,7 @@ places = [
   [-9.52, 42.05, 7.02, -9.15, 42.51, 7.7],
   [9.13, 37.0, 6.85, 9.47, 37.51, 7.55],
   [9.13, 42.08, 6.85, 9.47, 42.55, 7.56],
+  [9.13, 32.1, 6.85, 9.47, 32.55, 7.55],
 ]
 
 [[part]]
@@ -2529,6 +2533,15 @@ places = [
   [0.25, 47.57, 11.68, 0.39, 47.73, 11.84],
 ]
 note = "They reach 10 to 14 cm out from the wall. Three stand at the edge of the white ring, left, right and below, and the fourth stands lower. They may have held lamps"
+
+[[part]]
+number = 266
+name = "Black bands at the foot of the upper walls of the rear wing"
+region = "rear_wing"
+action = "build"
+seen = "seen"
+places = [[4.38, 32.05, 8.35, 4.56, 47.6, 9.3], [-4.54, 32.05, 8.4, -4.38, 47.6, 9.0]]
+note = "Flat, so colour only. Tar against the damp above the low roofs, I suppose. 90 cm high on the right, 40 cm on the left and 80 cm at both ends there"
 
 [[part]]
 number = 215
