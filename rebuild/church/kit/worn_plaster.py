@@ -50,6 +50,9 @@ _CLIMB = 35  # degrees, of its ledges
 # The runs of the back wall. Beside them the paint reflects 4 times as much red light, 2.8 times as
 # much green and 1.7 times as much blue as the darkest tenth of them, at x -8.5, -7.6, 2 and 5.9.
 _GROWTH = srgb(66, 60, 68), srgb(82, 74, 80)
+_SPLASHED = srgb(66, 55, 52)  # browner, at x 10.2 and -10.6, z 1.6
+# The word on the back wall. In its strokes 0.54, 0.53 and 0.69 of the light beside them are left.
+_SPRAYED = srgb(50, 25, 31)
 # Rust ran from three bars of the first balcony on the right of the nave. The darkest quarter of its
 # points has 0.49, 0.40 and 0.36 times the red, green and blue light of the white beside it, and the
 # photo is blurred there, so the colour is a little deeper.
@@ -70,6 +73,17 @@ _BARE = replace(
     stir=0.7,
     below=0.2,
     above=0.3,
+)
+# The slats at the top of the back wall: a bluish grey, 0.3 times as bright as the red beside them.
+_SLAB = replace(
+    _BARE,
+    name="dark slab",
+    main=srgb(75, 73, 77),
+    second=srgb(65, 63, 68),
+    older=srgb(86, 83, 84),
+    kept=srgb(52, 50, 54),
+    dust=srgb(105, 103, 105),
+    traces=srgb(84, 80, 80),
 )
 _UNDER = srgb(134, 124, 115), srgb(146, 119, 98)  # below its small flakes: old mortar, and a brown
 # Dirt that ran down from the tops of the low walls. The first colour is what a thin film of it
@@ -338,13 +352,29 @@ class _Rained(_Flaked):
         found = self.n.step(self.n.attribute(f"{Mark.STAIN}_tone"), 0.69, 0.71)
         return self.n.mix(found, colour, super().stained(colour))
 
+    def written(self, colour: Any) -> Any:
+        """Black from a spray can. It is thin, so the red shines through, and has no sharp edge."""
+        share = self.inside(Mark.WRITING, (0.002, 0.003), (0.004, 0.018))
+        thin = self.n.step(self.total(self.mottle, self.bays), -2.0, 1.2, 0.5, 0.72)
+        return self.n.mix(self.times(share, thin), colour, _SPRAYED)
+
     def overgrown(self, colour: Any) -> Any:
-        """Growth has no border of its own. It follows the water down, in finer and finer runs."""
-        n = self.n
-        long = self.clouds(1, 95, 5, 0.6, (9, 9, 0.9))
-        fine = self.clouds(1, 96, 5, 0.62, (33, 33, 2.6))
+        """Growth has no border of its own. It follows the water down, in finer and finer runs.
+
+        A stain that runs across is the dirt that rain splashed up from the roof of the rear wing.
+        It lies in clouds.
+        """
+        n, splashed = self.n, self.smeared
+        long = self.blend(
+            splashed, self.clouds(1, 95, 5, 0.6, (9, 9, 0.9)), self.clouds(5, 97, 5, 0.6, warp=0.3)
+        )
+        fine = self.blend(splashed, self.clouds(1, 96, 5, 0.62, (33, 33, 2.6)), self.mottle)
         soft = self.between(n.attribute(f"{Mark.STAIN}_edge"), 0.006, 0.085)
-        torn = self.total(self.depth(Mark.STAIN), self.times(long, 0.010), self.times(fine, 0.003))
+        torn = self.total(
+            self.depth(Mark.STAIN),
+            self.times(long, self.between(splashed, 0.010, 0.022)),
+            self.times(fine, 0.003),
+        )
         share = n.step(torn, self.times(soft, -0.85), soft)
         run = self.total(
             self.times(long, 0.55), self.times(fine, 0.4), self.times(self.flecks, 0.25)
@@ -352,6 +382,7 @@ class _Rained(_Flaked):
         much = n.step(n.attribute(f"{Mark.STAIN}_tone"), 0.0, 0.7, 0.98, 0.16)
         much = self.times(much, n.step(run, -2.0, 1.2, 0.68, 1.05))
         dark = n.mix(n.step(self.mottle, -1.8, 1.8), *_GROWTH)
+        dark = n.mix(splashed, dark, _SPLASHED)
         return n.mix(self.times(share, much), colour, dark)
 
 
@@ -462,6 +493,11 @@ def worn_white() -> Any:
 def bare() -> Any:
     """The mortar of a doorstep."""
     return _once(_BARE, Plaster)
+
+
+def slab() -> Any:
+    """The dark slats in the opening of the back wall."""
+    return _once(_SLAB, Plaster)
 
 
 def _once(paint: Paint, kind: type[Plaster]) -> Any:

@@ -8,8 +8,8 @@
 # mixed, and the dark specks below 3 cm, which are holes in the scan. A program moved the edges of
 # the larger marks by up to 5 cm to where the colour changes, and each was looked at beside the scan.
 #
-# What tone and edge mean on plaster is written in kit/plaster.py and kit/worn_plaster.py. No line is
-# scored into this wall.
+# What tone and edge mean on plaster is written in kit/plaster.py and kit/worn_plaster.py. Dirt that
+# rain splashed up from the roof of the rear wing runs "across". No line is scored into this wall.
 side = "back"
 
 [[outline]]  # large repair below the cover, left
@@ -1169,8 +1169,17 @@ tone = 0.48
 edge = 1
 points = [[-9.173, 11.927], [-9.240, 11.900], [-9.220, 11.767], [-9.193, 11.783]]
 
-[[outline]]  # dark foot above the upper roof, left half
+[[outline]]  # dark foot below the opening
 number = 128
+kind = "stain"
+entry = 83
+seen = "seen"
+tone = 0.04
+edge = 0.8
+points = [[0.450, 13.900], [0.320, 13.975], [-0.320, 13.975], [-0.450, 13.900], [-0.350, 13.450], [0.350, 13.450]]
+
+[[outline]]  # dark foot above the upper roof, left half
+number = 129
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1179,16 +1188,16 @@ edge = 1
 points = [[4.150, 11.950], [4.180, 12.020], [3.600, 12.360], [3.000, 12.680], [2.400, 12.950], [1.800, 13.220], [1.200, 13.500], [0.700, 13.760], [0.300, 13.950], [0.300, 13.500], [1.000, 13.150], [2.000, 12.620], [2.700, 12.250], [3.500, 11.850], [4.100, 11.500]]
 
 [[outline]]  # dark foot above the upper roof, right half
-number = 129
+number = 130
 kind = "stain"
 entry = 83
 seen = "seen"
 tone = 0.24
 edge = 1
-points = [[-0.350, 13.850], [-1.000, 13.520], [-2.000, 13.000], [-2.900, 12.600], [-4.000, 12.100], [-4.150, 12.000], [-4.100, 11.500], [-2.900, 12.150], [-2.000, 12.620], [-1.000, 13.120], [-0.350, 13.450]]
+points = [[-0.300, 13.970], [-0.620, 13.800], [-1.000, 13.560], [-2.000, 13.000], [-2.900, 12.600], [-4.000, 12.100], [-4.150, 12.000], [-4.100, 11.500], [-2.900, 12.150], [-2.000, 12.620], [-1.000, 13.120], [-0.350, 13.450]]
 
 [[outline]]  # lime, 1
-number = 130
+number = 131
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1197,7 +1206,7 @@ edge = 0.3
 points = [[-3.300, 14.683], [-3.367, 14.707], [-3.467, 14.640], [-3.473, 14.600], [-3.400, 14.607], [-3.317, 14.640]]
 
 [[outline]]  # lime, 2
-number = 131
+number = 132
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1206,7 +1215,7 @@ edge = 0.3
 points = [[-3.583, 14.517], [-3.633, 14.550], [-3.833, 14.483], [-3.840, 14.433], [-3.750, 14.427], [-3.600, 14.467]]
 
 [[outline]]  # lime, 3
-number = 132
+number = 133
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1215,7 +1224,7 @@ edge = 0.3
 points = [[-5.307, 13.560], [-5.367, 13.607], [-5.407, 13.567], [-5.350, 13.517]]
 
 [[outline]]  # lime, 4
-number = 133
+number = 134
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1224,7 +1233,7 @@ edge = 0.6
 points = [[-5.350, 13.750], [-5.493, 13.683], [-5.483, 13.657], [-5.367, 13.717]]
 
 [[outline]]  # lime, 5
-number = 134
+number = 135
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1233,7 +1242,7 @@ edge = 0.5
 points = [[-5.650, 13.407], [-5.693, 13.367], [-5.693, 13.333], [-5.660, 13.350]]
 
 [[outline]]  # lime, 6
-number = 135
+number = 136
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1242,7 +1251,7 @@ edge = 0.3
 points = [[-4.600, 14.259], [-4.640, 14.241], [-4.633, 14.127], [-4.593, 14.140]]
 
 [[outline]]  # lime, 7
-number = 136
+number = 137
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1251,7 +1260,7 @@ edge = 0.4
 points = [[-4.333, 12.607], [-4.433, 12.633], [-4.550, 12.617], [-4.533, 12.573], [-4.367, 12.567]]
 
 [[outline]]  # lime, 8
-number = 137
+number = 138
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1260,7 +1269,7 @@ edge = 0.4
 points = [[-4.400, 12.683], [-4.600, 12.767], [-4.600, 12.727], [-4.517, 12.667], [-4.417, 12.650]]
 
 [[outline]]  # lime, 9
-number = 138
+number = 139
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1269,7 +1278,7 @@ edge = 0.4
 points = [[-4.633, 12.967], [-4.683, 12.967], [-4.727, 12.917], [-4.683, 12.907]]
 
 [[outline]]  # lime, 10
-number = 139
+number = 140
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1278,7 +1287,7 @@ edge = 0.5
 points = [[-4.743, 12.680], [-4.783, 12.660], [-4.760, 12.640]]
 
 [[outline]]  # lime, 11
-number = 140
+number = 141
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1287,7 +1296,7 @@ edge = 0.5
 points = [[-4.967, 12.687], [-5.017, 12.707], [-5.000, 12.650]]
 
 [[outline]]  # lime, 12
-number = 141
+number = 142
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1296,7 +1305,7 @@ edge = 0.3
 points = [[-9.083, 12.033], [-9.160, 12.047], [-9.167, 11.993], [-9.100, 11.983]]
 
 [[outline]]  # lime, 13
-number = 142
+number = 143
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1305,7 +1314,7 @@ edge = 0.25
 points = [[-9.160, 11.973], [-9.267, 11.967], [-9.293, 11.900], [-9.250, 11.867], [-9.173, 11.927]]
 
 [[outline]]  # lime, 14
-number = 143
+number = 144
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1314,7 +1323,7 @@ edge = 0.35
 points = [[-9.750, 11.717], [-9.833, 11.767], [-9.850, 11.700], [-9.800, 11.660]]
 
 [[outline]]  # lime, 15
-number = 144
+number = 145
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1323,7 +1332,7 @@ edge = 0.5
 points = [[-10.367, 11.417], [-10.483, 11.483], [-10.500, 11.367], [-10.433, 11.317]]
 
 [[outline]]  # lime, 16
-number = 145
+number = 146
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1332,7 +1341,7 @@ edge = 0.5
 points = [[-10.227, 11.473], [-10.300, 11.450], [-10.283, 11.417]]
 
 [[outline]]  # lime, 17
-number = 146
+number = 147
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1341,7 +1350,7 @@ edge = 0.4
 points = [[-10.333, 11.183], [-10.400, 11.217], [-10.417, 11.167], [-10.360, 11.140]]
 
 [[outline]]  # lime, 18
-number = 147
+number = 148
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1350,7 +1359,7 @@ edge = 0.6
 points = [[-10.443, 11.283], [-10.500, 11.283], [-10.507, 11.183], [-10.467, 11.193]]
 
 [[outline]]  # lime, 19
-number = 148
+number = 149
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1359,7 +1368,7 @@ edge = 0.4
 points = [[-9.260, 10.017], [-9.307, 9.993], [-9.283, 9.973]]
 
 [[outline]]  # lime, 20
-number = 149
+number = 150
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1368,7 +1377,7 @@ edge = 0.6
 points = [[-8.477, 11.767], [-8.550, 11.793], [-8.550, 11.507], [-8.517, 11.467], [-8.483, 11.567]]
 
 [[outline]]  # lime, 21
-number = 150
+number = 151
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1377,7 +1386,7 @@ edge = 0.7
 points = [[-7.633, 12.550], [-7.693, 12.567], [-7.700, 12.467], [-7.660, 12.447]]
 
 [[outline]]  # lime, 22
-number = 151
+number = 152
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1386,7 +1395,7 @@ edge = 0.5
 points = [[-1.507, 15.440], [-1.567, 15.493], [-1.667, 15.500], [-1.760, 15.427], [-1.750, 15.383], [-1.667, 15.427], [-1.583, 15.433], [-1.540, 15.367], [-1.507, 15.383]]
 
 [[outline]]  # lime, 23
-number = 152
+number = 153
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1395,7 +1404,7 @@ edge = 0.5
 points = [[-0.073, 15.773], [-0.150, 15.790], [-0.167, 15.717], [-0.100, 15.693]]
 
 [[outline]]  # lime, 24
-number = 153
+number = 154
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1404,7 +1413,7 @@ edge = 0.5
 points = [[-2.040, 15.033], [-2.100, 15.067], [-2.140, 15.000], [-2.083, 14.973]]
 
 [[outline]]  # lime, 25
-number = 154
+number = 155
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1413,7 +1422,7 @@ edge = 0.8
 points = [[-2.617, 14.217], [-2.800, 14.193], [-2.917, 14.167], [-2.867, 14.133], [-2.633, 14.150]]
 
 [[outline]]  # lime, 26
-number = 155
+number = 156
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1422,7 +1431,7 @@ edge = 0.4
 points = [[1.167, 15.971], [1.067, 16.021], [1.017, 15.917], [1.023, 15.850], [1.100, 15.867]]
 
 [[outline]]  # lime, 27
-number = 156
+number = 157
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1431,7 +1440,7 @@ edge = 0.5
 points = [[1.017, 15.627], [0.933, 15.633], [0.917, 15.573], [1.000, 15.580]]
 
 [[outline]]  # lime, 28
-number = 157
+number = 158
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1440,7 +1449,7 @@ edge = 0.5
 points = [[0.883, 15.633], [0.817, 15.650], [0.773, 15.600], [0.867, 15.567]]
 
 [[outline]]  # lime, 29
-number = 158
+number = 159
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1449,7 +1458,7 @@ edge = 0.5
 points = [[0.973, 15.527], [0.927, 15.527], [0.927, 15.383], [0.967, 15.383]]
 
 [[outline]]  # lime, 30
-number = 159
+number = 160
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1458,7 +1467,7 @@ edge = 0.5
 points = [[2.990, 14.617], [2.867, 14.667], [2.867, 14.600], [2.940, 14.560], [2.983, 14.567]]
 
 [[outline]]  # lime, 31
-number = 160
+number = 161
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1467,7 +1476,7 @@ edge = 0.5
 points = [[3.510, 14.447], [3.427, 14.450], [3.427, 14.373], [3.493, 14.367]]
 
 [[outline]]  # lime, 32
-number = 161
+number = 162
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1476,7 +1485,7 @@ edge = 0.5
 points = [[2.873, 14.473], [2.827, 14.473], [2.827, 14.427], [2.873, 14.427]]
 
 [[outline]]  # lime, 33
-number = 162
+number = 163
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1485,7 +1494,7 @@ edge = 0.6
 points = [[3.350, 12.800], [3.250, 12.790], [3.260, 12.750], [3.333, 12.753]]
 
 [[outline]]  # lime, 34
-number = 163
+number = 164
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1494,7 +1503,7 @@ edge = 0.4
 points = [[4.193, 13.533], [4.133, 13.650], [4.057, 13.617], [4.057, 13.573], [4.117, 13.500], [4.173, 13.483]]
 
 [[outline]]  # lime, 35
-number = 164
+number = 165
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1503,7 +1512,7 @@ edge = 0.35
 points = [[4.140, 13.393], [4.067, 13.400], [4.067, 13.340], [4.133, 13.340]]
 
 [[outline]]  # lime, 36
-number = 165
+number = 166
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1512,7 +1521,7 @@ edge = 0.5
 points = [[4.057, 13.907], [3.993, 13.893], [4.007, 13.840], [4.057, 13.847]]
 
 [[outline]]  # lime, 37
-number = 166
+number = 167
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1521,7 +1530,7 @@ edge = 0.5
 points = [[4.450, 12.917], [4.393, 12.900], [4.417, 12.850], [4.460, 12.873]]
 
 [[outline]]  # lime, 38
-number = 167
+number = 168
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1530,7 +1539,7 @@ edge = 0.6
 points = [[4.423, 13.157], [4.333, 13.150], [4.340, 13.093], [4.410, 13.093]]
 
 [[outline]]  # lime, 39
-number = 168
+number = 169
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1539,7 +1548,7 @@ edge = 0.6
 points = [[5.650, 12.667], [5.557, 12.673], [5.560, 12.627], [5.640, 12.617]]
 
 [[outline]]  # lime, 40
-number = 169
+number = 170
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1548,7 +1557,7 @@ edge = 0.4
 points = [[6.123, 12.633], [6.057, 12.617], [6.057, 12.560], [6.107, 12.573]]
 
 [[outline]]  # lime, 41
-number = 170
+number = 171
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1557,7 +1566,7 @@ edge = 0.5
 points = [[6.433, 12.317], [6.367, 12.293], [6.400, 12.260]]
 
 [[outline]]  # lime, 42
-number = 171
+number = 172
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1566,7 +1575,7 @@ edge = 0.4
 points = [[6.317, 12.307], [6.250, 12.267], [6.283, 12.250]]
 
 [[outline]]  # lime, 43
-number = 172
+number = 173
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1575,7 +1584,7 @@ edge = 0.5
 points = [[6.133, 12.273], [6.067, 12.260], [6.083, 12.217], [6.140, 12.233]]
 
 [[outline]]  # lime, 44
-number = 173
+number = 174
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1584,7 +1593,7 @@ edge = 0.4
 points = [[4.850, 11.700], [4.800, 11.740], [4.817, 11.693]]
 
 [[outline]]  # lime, 45
-number = 174
+number = 175
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1593,7 +1602,7 @@ edge = 0.4
 points = [[4.533, 14.293], [4.483, 14.213], [4.507, 14.187]]
 
 [[outline]]  # lime, 46
-number = 175
+number = 176
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1602,7 +1611,7 @@ edge = 0.6
 points = [[4.073, 14.200], [4.033, 14.207], [4.040, 14.150], [4.073, 14.150]]
 
 [[outline]]  # lime, 47
-number = 176
+number = 177
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1611,7 +1620,7 @@ edge = 0.85
 points = [[9.850, 11.217], [9.800, 11.243], [9.773, 11.150], [9.817, 11.083], [9.867, 11.100]]
 
 [[outline]]  # lime, 48
-number = 177
+number = 178
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1620,7 +1629,7 @@ edge = 0.85
 points = [[10.050, 10.850], [10.000, 10.917], [9.900, 10.960], [9.850, 10.933], [9.883, 10.850], [9.983, 10.817], [10.000, 10.700], [10.033, 10.717]]
 
 [[outline]]  # lime, 49
-number = 178
+number = 179
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1629,7 +1638,7 @@ edge = 0.85
 points = [[10.060, 11.050], [10.007, 11.067], [9.993, 10.967], [10.033, 10.950]]
 
 [[outline]]  # lime, 50
-number = 179
+number = 180
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1638,7 +1647,7 @@ edge = 0.8
 points = [[10.317, 10.850], [10.283, 10.873], [10.250, 10.833], [10.267, 10.760], [10.307, 10.783]]
 
 [[outline]]  # lime, 51
-number = 180
+number = 181
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1647,7 +1656,7 @@ edge = 0.8
 points = [[10.207, 10.850], [10.167, 10.840], [10.187, 10.760], [10.213, 10.793]]
 
 [[outline]]  # lime, 52
-number = 181
+number = 182
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1656,7 +1665,7 @@ edge = 0.85
 points = [[10.383, 10.767], [10.347, 10.773], [10.353, 10.683], [10.380, 10.693]]
 
 [[outline]]  # lime, 53
-number = 182
+number = 183
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1665,7 +1674,7 @@ edge = 0.85
 points = [[9.583, 10.907], [9.550, 10.883], [9.550, 10.767], [9.600, 10.767]]
 
 [[outline]]  # lime, 54
-number = 183
+number = 184
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1674,7 +1683,7 @@ edge = 0.85
 points = [[9.450, 11.150], [9.417, 11.133], [9.440, 11.033], [9.483, 11.000], [9.467, 11.083]]
 
 [[outline]]  # lime, 55
-number = 184
+number = 185
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1683,7 +1692,7 @@ edge = 0.8
 points = [[9.633, 11.393], [9.583, 11.350], [9.550, 11.267], [9.600, 11.267]]
 
 [[outline]]  # lime, 56
-number = 185
+number = 186
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1692,7 +1701,7 @@ edge = 0.5
 points = [[8.023, 12.083], [7.947, 12.103], [7.960, 12.047], [8.007, 12.040]]
 
 [[outline]]  # lime, 57
-number = 186
+number = 187
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1701,7 +1710,7 @@ edge = 0.4
 points = [[8.493, 12.365], [8.420, 12.402], [8.440, 12.287]]
 
 [[outline]]  # lime, 58
-number = 187
+number = 188
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1710,7 +1719,7 @@ edge = 0.8
 points = [[9.767, 10.833], [9.713, 10.800], [9.750, 10.783]]
 
 [[outline]]  # lime, 59
-number = 188
+number = 189
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1719,34 +1728,34 @@ edge = 0.8
 points = [[9.283, 11.200], [9.240, 11.193], [9.267, 11.167]]
 
 [[outline]]  # pale below the letters
-number = 189
-kind = "stain"
+number = 190
+kind = "faded"
 entry = 83
 seen = "seen"
-tone = 0.76
-edge = 0.8
+tone = 0.42
+edge = 0.9
 points = [[10.195, 2.520], [10.137, 2.530], [10.110, 2.450], [10.137, 2.380], [10.180, 2.420]]
 
 [[outline]]  # pale below the letters, second
-number = 190
-kind = "stain"
+number = 191
+kind = "faded"
 entry = 83
 seen = "seen"
-tone = 0.72
+tone = 0.3
 edge = 1
 points = [[10.525, 2.225], [10.438, 2.250], [10.387, 2.200], [10.400, 2.100], [10.488, 2.125]]
 
 [[outline]]  # pale below the letters, third
-number = 191
-kind = "stain"
+number = 192
+kind = "faded"
 entry = 83
 seen = "seen"
-tone = 0.72
+tone = 0.3
 edge = 1
 points = [[10.250, 2.288], [10.175, 2.305], [10.125, 2.225], [10.175, 2.125], [10.250, 2.163]]
 
 [[outline]]  # mended crack across the right strip
-number = 192
+number = 193
 kind = "repair"
 entry = 83
 seen = "seen"
@@ -1755,7 +1764,7 @@ edge = 0.45
 points = [[-9.500, 4.310], [-9.700, 4.335], [-9.820, 4.420], [-10.040, 4.460], [-10.200, 4.500], [-10.350, 4.460], [-10.550, 4.380], [-10.620, 4.500], [-10.700, 4.530], [-10.850, 4.480], [-10.850, 4.430], [-10.680, 4.450], [-10.630, 4.330], [-10.500, 4.320], [-10.350, 4.390], [-10.200, 4.440], [-10.040, 4.390], [-9.840, 4.330], [-9.700, 4.260], [-9.500, 4.250]]
 
 [[outline]]  # crack in it
-number = 193
+number = 194
 kind = "crack"
 entry = 83
 seen = "seen"
@@ -1763,7 +1772,7 @@ line = [[-10.060, 4.430], [-10.200, 4.475], [-10.350, 4.425], [-10.500, 4.355], 
 width = 0.004
 
 [[outline]]  # grey spot above it
-number = 194
+number = 195
 kind = "repair"
 entry = 83
 seen = "seen"
@@ -1772,7 +1781,7 @@ edge = 0.7
 points = [[-10.690, 4.730], [-10.760, 4.740], [-10.780, 4.680], [-10.710, 4.660]]
 
 [[outline]]  # mended level crack
-number = 195
+number = 196
 kind = "repair"
 entry = 83
 seen = "seen"
@@ -1781,7 +1790,7 @@ edge = 0.6
 points = [[-10.070, 5.650], [-10.150, 5.610], [-10.400, 5.590], [-10.600, 5.600], [-10.860, 5.590], [-10.860, 5.545], [-10.600, 5.555], [-10.400, 5.550], [-10.140, 5.570]]
 
 [[outline]]  # dark place in the level mortar, 1
-number = 196
+number = 197
 kind = "stain"
 entry = 212
 place = 12
@@ -1791,7 +1800,7 @@ edge = 0.5
 points = [[-9.740, 7.045], [-9.800, 7.060], [-9.900, 7.055], [-9.890, 7.030], [-9.780, 7.020]]
 
 [[outline]]  # dark place in the level mortar, 2
-number = 197
+number = 198
 kind = "stain"
 entry = 212
 place = 12
@@ -1801,7 +1810,7 @@ edge = 0.5
 points = [[-9.980, 6.930], [-10.050, 6.935], [-10.050, 6.910], [-10.000, 6.905]]
 
 [[outline]]  # dark place in the level mortar, 3
-number = 198
+number = 199
 kind = "stain"
 entry = 212
 place = 12
@@ -1811,7 +1820,7 @@ edge = 0.5
 points = [[-10.550, 6.900], [-10.650, 6.915], [-10.800, 6.910], [-10.790, 6.885], [-10.600, 6.880]]
 
 [[outline]]  # dark cloud in the level mortar
-number = 199
+number = 200
 kind = "repair"
 entry = 212
 place = 12
@@ -1821,7 +1830,7 @@ edge = 0.95
 points = [[-9.980, 7.120], [-10.150, 7.080], [-10.300, 7.000], [-10.320, 6.840], [-10.180, 6.820], [-10.100, 6.920], [-9.950, 6.980]]
 
 [[outline]]  # pale smear
-number = 200
+number = 201
 kind = "stain"
 entry = 83
 seen = "seen"
@@ -1830,109 +1839,87 @@ edge = 1
 points = [[-9.586, 3.543], [-9.757, 3.614], [-9.957, 3.663], [-10.043, 3.643], [-10.000, 3.594], [-9.814, 3.566], [-9.643, 3.509]]
 
 [[outline]]  # paint off at the foot
-number = 201
+number = 202
 kind = "faded"
 entry = 83
 seen = "seen"
-tone = 0.8
-edge = 0.5
+tone = 0.42
+edge = 0.9
 points = [[-9.534, 2.811], [-9.629, 2.766], [-9.729, 2.714], [-9.843, 2.709], [-9.963, 2.651], [-10.100, 2.549], [-10.163, 2.429], [-10.266, 2.300], [-10.266, 2.280], [-10.157, 2.280], [-10.014, 2.300], [-10.000, 2.400], [-9.871, 2.429], [-9.529, 2.451]]
 
-[[outline]]  # dark in it
-number = 202
+[[outline]]  # splashed dirt in it
+number = 203
 kind = "stain"
 entry = 83
 seen = "seen"
-tone = 0.4
+tone = 0.36
 edge = 1
-points = [[-9.729, 2.571], [-9.871, 2.600], [-10.000, 2.543], [-10.014, 2.429], [-9.871, 2.434], [-9.757, 2.457]]
+runs = "across"
+points = [[-9.571, 2.657], [-9.729, 2.643], [-9.871, 2.614], [-10.029, 2.529], [-10.129, 2.400], [-10.114, 2.291], [-9.886, 2.400], [-9.557, 2.429]]
 
 [[outline]]  # paint off at the foot, second
-number = 203
-kind = "faded"
-entry = 83
-seen = "seen"
-tone = 0.8
-edge = 0.5
-points = [[-10.457, 2.571], [-10.506, 2.614], [-10.557, 2.543], [-10.543, 2.429], [-10.586, 2.300], [-10.414, 2.291], [-10.443, 2.400]]
-
-[[outline]]  # paint off at the foot, third
 number = 204
 kind = "faded"
 entry = 83
 seen = "seen"
-tone = 0.75
-edge = 0.6
-points = [[-10.614, 2.486], [-10.649, 2.529], [-10.683, 2.471], [-10.657, 2.414], [-10.620, 2.429]]
+tone = 0.42
+edge = 0.9
+points = [[-10.457, 2.571], [-10.506, 2.614], [-10.557, 2.543], [-10.543, 2.429], [-10.586, 2.300], [-10.414, 2.291], [-10.443, 2.400]]
 
-[[outline]]  # paint off at the foot, fourth
+[[outline]]  # paint off at the foot, third
 number = 205
 kind = "faded"
 entry = 83
 seen = "seen"
-tone = 0.8
-edge = 0.5
+tone = 0.4
+edge = 0.9
+points = [[-10.614, 2.486], [-10.649, 2.529], [-10.683, 2.471], [-10.657, 2.414], [-10.620, 2.429]]
+
+[[outline]]  # paint off at the foot, fourth
+number = 206
+kind = "faded"
+entry = 83
+seen = "seen"
+tone = 0.42
+edge = 0.9
 points = [[-10.729, 2.343], [-10.771, 2.414], [-10.820, 2.514], [-10.871, 2.571], [-10.877, 2.300], [-10.743, 2.291]]
 
-[[outline]]  # dark mark on the band, right
-number = 206
-kind = "stain"
-entry = 84
-seen = "seen"
-tone = 0.3
-edge = 0.9
-points = [[-10.500, 2.029], [-10.614, 2.086], [-10.729, 2.029], [-10.714, 1.971], [-10.529, 1.957]]
-
-[[outline]]  # dark mark on the band, right, second
+[[outline]]  # splashed dirt on the band beside the wing, right
 number = 207
 kind = "stain"
 entry = 84
 seen = "seen"
-tone = 0.3
-edge = 0.9
-points = [[-10.357, 2.100], [-10.414, 2.114], [-10.420, 1.971], [-10.371, 1.966]]
+tone = 0.32
+edge = 0.35
+runs = "across"
+points = [[9.960, 1.200], [10.900, 1.200], [10.900, 2.020], [9.960, 2.020]]
 
-[[outline]]  # dirt on the band beside the wing, right
+[[outline]]  # splashed dirt over the band, right
 number = 208
 kind = "stain"
-entry = 84
+entry = 83
 seen = "seen"
-tone = 0.36
+tone = 0.42
 edge = 1
-points = [[9.720, 1.200], [10.400, 1.200], [10.440, 1.550], [10.340, 1.800], [10.300, 1.970], [9.720, 1.970]]
+runs = "across"
+points = [[9.450, 2.000], [10.860, 2.000], [10.860, 2.040], [10.500, 2.100], [10.200, 2.200], [9.950, 2.360], [9.750, 2.500], [9.450, 2.620]]
 
-[[outline]]  # thinner dirt beside it
+[[outline]]  # splashed dirt on the band beside the wing, left
 number = 209
 kind = "stain"
 entry = 84
 seen = "seen"
-tone = 0.5
-edge = 1
-points = [[10.430, 1.200], [10.860, 1.200], [10.840, 1.420], [10.700, 1.620], [10.460, 1.780], [10.380, 1.800], [10.460, 1.550]]
+tone = 0.2
+edge = 0.35
+runs = "across"
+points = [[-9.960, 1.200], [-10.950, 1.200], [-10.950, 2.300], [-9.960, 2.300]]
 
-[[outline]]  # dirt over the band in the corner, right
+[[outline]]  # splashed dirt over the band, left
 number = 210
 kind = "stain"
 entry = 83
 seen = "seen"
-tone = 0.36
-edge = 1
-points = [[9.450, 2.000], [10.020, 2.000], [9.960, 2.200], [9.840, 2.420], [9.450, 2.620]]
-
-[[outline]]  # dirt on the band beside the wing, left
-number = 211
-kind = "stain"
-entry = 84
-seen = "seen"
 tone = 0.34
 edge = 1
-points = [[-9.920, 1.200], [-10.860, 1.200], [-10.840, 1.620], [-10.620, 1.860], [-10.300, 1.900], [-9.920, 1.930]]
-
-[[outline]]  # dirt over the band in the corner, left
-number = 212
-kind = "stain"
-entry = 83
-seen = "seen"
-tone = 0.4
-edge = 1
-points = [[-9.500, 2.000], [-10.100, 2.000], [-10.000, 2.120], [-9.800, 2.200], [-9.500, 2.260]]
+runs = "across"
+points = [[-9.450, 2.920], [-9.750, 2.780], [-9.950, 2.620], [-10.150, 2.470], [-10.400, 2.380], [-10.650, 2.360], [-10.860, 2.380], [-10.860, 2.270], [-9.450, 2.270]]

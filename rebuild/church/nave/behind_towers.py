@@ -37,9 +37,10 @@ class Shelf:
     foot: float  # the y where the mortar below them meets the roof
     corner: Sequence[Point]  # how the mortar rises at the inner end: x, and its share of the height
     light: float  # the x of the one light tile
-    strip: Point  # the x of both ends of the light strip
-    fillet: Sequence[Point]  # x, and how high over the roof at the first x
-    higher: Sequence[Point]  # y, and how much higher the fillet is there
+    strip: Point  # the x of both ends of the light strip. It runs out at the first one
+    swells: Sequence[tuple[float, float, float]]  # x, and how far it goes up and back there
+    beside: Sequence[float]  # the places along x at which the fillet was measured
+    fillet: Sequence[tuple[float, ...]]  # y, and how high it is at them, over the roof at the first
 
 
 # Measured in stripes of 15 cm along x, between y 4.28 and 4.46.
@@ -56,8 +57,25 @@ LEFT = Shelf(
     corner=((-7.45, 0.0), (-7.50, 0.55), (-7.57, 0.9), (-7.66, 1.0)),
     light=-9.1,
     strip=(-7.95, -10.5),
-    fillet=((-7.34, 0.0), (-7.40, 0.05), (-7.45, 0.12), (-7.50, 0.18), (-7.62, 0.22)),
-    higher=((1.0, 0.035), (2.2, 0.035), (2.6, -0.01), (3.0, 0.005), (3.5, 0.0)),
+    swells=(
+        (-10.5, 0.062, 0.04), (-10.3, 0.055, 0.035), (-9.85, 0.036, 0.03), (-9.55, 0.034, 0.028),
+        (-9.35, 0, 0),
+    ),
+    beside=(-7.33, -7.365, -7.40, -7.44, -7.48, -7.52, -7.62),
+    fillet=(
+        (1.35, 0.0, 0.03, 0.14, 0.15, 0.16, 0.17, 0.19),
+        (1.65, 0.0, 0.02, 0.12, 0.14, 0.15, 0.16, 0.19),
+        (1.95, 0.0, 0.02, 0.07, 0.10, 0.16, 0.20, 0.22),
+        (2.25, 0.0, 0.03, 0.06, 0.13, 0.19, 0.22, 0.24),
+        (2.55, 0.0, -0.01, 0.0, 0.04, 0.09, 0.18, 0.24),
+        (2.85, 0.0, -0.01, 0.01, 0.03, 0.10, 0.11, 0.16),
+        (3.15, 0.0, 0.0, -0.01, 0.02, 0.12, 0.13, 0.15),
+        (3.45, 0.0, -0.01, -0.02, 0.03, 0.12, 0.18, 0.21),
+        (3.75, 0.0, -0.01, -0.03, 0.0, 0.10, 0.17, 0.2),
+        (4.05, 0.0, -0.01, -0.02, 0.08, 0.14, 0.17, 0.2),
+        (4.35, 0.0, 0.01, 0.01, 0.08, 0.11, 0.11, 0.14),
+        (4.65, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01),
+    ),
 )  # fmt: skip
 RIGHT = Shelf(
     roof=roof_heights.RIGHT,
@@ -72,8 +90,22 @@ RIGHT = Shelf(
     corner=((7.58, 0.0), (7.63, 0.5), (7.70, 0.9), (7.78, 1.0)),
     light=9.3,
     strip=(8.0, 10.45),
-    fillet=((7.50, 0.0), (7.56, 0.02), (7.61, 0.07), (7.645, 0.14), (7.76, 0.18)),
-    higher=((1.0, 0.035), (2.2, 0.035), (2.6, 0.02), (3.1, 0.015), (3.5, 0.0)),
+    swells=((9.95, 0, 0), (10.1, 0.038, 0), (10.45, 0.034, 0.022)),
+    beside=(7.48, 7.53, 7.565, 7.60, 7.625, 7.64, 7.76),
+    fillet=(
+        (1.35, 0.0, 0.0, 0.04, 0.10, 0.2, 0.28, 0.32),
+        (1.65, 0.0, -0.01, 0.02, 0.06, 0.13, 0.21, 0.25),
+        (1.95, 0.0, 0.02, 0.04, 0.08, 0.14, 0.22, 0.26),
+        (2.25, 0.0, 0.0, 0.05, 0.09, 0.14, 0.22, 0.26),
+        (2.55, 0.0, 0.0, 0.02, 0.04, 0.11, 0.2, 0.24),
+        (2.85, 0.0, 0.0, 0.01, 0.06, 0.11, 0.19, 0.23),
+        (3.15, 0.0, -0.01, -0.01, 0.06, 0.11, 0.17, 0.2),
+        (3.45, 0.0, -0.02, -0.02, 0.02, 0.08, 0.15, 0.18),
+        (3.75, 0.0, -0.01, 0.0, 0.08, 0.1, 0.14, 0.17),
+        (4.05, 0.0, -0.01, -0.02, 0.01, 0.06, 0.13, 0.16),
+        (4.35, 0.0, -0.01, -0.01, 0.0, 0.03, 0.05, 0.06),
+        (4.65, 0.0, -0.01, -0.02, -0.01, 0.0, 0.0, 0.01),
+    ),
 )  # fmt: skip
 
 _WALL = 4.06  # inside the back walls of the bell chambers
@@ -173,12 +205,11 @@ def _bed(shelf: Shelf, chance: np.random.Generator) -> Shape:
 
 def _fillet(shelf: Shelf, chance: np.random.Generator) -> Shape:
     """The mortar along the inner side of the bell chamber."""
-    x, up = np.array(shelf.fillet).T
+    x, (along, *measured) = np.array(shelf.beside), np.array(shelf.fillet).T
     rings = []
     for y in np.linspace(*_FILLET, 14):
         ground = float(shelf.roof.at(x[0], y))
-        more = np.interp(y, *np.array(shelf.higher).T)
-        height = ground + up * chance.uniform(0.85, 1.15) + more * (up > 0)
+        height = [ground + np.interp(y, along, up) + chance.normal(0, 0.004) for up in measured]
         side = x + chance.normal(0, 0.006, len(x))
         at = np.array([*side, side[-1], side[0]])
         z = np.array([*height, ground - _DOWN * 2, ground - _DOWN * 2])
@@ -189,12 +220,14 @@ def _fillet(shelf: Shelf, chance: np.random.Generator) -> Shape:
 def _strip(shelf: Shelf, chance: np.random.Generator) -> Shape:
     first, last = shelf.strip
     before, up = np.array(_STRIP).T
+    at, higher, behind = np.array(shelf.swells).T
     rings = []
     for x in np.linspace(first, last, 22):
         y = shelf.foot - before + chance.normal(0, 0.005, len(before))
-        # Both ends run out.
-        full = min(1.0, 0.25 + 3 * min(abs(x - first), abs(last - x)))
-        over = np.where(up > 0, up * full + chance.normal(0, 0.006, len(up)), up)
+        full = min(1.0, 0.25 + 3 * abs(x - first))
+        more = np.interp(x, at, higher)
+        over = np.where(up > 0, up * full + more + chance.normal(0, 0.006, len(up)), up)
         z = shelf.roof.at(np.full(len(y), x), y) + over
+        y[1:-1] += np.interp(x, at, behind) * (up[1:-1] < up.max())
         rings.append(np.stack([np.full(len(y), x), y, z], axis=1))
     return lofted("Strip", rings)

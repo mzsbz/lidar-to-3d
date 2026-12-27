@@ -52,7 +52,7 @@ why = "The blue is paint on the wall, built 3 cm thick. The points are single on
 check = "thin surface"
 entry = 30
 facing = "back"
-why = "In two of three squares the points follow the line where the tiles of the nave (108) meet the wall, and that roof is not built yet. The others lie on the bare back, which bulges by 4 cm within half a metre and has too few points to be followed closer, or inside the wall."
+why = "One square of three belongs to the body of the gable, which the plaster of its back hides. Half of the others lie along the tiles of the nave (108): these rise against the wall there, and their points are up to 20 cm behind it. The rest is the bare back, which bulges by 4 cm within half a metre and has too few points to be followed closer. From 30 cm over the tiles up, the median is 2 cm off or less."
 
 [[reason]]
 check = "thin surface"
@@ -151,12 +151,6 @@ why = "Nobody sees the inner face of the wall, and no scanner stood in the nave.
 [[reason]]
 check = "thin surface"
 entry = 82
-facing = "down"
-why = "These are the upper edges of the holes for the windows, hidden by their frames. The points are single ones inside the masonry, half of them more than 4 cm behind the face of the wall, and none lies before it."
-
-[[reason]]
-check = "thin surface"
-entry = 82
 facing = "up"
 why = "These are the top of the wall, which lies under the cornice, and the lower edge of the hole for the round window, hidden by its ring. The points are single ones inside the masonry, half of them more than 23 cm behind the face of the wall."
 
@@ -195,3 +189,100 @@ check = "thin surface"
 entry = 102
 facing = "front"
 why = "This is the outer edge of the ring, inside the wall. The points are single ones in the masonry, 3 to 9 cm behind the face of the wall."
+
+# The roof of the nave, its edges and the back wall. Two things come back in these reasons.
+# From the ground the cornice hides the lower 30 to 50 cm of the low walls, the piers and the corner
+# blocks, and only the scanner in the air saw them. There its points lie 2 to 10 cm further in than
+# the same face where the ground sees it as well. Sections at y 6, 14, 22 and 30 show the step, just
+# where the view from the ground ends. At y 14 on the left a tree hid the whole wall from the ground:
+# there they lie 4.5 cm further in over its whole height, and the wall beside it, which both saw,
+# fits within 5 mm. So the faces were built where both scanners saw them.
+# And many of these surfaces are narrower than a square of 20 cm. It then holds points of the faces
+# beside them too.
+
+[[reason]]
+check = "thin surface"
+entry = 83
+facing = "front"
+why = "Nobody sees the inner side of the wall, and how thick the wall is is a guess. The points are those of its outer face, 5 to 20 cm further out, and a few single ones in the closed room."
+
+[[reason]]
+check = "thin surface"
+entry = 83
+facing = "right"
+why = "These are the end of the wall inside the right corner of the building, and one edge of the opening. The points are single ones in the masonry of the corner, 4 to 13 cm to the left of that end, and those of the wall's face beside the opening."
+
+[[reason]]
+check = "thin surface"
+entry = 104
+facing = "right"
+why = "This is the inner edge of the left cornice, inside the low wall that stands on it. The points are those of the cornice's top and of the foot of that wall, 3 to 15 cm further out."
+
+[[reason]]
+check = "thin surface"
+entry = 105
+facing = "left"
+why = "In half of the squares, 0.8 to 1.3 m over the cornice's lower edge, only the air saw the face, and its points lie 2 to 6 cm further in. Along the foot of the face the squares hold the top of the cornice too, up to 14 cm further out, and behind the piers the points are those of the piers."
+
+[[reason]]
+check = "thin surface"
+entry = 106
+facing = "back"
+why = "The sides of a pier are only 6 to 9 cm deep. The squares hold the faces beside them too, of the pier and of the low wall, and at the foot of both only the air saw them. So the points lie spread from 15 cm before to 17 cm behind."
+
+[[reason]]
+check = "thin surface"
+entry = 106
+facing = "front"
+why = "The sides of a pier are only 6 to 9 cm deep. The squares hold the faces beside them too, of the pier and of the low wall, and at the foot of both only the air saw them. So the points lie spread over 20 cm before and behind."
+
+[[reason]]
+check = "thin surface"
+entry = 107
+facing = "front"
+why = "These sides are 7 to 25 cm wide. The squares hold the faces beside them too, so the points lie spread from 12 cm before to 13 cm behind."
+
+[[reason]]
+check = "thin surface"
+entry = 107
+facing = "right"
+why = "On the left it is the side to the roof, in a corner 20 to 35 cm wide that only the air saw. Its points lie up to 12 cm to both sides of it. On the right it is the foot behind the cornice, where the points of the air lie 6 to 10 cm further in; 20 cm higher, where the ground saw it too, the block fits within 5 mm."
+
+[[reason]]
+check = "thin surface"
+entry = 108
+facing = "right"
+why = "This is the small mortar beside the left bell chamber, 10 to 20 cm high in a corner of 20 cm. Only the air saw it, and its points lie 4 cm to both sides of their own middle: 57 of 100 are more than 3 cm off. The mortar follows that middle, read every 30 cm along the wall. In sections at y 2.3 and 3.5 it fits within 2 cm."
+
+[[reason]]
+check = "thin surface"
+entry = 110
+facing = "left"
+why = "These are the edges of the mortar, inside the foot of the left low wall and below the tiles on the right. Nobody sees them. The points are those of the inner side of that wall, up to 11 cm to the right, and of the tiles."
+
+[[reason]]
+check = "thin surface"
+entry = 111
+facing = "back"
+why = "The strip is 10 to 15 cm high. The squares hold the tiles behind it too, whose points lie up to 16 cm further back."
+
+[[reason]]
+check = "distance"
+entry = 111
+why = "Only the air shows this mortar, in a corner 15 cm wide between the tower and the tiles, with about 400 points on each side. They lie 5 to 7 mm above and below a smooth surface through every 10 cm of them, and more where the strip meets the tiles. The strip goes through their middle, with a median of 5 mm or less."
+
+[[reason]]
+check = "distance"
+entry = 113
+why = "Only the air shows this strip. Its points lie 1 cm above and below a smooth surface through every 10 cm of them, so no strip can fit better. The one that was built goes through their middle: the median is 2 mm off."
+
+[[reason]]
+check = "thin surface"
+entry = 114
+facing = "back"
+why = "This is the foot of the cover, which slants into the wall so that no gap opens. Nobody sees it. The points are those of the wall's face, 4 to 14 cm further out."
+
+[[reason]]
+check = "distance"
+entry = 212
+why = "It is the repair at x 2.8 to 4.4 on the back wall, just over the roof of the rear wing. That strip of the wall only the air saw, and there the points of the whole wall lie 1 to 5 cm further in than beside it, where the ground saw it as well and the built face fits within 5 mm. The repair lies on that face."
