@@ -327,10 +327,11 @@ def test_empty_regions_show_their_rough_shapes(house: House, tmp_path: Path) -> 
 
 @pytest.mark.blender
 def test_the_empty_regions_of_the_church(house: House, tmp_path: Path) -> None:
-    """They stand in the small house here, whose volumes are fewer. Its front is its own."""
+    """They stand in the small house here, whose volumes are fewer. Its front and its towers are its
+    own, and there is nothing in those towers."""
     building = house()
     empty = set(Region) - {Region.FRONT}
-    for region in empty:
+    for region in empty - {Region.TOWERS}:
         shutil.copy(CHURCH / "regions" / f"{region}.py", building.regions)
 
     assert assembly.build(building, tmp_path / "out").rough == empty

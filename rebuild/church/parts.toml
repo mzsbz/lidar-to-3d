@@ -385,7 +385,7 @@ name = "Blue plinths of the towers"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[-11.91, -0.21, 0.95, -7.03, 4.7, 1.99], [7.0, -0.25, 0.75, 11.87, 4.65, 1.82]]
+places = [[-11.91, -0.21, 0.95, -7.03, 4.75, 2.03], [7.0, -0.25, 0.75, 11.87, 4.65, 1.83]]
 
 [[part]]
 number = 40
@@ -409,8 +409,8 @@ name = "Shafts of the towers"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[-11.8, -0.17, 2.17, -7.18, 4.55, 10.42], [7.18, -0.2, 1.98, 11.86, 4.5, 10.27]]
-note = "Both lean a little. The front bends inwards by about 10 cm over the height"
+places = [[-11.8, -0.17, 2.17, -7.18, 4.55, 11.14], [7.18, -0.2, 1.98, 11.86, 4.5, 10.95]]
+note = "Every face leans in its own way. The fronts lean back by about 10 cm over the height, and the right shaft leans to the right by 15 cm. The top, from the narrow moulding (45) up to the large cornice (47), is white and lies 1 to 3 cm further back"
 
 [[part]]
 number = 42
@@ -419,12 +419,12 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [
-  [-10.56, -0.12, 2.9, -8.4, 0.02, 9.22],
-  [-11.78, 1.05, 2.92, -11.62, 3.3, 9.27],
-  [8.4, -0.14, 2.72, 10.55, 0.0, 9.05],
-  [11.65, 1.02, 2.75, 11.85, 3.23, 9.05],
+  [-10.56, -0.12, 2.9, -8.4, 0.49, 9.22],
+  [-11.78, 1.05, 2.92, -11.15, 3.3, 9.27],
+  [8.4, -0.14, 2.72, 10.55, 0.46, 9.05],
+  [11.19, 1.02, 2.75, 11.85, 3.23, 9.05],
 ]
-note = "With a half circle at the foot. They are 5 cm deep"
+note = "With a half circle at the foot. They are sunk by 5 to 8 cm. Behind that they are as thick as the wall, because the holes of their windows (43) go through it: at both fronts one sees 60 cm deep into them, and the outer sides are taken to be the same"
 
 [[part]]
 number = 43
@@ -489,7 +489,8 @@ name = "Large cornices of the towers"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[-12.18, -0.62, 11.12, -7.2, 4.92, 11.72], [7.2, -0.64, 10.94, 12.33, 4.85, 11.52]]
+places = [[-12.18, -0.62, 11.12, -6.77, 4.86, 11.72], [6.91, -0.64, 10.94, 12.3, 4.82, 11.52]]
+note = "Each goes around all four sides. Towards the nave it returns over the cornice of the front and is seen there beside that. Further back the gable and the roof of the nave hide it"
 
 [[part]]
 number = 48
@@ -513,7 +514,8 @@ name = "Walls of the bell chambers"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[-11.46, 0.03, 11.7, -7.5, 4.05, 17.4], [7.62, 0.05, 11.5, 11.65, 4.02, 17.2]]
+places = [[-11.46, 0.03, 11.7, -7.55, 4.05, 19.15], [7.66, 0.03, 11.5, 11.66, 4.02, 19.0]]
+note = "On each side a gable goes up to the roof (57), behind the cornice (56)"
 
 [[part]]
 number = 50
@@ -549,14 +551,14 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [
-  [-10.1, 0.02, 13.93, -8.92, 0.92, 16.55],
-  [-10.08, 3.1, 13.93, -8.93, 4.12, 16.6],
-  [-11.52, 1.48, 13.93, -10.6, 2.63, 16.57],
-  [-8.4, 1.48, 13.93, -7.48, 2.63, 16.57],
-  [9.06, 0.02, 13.73, 10.23, 0.9, 16.32],
-  [9.08, 3.12, 13.73, 10.22, 4.05, 16.35],
-  [10.85, 1.45, 13.73, 11.7, 2.6, 16.33],
-  [7.62, 1.45, 13.73, 8.5, 2.6, 16.33],
+  [-10.1, 0.04, 13.9, -8.91, 0.89, 16.54],
+  [-10.1, 3.13, 13.9, -8.93, 4.0, 16.59],
+  [-11.46, 1.46, 13.92, -10.63, 2.62, 16.57],
+  [-8.38, 1.41, 13.99, -7.55, 2.62, 16.58],
+  [9.05, 0.05, 13.71, 10.24, 0.89, 16.28],
+  [9.08, 3.18, 13.78, 10.26, 3.98, 16.35],
+  [10.85, 1.44, 13.71, 11.66, 2.61, 16.24],
+  [7.69, 1.41, 13.8, 8.57, 2.64, 16.34],
 ]
 note = "Four in each tower. The two that face the nave are partly seen"
 
@@ -566,17 +568,17 @@ name = "Rooms behind the openings of the bell chambers"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-10.63, 0.88, 13.6, -8.32, 3.14, 17.15], [8.53, 0.9, 13.42, 10.82, 3.2, 16.85]]
+places = [[-10.63, 0.89, 13.69, -8.38, 3.13, 17.04], [8.57, 0.89, 13.5, 10.85, 3.18, 16.74]]
 note = "2.3 metres square, with rough plaster. The floor lies 20 cm below the openings and is hardly seen. Built because one can look in from the street"
 
 [[part]]
 number = 54
-name = "Domed ceilings of the bell chambers"
+name = "Vaulted ceilings of the bell chambers"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-10.63, 0.88, 17.05, -8.32, 3.14, 18.0], [8.53, 0.9, 16.75, 10.82, 3.2, 17.72]]
-note = "Brown and rough, like bricks. The middle is hidden, so its height is guessed"
+places = [[-10.63, 0.89, 17.03, -8.38, 3.13, 18.11], [8.57, 0.89, 16.74, 10.85, 3.18, 17.86]]
+note = "Square like the room at every height, and so no dome: four curved sides that meet in the corners. They begin up to 9 cm higher on one side than on another. Brown and rough, like bricks. The middle is hidden, so its height is reckoned from the curves"
 
 [[part]]
 number = 55
@@ -611,8 +613,8 @@ name = "Roofs behind the gables of the towers"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-11.68, -0.2, 17.65, -7.3, 4.2, 19.17], [7.5, -0.18, 17.42, 11.9, 4.15, 18.92]]
-note = "Two crossing ridges. Seen only from the ground, so the valleys are guessed"
+places = [[-11.7, -0.25, 17.6, -7.29, 4.21, 19.33], [7.48, -0.22, 17.4, 11.93, 4.19, 19.12]]
+note = "Two crossing ridges that run on to the drum, and four nearly level corners. The points from the air show all of it but lie 5 to 8 cm off. Those from the ground show the parts near the edges"
 
 [[part]]
 number = 58
@@ -637,7 +639,8 @@ name = "Curved feet of the spires"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[-10.95, 0.55, 20.35, -8.1, 3.4, 21.72], [8.35, 0.5, 20.05, 11.15, 3.4, 21.45]]
+places = [[-10.95, 0.55, 20.05, -8.1, 3.4, 21.63], [8.35, 0.5, 19.75, 11.15, 3.4, 21.37]]
+note = "It stands on the drum. The cornice of the drum (59) hides its lowest 30 cm"
 
 [[part]]
 number = 61
