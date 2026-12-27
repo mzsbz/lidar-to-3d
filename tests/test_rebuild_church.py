@@ -1,8 +1,11 @@
 """The real church's parts list, volumes and scripts fit together. Needs no scan."""
 
 from collections import Counter
+from collections.abc import Iterator
+from dataclasses import astuple, is_dataclass
 from datetime import date
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 import pytest
@@ -12,6 +15,12 @@ from rebuild.box import Box
 from rebuild.building import CHURCH, Building, Room
 from rebuild.church.front.faces import WALL
 from rebuild.church.kit.faces import Face
+from rebuild.church.nave import left as nave_left
+from rebuild.church.nave import middle as nave_back
+from rebuild.church.nave import right as nave_right
+from rebuild.church.rear_wing import left as wing_left
+from rebuild.church.rear_wing import middle as wing_back
+from rebuild.church.rear_wing import right as wing_right
 from rebuild.parts import Entry, PartsList, Region
 from rebuild.surface import Solid, Surface
 from rebuild.volumes import Volumes
@@ -21,6 +30,7 @@ LEFT_OUT = ["car", "people", "poles", "signs", "scanned trees", "the main door"]
 
 # So that the whole church stays quick to build and to draw.
 MOST_TRIANGLES = {Region.FRONT: 500_000}
+IN_WORK = [Region.NAVE, Region.REAR_WING]  # some of their entries are not built yet
 
 
 @pytest.fixture(scope="module")
@@ -232,6 +242,85 @@ def test_a_lip_lies_where_it_was_measured(
         corners_ = section(volumes, f"{shape}, {side}", 1, y)
         lip = corners_[(corners_[:, 0] * outwards).argmax()]
         assert (lip[0] * outwards, corners_[:, 2].max()) == pytest.approx((out, up))
+
+
+def tables(thing: object) -> Iterator[tuple[float, ...]]:
+    """The numbers of every table of three or more in a thing, however deep it lies, without signs.
+
+    Each comes a second time with its rows the other way round, as a mirrored one would have them.
+    """
+    if is_dataclass(thing) and not isinstance(thing, type):
+        thing = astuple(thing)
+    if isinstance(thing, tuple | list):
+        for rows in (thing, thing[::-1]):
+            numbers = tuple(abs(number) for number in flat(rows))
+            if len(numbers) > 2:
+                yield numbers
+        for row in thing:
+            yield from tables(row)
+
+
+def flat(thing: object) -> list[float]:
+    if isinstance(thing, tuple | list):
+        return [number for part in thing for number in flat(part)]
+    return [float(thing)] if isinstance(thing, int | float) else []
+
+
+def measures(module: ModuleType) -> dict[tuple[float, ...], str]:
+    """The tables in a file of measures, and the name under which each one stands there."""
+    return {
+        numbers: name
+        for name, value in vars(module).items()
+        if name.isupper()
+        for numbers in tables(value)
+    }
+
+
+@pytest.mark.parametrize(
+    ("left", "right"), [(nave_left, nave_right), (wing_left, wing_right)], ids=["nave", "wing"]
+)
+def test_the_two_sides_share_no_table(left: ModuleType, right: ModuleType) -> None:
+    """Each side was measured. So nothing in one is a copy of the other, mirrored or not."""
+    one, other = measures(left), measures(right)
+    assert len(one) > 100 and len(other) > 100
+
+    assert [(one[same], other[same]) for same in one.keys() & other.keys()] == []
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_the_shared_numbers_are_those_of_the_finer_tables(volumes: Volumes, side: str) -> None:
+    shared = volumes.module
+    nave, wing = {"left": (nave_left, wing_left), "right": (nave_right, wing_right)}[side]
+
+    for name, face in (
+        ("NAVE_WALLS", nave.FACE),
+        ("WING_WALLS", wing.FACE),
+        ("WING_UPPER_WALLS", wing.UPPER_FACE),
+    ):
+        walls = getattr(shared, name)
+        for y, *out in getattr(walls, side):
+            there = [float(face.at(y, z)) for z in walls.heights]
+            assert out == pytest.approx(there, abs=0.005), f"{name} at y {y}"
+    for name, run in (
+        ("NAVE_CORNICE", nave.CORNICE),
+        ("NAVE_LOW_WALLS", nave.LOW_WALL),
+        ("WING_CORNICE", wing.CORNICE),
+        ("WING_LOW_WALLS", wing.LOW_WALL),
+        ("WING_UPPER_CORNICE", wing.UPPER_CORNICE),
+        ("WING_UPPER_LOW_WALLS", wing.UPPER_LOW_WALL),
+    ):
+        for y, *lip in getattr(getattr(shared, name), side):
+            assert lip == pytest.approx(run.corners([y])[0, -1].tolist(), abs=0.005), (
+                f"{name} at y {y}"
+            )
+    sign = -1 if side == "left" else 1
+    for name, face, x in (
+        ("NAVE_BACK", nave_back.FACE, 10.7),
+        ("WING_BACK", wing_back.FACE, 9.3),
+    ):
+        wall = getattr(shared, name)
+        there = [float(face.at(sign * x, z)) for z in wall.heights]
+        assert getattr(wall, side) == pytest.approx(there, abs=0.005), name
 
 
 def test_the_nave_is_lower_on_the_right_and_rises_to_the_back(volumes: Volumes) -> None:
@@ -458,7 +547,7 @@ def test_the_ground_rises_towards_the_back(volumes: Volumes) -> None:
 def test_every_region_that_is_modelled_is_complete(parts: PartsList, tmp_path: Path) -> None:
     church = assembly.build(Building.read(CHURCH), tmp_path / "out")
 
-    assert church.built == list(MOST_TRIANGLES)
+    assert church.built == [*MOST_TRIANGLES, *IN_WORK]
     for region, most in MOST_TRIANGLES.items():
         numbers = [i for i, part in enumerate(church.parts) if part.region == region]
         own = [church.parts[i] for i in numbers]

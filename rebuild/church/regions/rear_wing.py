@@ -1,11 +1,14 @@
-"""The rear wing: the tall middle part, the two low side roofs, walls and barred windows.
+"""The rear wing: its low and its upper part, three roofs and the back gable.
 
-Not built yet, so the church file shows the rough shapes. rebuild/README.md says what this script
-may do.
+Each file of rear_wing/ builds some of it. rebuild/README.md says what these scripts may do.
 """
 
+from rebuild.church.rear_wing import edges, gable, roofs, walls
 from rebuild.for_blender.site import Site
 
 
 def build(site: Site) -> None:
-    pass
+    walls.build(site)
+    edges.build(site)
+    gable.build(site)
+    roofs.build(site)

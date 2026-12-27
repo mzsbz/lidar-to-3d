@@ -859,7 +859,7 @@ name = "Left wall of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-11.0, 4.7, 1.2, -10.8, 32.1, 10.1]]
+places = [[-10.92, 4.25, 0.5, -10.3, 32.15, 10.53]]
 note = "Faded red, with scored lines that imitate blocks of stone"
 
 [[part]]
@@ -868,7 +868,7 @@ name = "Right wall of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[10.7, 4.6, 1.0, 11.05, 32.1, 9.75]]
+places = [[10.3, 4.25, 0.5, 11.07, 32.08, 10.29]]
 note = "It leans outwards by about 15 cm towards the top. Most of it lies between 3 and 9 m above the forecourt"
 
 [[part]]
@@ -877,7 +877,7 @@ name = "Back wall of the nave above the rear wing"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-10.95, 31.6, 1.5, 10.95, 32.1, 16.4]]
+places = [[-10.89, 31.78, 0.5, 10.93, 32.16, 16.5]]
 
 [[part]]
 number = 84
@@ -886,11 +886,12 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-11.02, 4.75, 1.2, -10.85, 26.15, 2.2],
-  [-11.02, 27.9, 1.5, -10.85, 32.1, 2.27],
-  [10.8, 4.7, 1.0, 10.92, 7.6, 1.95],
-  [10.8, 9.3, 1.0, 10.92, 26.2, 2.05],
-  [10.8, 27.9, 1.3, 10.92, 32.1, 2.05],
+  [-10.95, 4.3, 0.5, -10.7, 7.63, 2.0],
+  [-10.93, 9.42, 0.5, -10.7, 26.14, 2.18],
+  [-10.93, 27.95, 0.5, -9.95, 32.17, 2.25],
+  [10.7, 4.3, 0.5, 10.94, 7.6, 1.83],
+  [10.7, 9.3, 0.5, 10.9, 26.2, 2.0],
+  [9.95, 27.9, 0.5, 10.87, 32.12, 2.0],
 ]
 note = "Red and darker, 4 cm thick. They stop at the doors"
 
@@ -1155,7 +1156,7 @@ name = "Narrow moulding of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-11.03, 4.85, 9.95, -10.85, 32.2, 10.27], [10.9, 4.6, 9.62, 11.1, 32.15, 9.92]]
+places = [[-11.0, 4.25, 9.81, -10.55, 32.15, 10.21], [10.64, 4.25, 9.53, 11.13, 32.07, 9.92]]
 
 [[part]]
 number = 104
@@ -1163,7 +1164,7 @@ name = "Cornice of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-11.3, 4.85, 10.4, -10.9, 32.3, 10.85], [10.95, 4.6, 10.13, 11.38, 32.25, 10.62]]
+places = [[-11.29, 4.25, 10.32, -10.55, 32.38, 10.91], [10.55, 4.25, 10.04, 11.38, 32.24, 10.63]]
 note = "It rises by about 10 cm from the towers to the back"
 
 [[part]]
@@ -1172,7 +1173,7 @@ name = "Low walls above the nave cornice"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-11.12, 4.95, 10.72, -10.72, 32.15, 11.75], [10.72, 4.9, 10.55, 11.16, 32.1, 11.45]]
+places = [[-11.1, 4.25, 10.61, -10.52, 31.65, 11.71], [10.66, 4.25, 10.32, 11.15, 31.65, 11.43]]
 note = "White and blue, with a small moulding on top. They hide the edge of the roof"
 
 [[part]]
@@ -1182,16 +1183,16 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [
-  [-11.1, 9.88, 10.95, -10.75, 10.58, 11.7],
-  [-11.1, 15.25, 11.0, -10.75, 15.9, 11.7],
-  [-11.1, 20.62, 11.02, -10.75, 21.26, 11.7],
-  [-11.1, 26.08, 11.05, -10.75, 26.7, 11.72],
-  [10.75, 9.62, 10.8, 11.15, 10.32, 11.4],
-  [10.75, 15.08, 10.85, 11.15, 15.77, 11.42],
-  [10.75, 20.55, 10.85, 11.15, 21.2, 11.42],
-  [10.75, 25.98, 10.85, 11.15, 26.47, 11.43],
-  [-11.1, 4.6, 10.95, -10.75, 5.1, 11.65],
-  [10.75, 4.6, 10.7, 11.15, 5.05, 11.35],
+  [-11.0, 9.7, 10.7, -10.73, 10.52, 11.58],
+  [-11.06, 15.16, 10.72, -10.78, 15.97, 11.59],
+  [-11.13, 20.58, 10.73, -10.84, 21.38, 11.6],
+  [-11.18, 25.99, 10.78, -10.88, 26.79, 11.66],
+  [10.85, 9.6, 10.46, 11.15, 10.5, 11.35],
+  [10.92, 15.01, 10.46, 11.19, 15.85, 11.34],
+  [10.95, 20.48, 10.48, 11.21, 21.3, 11.36],
+  [10.92, 25.91, 10.51, 11.2, 26.57, 11.39],
+  [-10.94, 4.41, 10.7, -10.69, 5.11, 11.58],
+  [10.79, 4.42, 10.4, 11.1, 5.06, 11.28],
 ]
 note = "The two beside the towers are half hidden behind the towers' cornices"
 
@@ -1201,7 +1202,7 @@ name = "Corner blocks at the back of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-11.15, 31.5, 10.95, -10.4, 32.2, 11.85], [10.4, 31.6, 10.72, 11.2, 32.12, 11.7]]
+places = [[-11.11, 31.44, 10.82, -10.44, 32.22, 11.69], [10.56, 31.5, 10.56, 11.15, 32.09, 11.46]]
 
 [[part]]
 number = 108
@@ -1209,7 +1210,7 @@ name = "Tiled roof of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-10.75, 1.05, 10.65, 10.75, 31.65, 16.4]]
+places = [[-10.55, 0.84, 10.44, 10.54, 31.8, 16.39]]
 note = "Red clay tiles. Lighter and darker ones are mixed. Behind each bell chamber one more row of round tiles lies on the roof, against the chamber's wall and 15 to 33 cm higher. It goes down in steps with the roof, on the left from x -7.56 to -9.7 and on the right from 7.9 to 9.57, between y 4.1 and 4.65"
 
 [[part]]
@@ -1218,7 +1219,7 @@ name = "Ridge of the nave roof"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-0.15, 1.05, 16.0, 0.35, 31.6, 16.45]]
+places = [[-0.04, 0.83, 15.95, 0.2, 31.81, 16.38]]
 
 [[part]]
 number = 110
@@ -1226,7 +1227,7 @@ name = "Gutters behind the low walls of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-10.85, 5.0, 10.5, -10.45, 31.75, 11.1], [10.45, 5.0, 10.3, 10.85, 31.75, 10.9]]
+places = [[-10.91, 4.25, 10.47, -10.44, 31.8, 10.98], [10.43, 4.25, 10.2, 10.95, 31.8, 10.7]]
 note = "Grey mortar between the tiles and the low walls"
 
 [[part]]
@@ -1266,7 +1267,7 @@ name = "Cover of the back wall of the nave"
 region = "nave"
 action = "build"
 seen = "seen"
-places = [[-10.5, 31.6, 11.5, 10.5, 32.17, 16.65]]
+places = [[-10.5, 31.63, 10.7, 10.66, 32.14, 16.63]]
 note = "Blue and moulded"
 
 [[part]]
@@ -1316,7 +1317,7 @@ name = "Side walls of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.47, 32.05, 2.4, -9.3, 47.6, 6.9], [9.27, 32.05, 2.3, 9.43, 47.6, 6.75]]
+places = [[-9.48, 31.85, 1.0, -8.85, 47.64, 6.78], [8.85, 31.85, 1.0, 9.44, 47.56, 6.64]]
 
 [[part]]
 number = 120
@@ -1324,7 +1325,7 @@ name = "Back wall of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.42, 47.3, 2.5, 9.4, 47.65, 13.6]]
+places = [[-9.47, 47.2, 1.0, 9.35, 47.65, 13.84]]
 
 [[part]]
 number = 121
@@ -1332,7 +1333,7 @@ name = "Upper side walls of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-4.52, 32.05, 8.45, -4.38, 47.65, 11.2], [4.38, 32.05, 8.35, 4.53, 47.65, 11.1]]
+places = [[-4.48, 31.85, 7.9, -4.05, 47.63, 11.31], [4.05, 31.85, 7.9, 4.5, 47.59, 11.21]]
 note = "The upper right wall is thinly scanned"
 
 [[part]]
@@ -1342,9 +1343,9 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-10.1, 32.1, 1.6, -9.35, 48.3, 2.55],
-  [9.3, 32.1, 1.3, 10.03, 48.3, 2.47],
-  [-10.1, 47.55, 2.0, 10.03, 48.3, 2.65],
+  [-10.07, 31.85, 1.0, -9.3, 48.22, 2.61],
+  [9.25, 31.85, 1.0, 10.0, 48.16, 2.44],
+  [-10.07, 47.4, 1.25, 9.95, 48.22, 2.71],
 ]
 note = "Bare concrete"
 
@@ -1354,7 +1355,7 @@ name = "Narrow moulding of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.5, 32.1, 6.36, -9.35, 47.0, 6.55], [9.32, 32.1, 6.18, 9.47, 47.65, 6.37]]
+places = [[-9.45, 31.85, 6.34, -9.27, 47.0, 6.48], [9.07, 31.85, 6.11, 9.47, 47.56, 6.35]]
 note = "Broken off at the back left corner"
 
 [[part]]
@@ -1363,7 +1364,7 @@ name = "Cornice of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.68, 32.1, 6.62, -9.35, 47.85, 7.05], [9.3, 32.1, 6.42, 9.64, 47.8, 6.86]]
+places = [[-9.64, 31.85, 6.61, -9.27, 47.84, 7.04], [9.24, 31.85, 6.38, 9.64, 47.75, 6.89]]
 
 [[part]]
 number = 125
@@ -1371,7 +1372,7 @@ name = "Low walls above the cornice of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.52, 32.1, 7.0, -9.12, 47.65, 7.7], [9.1, 32.1, 6.85, 9.47, 47.65, 7.57]]
+places = [[-9.54, 31.85, 6.78, -9.14, 47.2, 7.68], [9.05, 31.85, 6.57, 9.49, 47.2, 7.54]]
 
 [[part]]
 number = 126
@@ -1380,12 +1381,12 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-9.52, 32.1, 7.02, -9.15, 32.55, 7.68],
-  [-9.52, 37.15, 7.02, -9.15, 37.65, 7.68],
-  [-9.52, 42.05, 7.02, -9.15, 42.51, 7.7],
-  [9.13, 37.0, 6.85, 9.47, 37.51, 7.55],
-  [9.13, 42.08, 6.85, 9.47, 42.55, 7.56],
-  [9.13, 32.1, 6.85, 9.47, 32.55, 7.55],
+  [-9.55, 31.81, 6.89, -9.28, 32.63, 7.64],
+  [-9.57, 37.05, 6.9, -9.29, 37.73, 7.65],
+  [-9.57, 41.95, 6.91, -9.29, 42.61, 7.65],
+  [9.25, 36.95, 6.75, 9.51, 37.57, 7.47],
+  [9.23, 41.98, 6.78, 9.49, 42.64, 7.51],
+  [9.3, 31.81, 6.7, 9.57, 32.55, 7.43],
 ]
 
 [[part]]
@@ -1499,7 +1500,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-9.58, 32.36, 2.45, -9.38, 32.5, 6.62],
+  [-9.57, 32.5, 2.45, -9.38, 32.67, 6.62],
   [-9.56, 37.0, 2.45, -9.38, 37.13, 6.62],
   [-9.56, 41.85, 2.45, -9.38, 42.01, 6.62],
   [-9.58, 46.3, 2.45, -9.38, 46.49, 6.62],
@@ -1517,9 +1518,9 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-9.6, 32.33, 3.38, -9.38, 32.53, 3.46],
-  [-9.6, 32.33, 4.58, -9.38, 32.53, 4.66],
-  [-9.6, 32.33, 5.84, -9.38, 32.53, 5.92],
+  [-9.6, 32.51, 3.38, -9.38, 32.71, 3.46],
+  [-9.6, 32.48, 4.58, -9.38, 32.68, 4.66],
+  [-9.6, 32.46, 5.84, -9.38, 32.66, 5.92],
   [-9.6, 36.96, 3.38, -9.38, 37.16, 3.46],
   [-9.6, 36.96, 4.58, -9.38, 37.16, 4.66],
   [-9.6, 36.96, 5.84, -9.38, 37.16, 5.92],
@@ -1617,7 +1618,7 @@ name = "Low tiled roofs of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.2, 32.1, 6.8, -4.45, 47.2, 8.65], [4.45, 32.1, 6.65, 9.15, 47.2, 8.55]]
+places = [[-8.95, 31.85, 6.88, -4.4, 47.07, 8.73], [4.41, 31.85, 6.7, 8.91, 47.07, 8.61]]
 
 [[part]]
 number = 142
@@ -1626,10 +1627,10 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-9.25, 32.1, 6.75, -8.75, 47.2, 7.1],
-  [8.75, 32.1, 6.6, 9.2, 47.2, 7.0],
-  [-9.2, 46.95, 6.8, -4.45, 47.3, 8.6],
-  [4.45, 46.95, 6.65, 9.2, 47.3, 8.5],
+  [-9.35, 31.85, 6.57, -8.85, 47.36, 7.07],
+  [8.81, 31.85, 6.36, 9.3, 47.36, 6.88],
+  [-8.95, 46.82, 6.63, -4.4, 47.32, 8.8],
+  [4.41, 46.82, 6.66, 8.91, 47.36, 8.75],
 ]
 note = "Grey mortar"
 
@@ -1648,8 +1649,8 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-4.56, 32.1, 10.85, -4.38, 47.7, 11.05],
-  [4.38, 32.1, 10.72, 4.56, 47.7, 10.92],
+  [-4.49, 31.85, 10.8, -4.32, 47.67, 11.08],
+  [4.34, 31.85, 10.81, 4.52, 47.63, 10.94],
   [-4.5, 47.55, 10.82, 4.5, 47.72, 11.0],
 ]
 
@@ -1660,8 +1661,8 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-4.7, 32.1, 11.1, -4.38, 47.88, 11.5],
-  [4.38, 32.1, 11.02, 4.73, 47.88, 11.42],
+  [-4.66, 31.85, 11.07, -4.35, 47.87, 11.6],
+  [4.37, 31.85, 10.98, 4.7, 47.83, 11.47],
   [-4.68, 47.5, 11.08, 4.72, 47.88, 11.5],
 ]
 note = "It runs around the back"
@@ -1672,7 +1673,7 @@ name = "Upper low walls of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-4.53, 32.1, 11.42, -4.15, 47.7, 12.28], [4.18, 32.1, 11.35, 4.6, 47.7, 12.2]]
+places = [[-4.51, 31.85, 11.37, -4.14, 47.2, 12.28], [4.23, 31.85, 11.23, 4.55, 47.2, 12.19]]
 
 [[part]]
 number = 147
@@ -1681,10 +1682,10 @@ region = "rear_wing"
 action = "build"
 seen = "partly seen"
 places = [
-  [-4.5, 32.1, 11.55, -4.2, 32.52, 12.22],
-  [-4.5, 37.1, 11.55, -4.2, 37.58, 12.22],
-  [-4.5, 42.14, 11.55, -4.2, 42.62, 12.24],
-  [4.22, 42.04, 11.48, 4.56, 42.5, 12.15],
+  [-4.54, 31.83, 11.41, -4.31, 32.57, 12.16],
+  [-4.55, 37.0, 11.45, -4.31, 37.64, 12.2],
+  [-4.55, 42.08, 11.48, -4.32, 42.68, 12.23],
+  [4.35, 41.97, 11.35, 4.62, 42.58, 12.14],
 ]
 note = "On the right only one is seen, because the rest is thinly scanned"
 
@@ -1694,7 +1695,7 @@ name = "Upper corner blocks of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-4.75, 46.95, 11.48, -4.12, 47.75, 12.38], [4.15, 47.1, 11.42, 4.82, 47.75, 12.28]]
+places = [[-4.7, 47.03, 11.3, -4.24, 47.8, 12.26], [4.25, 47.03, 11.3, 4.71, 47.79, 12.17]]
 
 [[part]]
 number = 149
@@ -1710,7 +1711,7 @@ name = "Gutters behind the upper low walls of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-4.3, 32.1, 11.45, -3.95, 47.2, 11.85], [3.95, 32.1, 11.4, 4.3, 47.2, 11.8]]
+places = [[-4.29, 31.85, 11.21, -3.94, 47.33, 11.75], [3.95, 31.85, 11.17, 4.3, 47.33, 11.65]]
 note = "Grey mortar"
 
 [[part]]
@@ -1719,7 +1720,7 @@ name = "Ridge of the upper roof of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-0.2, 32.1, 13.7, 0.2, 47.1, 14.05]]
+places = [[-0.11, 31.84, 13.73, 0.14, 47.21, 13.98]]
 
 [[part]]
 number = 152
@@ -1727,7 +1728,7 @@ name = "Moulding on the slopes of the back gable"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-4.5, 47.45, 11.75, 4.5, 47.85, 13.95]]
+places = [[-4.63, 47.47, 11.78, 4.65, 47.74, 13.88]]
 note = "White"
 
 [[part]]
@@ -1736,7 +1737,7 @@ name = "Cover of the back gable"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-4.5, 46.95, 12.0, 4.5, 47.8, 14.42]]
+places = [[-4.7, 47.06, 11.63, 4.71, 47.81, 14.38]]
 note = "With two scrolls beside the top"
 
 [[part]]
@@ -1745,7 +1746,7 @@ name = "Mouldings on the slopes of the low back walls"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.65, 47.45, 6.7, -4.55, 47.85, 8.8], [4.55, 47.45, 6.55, 9.6, 47.85, 8.65]]
+places = [[-9.64, 47.42, 6.62, -4.29, 47.84, 8.82], [4.35, 47.42, 6.5, 9.57, 47.79, 8.74]]
 
 [[part]]
 number = 155
@@ -1753,7 +1754,7 @@ name = "Covers on the slopes of the low back walls"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.4, 47.0, 7.35, -4.5, 47.75, 9.4], [4.5, 47.0, 7.25, 9.4, 47.75, 9.32]]
+places = [[-9.1, 47.26, 6.73, -4.82, 47.74, 9.34], [4.83, 47.18, 6.78, 8.99, 47.66, 9.23]]
 note = "Low walls that rise with the roof"
 
 [[part]]
@@ -2542,6 +2543,15 @@ action = "build"
 seen = "seen"
 places = [[4.38, 32.05, 8.35, 4.56, 47.6, 9.3], [-4.54, 32.05, 8.4, -4.38, 47.6, 9.0]]
 note = "Flat, so colour only. Tar against the damp above the low roofs, I suppose. 90 cm high on the right, 40 cm on the left and 80 cm at both ends there"
+
+[[part]]
+number = 267
+name = "Blocks at the upper ends of the low back walls"
+region = "rear_wing"
+action = "build"
+seen = "seen"
+places = [[-4.91, 47.28, 8.35, -4.34, 47.75, 9.35], [4.34, 47.24, 8.35, 4.93, 47.73, 9.25]]
+note = "They stand 6 to 7 cm out of the low walls (155), at the upper walls, and their caps are level like those of the corner blocks (127)"
 
 [[part]]
 number = 215
