@@ -484,11 +484,13 @@ def test_nothing_on_the_bell_beams_floats(tower: Measures) -> None:
 
 
 def test_the_clappers_hang_on_their_bells(tower: Measures) -> None:
-    bell = tower.bells.front
-    tops = [weight.foot[2] + weight.profile[-1][1] for weight in tower.bells.clapper]
-    tops += [max(z for _, _, z in rod) for rod in tower.bells.rods]
+    bell, clapper, rod = tower.bells.front, tower.bells.clapper, tower.bells.rod
+    top = clapper.foot[2] + clapper.profile[-1][1]
+    if rod:
+        assert rod[0][2] < top
+        top = rod[-1][2]
 
-    assert max(tops) > bell.rim[2] + bell.inside[-1][1]
+    assert top > bell.rim[2] + bell.inside[-1][1]
 
 
 def test_the_right_tower_is_lower_than_the_left(volumes: Volumes) -> None:

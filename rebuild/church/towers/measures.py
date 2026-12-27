@@ -46,8 +46,6 @@ class Moulding:
     foot: Mapping[Side, Sequence[Pair]]  # x and z of its lower edge
     lip: Mapping[Side, Sequence[tuple[float, int, int]]]  # x, how much further out, and higher
     loose: Pair = (0.0, 0.0)  # from which out on the lip strays, and from which on by all of that
-    # Where the thin white layer on top of the lip is gone: the middle of the place, and its length.
-    bare: Mapping[Side, Sequence[Pair]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -224,8 +222,8 @@ class Bells:
     front: Bell
     rear: Bell
     yokes: tuple[Yoke, Yoke]  # of the front bell and of the rear one
-    clapper: Sequence[Weight]  # of the front bell
-    rods: Sequence[Sequence[tuple[float, float, float]]]  # thin ones, on which that hangs
+    clapper: Weight  # of the front bell
+    rod: Sequence[tuple[float, float, float]]  # a thin one on which that hangs, if it is not whole
     beams: Sequence[Sequence[Box]]  # each with the blocks below its ends
     boards: Sequence[Sequence[Board]]  # each with what lies below it
     posts: Sequence[Box] = ()

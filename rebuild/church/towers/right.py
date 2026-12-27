@@ -367,7 +367,6 @@ _CORNICE = Moulding(
         _BACK: ((-11.6, -4, 10), (-11.3, 8, 5), (-11.0, 5, 7)),
     },
     loose=(0.31, 0.39),
-    bare={_FRONT: ((8.8, 0.12), (9.65, 0.10)), _RIGHT: ((1.05, 0.30), (1.85, 0.50))},
 )
 # From the air alone, within 1 to 2 cm. Towards the nave 30 cm of it are seen, beside the front.
 _MORTAR = Mortar(
@@ -893,41 +892,22 @@ _BELLS = Bells(
             seen=("seen", "partly seen"),
         ),
     ),
-    # Two dark lumps hang below the rim, 10 cm apart. That they are its clapper is a guess.
-    clapper=(
-        Weight(
-            foot=(9.777, 1.122, 14.555),
-            way=(-0.030, -0.018, 0.185),
-            profile=(
-                (0.006, 0.0),
-                (0.022, 0.008),
-                (0.033, 0.035),
-                (0.036, 0.090),
-                (0.034, 0.140),
-                (0.025, 0.170),
-                (0.008, 0.185),
-            ),
-        ),
-        Weight(
-            foot=(10.016, 1.114, 14.553),
-            way=(-0.104, 0.036, 0.094),
-            profile=(
-                (0.005, 0.0),
-                (0.012, 0.010),
-                (0.017, 0.030),
-                (0.044, 0.053),
-                (0.057, 0.080),
-                (0.056, 0.110),
-                (0.036, 0.134),
-                (0.008, 0.145),
-            ),
+    # Two dark lumps hang below the rim, 10 cm apart, and no point shows on what. This is the one
+    # nearer to the middle of the bell. The other one is left out.
+    clapper=Weight(
+        foot=(9.777, 1.122, 14.555),
+        way=(-0.030, -0.018, 0.185),
+        profile=(
+            (0.006, 0.0),
+            (0.022, 0.008),
+            (0.033, 0.035),
+            (0.036, 0.090),
+            (0.034, 0.140),
+            (0.025, 0.170),
+            (0.008, 0.185),
         ),
     ),
-    # No point shows on what they hang.
-    rods=(
-        ((9.749, 1.106, 14.725), (9.735, 1.130, 14.900), (9.686, 1.250, 15.350)),
-        ((9.926, 1.145, 14.630), (9.840, 1.185, 14.950), (9.692, 1.250, 15.350)),
-    ),
+    rod=((9.749, 1.106, 14.725), (9.735, 1.130, 14.900), (9.686, 1.250, 15.350)),
     beams=(
         (
             (8.980, 0.430, 15.295, 9.110, 3.580, 15.450),

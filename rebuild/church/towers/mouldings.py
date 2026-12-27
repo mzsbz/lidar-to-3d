@@ -12,34 +12,26 @@ import numpy as np
 
 from rebuild.church import kit
 from rebuild.church.kit import stone
-from rebuild.church.kit.mouldings import (
-    Broken,
-    bared,
-    crumbled,
-    crumbling,
-    paint_the_core,
-    stations,
-)
-from rebuild.church.kit.objects import finish, made, together
+from rebuild.church.kit.objects import made, together
 from rebuild.church.kit.relief import Pair
 from rebuild.church.towers.measures import MORTAR_AT, ROUND, Measures, Moulding, Uneven
 from rebuild.church.towers.walls import ends, run
 from rebuild.for_blender import attributes
-from rebuild.for_blender.site import Site, mesh_object
+from rebuild.for_blender.site import Site
 from rebuild.views import Side
 from rebuild.volumes import Shape
 
 _EVERY = 0.2  # metres from one section to the next
 _ROOM = 0.04  # so much more than it stands out, or in, is free between a corner and a section
 _DEEP = 0.42  # how far the top of the large cornice reaches inwards, below the bell chamber
-_LIME = 0.05, 0.012  # how wide the white layer on top of its lip is, and how thick
-# The mortar begins behind that layer, a little above it, and its border strays by so much. It ends
-# in the wall of the bell chamber.
+# The mortar begins behind the white layer on top of its lip, a little above it, and its border
+# strays by so much. It ends in the wall of the bell chamber.
 _BEGINS, _STRAYS, _ENDS = 0.375, 0.015, -0.36
 _RAGGED = 0.07  # from one section of the mortar to the next
 _DUST_FADES = 7.5, 9.0  # metres from the middle of the church: from which place on to which
 _SEED = 48
 _IN = 0.05  # how far what runs around a bell chamber begins inside its wall
+_WASHED = 1.15  # all of the blue below its white edge is as light as the paint gets
 
 
 def build(site: Site, tower: Measures) -> None:
@@ -67,7 +59,7 @@ def build(site: Site, tower: Measures) -> None:
 
 
 def _around_the_chamber(site: Site, tower: Measures) -> None:
-    """The foot of the bell chamber, white above and blue below, and the narrow moulding."""
+    """The foot of the bell chamber, white above and light blue below, and the narrow moulding."""
     name, belfry = tower.name, tower.belfry
     walls = Uneven(tower.shared.belfry, belfry.by)
     high = max(up for profile in belfry.edge.profile.values() for _, up in profile)
@@ -85,6 +77,8 @@ def _around_the_chamber(site: Site, tower: Measures) -> None:
         return [(-_IN, belfry.foot), (out, belfry.foot), (out, top), (-_IN, top)]
 
     blue = made(run("Face", walls, height, places, face), kit.Material.BLUE_PLASTER)
+    washed = np.full(len(blue.data.vertices), _WASHED)
+    attributes.write(blue.data, "tint_dust", "FLOAT", "POINT", washed)
     foot = together(edge, blue)
     site.add(foot, f"Foot of the {name} bell chamber", entry=50, seen="seen")
     tops = max(up for profile in belfry.string.profile.values() for _, up in profile)
@@ -93,50 +87,21 @@ def _around_the_chamber(site: Site, tower: Measures) -> None:
 
 
 def _around(name: str, walls: Uneven, moulding: Moulding, inner: Sequence[Pair]) -> Any:
-    """A white body along all four sides. `inner` are the corners of its section nobody sees.
-
-    Where the white layer on top of its lip is gone, it shows its mortar.
-    """
-    broken = {
-        side: [Broken(at, length, *_LIME) for at, length in moulding.bare.get(side, ())]
-        for side in ROUND
-    }
-    # Sides with a profile of their own have equally many corners, and none of them is bare.
-    every = [place for places in broken.values() for place in places]
-    profiles = {side: crumbling(p, every) for side, p in moulding.profile.items()}
+    """A white body along all four sides. `inner` are the corners of its section nobody sees."""
     height = _below(moulding)
-    clear = max(abs(out) for p in (inner, *profiles.values()) for out, _ in p) + _ROOM
+    clear = max(abs(out) for p in (inner, *moulding.profile.values()) for out, _ in p) + _ROOM
     places = {}
     for side in ROUND:
         start, stop = (float(end[0]) for end in ends(walls, side, np.array([height])))
         count = round((stop - start - 2 * clear) / _EVERY) + 1
-        regular = np.linspace(start + clear, stop - clear, count).tolist()
-        places[side] = sorted({*regular, *stations(broken[side])})
-
-    def whole(side: Side, x: float) -> list[Pair]:
-        profile = profiles.get(side, profiles[Side.FRONT])
-        return _section(moulding, side, x, profile)
-
-    def gone(side: Side, x: float) -> np.ndarray:
-        """How far each corner of the section falls back."""
-        return np.append(crumbled(whole(side, x), x, broken[side], _SEED), np.zeros(len(inner)))
+        places[side] = np.linspace(start + clear, stop - clear, count).tolist()
 
     def section(side: Side, x: float) -> list[Pair]:
-        out, up = np.array([*whole(side, x), *inner]).T
-        return _pairs(out - gone(side, x), up + _foot(moulding, side, x))
+        profile = moulding.profile.get(side, moulding.profile[Side.FRONT])
+        out, up = np.array([*_section(moulding, side, x, profile), *inner]).T
+        return _pairs(out, up + _foot(moulding, side, x))
 
-    shape = run(name, walls, height, places, section)
-    if not every:
-        return made(shape, kit.Material.WHITE_PLASTER)
-    thing = mesh_object(shape)
-    rows = []
-    for side in ROUND:
-        for x in places[side]:
-            rows.append(bared([*whole(side, x), *inner], gone(side, x)))
-        rows.append(np.zeros(len(rows[0]), bool))  # the corner after it
-    paint_the_core(thing, rows)
-    finish(thing, kit.Material.WHITE_PLASTER, kit.Material.CEMENT)
-    return thing
+    return made(run(name, walls, height, places, section), kit.Material.WHITE_PLASTER)
 
 
 def _section(moulding: Moulding, side: Side, x: float, profile: Sequence[Pair]) -> list[Pair]:

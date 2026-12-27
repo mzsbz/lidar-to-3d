@@ -501,7 +501,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-11.5, 0.06, 11.65, -7.48, 4.13, 12.32], [7.58, 0.04, 11.45, 11.63, 4.09, 12.09]]
-note = "A low band that stands about 8 cm in front of the walls. A white slope and a small white rounded edge lead out to it. Its upright face below them is blue, like the plinths (39) under their white edges (40). In the same kind of photo red to blue is 0.56 to 0.70 on this face at the backs, 0.59 to 0.62 on blue corner stones (51) and 0.78 to 0.93 on the white wall. At the fronts only points from the air show it, with 0.84 to 0.90, where the white wall has 0.96 and blue stones have 0.80 to 0.82. From the forecourt one sees the white edge, and at the right tower a strip of the blue 2 to 3 cm wide below it"
+note = "A low band that stands about 8 cm in front of the walls. A white slope and a small white rounded edge lead out to it. Its upright face below them is a light blue, as at the foot of the curved gable (215). At the fronts only points from the air show it: red to blue is 0.86 to 0.90 there, as on 215 with 0.86 to 0.88, where the same photos have 0.97 on the white wall and 0.80 to 0.83 on the blue corner stones (51). Its brightness is 0.8 times that of the white. In the shade of the backs it cannot be told from the blue of the stones. From the forecourt one sees the white edge, and at the right tower a strip of the face 2 to 3 cm wide below it"
 
 [[part]]
 number = 51
@@ -659,8 +659,8 @@ name = "Clappers of the front bells"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-9.53, 1.06, 14.96, -9.45, 1.14, 15.5], [9.68, 1.07, 14.55, 10.02, 1.26, 15.35]]
-note = "Of the left one the round end is seen just below the rim. Below the rim of the right bell hang two dark lumps, 10 cm apart, that fit no single ball. That they are its clapper is a guess. The thin rods up into the bells are invented"
+places = [[-9.53, 1.06, 14.96, -9.45, 1.14, 15.5], [9.68, 1.07, 14.55, 9.81, 1.26, 15.35]]
+note = "Of the left one the round end is seen just below the rim. Below the rim of the right bell the points show two dark lumps, about 10 cm apart: one 18 cm long at x 9.76, y 1.11, and a browner one at x 9.94, y 1.12, z 14.53 to 14.66. The first is nearer to the middle of the bell and is built as its clapper. The second hangs almost below the rim, no point shows on what, and is left out. The thin rods up into the bells are invented"
 
 [[part]]
 number = 67

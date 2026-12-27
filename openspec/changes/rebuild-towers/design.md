@@ -232,7 +232,7 @@ Found while building, and dated. The decisions above stay as they were written.
 
 | Decision | What the scan shows |
 | --- | --- |
-| 7 and 8, the crumbled lime of the cornices, 2026-12-27 | The lips of the large cornices are whole. The mesh is ragged there, and the points from the ground, which lie within 3 mm of each other, form one unbroken edge. What is gone in a few places is the thin white layer on top of the lip. It is built as real shape on the fronts, and comes as paint elsewhere |
+| 7 and 8, the crumbled lime of the cornices, 2026-12-27 | The lips of the large cornices are whole. The mesh is ragged there, and the points from the ground, which lie within 3 mm of each other, form one unbroken edge. What is gone in a few places is the thin white layer on top of the lip. The rim is as high there as beside it, within 2 mm, so it comes as paint. It was built as real shape on the fronts at first, 12 mm lower, and made bumps in the line that one sees from the forecourt |
 | 6, the cement beside the right tower, 2026-12-27 | There is none on the wall of the front. The points there have the colour of the wall, and what looked like cement in the mesh belongs to the tower's own narrow side. The scored lines on that wall are real |
 | 1, the joints between the corner stones (51), 2026-12-27 | They are grooves, 8 to 10 mm wide and 1 to 2 mm deep, all around each stone and on both towers. In colour they show only here and there |
 | 1, the things on the bell beams (72), 2026-12-27 | Boards and squared timbers that lie loose across the beams. Seen from below, each has the same section over its whole length within 3 mm |

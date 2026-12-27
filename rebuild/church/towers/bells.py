@@ -41,9 +41,10 @@ def build(site: Site, tower: Measures) -> None:
         site.add(bar, f"Yoke of the {what}", entry=67, seen=yoke.seen[0])
         site.add(head, f"Head on the yoke of the {what}", entry=68, seen=yoke.seen[1])
 
-    weights = [_round("Weight", w.foot, w.way, w.profile) for w in bells.clapper]
-    weights += [tube("Rod", path, _WIRE, 8) for path in bells.rods]
-    thing = made(joined("Clapper", weights), kit.Material.BARE_METAL)
+    clapper = _round("Clapper", bells.clapper.foot, bells.clapper.way, bells.clapper.profile)
+    if bells.rod:
+        clapper = joined("Clapper", [clapper, tube("Rod", bells.rod, _WIRE, 8)])
+    thing = made(clapper, kit.Material.BARE_METAL)
     site.add(thing, f"Clapper of the {name} tower's front bell", entry=66, seen="partly seen")
 
     for number, boxes in enumerate(bells.beams, 1):
