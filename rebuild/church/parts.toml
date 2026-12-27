@@ -1776,8 +1776,8 @@ name = "Cable hook on the back left corner"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-9.62, 47.2, 7.08, -9.46, 47.72, 7.47]]
-note = "A bent rod of 40 cm. An overhead cable ends near it"
+places = [[-9.62, 47.38, 7.07, -9.3, 47.87, 7.43]]
+note = "A wire is tied around the corner block, with a loop of 20 cm that stands up, and holds an insulator behind it. The overhead cable that ended here is left out (197)"
 
 [[part]]
 number = 159
@@ -2529,15 +2529,6 @@ places = [
   [0.25, 47.57, 11.68, 0.39, 47.73, 11.84],
 ]
 note = "They reach 10 to 14 cm out from the wall. Three stand at the edge of the white ring, left, right and below, and the fourth stands lower. They may have held lamps"
-
-[[part]]
-number = 266
-name = "Insulator with its wire at the left back corner of the rear wing"
-region = "rear_wing"
-action = "build"
-seen = "seen"
-places = [[-9.61, 47.38, 7.07, -9.3, 47.87, 7.43]]
-note = "The wire is tied around the corner block, with a loop of 20 cm that stands up. The overhead cable that ended here is left out (197)"
 
 [[part]]
 number = 215
