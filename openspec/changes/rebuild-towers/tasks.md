@@ -109,21 +109,21 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 
 ## 8. Limits, candidates of light, whole-change check (`apply`)
 
-- [ ] 8.1 Run the full check, and write down its time, its peak memory and the time of one build. Compare them with design 12, and look at every failure and reason of the towers in a section.
+- [x] 8.1 Run the full check, and write down its time, its peak memory and the time of one build. Compare them with design 12, and look at every failure and reason of the towers in a section.
   Verify: `nix develop --command uv run python -m rebuild check --without-pictures` ends with 0 within 15 minutes and 10 GB, `check` then draws the pictures, one build takes at most 90 s, and the report has the table with median and share for each region and the ten worst things.
-- [ ] 8.2 Build in the five faults of design 10, one after the other, check, and take each out again.
+- [x] 8.2 Build in the five faults of design 10, one after the other, check, and take each out again.
   Verify: `nix develop --command uv run python -m rebuild check --region towers --without-pictures` ends with 1 for each of the five and names the right entry or thing. Quote the values, and those of the region beside them. Afterwards `git diff --stat` is empty.
-- [ ] 8.3 Decide by design 10 whether a limit changes, and write a dated entry with the values into `design-blueprint-and-checks.md`. If one changes: first a test with its new border, then the code, then the delta of `rebuild-checks` in this change.
+- [x] 8.3 Decide by design 10 whether a limit changes, and write a dated entry with the values into `design-blueprint-and-checks.md`. If one changes: first a test with its new border, then the code, then the delta of `rebuild-checks` in this change.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py tests/test_rebuild_thin.py` and `openspec validate rebuild-towers --strict` pass, and the entry quotes the values of 8.1 and 8.2.
-- [ ] 8.4 Let the test of the real church in `tests/test_rebuild_church.py` ask for the towers as well: every entry with as many things as places, a material for every part, at most 700,000 triangles, and at most 1.2 million for the whole church.
+- [x] 8.4 Let the test of the real church in `tests/test_rebuild_church.py` ask for the towers as well: every entry with as many things as places, a material for every part, at most 700,000 triangles, and at most 1.2 million for the whole church.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_assembly.py` passes. The test fails while the clamps are left out, and while its limit for the towers is 1,000.
-- [ ] 8.5 Draw the three candidates of warmth from *main* and *straight-on* with finished towers, and one sheet with all six for a phone, 1080 pixels wide. Measure blue, white and red as in `design-look.md`, and write a dated entry there. 3700 K stays recorded, and 4300 K stays the recommendation unless the pictures speak against it.
+- [x] 8.5 Draw the three candidates of warmth from *main* and *straight-on* with finished towers, and one sheet with all six for a phone, 1080 pixels wide. Measure blue, white and red as in `design-look.md`, and write a dated entry there. 3700 K stays recorded, and 4300 K stays the recommendation unless the pictures speak against it.
   Verify: `nix develop --command uv run python -m rebuild film --only main straight-on --kelvin 3700 4300 5000` writes six pictures, and `git diff ba05617 -- rebuild/for_blender/pictures.py rebuild/church/building.toml` is empty.
-- [ ] 8.6 Write what `modeller` decided into `docs/arcs/open/agent-rebuild/`, in a document named by its day and `-towers.md`, like that of the front: invented, in doubt, decided. Say there what became of 50, 51, 67, 72 and 215, and correct the front's document where it calls 215 in doubt.
+- [x] 8.6 Write what `modeller` decided into `docs/arcs/open/agent-rebuild/`, in a document named by its day and `-towers.md`, like that of the front: invented, in doubt, decided. Say there what became of 50, 51, 67, 72 and 215, and correct the front's document where it calls 215 in doubt.
   Verify: every entry of the towers that `parts.toml` calls *invented* or *partly seen* is in it, and `node scripts/check-arc-status.mjs` passes.
-- [ ] 8.7 Make the review page with `--since`. It is not published.
+- [x] 8.7 Make the review page with `--since`. It is not published.
   Verify: `nix develop --command uv run python -m rebuild page --since out/parts-before.toml` writes it, and its step `Changes` has a card for 14, 37, 215 and each new or corrected entry of the towers. Look at it at the width of a phone: no picture is empty, cut off or older than the church.
-- [ ] 8.8 Go through every scenario of this change's specs and name the test that asserts it. Say in the report which requirements only this machine has proven.
+- [x] 8.8 Go through every scenario of this change's specs and name the test that asserts it. Say in the report which requirements only this machine has proven.
   Verify: the report lists each line that `grep -rn "#### Scenario" openspec/changes/rebuild-towers/specs` prints, with its test.
 - [ ] 8.9 Run the full local gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped, `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, and `git diff --stat ba05617 -- src pyproject.toml uv.lock` prints nothing.

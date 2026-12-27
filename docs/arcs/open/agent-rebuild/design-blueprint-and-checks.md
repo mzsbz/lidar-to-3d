@@ -131,7 +131,7 @@ Tried while planning, on the scan's points of the spires against eight planes, w
 
 **2026-12-27, after the towers were built: the limits stay.** The plan of the towers allowed a change only if a correct surface failed a limit, or if one of five faults that were built in on purpose passed the check. No fault passed. Correct surfaces do fail, but no looser limit would let them through and still find a fault, so they have written reasons.
 
-The full check of the church with front and towers took 11 min 40 s without pictures and 6.4 GB of memory, while other programs ran beside it. The limits are 15 minutes and 10 GB.
+The full check of the church with front and towers took 11 min 40 s without pictures and 6.4 GB of memory, while other programs ran beside it. The limits are 15 minutes and 10 GB. One build took 108 s, more than the 90 s that the plan allows. Almost half of it went into working out the same corners of the towers again for every column of stones. Now each is worked out once, a build takes 62 s, and the church is the same to the last number.
 
 | Region | Median | Within 2 cm |
 | --- | --- | --- |
