@@ -1157,6 +1157,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-11.0, 4.25, 9.81, -10.55, 32.15, 10.21], [10.64, 4.25, 9.53, 11.13, 32.07, 9.92]]
+note = "White"
 
 [[part]]
 number = 104
@@ -1165,7 +1166,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-11.29, 4.25, 10.32, -10.55, 32.38, 10.91], [10.55, 4.25, 10.04, 11.38, 32.24, 10.63]]
-note = "It rises by about 10 cm from the towers to the back"
+note = "It rises by about 10 cm from the towers to the back. White, with much dark dirt on its upper half. In the shade of the scan's photos white plaster turns lilac, so its blue is no paint"
 
 [[part]]
 number = 105
@@ -1174,7 +1175,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-11.1, 4.25, 10.61, -10.52, 31.65, 11.71], [10.66, 4.25, 10.32, 11.15, 31.65, 11.43]]
-note = "White and blue, with a small moulding on top. They hide the edge of the roof"
+note = "Its panels were painted red. Most of that is bleached or gone, so white and grey show through, and dark dirt lies on their foot. The small moulding on top is white. They hide the edge of the roof"
 
 [[part]]
 number = 106
@@ -1194,7 +1195,7 @@ places = [
   [-10.94, 4.41, 10.7, -10.69, 5.11, 11.58],
   [10.79, 4.42, 10.4, 11.1, 5.06, 11.28],
 ]
-note = "The two beside the towers are half hidden behind the towers' cornices"
+note = "The two beside the towers are half hidden behind the towers' cornices. White and dirty"
 
 [[part]]
 number = 107
@@ -1203,6 +1204,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-11.11, 31.44, 10.82, -10.44, 32.22, 11.69], [10.56, 31.5, 10.56, 11.15, 32.09, 11.46]]
+note = "White and dirty"
 
 [[part]]
 number = 108
@@ -1268,7 +1270,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-10.5, 31.63, 10.7, 10.66, 32.14, 16.63]]
-note = "Blue and moulded"
+note = "White and moulded, with dark dirt"
 
 [[part]]
 number = 115
@@ -1365,6 +1367,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-9.64, 31.85, 6.61, -9.27, 47.84, 7.04], [9.24, 31.85, 6.38, 9.64, 47.75, 6.89]]
+note = "White, with dark dirt"
 
 [[part]]
 number = 125
@@ -1373,6 +1376,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-9.54, 31.85, 6.78, -9.14, 47.2, 7.68], [9.05, 31.85, 6.57, 9.49, 47.2, 7.54]]
+note = "Red panels with dark dirt and pale places, and a white moulding on top"
 
 [[part]]
 number = 126
@@ -1388,6 +1392,7 @@ places = [
   [9.23, 41.98, 6.78, 9.49, 42.64, 7.51],
   [9.3, 31.81, 6.7, 9.57, 32.55, 7.43],
 ]
+note = "White"
 
 [[part]]
 number = 127
@@ -1396,7 +1401,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-9.62, 47.05, 6.95, -9.02, 47.72, 7.75], [9.0, 47.05, 6.85, 9.55, 47.7, 7.62]]
-note = "A pipe or cable hook sits on the left one"
+note = "A pipe or cable hook sits on the left one. White"
 
 [[part]]
 number = 128
@@ -1427,7 +1432,7 @@ places = [
   [9.18, 38.89, 2.63, 9.4, 40.09, 4.86],
   [9.18, 43.74, 2.63, 9.4, 44.97, 4.91],
 ]
-note = "Four leaves with blue panes behind the bars"
+note = "Four leaves with panes behind the bars. The panes are dark, and only look blue in the shade"
 
 [[part]]
 number = 130
@@ -1666,7 +1671,7 @@ places = [
   [4.37, 31.85, 10.98, 4.7, 47.83, 11.47],
   [-4.68, 47.5, 11.08, 4.72, 47.88, 11.5],
 ]
-note = "It runs around the back. On the right, in front of y 41, only the scanner in the air saw it"
+note = "It runs around the back. On the right, in front of y 41, only the scanner in the air saw it. White, with dark dirt"
 
 [[part]]
 number = 146
@@ -1675,7 +1680,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.51, 31.85, 11.37, -4.14, 47.2, 12.28], [4.23, 31.85, 11.23, 4.55, 47.2, 12.19]]
-note = "On the right, in front of y 41, only the scanner in the air saw them"
+note = "On the right, in front of y 41, only the scanner in the air saw them. Red panels as on the nave (105), most of it bleached, and a white moulding on top"
 
 [[part]]
 number = 147
@@ -1691,7 +1696,7 @@ places = [
   [4.38, 36.88, 11.3, 4.63, 37.45, 12.1],
   [4.35, 41.97, 11.35, 4.62, 42.58, 12.14],
 ]
-note = "On the right only the scanner in the air saw the first two"
+note = "On the right only the scanner in the air saw the first two. White"
 
 [[part]]
 number = 148
@@ -1700,7 +1705,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.7, 47.03, 11.3, -4.24, 47.8, 12.26], [4.25, 47.03, 11.3, 4.71, 47.79, 12.17]]
-note = "How far they stand out at the back, 1 cm, is invented"
+note = "How far they stand out at the back, 1 cm, is invented. White"
 
 [[part]]
 number = 149
@@ -1743,7 +1748,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.7, 47.06, 11.63, 4.71, 47.81, 14.38]]
-note = "With two scrolls beside the top"
+note = "With two scrolls beside the top. White under much dark dirt"
 
 [[part]]
 number = 154
@@ -1752,6 +1757,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-9.64, 47.42, 6.62, -4.29, 47.84, 8.82], [4.35, 47.42, 6.5, 9.57, 47.79, 8.74]]
+note = "White"
 
 [[part]]
 number = 155
@@ -1760,7 +1766,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-9.1, 47.26, 6.73, -4.82, 47.74, 9.34], [4.83, 47.18, 6.78, 8.99, 47.66, 9.23]]
-note = "Low walls that rise with the roof"
+note = "Low walls that rise with the roof. Red, with much dark dirt and a white moulding on top"
 
 [[part]]
 number = 156
@@ -2556,7 +2562,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.91, 47.28, 8.35, -4.34, 47.75, 9.35], [4.34, 47.24, 8.35, 4.93, 47.73, 9.25]]
-note = "They stand 6 to 7 cm out of the low walls (155), at the upper walls, and their caps are level like those of the corner blocks (127). The mortar that closes the gap to the upper wall is partly invented"
+note = "They stand 6 to 7 cm out of the low walls (155), at the upper walls, and their caps are level like those of the corner blocks (127). The mortar that closes the gap to the upper wall is partly invented. White under dark dirt"
 
 [[part]]
 number = 215

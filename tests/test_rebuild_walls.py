@@ -169,3 +169,26 @@ def test_what_faces_up_can_have_a_material_of_its_own(tmp_path: Path) -> None:
     assert {name for name, _, height in faces if height > 0.505} == {"cement"}
     assert {name for name, _, height in faces if height < 0.505} == {"white plaster"}
     assert sum(name == "cement" for name, _, _ in faces) == 5
+
+
+BLEACHED = f"""
+sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
+
+
+def look(path):
+    from rebuild.church.kit import Material
+    from rebuild.church.kit.runs import block
+    from rebuild.church.kit.walls import bleached, coated
+    from rebuild.for_blender import attributes
+
+    shape = block("Block", (1, 2, 1.5, 2.6), ((0, 0), (0, 400)))
+    thing = coated(shape, 4, (Material.RED_PLASTER, 0))
+    bleached(thing, 0.8)
+    return attributes.read(thing.data.attributes["tint_dust"]).ravel().tolist()
+"""
+
+
+def test_a_whole_wall_can_be_bleached(tmp_path: Path) -> None:
+    dust = look_at(tmp_path, BLEACHED, tmp_path)
+
+    assert dust == pytest.approx([0.8] * 8)

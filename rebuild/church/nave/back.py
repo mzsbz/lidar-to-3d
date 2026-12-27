@@ -35,6 +35,6 @@ def build(site: Site) -> None:
     edge = Edge(Side.BACK, middle.COVER, middle.COVER_TOP)
     (shape,) = bodies("Cover", [edge], [places(middle.COVER, *_ENDS)])
     *_, top, foot, count = starts([edge])
-    cover = coated(shape, count, (Material.BLUE_PLASTER, 0), (Material.CEMENT, top - 1))
+    cover = coated(shape, count, (Material.WHITE_PLASTER, 0), (Material.CEMENT, top - 1))
     site.add(cover, "Cover of the nave's back wall", entry=114, seen="seen")
     assert foot == count

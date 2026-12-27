@@ -13,6 +13,7 @@ from rebuild.church.kit.bodies import plain, slab
 from rebuild.church.kit.faces import Face
 from rebuild.church.kit.objects import finish
 from rebuild.church.kit.relief import Pair
+from rebuild.for_blender import attributes
 from rebuild.for_blender.site import mesh_object
 from rebuild.views import Side
 from rebuild.volumes import Shape
@@ -95,6 +96,15 @@ def coated(
             polygon.material_index = kinds.index(ends or coats[0][0])
     finish(thing, *kinds)
     return thing
+
+
+def bleached(thing: Any, share: float) -> None:
+    """Take the paint of a thing away all over: 0 is none of it, and 1 leaves only a dusty film.
+
+    Where some of it is left, and where dirt lies on it, comes from outlines.
+    """
+    values = np.full(len(thing.data.vertices), share, float)
+    attributes.write(thing.data, "tint_dust", "FLOAT", "POINT", values)
 
 
 def upright(shape: Shape, side: Side, material: str) -> Any:
