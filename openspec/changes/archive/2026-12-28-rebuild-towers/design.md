@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the reasons. The change follows the arc's [map](../../../docs/arcs/open/agent-rebuild/map.md), [design-look.md](../../../docs/arcs/open/agent-rebuild/design-look.md), [design-blueprint-and-checks.md](../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md) and what [the front](../../../docs/arcs/open/agent-rebuild/2026-12-27-front.md) decided. It fills the region **towers** and asks the volumes, the kit and the shared tools for something. The map fits. No amendment is needed.
+See proposal.md for the reasons. The change follows the arc's [map](../../../../docs/arcs/open/agent-rebuild/map.md), [design-look.md](../../../../docs/arcs/open/agent-rebuild/design-look.md), [design-blueprint-and-checks.md](../../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md) and what [the front](../../../../docs/arcs/open/agent-rebuild/2026-12-27-front.md) decided. It fills the region **towers** and asks the volumes, the kit and the shared tools for something. The map fits. No amendment is needed.
 
 The numbers below were measured while planning, on 2026-12-27, with throwaway scripts outside the repository. Pictures are in `out/church/plan-towers/` of the worktree. They are a start for `modeller` and not a substitute for its own measurements.
 

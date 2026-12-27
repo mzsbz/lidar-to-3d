@@ -8,7 +8,7 @@ The front of the church is modelled, and beside it stand two rough grey towers. 
 
 ## What Changes
 
-This is the second half of step 3 of [the map](../../../docs/arcs/open/agent-rebuild/map.md). It fills the region **towers**: 42 entries of `rebuild/church/parts.toml`, which are 39 to 80 without 71, and 211. Entries 71, 201 and 210 stay left out.
+This is the second half of step 3 of [the map](../../../../docs/arcs/open/agent-rebuild/map.md). It fills the region **towers**: 42 entries of `rebuild/church/parts.toml`, which are 39 to 80 without 71, and 211. Entries 71, 201 and 210 stay left out. The scan showed more while the towers were built: 76 and 79 are no things and are left out, 216 to 219 and 221 to 223 are new, and 223 is a cord and 222 the weather vanes that 201 had left out (corrected on 2026-12-28, see design 15).
 
 - **Both towers are modelled** from the scan with the kit: plinths, shafts with sunk panels and round windows, mouldings and cornices, bell chambers with their rooms, bells and beams, gabled cornices and roofs, drums, spires, balls, rods and lightning conductors. The biggest shapes come first and are checked before any detail.
 - **Each tower is measured on its own.** They share scripts and never a measured number. The left one may start from run 2 of the tower test.
