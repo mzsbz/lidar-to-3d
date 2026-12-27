@@ -91,9 +91,9 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 
 ## 6. Marks (`modeller`)
 
-- [ ] 6.1 Trace the outlines of design 9 for shafts, bell chambers and cornice tops of both towers, and put them on with the kit's cracks, tones and paint (79, 80 and what has no entry). Leave out what design 3 names.
+- [x] 6.1 Trace the outlines of design 9 for shafts, bell chambers and cornice tops of both towers, and put them on with the kit's cracks, tones and paint (79, 80 and what has no entry). Leave out what design 3 names.
   Verify: `nix develop --command uv run python -m rebuild outlines` for each file draws them over the scan. The report counts them, says which are in doubt and what was decided, and what was left out and why.
-- [ ] 6.2 Lay the soft tones by hand, and the joints of the corner stones, on both towers and inside the chambers.
+- [x] 6.2 Lay the soft tones by hand, and the joints of the corner stones, on both towers and inside the chambers.
   Verify: `nix develop --command uv run python -m rebuild view --of rebuild` of each face beside the scan. No mark looks drawn with a pen, no cement is blotchy, and no two marks are alike or stand in a row.
 - [ ] 6.3 Check the whole region, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region towers` ends with 0, and each new reason in `rebuild/church/reasons.toml` names what in the scan causes it. The towers have at most 700,000 triangles.
