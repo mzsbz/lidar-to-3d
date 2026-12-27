@@ -75,10 +75,32 @@ The page then begins with `Changes`, one card for each entry that is new, gone o
 | each built thing | the median distance is more than 1 cm, over the points to which this thing is the nearest surface. One with fewer than 100 such points and an *invented* one are listed and not judged. The share within 2 cm is shown and not judged |
 | each thin surface | more than half of its squares with 20 to 99 points are more than 3 cm off, from five squares on |
 | each entry | a thing is missing, too many or in another place than the list says |
+| each closed room | at least 5 of 2 million rays from within it leave the building past all parts |
 
 A region has millions of points, so a small thing in the wrong place shows only in its own distance. What has hardly any points, such as a lightning conductor, is found only by the parts list. `checks.json` has the points, the median and the share of every thing, under `things`.
 
-A failure is fixed, or `church/reasons.toml` says why it may stay. A reason for a distance names either a `region` or an `entry`, and then holds for all things of that entry:
+**A mean surface stands in for relief that the scan does not show.** The waves of the roof tiles are 4.7 cm high and invented, so against the waves themselves a right roof fails and can hardly be told from a wrong one. A part with such relief states the surface around which it goes up and down, and its distance and its thin surfaces are measured there. The church, its pictures and the page keep the waves. `tiled_roof` states it by itself. Another part does it in its script, before it is handed over:
+
+```python
+from rebuild.for_blender import mean
+
+mean.state(thing, sheet)  # a Shape that faces outwards, in the coordinates of the object
+```
+
+The sheet covers the whole part. The build stops when any place of the part lies more than 6 cm from it.
+
+**No light may fall into a closed room.** A roof whose edge does not reach the wall shows as a bright line in a dark window, and the scan has few points there. `building.toml` records rooms, and the check sends rays from random places in each, level or upwards. Panes and leaves count as closed. The report names up to three holes by their place:
+
+```toml
+[[room]]
+name = "nave"
+region = "nave"               # judged once this region is built, until then only measured
+box = [-9.5, 6.0, 2.0, 9.5, 31.0, 10.7]  # free of walls, and as high as the eaves allow
+```
+
+A small gap below the roof is hard to see from a large room: 5 cm along 1 m let out 26 rays past a wall 10 cm thick, 10 past 30 cm and 2 past 80 cm. So a pass says that nothing large is open, and the joint of wall and roof is looked at in a section too.
+
+A failure is fixed, or `church/reasons.toml` says why it may stay. A hole in a room has no such reason. A reason for a distance names either a `region` or an `entry`, and then holds for all things of that entry:
 
 ```toml
 [[reason]]
@@ -93,7 +115,7 @@ why = "The door stood open when it was scanned, and it is built closed."
 
 | File | What it holds |
 | --- | --- |
-| `building.toml` | the frame, the credit, the views, sections and cameras for comparing with the scan, and the film cameras as `[[film]]`. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
+| `building.toml` | the frame, the credit, the views, sections and cameras for comparing with the scan, the film cameras as `[[film]]`, of which the last three show the left side and the back, and the closed rooms as `[[room]]`. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
 | `parts.toml` | the parts list: every thing of the church with its number and places. Numbers are never used again; a removed one goes to `retired`. An entry can have a `question` for the user, which ends with a recommendation and is deleted once it is answered. `question_side` and `question_box` choose its picture when the automatic one is poor |
 | `volumes.py` | the zone of each region, the shared measures, and the rough shapes that stand in for a region until it is built |
 | `regions/<region>.py` | the modelling script of one region |
@@ -293,7 +315,8 @@ A `Face` and a `slab` look to the front. For another side build one that looks t
 | `door` | a frame, a fan of glass, and two leaves of which one is the mirror of the other | `frame` |
 | `leaf` | one leaf alone, for a door whose frame belongs to the region | the leaf |
 | `moulding` | a profile along a path, with one mitre at each corner | the moulding |
-| `tiled_roof` | slopes of tiles of any flat outline, and a ridge with mortar | each of `slopes`; the ridge hangs below the first |
+| `low_wall` | a wall that follows a line of measured heights, with a moulding on top, piers and corner blocks | `wall`, and each of `piers` |
+| `tiled_roof` | slopes of tiles, flat or following measured heights, and a ridge with mortar | each of `slopes`; the ridge hangs below the first |
 
 This region is the right wall of the small house in the tests, with its five windows:
 
@@ -328,9 +351,12 @@ def build(site: Site) -> None:
 ```
 
 - `hand_over` names what is below a thing, such as `Window 3, panes`. `details` marks what the scan shows less clearly: `details={"panes": "invented"}`.
-- A `Spot` is a place in the church and the side from which it is seen. From there a builder counts x to the right, y into the wall and z up, so on the left side of the church x runs towards the front. A window, a door and a balcony begin at the middle of their foot, a round window at its middle, and a `leaf` ends at it, with its hinge on the left, or on the right with `is_right`. `moulding` and `tiled_roof` take places in the church instead.
+- A `Spot` is a place in the church and the side from which it is seen. From there a builder counts x to the right, y into the wall and z up, so on the left side of the church x runs towards the front. A window, a door and a balcony begin at the middle of their foot, a round window at its middle, and a `leaf` ends at it, with its hinge on the left, or on the right with `is_right`. `moulding`, `low_wall` and `tiled_roof` take places in the church instead.
 - `Bar`, `Disc`, `Plate`, `Strip` and `Panel` are painted on a frame or a leaf one after the other: a later one covers an earlier one, and all of it is one body. `out` is how far a piece stands out, and a negative one is a groove.
 - The path of a moulding runs against the clock as seen from above, and its profile is given outwards and up, as for `swept`. The outline of a slope begins with the left and the right end of its eaves, as seen from outside.
+- **A roof that sags** gets `heights`, one table for each slope or `None`. It is a `Face` that lies down: at places of x and y it says how high the tiles are, in millimetres, with the highest y in the first row. The outline stays flat and gives the border as seen from above; the tiles move straight up or down from there, so columns and courses stay straight. The table has to reach over the whole slope. The ridge takes a line with several points.
+- **Single tiles** can be lighter or darker: `singles=[Single(8.0, 25.7, 1.0)]` is the tile at that x and y, from -1, dark and dirty, to 1, light and clean. All others stay as they are.
+- **The line of a `low_wall`** is the upper edge of its face, straight from one measured place to the next, and runs like the path of a moulding. `top` is the section of the moulding, whose heights count down from that line. A `Pier` is placed by the distance of its middle from the start, and stands `proud` of the face. With `behind` it is a corner block, whose moulding goes all around.
 - What cannot be built is refused, and the message names the size, for example of a frame that leaves nothing of its opening.
 - What a builder makes is whole and clean, because every place of the church has its own wear. How worn a thing is as a whole follows from its material, which the caller chooses: `Frame(material=kit.Material.FLAKED_WOOD)`, `railing_material=kit.Material.RUSTY_METAL` for a balcony, `glass=kit.Material.DARK_GLASS` for a window.
 - The panes of a round window can differ. `look` gets the middle of each pane, counted from the middle of the window, and says which glass it is and how light, from -1 to 1: `look=lambda place: (kit.Material.LIGHT_GLASS, 0.5) if place[0] > 0.1 else (kit.Material.CLEAR_GLASS, 0)`. `LIGHT_GLASS` is blind and pale, and `DARK_GLASS` also stands for a pane that is broken or open. The sample *tower-window-panes* shows all of them.

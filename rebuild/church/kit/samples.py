@@ -141,6 +141,14 @@ SAMPLES: list[Sample] = [
         (-1.6, 12.9, 14, 1.8, 14.9, 17), 400, (3.6, 10.9, 17.9), (0.15, 13.9, 15.85),
         45,
     ),
+    _of_a_builder(
+        "sagging-roof", "Sunken nave roof with two light tiles", Side.TOP,
+        (5.4, 23.9, 10.5, 9.4, 28.7, 14), 250, (12.6, 21.6, 14.2), (7.6, 26.3, 12.2), 40,
+    ),
+    _of_a_builder(
+        "low-wall", "Low wall with a pier and a corner block", Side.RIGHT,
+        (10.3, 24.9, 10.66, 11.5, 32.15, 11.75), 200, (15.0, 23.6, 12.5), (11.0, 28.5, 11.0), 32,
+    ),
     Sample(
         "roof-tile",
         "Roof tile",

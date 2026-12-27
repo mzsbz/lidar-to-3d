@@ -636,6 +636,312 @@ result["hip"] = measured(builders.tiled_roof([hip]).slopes[0])
     assert parts["mortar"]["materials"] == ["cement"]
 
 
+# A slope of 6 by 4 m that faces to the right. Its heights sink by 10 cm in the middle.
+SAGGING = """
+from rebuild.church.kit.faces import Face
+from rebuild.for_blender import mean
+
+slope = ((4, 0, 10), (4, 6, 10), (0, 6, 12), (0, 0, 12))
+
+
+def wanted(x, y, deep=0.1):
+    return 12 - x / 2 - deep * (np.sin(np.pi * x / 4) * np.sin(np.pi * y / 6)) ** 2
+
+
+def table(end=6.0, deep=0.1):
+    '''The heights as a table in millimetres, the highest y first.'''
+    ys, xs = np.arange(0, end + 0.01, 0.5), np.arange(0, 4.01, 0.5)
+    rows = [[round(1000 * float(wanted(x, y, deep))) for x in xs] for y in ys[::-1]]
+    return Face(0.0, 0.0, (0.5, 0.5), rows)
+
+
+def tiles_from_above(count):
+    '''How high the tiles are at evenly spread places, over whole tiles.'''
+    long = 4 / 12  # there are 12 courses
+    xs, ys = np.arange(4, 8, 1 / count) * long, 1 + np.arange(0, 20, 1 / count) * 0.2
+    return [[(x, y, seen_from(Side.TOP, x, y, 0)[1]) for x in xs] for y in ys]
+
+
+def mean_of(thing):
+    '''Its mean surface: every place, how far it is from the wanted heights, and how it faces.'''
+    places, triangles = mean.stated(thing)
+    a, b, c = (places[triangles[:, i]] for i in range(3))
+    return places, triangles, np.cross(b - a, c - a)[:, 2].min()
+"""
+
+
+def test_a_sagging_slope(kit: Kit) -> None:
+    seen = kit(
+        SAGGING
+        + """
+thing = builders.tiled_roof([slope], heights=[table()]).slopes[0]
+result["tiles"] = measured(thing)
+places, _, up = mean_of(thing)
+result["mean"], result["up"] = places.tolist(), float(up)
+result["wanted"] = [float(wanted(x, y)) for x, y, _ in places]
+result["above"] = tiles_from_above(6)
+result["at"] = [[float(wanted(x, y)) for x, y, _ in row] for row in result["above"]]
+"""
+    )
+
+    assert seen["tiles"]["faults"] == []
+    assert seen["up"] > 0
+    x, y, z = np.array(seen["mean"]).T
+    off = z - np.array(seen["wanted"])
+    assert np.abs(off).max() < 0.005
+    middle = np.hypot(x - 2, y - 3).argmin()
+    assert z[middle] == pytest.approx(11 - 0.1, abs=0.005)
+    # Its edges have not moved.
+    is_edge = np.isclose(x, 0) | np.isclose(x, 4) | np.isclose(y, 0) | np.isclose(y, 6)
+    np.testing.assert_allclose(z[is_edge], 12 - x[is_edge] / 2, atol=1e-3)
+    assert [x.min(), x.max(), y.min(), y.max()] == pytest.approx([0, 4, 0, 6], abs=1e-6)
+    # The tiles themselves lie around it: here one mean for every ten tiles.
+    tiles = np.array(seen["above"])[:, :, 2] - np.array(seen["at"])
+    several = tiles.reshape(4, 30, 2, 12).mean(axis=(1, 3))
+    assert np.abs(several).max() < 0.005
+    assert tiles.std() > 0.01
+
+
+def test_a_sagging_slope_keeps_its_columns_and_courses_straight(kit: Kit) -> None:
+    seen = kit(
+        SAGGING
+        + """
+from_above = lambda thing: np.array([v.co[:2] for v in thing.data.vertices]).round(5).tolist()
+result["flat"] = from_above(builders.tiled_roof([slope]).slopes[0])
+result["uneven"] = from_above(builders.tiled_roof([slope], heights=[table()]).slopes[0])
+"""
+    )
+
+    assert seen["uneven"] == seen["flat"]
+
+
+def test_a_slope_that_nobody_calls_sagging_is_flat(kit: Kit) -> None:
+    seen = kit(
+        SAGGING
+        + """
+thing = builders.tiled_roof([slope]).slopes[0]
+places, triangles, up = mean_of(thing)
+result["mean"], result["count"], result["up"] = places.tolist(), len(triangles), float(up)
+result["above"] = tiles_from_above(6)
+hip = builders.tiled_roof([((4, 0, 10), (4, 4, 10), (0, 2, 12))]).slopes[0]
+places, triangles, up = mean_of(hip)
+a, b, c = (places[triangles[:, i]] for i in range(3))
+result["hip"] = float(np.linalg.norm(np.cross(b - a, c - a), axis=1).sum() / 2)
+"""
+    )
+
+    x, _, z = np.array(seen["mean"]).T
+    np.testing.assert_allclose(z, 12 - x / 2, atol=1e-5)
+    assert seen["count"] == 2 and seen["up"] > 0
+    x, _, z = np.moveaxis(np.array(seen["above"]), 2, 0)
+    several = (z - (12 - x / 2)).reshape(4, 30, 2, 12).mean(axis=(1, 3))
+    assert np.abs(several).max() < 0.005
+    # The mean surface ends where the outline ends.
+    assert seen["hip"] == pytest.approx(4 * np.hypot(4, 2) / 2, rel=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("change", "side"),
+    [
+        ("table(end=5.0)", "back"),
+        ("Face(0.0, 0.5, (0.5, 0.5), table().rows)", "front"),
+        ("Face(0.5, 0.0, (0.5, 0.5), table().rows)", "left"),
+        ("Face(-0.5, 0.0, (0.5, 0.5), table().rows)", "right"),
+    ],
+)
+def test_heights_that_end_before_a_sagging_slope_does(kit: Kit, change: str, side: str) -> None:
+    seen = kit(
+        SAGGING
+        + f"""
+from rebuild.for_blender.site import RefusedError
+try:
+    builders.tiled_roof([slope], heights=[{change}])
+except RefusedError as error:
+    result["message"] = str(error)
+result["left"] = [thing.name for thing in bpy.data.objects]
+"""
+    )
+
+    assert re.search(rf"heights.*on its {side} side", seen["message"]), seen["message"]
+    assert seen["left"] == []
+
+
+def test_a_ridge_that_follows_a_sagging_roof(kit: Kit) -> None:
+    seen = kit(
+        """
+line = ((0, 0, 12.0), (0.02, 2, 11.9), (0, 5, 12.1))
+slope = ((4, 0, 10), (4, 5, 10), (0, 5, 12), (0, 0, 12))
+made = builders.tiled_roof([slope], ridge=line)
+result["parts"] = {"ridge": measured(made.ridge), "mortar": measured(made.mortar)}
+bpy.data.objects.remove(made.slopes[0])
+result["tops"] = [seen_from(Side.TOP, 0.01, y, 0)[1] for y in (0.1, 2.0, 3.5, 4.9)]
+"""
+    )
+
+    together(seen["parts"])
+    above = np.array(seen["tops"]) - np.interp((0.1, 2.0, 3.5, 4.9), (0, 2, 5), (12, 11.9, 12.1))
+    np.testing.assert_allclose(above, above.mean(), atol=0.008)
+    assert 0.02 < above.mean() < 0.08
+
+
+def test_one_light_tile(kit: Kit, tmp_path: Path) -> None:
+    seen = kit(
+        SAGGING
+        + """
+from rebuild.church.kit import stone
+from rebuild.church.kit.builders import Single
+from rebuild.for_blender import attributes
+
+
+def kept(thing):
+    values = {name: attributes.read(thing.data.attributes[name]).ravel().tolist()
+              for name in (stone.LOW, stone.TONE)}
+    middles = [face.center[:2] for face in thing.data.polygons]
+    return values, [list(v.co) for v in thing.data.vertices], [list(m) for m in middles]
+
+
+plain = kept(builders.tiled_roof([slope]).slopes[0])
+for thing in list(bpy.data.objects):
+    bpy.data.objects.remove(thing)
+# In the middle of the fifth course from below and the tenth column from the left.
+light = kept(builders.tiled_roof([slope], singles=[Single(2.5, 1.9, 1.0)]).slopes[0])
+result["same"] = plain[1] == light[1]
+result["cleaner"] = [
+    place[:2] for before, after, place in zip(plain[0]["low"], light[0]["low"], light[1])
+    if before != after
+]
+result["changed"] = [
+    [*middle, after] for before, after, middle in zip(plain[0]["tone"], light[0]["tone"], light[2])
+    if before != after
+]
+result["most"] = max(plain[0]["tone"])
+bpy.ops.wm.save_as_mainfile(filepath=f"{path}/roof.blend")
+"""
+    )
+
+    assert seen["same"]
+    x, y, tone = np.array(seen["changed"]).T
+    long, wide = 4 / 12, 0.2
+    assert 2.5 - 0.55 * long < x.min() < x.max() < 2.5 + 0.55 * long
+    assert 1.9 - 0.5 * wide < y.min() < y.max() < 1.9 + 0.5 * wide
+    assert len(set(tone)) == 1 and tone[0] > seen["most"]
+    # Nor does any other tile get cleaner, because none has one of these corners.
+    x, y = np.array(seen["cleaner"]).T
+    assert 2.5 - 0.55 * long < x.min() < x.max() < 2.5 + 0.55 * long
+    assert 1.8 + 0.005 < y.min() < y.max() < 2.0 - 0.005
+    view = View("roof", Side.TOP, Box.of([1.9, 1.5, 9, 3.1, 2.3, 13]), 400)
+    shown = tmp_path / "roof.png"
+    drawings.render(tmp_path / "roof.blend", [Shot(view, Light.OVERCAST, shown)])
+    with Image.open(shown) as picture:
+        grey = np.asarray(picture.convert("L"), float)
+    assert grey.shape == (320, 480)
+    # From above y runs up in the picture. Each tile without its borders.
+    tiles = [
+        [
+            grey[round(400 * (0.4 - 0.2 * j - 0.07)) : round(400 * (0.4 - 0.2 * j + 0.07)),
+                 round(400 * (0.6 + long * i - 0.12)) : round(400 * (0.6 + long * i + 0.12))].mean()
+            for i in (-1, 0, 1)
+        ]
+        for j in (-1, 0, 1)
+    ]  # fmt: skip
+    assert np.array(tiles)[1, 1] > np.delete(np.array(tiles).ravel(), 4).max() + 3
+
+
+def test_a_light_tile_beside_the_roof(kit: Kit) -> None:
+    seen = kit(
+        SAGGING
+        + """
+from rebuild.church.kit.builders import Single
+from rebuild.for_blender.site import RefusedError
+try:
+    builders.tiled_roof([slope], singles=[Single(2.5, 1.9, 1.0), Single(4.25, 1.5, 1.0)])
+except RefusedError as error:
+    result["message"] = str(error)
+result["left"] = [thing.name for thing in bpy.data.objects]
+"""
+    )
+
+    assert re.search(r"4\.25, 1\.5.*no slope", seen["message"]), seen["message"]
+    assert seen["left"] == []
+
+
+# --- low walls
+
+LOW_WALL = """
+from rebuild.church.kit.builders import Pier
+
+line = ((11, 0, 11.30), (11, 4, 11.40), (11, 9, 11.34))
+top = ((0, -0.15), (0.02, -0.15), (0.02, -0.1), (0.09, -0.03), (0.09, 0))
+piers = [
+    Pier(at=3, wide=0.6, proud=0.08),
+    Pier(at=8.7, wide=0.5, proud=0.05, behind=0.55, above=0.1, material=kit.Material.CEMENT),
+]
+made = builders.low_wall(line, 0.25, 0.4, top, kit.Material.WHITE_PLASTER,
+                         kit.Material.BLUE_PLASTER, piers=piers)
+things = {"wall": made.wall, "pier": made.piers[0], "corner": made.piers[1]}
+result["parts"] = {name: measured(thing) for name, thing in things.items()}
+result["mouldings"] = {name: measured(thing.children[0]) for name, thing in things.items()}
+result["names"] = [thing.children[0].name.split(".")[0] for thing in things.values()]
+"""
+
+
+def test_a_low_wall_to_measure(kit: Kit) -> None:
+    seen = kit(LOW_WALL)
+
+    parts, mouldings = seen["parts"], seen["mouldings"]
+    assert seen["names"] == ["Moulding"] * 3
+    assert [part["materials"] for part in parts.values()] == [
+        ["white plaster"], ["white plaster"], ["cement"]
+    ]  # fmt: skip
+    assert {tuple(part["materials"]) for part in mouldings.values()} == {("blue plaster",)}
+    # It runs against the clock as seen from above, so its face looks to the right.
+    assert together({"": parts["wall"]}) == close([10.75, 0, 10.9, 11, 9, 11.25])
+    assert together({"": mouldings["wall"]}) == close([10.75, 0, 11.15, 11.09, 9, 11.4])
+    # The back of a pier is within the wall. Its moulding goes around its sides.
+    x, y, _, x_end, y_end, z_end = together({"": parts["pier"]})
+    assert 10.75 < x < 11
+    assert [y, x_end, y_end, z_end] == close([2.7, 11.08, 3.3, 11.2325])
+    _, y, z, x_end, y_end, z_end = together({"": mouldings["pier"]})
+    assert [y, z, x_end, y_end, z_end] == close([2.61, 11.2175, 11.17, 3.39, 11.3848])
+    # A corner block stands free at the back too, and higher than the wall.
+    x, y, _, x_end, y_end, _ = together({"": parts["corner"]})
+    assert [x, y, x_end, y_end] == close([10.45, 8.45, 11.05, 8.95])
+    x, y, _, x_end, y_end, z_end = together({"": mouldings["corner"]})
+    assert [x, y, x_end, y_end, z_end] == close([10.36, 8.36, 11.14, 9.04, 11.4477])
+
+
+def test_a_low_wall_follows_its_measured_heights(kit: Kit) -> None:
+    seen = kit(
+        LOW_WALL
+        + """
+places = (0.1, 1.5, 3.0, 4.0, 6.5, 8.2)
+result["tops"] = [seen_from(Side.TOP, 10.95, y, 0)[1] for y in places]
+result["faces"] = [seen_from(Side.RIGHT, 0, 6, z)[1] for z in (11.0, 11.25, 11.36)]
+result["corner"] = seen_from(Side.TOP, 10.6, 8.7, 0)[1]
+"""
+    )
+
+    wanted = np.interp((0.1, 1.5, 3.0, 4.0, 6.5, 8.2), (0, 4, 9), (11.3, 11.4, 11.34))
+    np.testing.assert_allclose(seen["tops"], wanted, atol=0.002)
+    # The top is at 11.376 there.
+    assert seen["faces"] == close([11, 11.02, 11.09])
+    assert seen["corner"] == close(11.4436)
+
+
+def test_a_low_wall_goes_around_a_corner(kit: Kit) -> None:
+    seen = kit(
+        """
+line = ((0, 0, 11), (4, 0, 11), (4, 3, 11.1))
+top = ((0, -0.1), (0.05, -0.05), (0.05, 0))
+made = builders.low_wall(line, 0.2, 0.4, top, kit.Material.CEMENT)
+result["parts"] = {"wall": measured(made.wall), "top": measured(made.wall.children[0])}
+"""
+    )
+
+    assert together({"": seen["parts"]["wall"]}) == close([0, 0, 10.6, 4, 3, 11.0])
+    assert together({"": seen["parts"]["top"]}) == close([0, -0.05, 10.9, 4.05, 3, 11.1])
+
+
 # --- what cannot be built
 
 START = "spot = Spot(Side.FRONT, (0, 0, 0))\nframe = Frame(side=0.2, top=0.2, proud=0.02)\n"
@@ -661,6 +967,16 @@ START = "spot = Spot(Side.FRONT, (0, 0, 0))\nframe = Frame(side=0.2, top=0.2, pr
         ("leaf(spot, 0.3, 2, 0.05, Leaf(panels=[Panel((0.1, 0.1), (0.4, 1))]))", "0.3 m wide"),
         ("moulding(((0, 0), (0.1, 0)), ((0, 0, 0), (1, 0, 0)), 'cement')", "at least 3 points"),
         ("tiled_roof([((0, 0, 1), (0.1, 0, 1), (0.1, 2, 2), (0, 2, 2))])", "0.1 m wide.*tile"),
+        (
+            "low_wall(((0, 0, 1), (0.5, 0, 1)), 0.2, 0.4, ((0, -0.1), (0.05, 0)), 'cement',"
+            " piers=[builders.Pier(at=0.25, wide=0.6, proud=0.1)])",
+            "pier 1.*0.6 m wide.*0.5 m long",
+        ),
+        (
+            "low_wall(((0, 0, 1), (5, 0, 1)), 0.2, 0.4, ((0, -0.1), (0.05, 0)), 'cement',"
+            " piers=[builders.Pier(at=5.5, wide=0.6, proud=0.1)])",
+            "pier 1.*5.5 m.*5 m long",
+        ),
     ],
 )
 def test_an_impossible_size_is_named(kit: Kit, line: str, message: str) -> None:

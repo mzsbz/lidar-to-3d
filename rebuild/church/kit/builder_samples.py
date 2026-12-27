@@ -24,6 +24,7 @@ from rebuild.church.kit.builders import (
     chords,
     diamonds,
 )
+from rebuild.church.kit.faces import Face
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, disc, rectangle, relief
 from rebuild.church.kit.sample_marks import Patch, put_marks
@@ -369,6 +370,59 @@ def roof(stage: Any) -> None:
     made_ = builders.tiled_roof(slopes, ridge=((middle, start, high), (middle, end, high)))
     for side, slope in zip(("right", "left"), made_.slopes, strict=True):
         stage.add(slope, f"Tiles on the {side}")
+
+
+# How high the tiles of the nave are at the right side near the back, from x 5.37 to 9.43 and from
+# y 23.81 to 28.77. The roof sinks there by 9 cm within 3 m.
+_SAGGING = Face(
+    5.37, 23.81, (1.016, 0.9926),
+    (
+        (13471, 12904, 12326, 11764, 11219),
+        (13464, 12915, 12342, 11781, 11233),
+        (13472, 12924, 12358, 11799, 11250),
+        (13464, 12922, 12358, 11804, 11265),
+        (13455, 12917, 12360, 11808, 11270),
+        (13445, 12902, 12348, 11803, 11270),
+    ),
+)  # fmt: skip
+
+
+def sagging_roof(stage: Any) -> None:
+    """A piece of the nave roof that has sunk, and two tiles that are lighter than the others."""
+    start, end, eaves, top = 23.9, 28.7, 9.4, 5.4
+
+    def plane(x: float, y: float) -> tuple[float, float, float]:
+        return x, y, 16.1804 - 0.5408 * x + 0.00695 * y
+
+    outline = [plane(eaves, start), plane(eaves, end), plane(top, end), plane(top, start)]
+    singles = [builders.Single(8.0, 25.7, 1.0), builders.Single(7.1, 27.3, 1.0)]
+    (slope,) = builders.tiled_roof([outline], heights=[_SAGGING], singles=singles).slopes
+    stage.add(slope, "Tiles that have sunk")
+
+
+# How far the moulding on top of the low walls stands out, and how far below the top.
+_LOW_WALL_TOP = (
+    (0.0, -0.185), (0.010, -0.175), (0.014, -0.145), (0.033, -0.115), (0.050, -0.085),
+    (0.076, -0.055), (0.088, -0.025), (0.088, 0.0),
+)  # fmt: skip
+
+
+def low_wall(stage: Any) -> None:
+    """The back end of the low wall on the right side of the nave, with a pier and its corner."""
+    line = (
+        (11.033, 24.9, 11.377), (11.036, 25.9, 11.388), (11.002, 26.5, 11.394),
+        (10.992, 28.0, 11.405), (10.965, 31.0, 11.420), (10.965, 31.75, 11.425),
+    )  # fmt: skip
+    piers = [
+        builders.Pier(1.34, 0.49, 0.097, material=kit.Material.BLUE_PLASTER),
+        builders.Pier(6.85, 0.50, 0.112, behind=0.485, above=0.02),
+    ]
+    white = kit.Material.WHITE_PLASTER
+    made_ = builders.low_wall(line, 0.22, 0.8, _LOW_WALL_TOP, white, piers=piers)
+    for thing, name in zip(
+        (made_.wall, *made_.piers), ("Low wall", "Pier", "Corner block"), strict=True
+    ):
+        stage.add(thing, name)
 
 
 def _wall(
