@@ -1,8 +1,8 @@
 """The lightning conductors of the towers, and the irons in their walls. Runs in Blender only.
 
-Entries 73 to 75, 77, 78 and 211 of the parts list. A conductor is one wire from the rod down to the
-corner beside the nave. It is made in four pieces that meet, because the scan shows some of them
-better than the others.
+Entries 73 to 75, 77, 78, 80, 211 and 223 of the parts list. A conductor is one wire from the rod
+down to the corner beside the nave. It is made in four pieces that meet, because the scan shows some
+of them better than the others.
 """
 
 from collections.abc import Sequence
@@ -13,7 +13,7 @@ from rebuild.church import kit, volumes
 from rebuild.church.kit.faces import curve
 from rebuild.church.kit.objects import joined, made, together
 from rebuild.church.towers.crown import roof_top
-from rebuild.church.towers.measures import Iron, Ledge, Measures, Place, Uneven
+from rebuild.church.towers.measures import Iron, Ledge, Measures, Patch, Place, Uneven
 from rebuild.church.towers.walls import behind, turned
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted, tube
@@ -32,6 +32,9 @@ _SHAFT, _FRIEZE = 10.45, 12.05
 _COLLAR = ((0.022, -0.004), (0.016, 0.006), (0.0095, 0.016), (0.0065, 0.026))  # radius, and out
 _BACK = 0.02  # how far a ledge begins inside the wall
 _WORN = 0.003  # the radius of its edges
+_CORD = 0.004  # the radius of the cord
+# A patch of plaster is made of so many lines each way, and its edge rises by so much for a metre.
+_GRAINS, _GRAIN, _STEEP = 33, 0.002, 1.2
 
 
 def build(site: Site, tower: Measures) -> None:
@@ -64,6 +67,15 @@ def build(site: Site, tower: Measures) -> None:
         thing = made(_ledge(tower, ledge), kit.Material.WHITE_PLASTER)
         shown = f"Edge of plaster {number} on the {name} tower"
         site.add(thing, shown, entry=78, seen="partly seen")
+    for patch in tower.patches:
+        thing = made(_patch(tower, patch), kit.Material.WHITE_PLASTER)
+        shown = f"Plaster below the opening of the {name} tower, {patch.side}"
+        site.add(thing, shown, entry=80, seen="seen")
+    if tower.cord:
+        path = [tuple(place) for place in _by_a_wall(tower, Side.LEFT, tower.cord).tolist()]
+        thing = made(tube("Cord", path, _CORD, 8), kit.Material.PAINTED_METAL)
+        shown = f"Cord out of the left opening of the {name} tower"
+        site.add(thing, shown, entry=223, seen="partly seen")
 
 
 def _pieces(tower: Measures) -> dict[str, Path]:
@@ -186,3 +198,27 @@ def _ledge(tower: Measures, ledge: Ledge) -> Shape:
     rights = ledge.left + shares * (ledge.right - _WORN - ledge.left)
     rings = [section(right, share, 0.0) for right, share in zip(rights, shares, strict=True)]
     return lofted("Ledge", [*rings, section(ledge.right, 1.0, _WORN)])
+
+
+def _patch(tower: Measures, patch: Patch) -> Shape:
+    """The measured heights, less towards the outline. Outside of it all lies inside the wall.
+
+    Its lines follow the outline, so that no edge has steps.
+    """
+    (z0, begins), (z1, ends) = (np.array(edge).T for edge in (patch.begins, patch.ends))
+    along, foot = np.array(patch.foot).T
+    rows, shares = np.array(patch.out, float) / 1000, np.linspace(0, 1, _GRAINS)
+    rings = []
+    for share in shares:
+        lowest = float(np.interp(begins[0] + share * (ends[0] - begins[0]), along, foot))
+        ups = lowest - _GRAIN + shares * (patch.top - lowest + 2 * _GRAIN)
+        left, right = np.interp(ups, z0, begins), np.interp(ups, z1, ends)
+        places = left - _GRAIN + share * (right - left + 2 * _GRAIN)
+        columns = np.array([np.interp(places, patch.across, row) for row in rows])
+        out = [np.interp(up, patch.up, column) for up, column in zip(ups, columns.T, strict=True)]
+        inside = [places - left, right - places, ups - lowest, patch.top - ups]
+        out = np.clip(_STEEP * np.min(inside, axis=0), -_WORN, out)
+        front = list(zip(places, ups, out, strict=True))
+        ring = [(places[0], ups[0], -_BACK), *front, (places[-1], ups[-1], -_BACK)]
+        rings.append(_by_a_wall(tower, patch.side, ring))
+    return lofted("Patch", rings)

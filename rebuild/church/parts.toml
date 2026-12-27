@@ -483,7 +483,7 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [[-12.14, -0.56, 11.56, -6.84, 4.78, 11.81], [6.97, -0.58, 11.36, 12.24, 4.73, 11.54]]
-note = "Nearly flat, covered with mortar and stained. They are seen only from above. A band of the white cornice, 5 to 7 cm wide, stays free at the lip"
+note = "Nearly flat, covered with mortar and stained. They are seen only from above. A band of the white cornice, 5 to 7 cm wide, stays free at the lip. At the front left corner of the left tower and at the front right corner of the right one its white layer is gone, and the cement shows"
 
 [[part]]
 number = 49
@@ -519,7 +519,7 @@ places = [
   [7.69, 3.31, 12.07, 8.39, 3.98, 16.82],
   [10.94, 3.35, 12.06, 11.65, 4, 16.75],
 ]
-note = "Painted like corner stones, 16 at each corner of each tower. The courses go around the corner at one height. The lowest stone is a short one, then long and short ones follow each other, and both grow narrower towards the top. Blue and white differ by 1 mm or less in the median of every face, by 2.3 mm at most, and with either sign. Around each stone runs a groove, 8 to 10 mm wide and 1 to 2 mm deep. The lower joints of the left tower's right back corner and of the right tower's left back corner are hidden, and spaced evenly"
+note = "Painted like corner stones, 16 at each corner of each tower. The courses go around the corner at one height. The lowest stone is a short one, then long and short ones follow each other, and both grow narrower towards the top. Blue and white differ by 1 mm or less in the median of every face, by 2.3 mm at most, and with either sign. Around each stone runs a groove, 1 to 2 mm deep. The points show 26 of the 120 level joints as darker lines, 4 to 14 mm wide, each with its own width, darkness and slope, and more of them on the right tower. The others are too faint for that, so they are built fainter, and how wide and dark each of them is is invented. The lower joints of the left tower's right back corner and of the right tower's left back corner are hidden, and spaced evenly"
 
 [[part]]
 number = 52
@@ -617,6 +617,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-10.52, 0.93, 21.68, -8.45, 2.98, 25.25], [8.75, 0.93, 21.42, 10.8, 2.95, 25.02]]
+note = "Painted a warm cream. A brown line of dirt runs along the lower edge, 5 to 8 cm high, and it is half as bright as the cream above it"
 
 [[part]]
 number = 62
@@ -742,7 +743,7 @@ places = [
   [8.8, 2.43, 15.44, 10.37, 2.55, 15.49],
   [8.95, 2.56, 15.44, 10.33, 2.7, 15.49],
 ]
-note = "Loose boards and squared timbers that lie across the beams. From below they look like bent wires, because one sees only their warped edges. The scan shows their undersides. How thick they are is mostly a guess, and their ends are where they are last seen. Three of them lie higher than the beams, and the small blocks below those are invented. No wire and no rope is seen anywhere in the chambers"
+note = "Loose boards and squared timbers that lie across the beams. From below they look like bent wires, because one sees only their warped edges. The scan shows their undersides. How thick they are is mostly a guess, and their ends are where they are last seen. Three of them lie higher than the beams, and the small blocks below those are invented. No wire and no rope is seen anywhere in the chambers, but a cord hangs out of the left one (223)"
 
 [[part]]
 number = 73
@@ -825,10 +826,10 @@ note = "A field of plaster beside one iron (77) on each tower that comes out of 
 number = 79
 name = "Cracks in the bell chambers"
 region = "towers"
-action = "build"
+action = "leave out"
 seen = "partly seen"
-places = [[-11.55, 1.9, 13.0, -11.42, 2.1, 13.92]]
-note = "Below the opening on the left side"
+places = [[-11.44, 2.04, 13.3, -11.42, 2.07, 13.93]]
+note = "No crack, but a strip without points, 2 to 3 cm wide, below the opening on the left side of the left tower. In one scan it lies at y 2.05 and in the other at y 1.93, so it is the shadow of something in front of the wall: the cord 223. The faint level line at its lower end is the border between these two scans"
 
 [[part]]
 number = 80
@@ -836,8 +837,8 @@ name = "Stains below the openings"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[9.4, -0.02, 13.3, 9.8, 0.12, 13.74], [11.58, 1.95, 13.3, 11.72, 2.25, 13.74]]
-note = "Dark runs of water. They are colour only"
+places = [[9.54, 0.04, 13.57, 9.71, 0.09, 13.72], [11.6, 1.97, 13.57, 11.66, 2.16, 13.72]]
+note = "Dark dirt below the front and the right opening of the right tower. It lies on two uneven patches of plaster that stand out of the wall, by up to 12 mm at the lower right corner of the front one and by 3 to 7 mm on the right side. Perhaps something was fixed there and torn off"
 
 [[part]]
 number = 81
@@ -2498,3 +2499,12 @@ action = "build"
 seen = "partly seen"
 places = [[-9.71, 1.84, 25.87, -9.5, 2.25, 26.66], [9.76, 1.9, 25.89, 9.9, 2.34, 26.46]]
 note = "Sheets of metal 34 cm wide and 55 cm high that turn on the rods between two rings, both cut to one figure. Three scans show them, each at another angle: the left one at 115 degrees twice, the right one at 80, 102 and about 105 degrees from x towards the back. Laid over each other, the points of both draw the same outline. What the figure is cannot be read. Entry 201 left them out as white clumps, perhaps birds. The strip along its lower opening is shown by few points, and the thickness is invented. Their colour is not known, because only sky is behind them, so they are of the metal of the rods"
+
+[[part]]
+number = 223
+name = "Cord out of the left bell chamber"
+region = "towers"
+action = "build"
+seen = "partly seen"
+places = [[-11.46, 1.99, 12.92, -10.6, 2.08, 13.95]]
+note = "It hangs over the sill of the opening on the left side of the left tower, 8 to 10 mm thick, and close to the wall. A thin line of points shows it 8 to 16 mm in front of the wall, and the strip without points beside it is its shadow. It swung in the wind: at 13.27 m it is 7 cm further to the front in the second scan. Its colour is mixed with that of the wall, so a dirty white is a guess. What holds it is not seen, so the part in the chamber is invented, and its lower end too, because the large cornice hides it from 12.98 m down. It may be the lead of a loudspeaker (220)"
