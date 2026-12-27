@@ -108,6 +108,24 @@ bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
 
+CLIMBING = """
+from rebuild.church.kit import stone
+from rebuild.for_blender import attributes
+
+for name, y, below in (("even", 0, None), ("climbing", 3, 0.8)):
+    thing = wall(name, y, worn_plaster.sooty(plaster.WHITE))
+    up = np.array([corner.co.z for corner in thing.data.vertices])
+    stored = {stone.GROWTH: np.full(len(up), 0.05)}
+    if below is not None:
+        # From 1.3 m down the dirt from below begins, and at 0.9 m it covers all.
+        stored[worn_plaster.CLIMBED] = (1.3 - up) / 0.4
+        stored[worn_plaster.GROWTH_BELOW] = np.full(len(up), below)
+    for key, values in stored.items():
+        attributes.write(thing.data, key, "FLOAT", "POINT", values)
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
+
 def in_blender(folder: Path, script: str) -> None:
     path = folder / "script.py"
     path.write_text(BEGIN + script)
@@ -229,3 +247,17 @@ def test_small_flakes_are_upright_and_only_where_the_paint_was_lost(tmp_path: Pa
     assert dark["whole"] < 0.001
     assert 0.01 < dark["chipped"] < 0.25
     assert lean > 1.5
+
+
+def test_dirt_climbs_up_a_panel_to_an_uneven_edge(tmp_path: Path) -> None:
+    in_blender(tmp_path, CLIMBING)
+    even = seen(tmp_path, "even", [0.5, 0.1, 0.1, 1.5, 1.9, 1.9], 100).mean(axis=2)
+    climbing = seen(tmp_path, "climbing", [0.5, 3.1, 0.1, 1.5, 4.9, 1.9], 100).mean(axis=2)
+
+    # The picture begins at 1.9 m. Above it is as clean as without, and below nearly all is dark.
+    assert climbing[:50].mean() == pytest.approx(even[:50].mean(), rel=0.05)
+    assert (climbing[110:] < 0.6 * np.median(even)).mean() > 0.9
+    # Between them is no straight line: the edge goes up and down by some centimetres.
+    dark = climbing[55:105] < 0.75 * np.median(even)
+    height = dark.mean(axis=0) * 50  # centimetres
+    assert 3 < height.std() < 14

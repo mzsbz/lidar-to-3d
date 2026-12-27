@@ -10,10 +10,11 @@ from typing import Any
 import numpy as np
 
 from rebuild.church.kit import Material, cracks, stone, traced, worn_plaster
+from rebuild.church.kit.dirt import along, shares
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.kit.runs import Edge, bodies, places, starts
 from rebuild.church.kit.walls import coated, upright, wall
-from rebuild.church.nave import dirt, middle
+from rebuild.church.nave import middle
 from rebuild.church.nave.walls import corner
 from rebuild.for_blender import attributes
 from rebuild.for_blender.nodes import srgb
@@ -31,7 +32,7 @@ _SOFT = 0.004
 _CELL = 0.13  # small enough for soft tones
 _BEHIND = ((45, 0),)  # how the cover goes on inside the wall, below its first corner
 
-# How much dirt lies on the cover, from 0 to 1, as in `dirt.shares`: metres below its lip, and the
+# How much dirt lies on the cover, from 0 to 1, as in `kit/dirt.py`: metres below its lip, and the
 # share there. Its moulding has 0.17 to 0.55 times the light of the clean corner blocks beside it.
 # Its top is pale. Its inner side is black where the sun reaches it, and only its upper rim is grey.
 _DIRT = ((-0.18, 0.55), (-0.14, 0.54), (-0.10, 0.52), (-0.05, 0.48), (0.0, 0.42))
@@ -91,7 +92,7 @@ def _cover(site: Site) -> None:
     white = Material.WHITE_PLASTER
     cover = coated(shape, count, (white, 0), (Material.CEMENT, top - 1), (white, foot))
     inner = (_INNER,) * (len(edge.top) - len(_TOP_DIRT))
-    dirt.along(cover, dirt.shares(edge, _DIRT, (*_TOP_DIRT, *inner), _GROOVE), 0, 114, _ALONG)
+    along(cover, shares(edge, _DIRT, (*_TOP_DIRT, *inner), _GROOVE), 0, 114, _ALONG)
     site.add(cover, "Cover of the nave's back wall", entry=114, seen="seen")
     files = ["nave-back-cover", "nave-back-cover-inside"]
     dark = cracks.material("Joint in the cover", srgb(86, 77, 72))

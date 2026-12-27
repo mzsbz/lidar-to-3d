@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 
 from rebuild.church.kit import Material
+from rebuild.church.kit.dirt import along, by_height, panels, shares
 from rebuild.church.kit.gutters import gutter
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.kit.runs import Edge, block, bodies, pier, pier_behind, places, starts
@@ -48,7 +49,7 @@ def build(site: Site) -> dict[Side, Tops]:
         thing = coated(shape, 6, (_WHITE, 0), above=_CEMENT)
         hollow = (1, 2, 3) if sign < 0 else (0, 4, 5)
         flat = dirt.LOW_WALL_TOP[side][1]
-        dirt.by_height(thing, dirt.BLOCK, np.isin(np.arange(6), hollow) + 1.0, flat)
+        by_height(thing, dirt.BLOCK, np.isin(np.arange(6), hollow) + 1.0, flat)
         site.add(thing, f"Corner block of the nave, {side}", entry=107, seen="seen")
 
         heights = roof_heights.LEFT if side is Side.LEFT else roof_heights.RIGHT
@@ -65,7 +66,7 @@ def _mouldings(site: Site, side: Side, own: ModuleType, sign: int) -> tuple[Any,
     edges = [Edge(s, r, _INTO, _BELOW) for s, r in _around(side, own.STRING, own.STRING_BACK)]
     at = [places(own.STRING, START, _AROUND), [sign * _CORNER, string]]
     narrow = made(joined("Moulding", bodies("Moulding", edges, at)), _WHITE)
-    dirt.along(narrow, dirt.shares(edges[0], dirt.STRING, (0.2, 0.3), 0.08), 1, 103)
+    along(narrow, shares(edges[0], dirt.STRING, (0.2, 0.3), 0.08), 1, 103)
     site.add(narrow, f"Narrow moulding of the nave, {side}", entry=103, seen="seen")
 
     around = _around(side, own.CORNICE, own.CORNICE_BACK)
@@ -74,8 +75,8 @@ def _mouldings(site: Site, side: Side, own: ModuleType, sign: int) -> tuple[Any,
     shape = joined("Cornice", bodies("Cornice", edges, at))
     *_, top, foot, count = starts(edges)
     broad = coated(shape, count, (_WHITE, 0), (_CEMENT, top - 1), (_WHITE, foot))
-    points = dirt.shares(edges[0], dirt.CORNICE[side], dirt.CORNICE_TOP[side], 0.14)
-    dirt.along(broad, points, 1, 104, dirt.ALONG[side])
+    points = shares(edges[0], dirt.CORNICE[side], dirt.CORNICE_TOP[side], 0.14)
+    along(broad, points, 1, 104, dirt.ALONG[side])
     site.add(broad, f"Cornice of the nave, {side}", entry=104, seen="seen")
     return narrow, broad
 
@@ -83,17 +84,17 @@ def _mouldings(site: Site, side: Side, own: ModuleType, sign: int) -> tuple[Any,
 def _low_wall(site: Site, side: Side, own: ModuleType) -> tuple[Any, list[Any]]:
     """The low wall, and the outer sides of its piers."""
     edge = Edge(side, own.LOW_WALL, own.LOW_WALL_TOP, own.LOW_WALL_FOOT)
-    tables = own.LOW_WALL_TOP.rows, dirt.PANELS[side], dirt.RED[side]
-    also = [row[0] for rows in tables for row in rows]
+    also = [*(row[0] for row in own.LOW_WALL_TOP.rows), *dirt.PANELS[side].places]
     (shape,) = bodies("Low wall", [edge], [places(own.LOW_WALL, START, _LOW_WALL_END, also=also)])
     # Its panels were red. The sun has bleached them, and the moulding over them is white.
     _, second, *_, top, foot, count = starts([edge])
     wall = coated(shape, count, (_WHITE, 0), (_CEMENT, top - 1), (_WHITE, foot))
     flat = dirt.LOW_WALL_TOP[side]
     inner = (dirt.INNER,) * (len(own.LOW_WALL_TOP) - len(flat))
-    points = dirt.shares(edge, dirt.LOW_WALL[side], (*flat, *inner))
-    dirt.along(wall, points, 1, 105, dirt.ALONG[side])
-    dirt.panels(wall, side, [i <= second or i >= foot for i in range(count)])
+    points = shares(edge, dirt.LOW_WALL[side], (*flat, *inner))
+    along(wall, points, 1, 105, dirt.ALONG[side])
+    lips = own.LOW_WALL.corners([corner.co.y for corner in wall.data.vertices])[:, -1, 1]
+    panels(wall, lips, dirt.PANELS[side], [i <= second or i >= foot for i in range(count)])
     site.add(wall, f"Low wall of the nave, {side}", entry=105, seen="seen")
 
     piers = []
@@ -101,16 +102,25 @@ def _low_wall(site: Site, side: Side, own: ModuleType) -> tuple[Any, list[Any]]:
         thing = coated(
             pier("Pier", edge, start, end, proud, _PIER_DEEP), 4, (_WHITE, 0), above=_CEMENT
         )
-        dirt.pier(thing, side, i - 1)
+        _dirt_on_a_pier(thing, side, i - 1)
         site.add(thing, f"Pier of the nave, {side} {i}", entry=106, seen="seen")
         piers.append(thing)
     outer = {start: thing for (start, *_), thing in zip(own.PIERS, piers, strict=True)}
     for i, (start, end, *inwards) in enumerate(own.PIERS_BEHIND, 1):
         thing = made(pier_behind("Pier", edge, start, end, inwards, _BEHIND), _CEMENT)
-        dirt.by_height(thing, ((0.0, dirt.INNER),), np.ones(4), dirt.INNER)
+        by_height(thing, ((0.0, dirt.INNER),), np.ones(4), dirt.INNER)
         name = f"Pier of the nave, {side} {i}, inner side"
         site.add(thing, name, parent=outer[start], seen="seen")
     return wall, piers
+
+
+def _dirt_on_a_pier(thing: Any, side: Side, index: int) -> None:
+    """They are counted from the front. Their ends lie deep in the wall, so that the joints beside
+    them are dark."""
+    upper, foot = dirt.PIERS[side][index]
+    lip = [level for level in dirt.LOW_WALL[side] if level[0] > -0.15]
+    levels = (-0.9, min(1.0, foot + 0.1)), (-0.75, foot), (-0.3, upper), (-0.17, upper), *lip
+    by_height(thing, levels, np.array([2.4, 0.7, 0.7, 2.4]), dirt.LOW_WALL_TOP[side][1])
 
 
 def _around(side: Side, run: object, back: object) -> tuple:

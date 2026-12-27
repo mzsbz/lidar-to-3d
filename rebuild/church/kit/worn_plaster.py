@@ -18,7 +18,7 @@ It is made like the other ones in plaster.py, with what their walls do not have:
   foot fades upwards.
 - `kerb` and `render`, the concrete of the strip around it, smooth and thrown on rough.
 - `sooty`, a white from which the dirt was never washed, at the top of the walls. `RED_LEFT` says
-  where there was a red coat on it.
+  where there was a red coat on it, and `CLIMBED` where the dirt climbs up from below.
 
 Which place has how much of each was read from the scan. How a patch is torn, and where in it the
 small flakes are, is invented.
@@ -125,12 +125,16 @@ _RENDER = replace(
 _SAND = srgb(204, 184, 148)
 _UNDER = srgb(134, 124, 115), srgb(146, 119, 98)  # below its small flakes: old mortar, and a brown
 # Dirt that ran down from the tops of the low walls. The first colour is what a thin film of it
-# leaves of the paint's light, the second a thick crust. In the sun of the photos from the air the
-# lower half of the panels has 0.2 of the light of the paint above it. Seen at y 22 to 31, left.
-_SOOT = srgb(168, 157, 146), srgb(82, 73, 65)
+# leaves of the paint's light, the other two a thick crust, where it is oldest and where the rain
+# still washes it. In the sun of the photos from the air the lower half of the nave's panels has 0.2
+# of the light of the paint above it. Seen at y 22 to 31, left.
+_SOOT = srgb(168, 157, 146), srgb(70, 62, 56), srgb(100, 89, 79)
 # What is left of the red on the panels of the low walls, thin and brown.
 _FADED_RED = srgb(205, 176, 158), srgb(170, 124, 104)
 RED_LEFT = "red_left"
+# Where dirt climbs up a wall from what lies below: how far down a place is, from 0, where it
+# begins, to 1, where it covers all, and how much growth and how much of the red there is then.
+CLIMBED, GROWTH_BELOW, RED_BELOW = "climbed", "growth_below", "red_left_below"
 
 
 @dataclass(frozen=True)
@@ -583,34 +587,53 @@ class _WornWhite(Plaster):
 class _Sooty(Plaster):
     """What the rain runs over at the top of a wall: dirt lies in the grooves of its mouldings and
     ran down in streaks. How much of it there is comes as `stone.GROWTH`, from 0 to 1. `RED_LEFT`
-    says how much is left of a red coat on the white, which stands in upright flecks."""
+    says how much is left of a red coat on the white, which stands in upright flecks. On a panel
+    the dirt climbs up from the ledge below it as well, where it has `GROWTH_BELOW`."""
 
-    def paint(self, rough: Any) -> Any:
-        n = self.n
-        colour = super().paint(rough)
-        left = n.attribute(RED_LEFT)
-        fleck = self.total(
-            self.times(self.clouds(1, 93, 6, 0.66, (17, 17, 4.5), warp=0.2), 0.8),
-            self.times(self.clouds(1.7, 94, 4, 0.55), 0.6),
-            self.times(self.flecks, 0.3),
-        )
-        red = n.mix(n.step(self.mottle, -1.8, 1.8), *_FADED_RED)
-        found = n.step(self.total(fleck, self.between(left, -3.0, 2.6)), -1.4, 1.8, 0.0, 0.9)
-        colour = n.mix(self.times(found, n.step(left, 0.0, 0.08)), colour, red)
-
-        much = n.attribute(stone.GROWTH)
-        ran = self.total(
+    @cached_property
+    def ran(self) -> Any:
+        return self.total(
             self.times(self.clouds(1, 90, 5, 0.6, (6, 6, 1.1)), 0.6),
             self.times(self.clouds(1, 91, 5, 0.62, (27, 27, 3.0)), 0.4),
             self.times(self.clouds(2.6, 92, 5, 0.6), 0.55),
             self.times(self.flecks, 0.2),
         )
+
+    @cached_property
+    def climbed(self) -> Any:
+        """Where the dirt from below is. Its edge goes up and down, in tufts and in longer waves."""
+        n = self.n
+        uneven = self.total(
+            self.times(self.ran, 0.16), self.times(self.clouds(1.3, 103, 4, 0.6), 0.2)
+        )
+        found = n.step(n.add(n.attribute(CLIMBED), uneven), 0.15, 0.85)
+        return self.times(found, n.step(n.attribute(GROWTH_BELOW), 0.0, 0.01))
+
+    def paint(self, rough: Any) -> Any:
+        n = self.n
+        colour = super().paint(rough)
+        left = self.blend(self.climbed, n.attribute(RED_LEFT), n.attribute(RED_BELOW))
+        fleck = self.total(
+            self.times(self.clouds(1, 93, 6, 0.66, (17, 17, 4.5), warp=0.2), 0.8),
+            self.times(self.clouds(1.7, 94, 4, 0.55), 0.6),
+            self.times(self.flecks, 0.3),
+        )
+        # Where most of it is left it lies as an even coat, and deeper.
+        worn = self.total(self.times(self.mottle, 0.55), self.times(self.ran, 0.45))
+        red = n.mix(n.step(self.total(worn, self.between(left, -0.6, 1.1)), -1.8, 1.8), *_FADED_RED)
+        found = n.step(self.total(fleck, self.between(left, -3.0, 2.6)), -1.4, 1.8, 0.0, 0.9)
+        colour = n.mix(self.times(found, n.step(left, 0.0, 0.08)), colour, red)
+
+        much = self.blend(self.climbed, n.attribute(stone.GROWTH), n.attribute(GROWTH_BELOW))
+        ran = self.ran
         some = n.step(much, 0.0, 0.08)
         # First it is a thin film, and only where there is much of it does it turn black.
         film = n.step(self.total(ran, self.between(much, -1.8, 6.0)), -2.2, 2.6, 0.0, 0.95)
         dark = n.step(self.total(ran, self.between(much, -6.0, 4.2)), -2.0, 2.4, 0.0, 0.92)
         colour = n.mix(self.times(film, some), colour, _SOOT[0], "MULTIPLY")
-        return n.mix(self.times(dark, some), colour, _SOOT[1])
+        crust = self.total(self.times(ran, 0.8), self.times(self.flecks, 0.5))
+        crust = n.mix(n.step(crust, 2.0, -2.0), *_SOOT[1:])
+        return n.mix(self.times(dark, some), colour, crust)
 
 
 def sooty(paint: Paint) -> Any:
