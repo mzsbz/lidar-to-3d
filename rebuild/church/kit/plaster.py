@@ -157,21 +157,22 @@ LIGHT_BLUE = replace(
     crack=srgb(170, 168, 175),
     stir=0.6,
 )
-# The two spires. In the same sun they are darker than the white below them, and their red is 1.05
-# times their blue, where that of the white is 0.98 times. It may be a white that has yellowed.
+# The two spires. In the same sun they are darker than the white below them, and against that white
+# their red is 1.05 times their blue and 1.02 to 1.03 times their green. It may be a white that has
+# yellowed.
 CREAM = Paint(
     name="cream",
-    main=srgb(219, 211, 202),
-    second=srgb(214, 208, 201),
-    older=srgb(221, 210, 195),
-    kept=srgb(184, 173, 158),
-    dust=srgb(209, 203, 190),
-    traces=srgb(190, 182, 170),
+    main=srgb(219, 213, 204),
+    second=srgb(214, 209, 202),
+    older=srgb(221, 212, 197),
+    kept=srgb(184, 175, 160),
+    dust=srgb(209, 204, 191),
+    traces=srgb(190, 184, 171),
     dirt=srgb(112, 82, 54),
     slurry=srgb(158, 138, 115),
     lime=srgb(233, 227, 216),
-    line=srgb(198, 190, 178),
-    lip=srgb(230, 222, 209),
+    line=srgb(198, 191, 179),
+    lip=srgb(230, 224, 211),
     crack=srgb(174, 165, 154),
     worn=0.5,
     stir=0.68,

@@ -243,6 +243,9 @@ def test_a_freshly_painted_wall_is_calm_and_keeps_its_hue(tmp_path: Path) -> Non
     assert 0.3 < part < 0.65
     assert 0.86 <= hue["light blue"] <= 0.90
     assert 0.77 < found["light blue"].mean() / found["white"].mean() < 0.85
+    # Cream is no pink: against the white its red is hardly stronger than its green.
+    pink = {name: np.median(colours[:, 0] / colours[:, 1]) for name, colours in found.items()}
+    assert 1.01 < pink["cream"] / pink["white"] < 1.026
 
     def unrest(name: str) -> float:
         low, high = np.percentile(green[name], [2, 98])
