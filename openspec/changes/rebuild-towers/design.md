@@ -237,6 +237,11 @@ Found while building, and dated. The decisions above stay as they were written.
 | 1, the joints between the corner stones (51), 2026-12-27 | They are grooves, 8 to 10 mm wide and 1 to 2 mm deep, all around each stone and on both towers. In colour they show only here and there |
 | 1, the things on the bell beams (72), 2026-12-27 | Boards and squared timbers that lie loose across the beams. Seen from below, each has the same section over its whole length within 3 mm |
 | 1, the rear yoke of the right tower (67), 2026-12-27 | There are four yokes. The boards at y 2.40 to 2.70 are not one of them, as this plan says, but the yoke stands right in front of them, with its back at y 2.29 |
+| 7, the conductors, 2026-12-27 | They have points of their own, not only shadows: nearly all along the bell chambers and the shafts, and in places on the spires and drums. So their way is measured there. Only over the foot of the spire, over the cornices and on the roof does nothing show them |
+| the clamps (75, 211), 2026-12-27 | Seven clamps are seen, four on the left tower and three on the right one, 2 to 4 m apart, and between them the wire hangs free. So only six of the sixteen that the user agreed to are added, three on each spire and drum. The other ten would stand where the scan shows bare wire. The user is told, and can still ask for them |
+| the short irons and level pieces (77, 78), 2026-12-27 | The irons are straight and round, each in a collar of plaster, and stand square to the wall. The level pieces are no irons but edges of plaster, 8 to 12 mm high, where the wall below the side openings was plastered again |
+| the loose wire at the right drum (76), 2026-12-27 | There is none. It is a bubble of the mesh on the edge of the cornice. No line of points lies there from whatever side one looks, so the entry is left out |
+| 7, the valleys of the roofs (57), 2026-12-27 | They are no sharp valleys. Mortar fills them to round troughs, up to 35 cm deep where they meet the drum |
 
 ## Risks / Trade-offs
 

@@ -80,13 +80,13 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 
 ## 5. Gables, spires and irons (`modeller`)
 
-- [ ] 5.1 Build the gabled cornices with their mitres, the roofs behind them, the drums with their cornices, the feet, the spires and the balls (56 to 62).
+- [x] 5.1 Build the gabled cornices with their mitres, the roofs behind them, the drums with their cornices, the feet, the spires and the balls (56 to 62).
   Verify: `nix develop --command uv run python -m rebuild section --of both` at z 18, 19.5, 20.2, 21, 22, 24 and 25.4 on both towers shows both lines within 2 cm where the scan has points, and the medians of both spires are at most 1 cm.
-- [ ] 5.2 Build the rods, the right one with its bent tip, and the loose wire (63, 76), from the points.
+- [x] 5.2 Build the rods, the right one with its bent tip, and the loose wire (63, 76), from the points.
   Verify: `nix develop --command uv run python -m rebuild view --points` of both rods from the front and from the side beside the church, at 600 pixels for each metre.
-- [ ] 5.3 Follow both conductors from the spire down to their ends, from two directions of sight for each stretch, and build them with the seen and the added clamps, the short irons and the level pieces (73 to 75, 77, 78, 211).
+- [x] 5.3 Follow both conductors from the spire down to their ends, from two directions of sight for each stretch, and build them with the seen and the added clamps, the short irons and the level pieces (73 to 75, 77, 78, 211).
   Verify: the report has a table with the stretches: place, how it is seen, and how sure. `nix develop --command uv run python -m rebuild check --region towers --without-pictures` lists these entries as ok.
-- [ ] 5.4 Look for irons that float, end in the air or cut through a wall, look from *straight-on*, *air* and *belfry*, commit and report.
+- [x] 5.4 Look for irons that float, end in the air or cut through a wall, look from *straight-on*, *air* and *belfry*, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region towers --without-pictures` lists all entries but 79 and 80 as ok, and the report shows a cut-out of each clamp's foot on its wall.
 
 ## 6. Marks (`modeller`)
