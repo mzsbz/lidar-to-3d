@@ -16,6 +16,7 @@ from rebuild.church.kit.faces import Face
 from rebuild.views import Side
 
 type Pair = tuple[float, float]
+type Place = tuple[float, float, float]
 
 type Box = tuple[float, float, float, float, float, float]  # x0, y0, z0, x1, y1, z1
 
@@ -233,19 +234,99 @@ class Bells:
 
 
 @dataclass(frozen=True)
-class Roof:
-    """The lips of the four gabled cornices, and how the roof behind them lies between them."""
+class Gables:
+    """The cornices with a tip over each side. All of them have one outline.
 
-    lips: Mapping[Side, Sequence[tuple[float, float, float]]]  # x, how far into the wall, z
-    by: Face  # how far it lies above that, at places of x and y of the church
+    It is counted in millimetres from the wall, and square to a line that runs near the lower edge
+    of its lip. That goes level from the corners to the valleys and slopes up to the tip.
+    """
+
+    outline: tuple[Sequence[Pair], Sequence[Pair]]  # below the lip and its quarter round, and they
+    corners: tuple[float, float, float, float]  # how high the line is there, from the front left
+    lines: Mapping[Side, tuple[Pair, Pair, Pair]]  # to the right and up: valley, tip, valley
+    # To the right, and in millimetres: how much further out it is there, how much further out and
+    # up the upper part is on top of that, and how far above the line the lip ends.
+    strays: Mapping[Side, Sequence[tuple[float, int, int, int, int]]]
 
 
 @dataclass(frozen=True)
 class Eight:
-    """An eight-sided part around the leaning axis."""
+    """An eight-sided part around the leaning axis.
+
+    Its sides are not alike. They count against the clock from the right one, in millimetres.
+    """
 
     rings: Sequence[Pair]  # z, and half its width there
-    sides: tuple[int, ...]  # how much further out each side is, in millimetres, from the right one
+    sides: tuple[int, ...]  # how much further out each side is
+    # The same and how much higher, where the part has a moulded edge.
+    edge: tuple[Pair, ...] = ()
+    edge_from: Pair = (0.0, 0.0)  # z at which nothing of that counts, and from where on all of it
+
+
+@dataclass(frozen=True)
+class DrumEdge:
+    """The cornice of a drum. Each of its eight sides has its own place, from the right one on."""
+
+    outline: Sequence[Pair]  # in millimetres: out from the drum, and up from its lower edge
+    half: tuple[float, ...]  # half the width of the drum there
+    foot: tuple[float, ...]  # z of its lower edge
+    lip: tuple[int, ...]  # how far above that its upper edge is, in millimetres
+
+
+@dataclass(frozen=True)
+class Ball:
+    middle: Place
+    radius: float
+
+
+@dataclass(frozen=True)
+class Rod:
+    """The rod on a ball, along its points. A thinner piece stands in the lower one."""
+
+    lower: Sequence[Place]
+    upper: Sequence[Place]
+    radius: Pair
+
+
+@dataclass(frozen=True)
+class Iron:
+    """A bar in a wall of a tower. Its places are to the right, up, and out from that wall."""
+
+    side: Side
+    way: Sequence[Place]
+    holds: Place | None = None  # where the conductor lies in its eye
+    seen: str = "seen"
+
+
+@dataclass(frozen=True)
+class Conductor:
+    """A lightning conductor, from the rod down to the corner beside the nave.
+
+    On the spire and on the drum it follows one of their eight sides: how far along that, how high
+    and how far from the axis. Below it hangs in front of the back wall: to the right, up, and out.
+    """
+
+    side: int  # its number from the right one on, against the clock
+    spire: Sequence[Place]
+    drum: Sequence[Place]  # from the edge of its cornice to the roof
+    chamber: Sequence[Place]  # from the edge of the gabled cornice down
+    shaft: Sequence[Place]
+    clamps: Sequence[Iron]
+    added: Sequence[float]  # heights on the spire and the drum for clamps that no point shows
+    joint: Sequence[Place] = ()  # the end of a second wire beside it, by the back wall
+    knots: Sequence[float] = ()  # heights on the shaft at which a thin wire is wound around it
+
+
+@dataclass(frozen=True)
+class Ledge:
+    """An edge of plaster that stands out of a wall. Its outer corner is at the lower right."""
+
+    side: Side
+    left: float
+    right: float
+    foot: float
+    top: float
+    out: float
 
 
 @dataclass(frozen=True)
@@ -258,7 +339,14 @@ class Measures:
     mortar: Mortar
     belfry: Belfry
     bells: Bells
-    roof: Roof
+    gables: Gables
+    roof: Face  # how far it lies above the lines between the lips, at places of x and y
     drum: Eight
+    drum_edge: DrumEdge
     foot: Eight  # of the spire
     spire: Eight
+    ball: Ball
+    rod: Rod
+    conductor: Conductor
+    irons: Sequence[Iron]
+    ledges: Sequence[Ledge]

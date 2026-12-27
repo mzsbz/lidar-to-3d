@@ -14,6 +14,7 @@ from rebuild.church import kit
 from rebuild.church.kit.bodies import inset, nearest
 from rebuild.church.kit.objects import joined, made, together
 from rebuild.church.kit.relief import Layer, Pair, relief
+from rebuild.church.towers import gables
 from rebuild.church.towers.measures import ROUND, Measures, Opening, Room, Stones, Uneven
 from rebuild.church.towers.walls import Ends, behind, ends, hollow, plate, ring, square, turned
 from rebuild.for_blender import attributes
@@ -25,7 +26,6 @@ from rebuild.volumes import Shape, box
 _SOFT = 0.006  # the radius of the corners
 _LINING = 0.035  # how thick the plaster in an opening is
 _ARRIS = 0.008  # the radius of its worn edge
-_UNDER = 0.03  # how far the walls end below the upper edge of the gables, inside the roof
 _ROOM = 0.10  # how thick the plaster of the room is, which begins inside the wall
 _SHELL = 0.05  # how thick a ceiling is
 _COUNT = 16  # pieces of a quarter circle
@@ -43,11 +43,7 @@ def build(site: Site, tower: Measures) -> None:
     outlines = {side: _outline(opening) for side, opening in belfry.openings.items()}
     holes = {side: [inset(outline, -_LINING)] for side, outline in outlines.items()}
 
-    lips = {
-        side: [(x, z - _UNDER) for x, _, z in places] for side, places in tower.roof.lips.items()
-    }
-    tops = [places[0][1] for places in lips.values()]
-    peaks = {side: places[1:-1] for side, places in lips.items()}
+    tops, peaks = gables.tops(tower)
     inside = square(room.walls, _ROOM - 0.03)
     shape = ring("Walls", walls, inside, belfry.foot, tops, peaks, holes, soft=_SOFT)
     thing = hollow(shape, kit.Material.WHITE_PLASTER, inside)

@@ -582,7 +582,7 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [[-11.7, -0.25, 17.6, -7.29, 4.21, 19.33], [7.48, -0.22, 17.4, 11.93, 4.19, 19.12]]
-note = "Two crossing ridges that run on to the drum, and four nearly level corners. The points from the air show all of it but lie 5 to 8 cm off. Those from the ground show the parts near the edges"
+note = "Two crossing ridges that run on to the drum, four nearly level corners, and round troughs of mortar where the slopes and the drum meet. The points from the air show all of it but lie 5 to 8 cm off. Those from the ground show the parts near the edges"
 
 [[part]]
 number = 58
@@ -632,8 +632,8 @@ name = "Rods on the spires"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[-9.6, 1.79, 25.6, -9.5, 1.95, 27.44], [9.78, 1.85, 25.35, 9.95, 2.0, 27.27]]
-note = "The tip of the right one is bent"
+places = [[-9.56, 1.81, 25.59, -9.5, 1.9, 27.44], [9.83, 1.9, 25.36, 9.94, 1.96, 27.25]]
+note = "24 mm thick up to z 26.66 and thinner above. The tip of the right one is bent"
 
 [[part]]
 number = 64
@@ -751,12 +751,12 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [
-  [-10.32, 1.96, 21.7, -9.62, 2.66, 25.2],
-  [-10.75, 2.8, 18.2, -10.45, 3.2, 20.4],
-  [-11.13, 3.97, 12.2, -10.95, 4.24, 17.65],
-  [-11.25, 4.44, 4, -10.9, 4.84, 11.67],
+  [-10.67, 1.88, 20.28, -9.52, 3.08, 25.64],
+  [-11.08, 2.98, 17.74, -10.53, 4.22, 20.28],
+  [-11.12, 4.01, 12.17, -11.02, 4.24, 17.74],
+  [-11.23, 4.13, 4.02, -10.92, 4.85, 12.17],
 ]
-note = "Down the back of the spire, the drum, the bell chamber and the shaft. It hangs over the edges of the cornices and stands clear of the walls. Beside the nave it comes closer to them and ends in the corner 4 m above the forecourt, where the scan last shows it. On top of the cornices and at the foot of the spire it is not seen"
+note = "One wire, 9 mm thick, from the foot of the rod over the ball and down the back of the spire, the drum, the bell chamber and the shaft. Its own points show nearly all of it below the cornice of the drum. On the spire the gaps behind it show the way, and some of its points. It hangs over the edges of the cornices, stands 1 to 11 cm clear of the walls and ends in the corner beside the nave 4 m above the forecourt, where the scan last shows it. On top of the cornices, on the roof, at the foot of the spire and at the rod it is not seen. The end of a second wire lies beside it at the foot of the bell chamber, and at z 5.6 a thin wire is wound around it three times"
 
 [[part]]
 number = 74
@@ -765,12 +765,12 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [
-  [9.9, 2.05, 21.5, 10.5, 2.76, 25],
-  [10.65, 2.72, 18.3, 10.92, 3.15, 20.1],
-  [11.1, 3.95, 12, 11.3, 4.28, 17.45],
-  [10.9, 4.36, 3.6, 11.36, 4.75, 11.45],
+  [9.85, 1.92, 20.06, 10.86, 3.13, 25.41],
+  [10.74, 2.99, 17.54, 11.27, 4.19, 20.06],
+  [11.16, 4.02, 12.12, 11.27, 4.22, 17.54],
+  [10.95, 4.08, 3.62, 11.34, 4.81, 12.12],
 ]
-note = "As on the left tower. It stands up to 14 cm clear of the wall of the nave and ends in the corner 3.6 m above the forecourt, where the scan last shows it"
+note = "As on the left tower. It ends 3.6 m above the forecourt. From z 8.25 down to 7.46 two wires lie beside each other, because the upper one was joined to the lower one there"
 
 [[part]]
 number = 75
@@ -778,17 +778,25 @@ name = "Clamps of the lightning conductors"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-11.08, 3.97, 13.12, -10.93, 4.14, 13.35], [11.05, 3.94, 13.36, 11.3, 4.12, 13.48]]
-note = "Only one is seen on each bell chamber. More are on the list as added clamps"
+places = [
+  [-11.08, 3.95, 16.69, -11.05, 4.07, 16.71],
+  [-11.06, 4.01, 13.13, -11.05, 4.15, 13.14],
+  [-10.99, 4.4, 9.01, -10.91, 4.49, 9.03],
+  [-11.02, 4.45, 6.31, -10.91, 4.53, 6.33],
+  [11.18, 3.96, 13.27, 11.25, 4.08, 13.48],
+  [10.98, 4.36, 8.99, 11.06, 4.47, 9.01],
+  [10.96, 4.4, 5.7, 11.09, 4.53, 5.73],
+]
+note = "Bars 1 cm thick, straight out of the bell chamber, and out of the corner beside the nave below. The scan shows four on the left tower and three on the right one, 2 to 4 m apart. The wire has slipped out of the second one of the left tower, whose end stands free. The end of the upper one of the right tower is bent up. Of the two below it one sees what they hold or their foot"
 
 [[part]]
 number = 76
 name = "Loose wire at the drum of the right tower"
 region = "towers"
-action = "build"
+action = "leave out"
 seen = "partly seen"
 places = [[7.8, 1.2, 20.03, 8.12, 1.6, 20.22]]
-note = "It lies on the cornice of the drum"
+note = "No wire, but a bubble of the scan's mesh on the edge of the cornice. No line of points lies there, from whatever side one looks"
 
 [[part]]
 number = 77
@@ -797,21 +805,21 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [
-  [-11.62, 3.02, 13.58, -11.45, 3.2, 13.8],
-  [-11.62, 0.95, 13.53, -11.45, 1.12, 13.75],
-  [11.55, 0.93, 13.38, 11.75, 1.22, 13.72],
-  [11.55, 3.08, 13.38, 11.75, 3.42, 13.72],
+  [-11.55, 3.15, 13.56, -11.41, 3.2, 13.6],
+  [-11.54, 0.98, 13.53, -11.4, 1.02, 13.58],
+  [11.54, 0.94, 13.35, 11.68, 0.98, 13.39],
+  [11.55, 3.07, 13.37, 11.69, 3.11, 13.41],
 ]
-note = "Slanted, on the outer sides. They may have held a board"
+note = "Four round irons, 1 cm thick, straight out of the outer walls, each in a small collar of plaster. The slanting strips beside them in the scan are their shadows, and these say that they are about 11 cm long. They may have held a board"
 
 [[part]]
 number = 78
-name = "Level pieces that stand out below the side openings"
+name = "Edges of plaster below the side openings"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-11.62, 2.88, 13.5, -11.45, 3.35, 13.64], [11.55, 1.9, 13.32, 11.72, 2.3, 13.44]]
-note = "About 10 cm deep. Rests of a rail or of plaster"
+places = [[-11.45, 2.91, 13.54, -11.42, 3.1, 13.62], [11.55, 1.03, 13.35, 11.58, 1.24, 13.47]]
+note = "A field of plaster beside one iron (77) on each tower that comes out of the wall towards its lower right corner, by 12 mm on the left tower and 8 mm on the right one. Nothing level stands out there"
 
 [[part]]
 number = 79
@@ -2360,24 +2368,14 @@ region = "towers"
 action = "build"
 seen = "invented"
 places = [
-  [-9.89, 2.19, 23.81, -9.83, 2.26, 23.86],
-  [-10.16, 2.44, 22.41, -10.09, 2.51, 22.46],
-  [-10.59, 2.94, 19.16, -10.51, 3.02, 19.2],
-  [-11.09, 3.98, 16.22, -11.03, 4.07, 16.28],
-  [-11.09, 4, 14.72, -11.03, 4.07, 14.78],
-  [-11.09, 4.41, 9.72, -11.03, 4.53, 9.78],
-  [-10.99, 4.43, 8.22, -10.93, 4.51, 8.28],
-  [-11.02, 4.45, 6.72, -10.96, 4.53, 6.78],
-  [10.04, 2.3, 23.53, 10.13, 2.39, 23.58],
-  [10.27, 2.53, 22.11, 10.37, 2.63, 22.17],
-  [10.72, 2.94, 18.92, 10.83, 3.05, 18.96],
-  [11.2, 3.96, 16.37, 11.26, 4.01, 16.43],
-  [11.17, 3.97, 14.87, 11.23, 4.04, 14.93],
-  [11.12, 4.36, 9.57, 11.18, 4.46, 9.63],
-  [11.03, 4.37, 8.07, 11.09, 4.49, 8.13],
-  [11.05, 4.39, 6.57, 11.11, 4.53, 6.63],
+  [-9.88, 2.17, 23.82, -9.81, 2.25, 23.84],
+  [-10.14, 2.42, 22.41, -10.07, 2.49, 22.43],
+  [-10.57, 2.93, 19.17, -10.5, 3.01, 19.19],
+  [10.09, 2.19, 23.54, 10.17, 2.27, 23.56],
+  [10.32, 2.46, 22.11, 10.4, 2.54, 22.13],
+  [10.72, 2.94, 18.89, 10.8, 3.02, 18.91],
 ]
-note = "The user agreed to more clamps than the scan shows. One about every metre and a half, eight on each tower, only where the scan shows the conductor"
+note = "The user agreed to more clamps than the scan shows, one about every metre and a half. Three on each tower are left, on the spire and on the drum. Below them the scan shows the real ones (75) and that the wire hangs free between them"
 
 [[part]]
 number = 212

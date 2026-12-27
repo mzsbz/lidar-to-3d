@@ -493,6 +493,56 @@ def test_the_clappers_hang_on_their_bells(tower: Measures) -> None:
     assert top > bell.rim[2] + bell.inside[-1][1]
 
 
+def test_the_gables_rise_from_level_corners(tower: Measures) -> None:
+    gables = tower.gables
+    for number, side in enumerate((Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT)):
+        (_, left), (_, tip), (_, right) = gables.lines[side]
+        ends = gables.corners[number], gables.corners[(number + 1) % 4]
+        assert np.allclose((left, right), ends, atol=0.06)
+        assert 1.4 < tip - (left + right) / 2 < 1.55
+        rights = [right for right, _ in gables.lines[side]]
+        assert np.all(np.diff(rights) > 1.05)
+        assert np.all(np.diff([row[0] for row in gables.strays[side]]) > 0)
+
+
+def test_a_rod_stands_on_its_ball_and_the_ball_on_its_spire(tower: Measures) -> None:
+    ball, rod = tower.ball, tower.rod
+
+    assert abs(tower.spire.rings[-1][0] - ball.middle[2]) < ball.radius
+    assert np.linalg.norm(np.subtract(rod.lower[0], ball.middle)) < ball.radius
+    assert np.linalg.norm(np.subtract(rod.lower[1], ball.middle)) > ball.radius
+    assert rod.upper[0][2] < rod.lower[-1][2]
+
+
+def test_a_conductor_goes_down_without_a_gap(tower: Measures) -> None:
+    wire = tower.conductor
+    for places in (wire.spire, wire.drum, wire.chamber, wire.shaft):
+        assert np.all(np.diff([up for _, up, _ in places]) <= 0)
+    for above, below, gap in (
+        (wire.spire, wire.drum, 0.03),
+        (wire.drum, wire.chamber, 0.8),  # the roof lies between them
+        (wire.chamber, wire.shaft, 0.2),
+    ):
+        assert 0 <= above[-1][1] - below[0][1] < gap
+    # It hangs in front of the bell chamber and never goes into its wall.
+    assert min(out for _, _, out in wire.chamber) > 0.01
+
+
+def test_a_clamp_reaches_from_the_wall_to_the_wire(tower: Measures) -> None:
+    wire = tower.conductor
+    way = np.array([*wire.chamber, *wire.shaft])[::-1]
+    for clamp in wire.clamps:
+        assert clamp.way[0][2] < 0 < clamp.way[-1][2]
+        if clamp.holds is None:
+            continue
+        right, up, out = clamp.holds
+        assert np.interp(up, way[:, 1], way[:, 0]) == pytest.approx(right, abs=0.012)
+        assert np.interp(up, way[:, 1], way[:, 2]) == pytest.approx(out, abs=0.012)
+        assert min(np.linalg.norm(np.subtract(place, clamp.holds)) for place in clamp.way) < 0.003
+    for up in wire.added:
+        assert up > wire.chamber[0][1]  # only where the scan does not show the real ones
+
+
 def test_the_right_tower_is_lower_than_the_left(volumes: Volumes) -> None:
     left, right = volumes.module.LEFT_TOWER, volumes.module.RIGHT_TOWER
 

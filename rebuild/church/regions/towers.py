@@ -4,7 +4,17 @@ Each file of towers/ builds some of them, from the measures of one tower after t
 rebuild/README.md says what these scripts may do.
 """
 
-from rebuild.church.towers import belfry, bells, crown, left, mouldings, right, shaft, windows
+from rebuild.church.towers import (
+    belfry,
+    bells,
+    crown,
+    irons,
+    left,
+    mouldings,
+    right,
+    shaft,
+    windows,
+)
 from rebuild.for_blender.site import Site
 
 
@@ -16,3 +26,4 @@ def build(site: Site) -> None:
         belfry.build(site, tower)
         bells.build(site, tower)
         crown.build(site, tower)
+        irons.build(site, tower)
