@@ -125,7 +125,7 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
   Verify: `nix develop --command uv run python -m rebuild page --since out/parts-before.toml` writes it, and its step `Changes` has a card for 14, 37, 215 and each new or corrected entry of the towers. Look at it at the width of a phone: no picture is empty, cut off or older than the church.
 - [x] 8.8 Go through every scenario of this change's specs and name the test that asserts it. Say in the report which requirements only this machine has proven.
   Verify: the report lists each line that `grep -rn "#### Scenario" openspec/changes/rebuild-towers/specs` prints, with its test.
-- [ ] 8.9 Run the full local gates and the CI variant after everything is committed.
+- [x] 8.9 Run the full local gates and the CI variant after everything is committed.
   Verify: `sh scripts/project.sh gates` exits 0 with no test skipped, `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, and `git diff --stat ba05617 -- src pyproject.toml uv.lock` prints nothing.
 
 ## Workflow follow-up
