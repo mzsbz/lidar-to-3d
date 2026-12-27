@@ -14,8 +14,8 @@ import numpy as np
 from rebuild.church.kit import Material
 from rebuild.church.kit.faces import Face
 from rebuild.church.kit.objects import joined, made
+from rebuild.church.kit.shaping import Place
 from rebuild.church.nave.openings import WINDOW_AT, Mouth, Pair, Way, Window, out_of
-from rebuild.church.nave.shaping import Place
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted, tube
 from rebuild.views import Side

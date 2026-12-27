@@ -18,6 +18,7 @@ from rebuild.church.kit import Material
 from rebuild.church.kit.builders import Bar, Disc
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.kit.relief import Layer, Pair, rectangle, relief
+from rebuild.church.kit.shaping import Out, Place, fine, move
 from rebuild.church.kit.windows import GLASS, HELD, WOOD, panes
 from rebuild.church.nave.openings import (
     DOOR_AT,
@@ -33,7 +34,6 @@ from rebuild.church.nave.openings import (
     inside_door,
     out_of,
 )
-from rebuild.church.nave.shaping import Out, Place, fine, move
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted, tube
 from rebuild.views import Side

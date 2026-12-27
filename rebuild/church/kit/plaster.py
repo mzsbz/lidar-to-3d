@@ -538,12 +538,17 @@ _IN_FRONT = 0.0008  # of the wall
 
 
 def score(
-    walls: Sequence[Any], side: Side, lines: Sequence[Scored], name: str, paint: Paint = RED
+    walls: Sequence[Any],
+    side: Side,
+    lines: Sequence[Scored],
+    name: str,
+    paint: Paint = RED,
+    wide: float = 1.0,
 ) -> Any:
     """The lines as one thing, just in front of the walls, which keep their shape.
 
     It darkens whatever is behind it, paint or mortar, and is clear beside the line. Where there is
-    no wall, there is no line.
+    no wall, there is no line. `wide` is how many times as wide as usual the lines are.
     """
     bpy.context.view_layer.update()
     trees = [_tree(wall) for wall in walls]
@@ -559,7 +564,7 @@ def score(
         middle = np.stack([np.interp(along, length, given[:, i]) for i in range(3)], axis=1)
         is_upright = bool(abs(np.ptp(given[:, 1])) > abs(np.ptp(given[:, 0])))
         # From below to above a level line, and from the left to the right of an upright one.
-        across = np.array([1.0, 0.0] if is_upright else [0.0, 1.0]) * _HALF
+        across = np.array([1.0, 0.0] if is_upright else [0.0, 1.0]) * _HALF * wide
         front = _IN_FRONT + 0.0003 * is_upright
         rows = []
         for sign in (-1, 1):

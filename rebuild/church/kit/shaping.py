@@ -1,4 +1,4 @@
-"""How the parts of an opening get from a flat drawing to their place in a long wall of the nave.
+"""How the parts of an opening get from a flat drawing to their place in a long wall.
 
 A frame or a leaf is first drawn flat: how far along the wall and how high each corner is, as the
 scan has it, and how deep it lies behind its own face. Then it is set on that face, which leans and

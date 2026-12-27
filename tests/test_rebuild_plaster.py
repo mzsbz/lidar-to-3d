@@ -52,6 +52,12 @@ beyond = plaster.Scored(((2.0, 1.5, 1.0), (4.0, 1.5, 1.0)))
 lines = plaster.score([wall, band], Side.RIGHT, [level, upright, beyond], "lines")
 assert [v.co[:] for v in wall.data.vertices] == before
 assert lines.name == "lines"
+wider = plaster.score([wall], Side.RIGHT, [level], "wider", wide=1.5).data
+np.savez(
+    f"{out}/wider.npz",
+    places=np.array([v.co[:] for v in wider.vertices]),
+    across=np.array([value.value for value in wider.attributes["across"].data]),
+)
 mesh = lines.data
 stored = {
     key: np.array([value.value for value in mesh.attributes[key].data])
@@ -176,6 +182,8 @@ def test_scored_lines_lie_just_in_front_of_what_is_seen(tmp_path: Path) -> None:
     assert np.allclose(z[level], 1 + 0.014 * across[level], atol=1e-5)
     assert np.allclose(clear[level], 1 - 0.4 * (y[level] - 0.5), atol=1e-5)
     assert np.allclose(y[upright == 1], 1 + 0.014 * across[upright == 1], atol=1e-5)
+    with np.load(tmp_path / "wider.npz") as arrays:
+        assert np.allclose(arrays["places"][:, 2], 1 + 0.021 * arrays["across"], atol=1e-5)
 
 
 def test_the_paint_drifts_softly_from_one_tint_to_the_next(tmp_path: Path) -> None:

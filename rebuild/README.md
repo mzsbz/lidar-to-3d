@@ -255,7 +255,7 @@ lines = [plaster.Scored(((18.7, 2.14, 0.9), (23.8, 2.17, 0.4)))]  # y, z, how cl
 stage.add(plaster.score([wall], Side.RIGHT, lines, "Lines of the wall"), "Lines of the wall")
 ```
 
-Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well. On another wall than the red one `score` and `crack` need its paint, such as `plaster.score([wall], Side.FRONT, lines, "Lines of the front", plaster.WHITE)`.
+Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well. On another wall than the red one `score` and `crack` need its paint, such as `plaster.score([wall], Side.FRONT, lines, "Lines of the front", plaster.WHITE)`. `wide` makes them wider than those of the long walls.
 
 Paint mostly fades from one tone into the next without a border. An outline would give it one, so such tones are spots that run into each other, and an outline is only for a border that the scan shows:
 
@@ -291,6 +291,8 @@ No wall of the church is flat. These files build bodies whose faces follow measu
 | `kit/walls.py` | `wall`, the same as `slab` for any side of the church; `behind`, which ends such a body just before the face of the wall around the corner; `upright`, which makes an object of it with few faces at its hidden back; `coated`, which makes one of what runs along a wall, with another paint for each part of its outline; `bleached`, which takes the paint of such a thing away all over; `grown`, which stores how much dirt and black growth lies on a body from `kit/runs.py`. Cement and `worn_plaster.sooty` show it |
 | `kit/runs.py` | `Run`, the measured section of a moulding or a low wall at some places along it, and `Edge`, how it goes on inside the wall; `bodies` makes one body of each edge, with a mitre where two meet; `turned` lets the end of a body turn into the wall; `pier` and `block` stand in and at the ends of a low wall, and `pier_behind` on its inner side. The top of an edge can be a `Run` as well, and `places(..., also=…)` takes in the places of its table. NumPy alone |
 | `kit/gutters.py` | `gutter`, the mortar between the lowest tiles and the low wall in front of them, whose top follows a `Face` |
+| `kit/shaping.py` | `Place`, where an opening stands in a side of the church. A frame or a leaf is drawn flat, with its measured places along the wall and up, and `stand` sets it on the leaning `Face`. `fine` gives an outline more corners, so that it can follow a warped face |
+| `kit/cuts.py` | `cut_out`, which takes bodies away from a finished thing, such as a hole or a broken corner, and `dice`, which cuts what one can see of a thing into small faces, so that tones can change across it |
 
 ```python
 from rebuild.church.kit.bodies import plain, slab

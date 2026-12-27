@@ -12,6 +12,11 @@ It is made like the other ones in plaster.py, with what their walls do not have:
 - `bare`, mortar without paint.
 - `rained`, the red of the back wall. Black growth ran down over it from the cover: that is what a
   stain below tone 0.7 is on it, 0 the darkest. From there on it is lime, as on the other walls.
+- `splashed`, the red of the rear wing's low walls: the dirt of the back wall lies along its foot,
+  and the stripes and the lime of the long walls on it. `rolled` is the same, with straight pieces
+  that were painted over in cream and white. `shaded` is for the back wall between them, whose dark
+  foot fades upwards.
+- `kerb` and `render`, the concrete of the strip around it, smooth and thrown on rough.
 - `sooty`, a white from which the dirt was never washed, at the top of the walls. `RED_LEFT` says
   where there was a red coat on it.
 
@@ -85,6 +90,39 @@ _SLAB = replace(
     dust=srgb(105, 103, 105),
     traces=srgb(84, 80, 80),
 )
+# Where the wall was painted over, cream and white. Beside a white frame in the same photo the cream
+# reflects 0.99 times as much red light, 0.90 as much green and 0.65 as much blue, and the white
+# 1.06, 1.02 and 0.99 times. Seen at y 35.7 and 40.7, z 2.9, right of the rear wing.
+_ROLLED = srgb(228, 216, 181), srgb(236, 230, 220)
+_SMUDGE = srgb(122, 98, 82)  # on the cream, at y 42.7, z 3.05
+# The strip around the rear wing. In the shade its face has 0.19, 0.12 and 0.13 times the red, green
+# and blue light of a window frame beside it on the left, and 0.45, 0.37 and 0.33 times where it is
+# cleanest. On the right, in the sun, it has 0.42, 0.25 and 0.19 times that of a frame.
+_KERB = replace(
+    _BARE,
+    name="dirty concrete",
+    main=srgb(122, 106, 102),
+    second=srgb(104, 90, 92),
+    older=srgb(136, 120, 106),
+    kept=srgb(70, 53, 51),
+    dust=srgb(162, 149, 139),
+    traces=srgb(130, 116, 108),
+    dirt=srgb(58, 48, 46),
+    stir=0.8,
+)
+_RENDER = replace(
+    _KERB,
+    name="rough concrete",
+    main=srgb(154, 121, 101),
+    second=srgb(138, 113, 103),
+    older=srgb(166, 129, 100),
+    kept=srgb(96, 70, 56),
+    dust=srgb(176, 156, 140),
+    above=0.7,
+)
+# The pale bands of the back wall of the rear wing reflect 1.15 times as much red light as the paint
+# beside them, 1.65 times as much green and 1.5 times as much blue. Seen at x -6.3 and -3.7.
+_SAND = srgb(204, 184, 148)
 _UNDER = srgb(134, 124, 115), srgb(146, 119, 98)  # below its small flakes: old mortar, and a brown
 # Dirt that ran down from the tops of the low walls. The first colour is what a thin film of it
 # leaves of the paint's light, the second a thick crust. In the sun of the photos from the air the
@@ -156,6 +194,11 @@ class _Flaked(Plaster):
     cement = 0.45
     curled = 0.25  # the scan shows hardly any on this wall
     proud = 0.35
+    even = 0.35  # how much of the orange lies evenly, and not in patches
+    ran = 0.3  # how far the rain drew the orange out into streaks
+    seams = 0.26  # how dark the dirt is that gathered where the mortar ends
+    deep = 0.75  # how much of a deep red looks through the orange
+    shreds = 1.0  # how much of the lime is left where it is thinnest, by its tone
 
     # --- colours
 
@@ -164,16 +207,16 @@ class _Flaked(Plaster):
         colour = super().paint(rough)
         # A patch is 20 to 60 cm large, and water washed its border a little downwards.
         torn = self.clouds(2.3, 61, 7, 0.62, warp=0.35)
-        torn = self.total(torn, self.times(self.brush, 0.3), self.times(self.flecks, 0.12))
+        torn = self.total(torn, self.times(self.brush, self.ran), self.times(self.flecks, 0.12))
         # Between the patches a part of it is left everywhere.
-        left = n.mix(0.35, self._left("coat_orange", torn, 1.0), n.attribute("coat_orange"))
+        left = n.mix(self.even, self._left("coat_orange", torn, 1.0), n.attribute("coat_orange"))
         tone = self.total(self.clouds(3.3, 62, 4, 0.55), self.times(self.brush, 0.5))
         orange = n.mix(n.step(tone, -1.6, 1.9), *_ORANGE)
         orange = self.scale(orange, n.add(1, self.times(n.attribute("tint_light"), 0.16)))
         orange = self.scale(orange, n.add(1, self.times(self.clouds(9, 13, 4, 0.55), 0.03)))
         # In some places a deep red looks through.
         gone = self.total(self.clouds(3.1, 69, 7, 0.6, warp=0.3), self.times(self.flecks, 0.2))
-        orange = n.mix(n.step(gone, 0.75, 1.9, 0.0, 0.75), orange, _WASHED)
+        orange = n.mix(n.step(gone, 0.75, 1.9, 0.0, self.deep), orange, _WASHED)
         # It is a thin coat, so what is below shows in the hollows of the grain.
         thin = n.step(self.total(self.flecks, self.grain), -2.6, 0.4, 0.62, 0.93)
         colour = n.mix(self.times(left, thin), colour, orange)
@@ -226,7 +269,7 @@ class _Flaked(Plaster):
         rim = self.times(n.math("ABSOLUTE", n.subtract(share, 0.45)), 2.2)
         near = n.step(n.math("ABSOLUTE", self.depth(Mark.REPAIR)), 0.035, 0.012)
         seam = self.times(n.step(rim, 0.95, 0.1), near)
-        seam = self.times(seam, n.step(self.clouds(2.7, 68, 4, 0.6), -0.6, 1.2, 0.02, 0.26))
+        seam = self.times(seam, n.step(self.clouds(2.7, 68, 4, 0.6), -0.6, 1.2, 0.02, self.seams))
         found = n.mix(self.times(share, n.subtract(1, wash)), colour, mortar)
         return self.scale(found, n.subtract(1, seam))
 
@@ -306,8 +349,9 @@ class _Flaked(Plaster):
         left = self.total(self.clouds(16, 77, 6, 0.66), self.times(self.flecks, 0.5))
         left = n.step(left, -2.2, -0.3, 0.15, 0.95)
         share = self.times(n.step(torn, 0.0, 0.004), left)
-        tone = n.step(n.attribute(f"{Mark.WRITING}_tone"), 0.4, 1.0, 0.7, 1.0)
-        return n.mix(share, colour, self.scale(WHITE.lime, tone))
+        kind = n.attribute(f"{Mark.WRITING}_tone")
+        share = self.times(share, n.step(kind, 0.4, 0.6, self.shreds, 1.0))
+        return n.mix(share, colour, self.scale(WHITE.lime, n.step(kind, 0.4, 1.0, 0.7, 1.0)))
 
     # --- shape
 
@@ -342,6 +386,10 @@ class _Flaked(Plaster):
 class _Rained(_Flaked):
     """The red with the black runs that begin at the cover of the back wall."""
 
+    torn_dirt = 0.022  # metres, how far the border of splashed dirt wanders
+    soft_dirt = 0.085  # metres, how far a stain fades on both sides of its border at most
+    least = 0.68  # how much of the growth lies where it is thinnest
+
     def repaired(self, colour: Any, share: Any) -> Any:
         """The growth lies on the mortar as well."""
         kind = self.n.attribute(f"{Mark.STAIN}_tone")
@@ -369,10 +417,10 @@ class _Rained(_Flaked):
             splashed, self.clouds(1, 95, 5, 0.6, (9, 9, 0.9)), self.clouds(5, 97, 5, 0.6, warp=0.3)
         )
         fine = self.blend(splashed, self.clouds(1, 96, 5, 0.62, (33, 33, 2.6)), self.mottle)
-        soft = self.between(n.attribute(f"{Mark.STAIN}_edge"), 0.006, 0.085)
+        soft = self.between(n.attribute(f"{Mark.STAIN}_edge"), 0.006, self.soft_dirt)
         torn = self.total(
             self.depth(Mark.STAIN),
-            self.times(long, self.between(splashed, 0.010, 0.022)),
+            self.times(long, self.between(splashed, 0.010, self.torn_dirt)),
             self.times(fine, 0.003),
         )
         share = n.step(torn, self.times(soft, -0.85), soft)
@@ -380,10 +428,105 @@ class _Rained(_Flaked):
             self.times(long, 0.55), self.times(fine, 0.4), self.times(self.flecks, 0.25)
         )
         much = n.step(n.attribute(f"{Mark.STAIN}_tone"), 0.0, 0.7, 0.98, 0.16)
-        much = self.times(much, n.step(run, -2.0, 1.2, 0.68, 1.05))
+        much = self.times(much, n.step(run, -2.0, 1.2, self.least, 1.05))
         dark = n.mix(n.step(self.mottle, -1.8, 1.8), *_GROWTH)
         dark = n.mix(splashed, dark, _SPLASHED)
         return n.mix(self.times(share, much), colour, dark)
+
+
+class _Splashed(_Rained):
+    """The low walls of the rear wing. Dirt from the ground lies along their foot, over the paint
+    and the repairs, and what was brushed onto the red is the same as on the long walls."""
+
+    even = 0.8
+    ran = 0.0
+    seams = 0.1
+    deep = 0.3
+    shreds = 0.45
+    torn_dirt = 0.012
+    least = 0.9
+
+    def __init__(self, *arguments: Any) -> None:
+        """The scan shows hardly any streaks on these walls, but soft clouds."""
+        super().__init__(*arguments)
+        cloudy = self.clouds(4.4, 100, 5, 0.6)
+        self.brush = self.total(self.times(self.brush, 0.3), self.times(cloudy, 0.7))
+
+    def paint(self, rough: Any) -> Any:
+        """Where a faded area has a tone below 0.09, a deep red lies on the orange as well."""
+        n = self.n
+        deep = self.inside(Mark.FADED, (0.004, 0.02), (0.004, 0.03))
+        deep = self.times(deep, n.step(n.attribute(f"{Mark.FADED}_tone"), 0.095, 0.085))
+        return n.mix(self.times(deep, 0.65), super().paint(rough), self.of.kept)
+
+    def mortar(self) -> Any:
+        """The lighter it is, the more yellow sand is in it."""
+        sand = self.n.step(self.batch(), 0.0, 0.8, 0.15, 0.45)
+        return self.n.mix(sand, super().mortar(), _SAND)
+
+    def written(self, colour: Any) -> Any:
+        return _Flaked.written(self, colour)
+
+
+class _Shaded(_Splashed):
+    """The lower back wall. Its dark foot has no tufts, but fades upwards over 25 cm."""
+
+    torn_dirt = 0.006
+    soft_dirt = 0.15
+
+
+class _Rolled(_Splashed):
+    """The red with straight pieces that were painted over with a roller."""
+
+    def written(self, colour: Any) -> Any:
+        """Such a piece is writing with a sharp edge. Tone 0.4 is the cream and 1 the white. There a
+        faded area is a yellower coat, and a stain lies on top."""
+        n = self.n
+        torn = self.total(
+            self.depth(Mark.WRITING),
+            self.times(self.clouds(24, 86, 5, 0.62), 0.0025),
+            self.times(self.trowel, 0.002),
+        )
+        tone = n.attribute(f"{Mark.WRITING}_tone")
+        rolled = self.times(
+            n.step(tone, 0.36, 0.38), n.step(n.attribute(f"{Mark.WRITING}_edge"), 0.22, 0.18)
+        )
+        share = self.times(n.step(torn, -0.0015, 0.0025), rolled)
+        yellow = self.times(
+            self.inside(Mark.FADED, (0.006, 0.03), (0.006, 0.05)),
+            n.attribute(f"{Mark.FADED}_tone"),
+        )
+        # The roller left it a little thinner here and there, and dust lies in its grain.
+        cloudy = self.total(self.clouds(1.7, 87, 4, 0.55), self.times(self.brush, 0.4))
+        white = self.total(n.step(tone, 0.4, 1.0), self.times(cloudy, 0.07))
+        paint = n.mix(n.subtract(white, self.times(yellow, 0.75)), *_ROLLED)
+        paint = self.scale(paint, n.step(self.total(cloudy, self.flecks), -3.4, 0.6, 0.93, 1.0))
+        cover = n.step(self.total(self.flecks, self.times(self.grain, 0.7)), -3.6, -1.6, 0.85, 0.99)
+        colour = n.mix(rolled, super().written(colour), colour)
+        colour = n.mix(self.times(share, cover), colour, paint)
+        dirty = self.times(self.inside(Mark.STAIN, (0.004, 0.02), (0.004, 0.05)), share)
+        much = n.step(n.attribute(f"{Mark.STAIN}_tone"), 0.1, 0.6, 0.5, 0.1)
+        return n.mix(self.times(dirty, much), colour, _SMUDGE)
+
+
+class _Render(Plaster):
+    """Concrete that was thrown on. Its grains are 5 to 25 mm large where `plaster.Tint.rough` is 1,
+    and it is smooth where that is 0. Seen at y 41.5 to 45.5 right of the rear wing."""
+
+    def paint(self, rough: Any) -> Any:
+        """Its grains are dark and light, and dust lies between them."""
+        n = self.n
+        speckle = self.total(
+            self.clouds(105, 98, 4, 0.7), self.times(self.clouds(29, 99, 3, 0.5), 0.35)
+        )
+        change = n.step(speckle, -2.0, 2.0, -0.36, 0.42)
+        return self.scale(super().paint(rough), n.add(1, self.times(rough, change)))
+
+    def scaled(self) -> Any:
+        return self.total(
+            self.times(self.clouds(80, 88, 5, 0.7), 0.0010),
+            self.times(self.clouds(24, 89, 3, 0.5), 0.0006),
+        )
 
 
 class _WornWhite(Plaster):
@@ -483,6 +626,31 @@ def flaked() -> Any:
 def rained() -> Any:
     """The red of the back wall."""
     return _once(replace(_FLAKED, name="rained red"), _Rained)
+
+
+def splashed() -> Any:
+    """The red of the low walls of the rear wing."""
+    return _once(replace(_FLAKED, name="splashed red"), _Splashed)
+
+
+def rolled() -> Any:
+    """The same on the right, where pieces are painted over."""
+    return _once(replace(_FLAKED, name="painted over red"), _Rolled)
+
+
+def shaded() -> Any:
+    """The red of the back wall of the rear wing."""
+    return _once(replace(_FLAKED, name="shaded red"), _Shaded)
+
+
+def kerb() -> Any:
+    """The strip around the rear wing on the left and at the back."""
+    return _once(_KERB, _Render)
+
+
+def render() -> Any:
+    """The same strip on the right, where the sun reaches it."""
+    return _once(_RENDER, _Render)
 
 
 def worn_white() -> Any:

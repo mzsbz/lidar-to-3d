@@ -6,6 +6,8 @@ Where each colour comes from:
   them, where they are mixed with the dark behind them
 - grey metal: the same bars in the scan's points. They have 0.33, 0.31 and 0.34 times the light of
   the white ring around them
+- old rust: the clamps of the rear wing's drain pipes. Beside the white pipes they have a fifth of
+  the light in the red, and an eighth in the green and in the blue
 - bronze: the front bell of the left tower. It hangs in the shade, so all that is sure is that it is
   dark and brown.
 
@@ -55,6 +57,27 @@ def grey() -> Any:
     colour = s.shaken(colour, s.times(mottle, 0.05), s.times(grain, 0.04))
     height = s.total(s.times(mottle, 0.00008), s.times(grain, 0.00002))
     n.finish(colour, 0.7, n.bump(height, 1.0), Metallic=0.0, Specular_IOR_Level=0.3)
+    return result
+
+
+def rust() -> Any:
+    """Iron that was never painted, or whose paint is long gone."""
+    name = "Old rust"
+    result = bpy.data.materials.get(name)
+    if result is not None:
+        return result
+    result = bpy.data.materials.new(name)
+    s = Patterns(result)
+    n = s.n
+    patch = s.clouds(9, 331, 6, 0.6)
+    mottle = s.clouds(70, 332, 6, 0.66)
+    grain = s.clouds(320, 333, 2, 0.5)
+    colour = n.mix(n.step(patch, -2.0, 2.0), srgb(114, 87, 75), srgb(88, 69, 61))
+    dust = s.total(patch, s.times(mottle, 0.7))
+    colour = s.veil(colour, srgb(142, 118, 104), dust, 0.6, 3.0, 0.5)
+    colour = s.shaken(colour, s.times(mottle, 0.06), s.times(grain, 0.05))
+    height = s.total(s.times(mottle, 0.0001), s.times(grain, 0.00003))
+    n.finish(colour, 0.92, n.bump(height, 1.0), Specular_IOR_Level=0.2)
     return result
 
 
