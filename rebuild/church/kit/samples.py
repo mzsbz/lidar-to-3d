@@ -74,6 +74,13 @@ SAMPLES: list[Sample] = [
             300,
         ),
     ),
+    Sample(
+        "flaked-wall",
+        "The same wall where its red scales off",
+        Camera("flaked-wall", (12.35, 19.85, 3.35), (10.81, 20.6, 3.8), 40, (1500, 1100)),
+        red_wall.flaked,
+        View("flaked-wall", Side.RIGHT, Box.of([10.4, 19.55, 3.0, 12.4, 21.5, 4.65]), 500),
+    ),
     _of_a_plaster(
         "white-plaster", "White plaster of the front", (2.5, -0.1, 3.3, 5.3, 0.2, 5.4), 400,
         (5.6, -2.4, 4.0), (3.95, 0.0, 4.35),

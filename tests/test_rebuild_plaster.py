@@ -143,6 +143,36 @@ for i, tone in enumerate((0.5, 0.75, 0.9)):
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
+FLAKES = """
+for name, y, material in (("usual", 0, kit.material(kit.Material.RED_PLASTER)),
+                          ("flaked", 3, plaster.flaked())):
+    along = np.linspace(y, y + 2, 21)
+    corners = [(1, a, z) for z in np.linspace(0, 2, 21) for a in along]
+    faces = [(i * 21 + k, i * 21 + k + 1, i * 21 + k + 22, i * 21 + k + 21)
+             for i in range(20) for k in range(20)]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(corners, [], faces)
+    wall = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(wall)
+    wall.data.materials.append(material)
+    plaster.tint([wall], Side.RIGHT, [plaster.Tint(y + 1, 1, 3, 3, rough=1)])
+assert plaster.flaked() is plaster.flaked()
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
+WORN = """
+for name, y, material in (("usual", 0, kit.material(kit.Material.WHITE_PLASTER)),
+                          ("worn", 3, plaster.worn_white())):
+    wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
+    wall.data.materials.append(material)
+    sliver = ((y + 0.494, 0.8), (y + 0.506, 0.8), (y + 0.506, 1.2), (y + 0.494, 1.2))
+    run = ((y + 1.2, 0.7), (y + 1.8, 0.7), (y + 1.8, 1.3), (y + 1.2, 1.3))
+    found = (Outline(1, Mark.REPAIR, 7, Seen.SEEN, sliver, tone=0.7, edge=0.17),
+             Outline(2, Mark.STAIN, 7, Seen.SEEN, run, tone=0.45, edge=0.4))
+    marks.put([wall], Wall(name, Side.RIGHT, found))
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
 COLOURS = """
 for name, y in (("white", 0), ("blue", 3), ("cream", 6), ("red", 9)):
     wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
@@ -277,6 +307,57 @@ def test_the_streaks_of_a_stain_run_down_or_across(tmp_path: Path) -> None:
 
     assert lean["down"] > 1.5
     assert lean["across"] < 1 / 1.5
+
+
+def test_the_long_flakes_of_the_nave_climb_to_the_right(tmp_path: Path) -> None:
+    in_blender(tmp_path, FLAKES)
+    lean, length = {}, {}
+    for name, start in (("usual", 0), ("flaked", 3)):
+        view = View(name, Side.RIGHT, Box.of([0.5, start, 0, 1.5, start + 2, 2]), 200)
+        path = tmp_path / f"{name}.png"
+        drawings.render(tmp_path / "walls.blend", [Shot(view, Light.OVERCAST, path)])
+        with Image.open(path) as picture:
+            # In pixels of 2 cm, because the ledges are to be judged and not the grain.
+            grey = np.asarray(picture.convert("L").resize((100, 100), Image.Resampling.BOX), float)
+        # Which way the picture changes: hardly along a ledge, and much across it.
+        down, across = np.gradient(grey)
+        both = np.array([[(across**2).mean(), (across * down).mean()],
+                         [(across * down).mean(), (down**2).mean()]])  # fmt: skip
+        least, most = np.linalg.eigvalsh(both)
+        way = np.linalg.eigh(both)[1][:, 0]  # to the right, and down
+        lean[name] = np.degrees(np.arctan(-way[1] / way[0]))
+        length[name] = np.sqrt(most / least)
+
+    # The usual ledges climb a little too, but they are hardly longer than high.
+    assert 20 < lean["flaked"] < 50
+    assert lean["flaked"] > lean["usual"] + 8
+    assert length["flaked"] > 1.05 * length["usual"]
+
+
+def test_worn_white_paint_flakes_in_slivers_and_rust_runs_over_it(tmp_path: Path) -> None:
+    in_blender(tmp_path, WORN)
+    left, edge, hue = {}, {}, {}
+    for name, start in (("usual", 0), ("worn", 3)):
+        view = View(name, Side.RIGHT, Box.of([0.5, start + 0.4, 0.9, 1.5, start + 0.6, 1.1]), 500)
+        area = View(name, Side.RIGHT, Box.of([0.5, start + 1, 0.8, 1.5, start + 1.6, 1.2]), 100)
+        paths = tmp_path / f"{name}.png", tmp_path / f"{name}-run.png"
+        shots = [Shot(v, Light.OVERCAST, p) for v, p in zip((view, area), paths, strict=True)]
+        drawings.render(tmp_path / "walls.blend", shots)
+        with Image.open(paths[0]) as picture:
+            row = np.median(np.asarray(picture.convert("L"), float), axis=0)
+        paint = np.median(row[10:25])
+        left[name] = row[48:52].mean() / paint  # in the middle of the sliver, which is 12 mm wide
+        edge[name] = row[62:66].mean() / paint  # 7 mm beside it
+        with Image.open(paths[1]) as picture:
+            colours = np.asarray(picture.convert("RGB"), float)
+        red, _, blue = (np.median(colours[:, 40:], axis=(0, 1))
+                        / np.median(colours[:, :12], axis=(0, 1)))  # fmt: skip
+        hue[name] = red / blue
+
+    # The mortar shows across the whole sliver, and the paint is whole again just beside it.
+    assert left["worn"] < 0.85 < left["usual"]
+    assert edge["worn"] > 0.97
+    assert hue["worn"] > 1.1 * hue["usual"]
 
 
 def test_a_smear_is_a_film_that_gets_thinner_and_never_lime(tmp_path: Path) -> None:
