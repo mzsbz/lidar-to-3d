@@ -64,13 +64,13 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 3. Right side of the nave (`modeller`)
 
-- [ ] 3.1 Trace the whole wall in `outlines/nave-right.toml`: repairs, stains, cracks, scored lines, dark foot and flaked paint (design 1 and 11). Old numbers stay.
+- [x] 3.1 Trace the whole wall in `outlines/nave-right.toml`: repairs, stains, cracks, scored lines, dark foot and flaked paint (design 1 and 11). Old numbers stay.
   Verify: `nix develop --command uv run python -m rebuild outlines rebuild/church/outlines/nave-right.toml` draws them over the scan. The report counts them, says which are in doubt, and what of the program's 128 proposals was left out and why.
-- [ ] 3.2 Finish the wall: foot band, stripes, grey strip at the tower, round mouths, small hole, soft tones and marks, with longer, slanting ledges where the red flakes (82, 84 to 88, 90 and 212, the right ones). Add the sample of that flaking.
+- [x] 3.2 Finish the wall: foot band, stripes, grey strip at the tower, round mouths, small hole, soft tones and marks, with longer, slanting ledges where the red flakes (82, 84 to 88, 90 and 212, the right ones). Add the sample of that flaking.
   Verify: `nix develop --command uv run python -m rebuild view --of rebuild` of the whole wall beside the scan, and `nix develop --command uv run python -m rebuild samples --twice` finds no difference. No mark looks drawn with a pen or like crumpled paper, and no two are alike.
-- [ ] 3.3 Build the five windows with frames, slabs, spouts and railings, the round window and the two doors with frames, leaves, fans and bars, each in its own condition (91 to 99 and 102, the right ones).
+- [x] 3.3 Build the five windows with frames, slabs, spouts and railings, the round window and the two doors with frames, leaves, fans and bars, each in its own condition (91 to 99 and 102, the right ones).
   Verify: `nix develop --command uv run python -m rebuild view` of all five windows and both doors at 200 pixels for each metre beside the scan: the same panes are light, and rust, dents and missing pieces are where the scan has them.
-- [ ] 3.4 Check, look from *right-side* and *main* overcast and in the late afternoon, commit and report.
+- [x] 3.4 Check, look from *right-side* and *main* overcast and in the late afternoon, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region nave --without-pictures` finds every thing on this wall with a median of at most 1 cm or an explained reason, and `nix develop --command uv run python -m rebuild film --only right-side main` lies beside the scan. The report gives the wall's triangles.
 
 ## 4. Left side of the nave (`modeller`)

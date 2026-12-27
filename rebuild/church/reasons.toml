@@ -89,3 +89,97 @@ why = "Only the air shows this mortar, in a gap about 20 cm wide. Its points lie
 check = "distance"
 entry = 150
 why = "Only the air shows this mortar, in a gap 15 to 20 cm wide. Its points lie 1.5 cm above and below a smooth surface, and the one that was built goes through their middle: the median of every 3 m is 6 mm off or less."
+
+# The long wall of the nave on the right, with its openings. Behind its face the scan has single points
+# here too, and sections at y 15.9, 17.95, 22.7 and 26.85 and at z 4.9, 6.0 and 8.1 show them. The left
+# wall is not built in detail yet, so these are about the right one alone.
+
+[[reason]]
+check = "thin surface"
+entry = 82
+facing = "back"
+why = "These are the edges of the holes for the windows and the doors, hidden by their frames, and the end of the wall inside the corner of the building. The points are single ones inside the masonry, half of them more than 9 cm behind the face of the wall, and none lies before it."
+
+[[reason]]
+check = "thin surface"
+entry = 82
+facing = "front"
+why = "These are the edges of the holes for the windows and the doors, hidden by their frames. The points are single ones inside the masonry, half of them more than 5 cm behind the face of the wall, and none lies before it."
+
+[[reason]]
+check = "thin surface"
+entry = 82
+facing = "left"
+why = "Nobody sees the inner face of the wall, and no scanner stood in the nave. The points are single ones inside the masonry and in the closed room, 44 to 85 cm behind the outer face."
+
+[[reason]]
+check = "thin surface"
+entry = 82
+facing = "down"
+why = "These are the upper edges of the holes for the windows, hidden by their frames. The points are single ones inside the masonry, half of them more than 4 cm behind the face of the wall, and none lies before it."
+
+[[reason]]
+check = "thin surface"
+entry = 82
+facing = "up"
+why = "These are the top of the wall, which lies under the cornice, and the lower edge of the hole for the round window, hidden by its ring. The points are single ones inside the masonry, half of them more than 23 cm behind the face of the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 84
+facing = "up"
+why = "The band stands 2 to 5 cm before the wall and goes on inside it. The points lie above the hidden part of its upper edge: single ones inside the masonry, 2 to 8 cm behind the face of the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 84
+facing = "left"
+why = "The back of the band lies inside the wall. The points are single ones inside the masonry, 2 to 16 cm behind its face."
+
+[[reason]]
+check = "thin surface"
+entry = 91
+facing = "back"
+why = "These are the outer edges of the frames, inside the wall. The points are single ones in the masonry and the plaster, 1 to 12 cm behind the face of the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 91
+facing = "front"
+why = "These are the outer edges of the frames, inside the wall. The points are single ones in the masonry and the plaster, 2 to 8 cm behind the face of the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 91
+facing = "left"
+why = "Nobody sees the backs of the frames, and how deep they are is a guess. The points are single ones in the closed room and the masonry, 33 to 49 cm behind the face of the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 91
+facing = "up"
+why = "These are the upper edges of the frames, inside the wall. The points are single ones in the masonry and the plaster, 3 to 7 cm behind the face of the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 93
+facing = "up"
+why = "The scan shows no top on the slabs: from the ground their lips hide it. In the sections the scan runs from the lip straight to the foot of the railing, and the points are single ones inside the slab and between the bars. The top was laid level with the upper edge of the lip."
+
+[[reason]]
+check = "thin surface"
+entry = 102
+facing = "back"
+why = "This is the outer edge of the ring, inside the wall. The points are single ones in the masonry, 3 to 18 cm behind the face of the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 102
+facing = "front"
+why = "This is the outer edge of the ring, inside the wall. The points are single ones in the masonry, 3 to 9 cm behind the face of the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 102
+facing = "left"
+why = "Nobody sees the back of the ring and of the panes. The points are single ones inside the masonry and behind the glass, 2 to 17 cm behind the face of the wall."
