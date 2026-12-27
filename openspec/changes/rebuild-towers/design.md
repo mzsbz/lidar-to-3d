@@ -236,7 +236,7 @@ Found while building, and dated. The decisions above stay as they were written.
 | 6, the cement beside the right tower, 2026-12-27 | There is none on the wall of the front. The points there have the colour of the wall, and what looked like cement in the mesh belongs to the tower's own narrow side. The scored lines on that wall are real |
 | 1, the joints between the corner stones (51), 2026-12-27 | They are grooves, 8 to 10 mm wide and 1 to 2 mm deep, all around each stone and on both towers. In colour they show only here and there |
 | 1, the things on the bell beams (72), 2026-12-27 | Boards and squared timbers that lie loose across the beams. Seen from below, each has the same section over its whole length within 3 mm |
-| 1, the rear yoke of the right tower (67), 2026-12-27 | There are four yokes. The boards at y 2.40 to 2.70 are not one of them, as planned, but behind them stands the yoke, with its back at y 2.29 |
+| 1, the rear yoke of the right tower (67), 2026-12-27 | There are four yokes. The boards at y 2.40 to 2.70 are not one of them, as this plan says, but the yoke stands right in front of them, with its back at y 2.29 |
 
 ## Risks / Trade-offs
 

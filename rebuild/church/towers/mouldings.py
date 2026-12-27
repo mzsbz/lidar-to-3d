@@ -1,8 +1,8 @@
 """What runs around the towers: the plinths' edges, the narrow mouldings, the large cornices.
 
-Runs in Blender only. Entries 40, 45, 47 and 48 of the parts list. Each goes around all four sides
-of its tower. Towards the nave one sees a few centimetres of it beside the front wall, and of the
-large cornice what returns over that of the front.
+Runs in Blender only. Entries 40, 45, 47, 48, 50 and 55 of the parts list. Each goes around all four
+sides of its tower. Towards the nave one sees a few centimetres of it beside the front wall, and of
+the large cornice what returns over that of the front.
 """
 
 from collections.abc import Sequence
@@ -20,7 +20,7 @@ from rebuild.church.kit.mouldings import (
     paint_the_core,
     stations,
 )
-from rebuild.church.kit.objects import finish, made
+from rebuild.church.kit.objects import finish, made, together
 from rebuild.church.kit.relief import Pair
 from rebuild.church.towers.measures import MORTAR_AT, ROUND, Measures, Moulding, Uneven
 from rebuild.church.towers.walls import ends, run
@@ -39,6 +39,7 @@ _BEGINS, _STRAYS, _ENDS = 0.375, 0.015, -0.36
 _RAGGED = 0.07  # from one section of the mortar to the next
 _DUST_FADES = 7.5, 9.0  # metres from the middle of the church: from which place on to which
 _SEED = 48
+_IN = 0.05  # how far what runs around a bell chamber begins inside its wall
 
 
 def build(site: Site, tower: Measures) -> None:
@@ -57,11 +58,38 @@ def build(site: Site, tower: Measures) -> None:
         (cornice, "Large cornice of the {} tower", 47),
     ):
         site.add(thing, what.format(name), entry=entry, seen="seen")
+    _around_the_chamber(site, tower)
     thing = made(_mortar(frieze, tower), kit.Material.CEMENT)
     across = np.abs([corner.co.x for corner in thing.data.vertices])
     dust = np.interp(across, _DUST_FADES, tower.mortar.dust)
     attributes.write(thing.data, stone.DUST, "FLOAT", "POINT", dust)
     site.add(thing, f"Mortar on the {name} tower's cornice", entry=48, seen="partly seen")
+
+
+def _around_the_chamber(site: Site, tower: Measures) -> None:
+    """The foot of the bell chamber, white above and blue below, and the narrow moulding."""
+    name, belfry = tower.name, tower.belfry
+    walls = Uneven(tower.shared.belfry, belfry.by)
+    high = max(up for profile in belfry.edge.profile.values() for _, up in profile)
+    # Its lower end goes 2 cm down into the blue body, and all of them begin in the wall.
+    edge = _around("Edge", walls, belfry.edge, [(-_IN, high), (-_IN, -0.02), (0.05, -0.02)])
+    height = _below(belfry.edge)
+    places = {}
+    for side in ROUND:
+        start, stop = (float(end[0]) for end in ends(walls, side, np.array([height])))
+        count = round((stop - start - 0.3) / _EVERY) + 1
+        places[side] = np.linspace(start + 0.15, stop - 0.15, count).tolist()
+
+    def face(side: Side, x: float) -> list[Pair]:
+        out, top = belfry.stands_out, _foot(belfry.edge, side, x)
+        return [(-_IN, belfry.foot), (out, belfry.foot), (out, top), (-_IN, top)]
+
+    blue = made(run("Face", walls, height, places, face), kit.Material.BLUE_PLASTER)
+    foot = together(edge, blue)
+    site.add(foot, f"Foot of the {name} bell chamber", entry=50, seen="seen")
+    tops = max(up for profile in belfry.string.profile.values() for _, up in profile)
+    string = _around("Moulding", walls, belfry.string, [(-_IN, tops), (-_IN, 0.0)])
+    site.add(string, f"Narrow moulding of the {name} bell chamber", entry=55, seen="seen")
 
 
 def _around(name: str, walls: Uneven, moulding: Moulding, inner: Sequence[Pair]) -> Any:

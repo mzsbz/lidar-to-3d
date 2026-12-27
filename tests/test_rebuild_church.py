@@ -14,7 +14,9 @@ from rebuild import assembly
 from rebuild.building import CHURCH, Building
 from rebuild.church.front.faces import WALL
 from rebuild.church.kit.faces import Face
+from rebuild.church.towers.measures import Measures
 from rebuild.parts import Entry, PartsList, Region
+from rebuild.views import Side
 from rebuild.volumes import Volumes
 
 # What the user settled before the list was written: it is not built, but it is on the list.
@@ -428,6 +430,65 @@ def test_the_measures_of_the_towers_share_no_table() -> None:
         and (np.allclose(np.abs(table), np.abs(twin)) or np.allclose(np.diff(table), np.diff(twin)))
     ]
     assert copied == []
+
+
+@pytest.fixture(params=["left", "right"])
+def tower(request: pytest.FixtureRequest) -> Measures:
+    return import_module(f"rebuild.church.towers.{request.param}").MEASURES
+
+
+def test_each_corner_of_a_bell_chamber_has_sixteen_stones(tower: Measures) -> None:
+    """Counted on every corner. They are short and long in turn, and about 30 cm high."""
+    assert len(tower.belfry.corners) == 4
+    for stones in tower.belfry.corners.values():
+        heights = np.diff(stones.joints)
+        assert len(heights) == 16
+        assert np.all((heights > 0.22) & (heights < 0.36))
+        assert np.all(np.subtract(stones.long, stones.short) > 0.14)
+        # The highest ends at the narrow moulding, and the lowest in the edge around the foot.
+        assert min(z for _, z in tower.belfry.string.foot[Side.FRONT]) < stones.joints[-1] + 0.1
+        assert tower.belfry.foot < stones.joints[0] < tower.belfry.foot + 0.85
+
+
+def test_a_bell_has_a_wall_from_its_rim_to_its_top(tower: Measures) -> None:
+    bells = tower.bells
+    for bell in (bells.front, bells.rear, *(bowl for bowls in bells.bowls for bowl in bowls)):
+        outside, inside = np.array(bell.outside), np.array(bell.inside)
+        assert np.all(np.diff(outside[:, 1]) > 0) and np.all(np.diff(inside[:, 1]) > 0)
+        up = np.linspace(inside[0, 1], inside[-3, 1], 50)
+        wall = np.interp(up, *outside.T[::-1]) - np.interp(up, *inside.T[::-1])
+        assert np.all((wall > 0.006) & (wall < 0.08))
+        assert outside[-1, 1] > inside[-1, 1] + 0.01
+
+
+def test_nothing_on_the_bell_beams_floats(tower: Measures) -> None:
+    """Every board and yoke lies on one beam at least, and hardly higher than the others."""
+    beams = np.array([boxes[0] for boxes in tower.bells.beams])
+    middles, tops = (beams[:, 0] + beams[:, 3]) / 2, beams[:, 5]
+
+    for board, *blocks in tower.bells.boards:
+        across = (middles > board.ends[0]) & (middles < board.ends[1])
+        falls = board.falls * (middles - sum(board.ends) / 2)
+        gaps = (min(z for _, z in board.under) - falls - tops)[across]
+        for block in blocks:
+            foot = min(z for _, z in block.under)
+            below = (middles > block.ends[0]) & (middles < block.ends[1])
+            assert foot <= tops[below].item()
+            gaps[below[across]] -= foot + block.thick - tops[below]
+        assert gaps.min() < 0.003 and gaps.max() < 0.01
+    for yoke in tower.bells.yokes:
+        x, z = np.array(yoke.bar).T
+        assert x.min() < middles[0] and x.max() > middles[1]
+        for middle, top in zip(middles[:2], tops[:2], strict=True):
+            assert z[np.abs(x - middle) < 0.2].min() < top + 0.003
+
+
+def test_the_clappers_hang_on_their_bells(tower: Measures) -> None:
+    bell = tower.bells.front
+    tops = [weight.foot[2] + weight.profile[-1][1] for weight in tower.bells.clapper]
+    tops += [max(z for _, _, z in rod) for rod in tower.bells.rods]
+
+    assert max(tops) > bell.rim[2] + bell.inside[-1][1]
 
 
 def test_the_right_tower_is_lower_than_the_left(volumes: Volumes) -> None:

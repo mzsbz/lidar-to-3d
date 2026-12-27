@@ -500,7 +500,7 @@ name = "Foot of the bell chambers"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[-11.51, 0.06, 11.7, -7.43, 4.17, 12.22], [7.58, 0.04, 11.5, 11.63, 4.12, 12.03]]
+places = [[-11.5, 0.06, 11.65, -7.48, 4.13, 12.32], [7.58, 0.04, 11.45, 11.63, 4.09, 12.09]]
 note = "A low band that stands about 8 cm in front of the walls. A white slope and a small white rounded edge lead out to it. Its upright face below them is blue, like the plinths (39) under their white edges (40). In the same kind of photo red to blue is 0.56 to 0.70 on this face at the backs, 0.59 to 0.62 on blue corner stones (51) and 0.78 to 0.93 on the white wall. From the forecourt one sees only the white edge"
 
 [[part]]
@@ -510,16 +510,16 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [
-  [-11.52, 0.0, 12.25, -10.9, 0.62, 17.0],
-  [-8.1, 0.0, 12.25, -7.48, 0.62, 17.0],
-  [-11.52, 3.42, 12.25, -10.9, 4.15, 17.0],
-  [-8.1, 3.42, 12.25, -7.48, 4.15, 17.0],
-  [7.62, 0.0, 12.05, 8.25, 0.62, 16.8],
-  [11.05, 0.0, 12.05, 11.7, 0.62, 16.8],
-  [7.62, 3.4, 12.05, 8.25, 4.1, 16.8],
-  [11.05, 3.4, 12.05, 11.7, 4.1, 16.8],
+  [-11.46, 0.05, 12.22, -10.83, 0.77, 16.96],
+  [-8.18, 0.03, 12.22, -7.55, 0.72, 16.97],
+  [-11.46, 3.33, 12.28, -10.77, 4.06, 17.02],
+  [-8.2, 3.31, 12.28, -7.56, 4, 17.05],
+  [7.67, 0.06, 12.07, 8.32, 0.76, 16.75],
+  [10.94, 0.03, 12.03, 11.64, 0.7, 16.71],
+  [7.69, 3.31, 12.07, 8.39, 3.98, 16.82],
+  [10.94, 3.35, 12.06, 11.65, 4, 16.75],
 ]
-note = "Painted like corner stones. Blue and white differ by 1 mm or less in the median of every face, by 2.3 mm at most, and with either sign. The joints between the blue stones are thin lines 1 to 2 mm deep"
+note = "Painted like corner stones, 16 at each corner of each tower. The courses go around the corner at one height. The lowest stone is a short one, then long and short ones follow each other, and both grow narrower towards the top. Blue and white differ by 1 mm or less in the median of every face, by 2.3 mm at most, and with either sign. Around each stone runs a groove, 8 to 10 mm wide and 1 to 2 mm deep. The lower joints of the left tower's right back corner and of the right tower's left back corner are hidden, and spaced evenly"
 
 [[part]]
 number = 52
@@ -537,7 +537,7 @@ places = [
   [10.85, 1.44, 13.71, 11.66, 2.61, 16.24],
   [7.69, 1.41, 13.8, 8.57, 2.64, 16.34],
 ]
-note = "Four in each tower. The two that face the nave are partly seen"
+note = "Four in each tower. The two that face the nave are partly seen. Their lower corners are rounded by 3 to 8 cm, each a little differently. Where that is not seen, 4.5 cm are taken"
 
 [[part]]
 number = 53
@@ -545,8 +545,8 @@ name = "Rooms behind the openings of the bell chambers"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-10.63, 0.89, 13.69, -8.38, 3.13, 17.04], [8.57, 0.89, 13.5, 10.85, 3.18, 16.74]]
-note = "2.3 metres square, with rough plaster. The floor lies 20 cm below the openings and is hardly seen. Built because one can look in from the street"
+places = [[-10.63, 0.89, 13.69, -8.38, 3.13, 17.09], [8.57, 0.89, 13.52, 10.85, 3.18, 16.83]]
+note = "2.3 metres square, with rough plaster that is a little browner and darker than the white of the openings. The floor lies 20 to 25 cm below the openings. Only points from the air show it, and from the street one hardly sees it, so its cement is a guess. Built because one can look in from the street"
 
 [[part]]
 number = 54
@@ -555,7 +555,7 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [[-10.63, 0.89, 17.03, -8.38, 3.13, 18.11], [8.57, 0.89, 16.74, 10.85, 3.18, 17.86]]
-note = "Square like the room at every height, and so no dome: four curved sides that meet in the corners. They begin up to 9 cm higher on one side than on another. Brown and rough, like bricks. The middle is hidden, so its height is reckoned from the curves"
+note = "Square like the room at every height, and so no dome: four curved sides that meet in the corners. They begin up to 9 cm higher on one side than on another. Rough, and as brown as the room (53). The middle is hidden, so its height is reckoned from the curves"
 
 [[part]]
 number = 55
@@ -563,17 +563,8 @@ name = "Narrow mouldings over the bell chambers"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [
-  [-11.52, -0.02, 16.9, -7.38, 0.05, 17.07],
-  [-11.52, -0.02, 16.9, -11.45, 4.11, 17.07],
-  [-11.52, 4.03, 16.9, -7.38, 4.11, 17.07],
-  [-7.5, -0.02, 16.9, -7.38, 4.11, 17.07],
-  [7.59, -0.01, 16.64, 11.71, 0.05, 16.81],
-  [11.64, -0.01, 16.64, 11.71, 4.13, 16.81],
-  [7.59, 4.04, 16.64, 11.71, 4.13, 16.81],
-  [7.59, -0.01, 16.64, 7.68, 4.13, 16.81],
-]
-note = "One run on each side"
+places = [[-11.52, -0.02, 16.9, -7.38, 4.11, 17.19], [7.59, -0.02, 16.64, 11.72, 4.13, 16.97]]
+note = "One run around each tower, which stands out by 6 to 8 cm. Its lower side is seen everywhere, its upper side only at the backs, at the right side of the left tower and at the left side of the right one"
 
 [[part]]
 number = 56
@@ -650,8 +641,8 @@ name = "Large bells"
 region = "towers"
 action = "build"
 seen = "seen"
-places = [[-9.8, 0.8, 15.02, -9.18, 1.42, 15.5], [9.31, 0.92, 14.77, 9.98, 1.59, 15.3]]
-note = "The front bell of each tower. The clapper and the rim are seen"
+places = [[-9.8, 0.8, 15.02, -9.19, 1.41, 15.63], [9.32, 0.91, 14.78, 9.99, 1.59, 15.46]]
+note = "The front bell of each tower. Outside and inside are measured at the rim and up the wall. The top, which hangs from irons, is seen in parts"
 
 [[part]]
 number = 65
@@ -659,45 +650,45 @@ name = "Rear bells"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-9.77, 2.87, 15.05, -9.24, 3.4, 15.5], [9.28, 1.94, 14.6, 9.98, 2.64, 15.26]]
-note = "Fitted from the part that is seen, about a quarter of the rim"
+places = [[-9.78, 2.86, 15.06, -9.24, 3.4, 15.65], [9.21, 1.77, 14.6, 10.09, 2.65, 15.46]]
+note = "The left one is seen from behind and a small piece of its inside from the front. The right one is the largest of the four, 88 cm wide, and seen from behind and from below"
 
 [[part]]
 number = 66
-name = "Clapper of the right front bell"
+name = "Clappers of the front bells"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[9.7, 1.03, 14.52, 10.02, 1.22, 14.78]]
-note = "Pieces of it hang below the rim. The clapper of the left one is hidden in the bell"
+places = [[-9.53, 1.06, 14.96, -9.45, 1.14, 15.5], [9.68, 1.07, 14.55, 10.02, 1.26, 15.35]]
+note = "Of the left one the round end is seen just below the rim. Below the rim of the right bell hang two dark lumps, 10 cm apart, that fit no single ball. That they are its clapper is a guess. The thin rods up into the bells are invented"
 
 [[part]]
 number = 67
-name = "Yokes of the bells"
+name = "Bars of the yokes"
 region = "towers"
 action = "build"
 seen = "seen"
 places = [
-  [-9.76, 0.83, 15.44, -9.14, 1.12, 15.62],
-  [-9.9, 3.0, 15.5, -9.15, 3.25, 15.68],
-  [9.1, 0.95, 15.41, 10.22, 1.32, 15.57],
-  [9.1, 2.4, 15.41, 10.2, 2.72, 15.55],
+  [-10.14, 1.05, 15.62, -8.9, 1.26, 15.7],
+  [-10.12, 3.04, 15.62, -8.88, 3.17, 15.75],
+  [9.02, 1.2, 15.44, 10.3, 1.34, 15.54],
+  [9.02, 2.15, 15.45, 10.3, 2.29, 15.55],
 ]
-note = "The rear one of the left tower is only partly seen"
+note = "Each bell hangs from a squared timber that lies across both beams (69). The front one of the left tower lies at a slant, 5 cm further back at its right end. Their ends are hidden and taken to reach over the beams. The rear one of the left tower lies 2 cm higher than the beams, so its ends are built thicker"
 
 [[part]]
 number = 68
-name = "Upright arms on the yokes"
+name = "Heads of the yokes"
 region = "towers"
 action = "build"
 seen = "partly seen"
 places = [
-  [-9.66, 1.0, 15.6, -9.36, 1.12, 16.28],
-  [-9.66, 3.1, 15.6, -9.36, 3.28, 16.25],
-  [9.5, 2.2, 15.55, 9.66, 2.32, 16.08],
-  [9.76, 1.12, 15.55, 9.88, 1.24, 15.9],
+  [-9.67, 0.98, 15.55, -9.38, 1.19, 16.09],
+  [-9.7, 3.05, 15.55, -9.3, 3.2, 16.2],
+  [9.48, 1.16, 15.37, 9.85, 1.32, 15.95],
+  [9.45, 2.2, 15.36, 9.85, 2.33, 16.05],
 ]
-note = "Old levers for ringing, I suppose. A small wheel hangs on two of them"
+note = "Upright boards with a carved outline, with shoulders below and ears above, that stand on the bars (67). Thin irons on their faces go down to the top of the bell. The front one of the left tower has only its left ear. Of the front one of the right tower one ear is seen, and a board hides the lower part of the rear one"
 
 [[part]]
 number = 69
@@ -706,12 +697,13 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [
-  [-10.12, 0.45, 15.35, -9.98, 3.62, 15.75],
-  [-9.05, 0.45, 15.35, -8.92, 3.62, 15.75],
-  [8.98, 0.45, 15.14, 9.13, 3.6, 15.5],
-  [10.13, 0.45, 15.14, 10.28, 3.6, 15.5],
+  [-10.18, 0.44, 15.36, -10.05, 3.61, 15.62],
+  [-8.97, 0.44, 15.36, -8.84, 3.61, 15.62],
+  [8.98, 0.43, 15.14, 9.11, 3.58, 15.45],
+  [10.21, 0.43, 15.14, 10.34, 3.58, 15.45],
+  [10.74, 0.8, 15.36, 10.87, 3.27, 15.45],
 ]
-note = "They lie in pockets of the front and the back wall. Middle parts are missing in the scan"
+note = "Two in each tower lie from the front opening to the back one, on blocks at their ends. A third one in the right tower is thinner and lies further right. Middle parts are missing in the scan"
 
 [[part]]
 number = 70
@@ -720,7 +712,7 @@ region = "towers"
 action = "build"
 seen = "partly seen"
 places = [[-9.8, 2.29, 15.46, -9.16, 2.93, 15.7]]
-note = "A shallow bowl with its opening down, 62 cm wide and about 21 cm high, between the other two bells and above their rims. The scan shows the front quarter of its wall and part of its domed inside, and both have the same axis. The wall is upright at the rim and does not flare like the other bells. That it is a bell is judged from its form and place. What it hangs from is not seen"
+note = "A shallow bowl with its opening down, 62 cm wide and about 21 cm high, between the other two bells and above their rims. The scan shows the front quarter of its wall and part of its domed inside, and both have the same axis. The wall is upright at the rim and does not flare like the other bells. That it is a bell is judged from its form and place. It hangs from a bolt through a board, which is a guess"
 
 [[part]]
 number = 71
@@ -733,12 +725,24 @@ note = "A round funnel of 40 cm that opens upwards and out. Left out by the user
 
 [[part]]
 number = 72
-name = "Bent wires on the bell beams"
+name = "Boards on the bell beams"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[-9.95, 0.95, 15.6, -9.05, 2.5, 15.75], [9.1, 1.5, 15.38, 9.9, 2.75, 15.6]]
-note = "Thin and wavy, so probably electric wire of the bells or the loudspeaker"
+places = [
+  [-10.28, 1.25, 15.62, -8.8, 1.47, 15.69],
+  [-10.25, 1.96, 15.62, -8.79, 2.05, 15.69],
+  [-10.6, 2.06, 15.62, -8.81, 2.19, 15.78],
+  [-10.2, 2.28, 15.61, -8.82, 2.72, 15.73],
+  [8.94, 0.95, 15.45, 10.36, 1.19, 15.49],
+  [9.93, 1.41, 15.45, 10.84, 1.55, 15.47],
+  [9.95, 1.56, 15.45, 10.83, 1.66, 15.47],
+  [8.78, 1.51, 15.47, 10.28, 1.89, 15.53],
+  [10.28, 1.73, 15.46, 10.84, 2.19, 15.48],
+  [8.8, 2.43, 15.44, 10.37, 2.55, 15.49],
+  [8.95, 2.56, 15.44, 10.33, 2.7, 15.49],
+]
+note = "Loose boards and squared timbers that lie across the beams. From below they look like bent wires, because one sees only their warped edges. The scan shows their undersides. How thick they are is mostly a guess, and their ends are where they are last seen. Three of them lie higher than the beams, and the small blocks below those are invented. No wire and no rope is seen anywhere in the chambers"
 
 [[part]]
 number = 73
@@ -2440,8 +2444,8 @@ name = "Beams that lie across the right bell chamber"
 region = "towers"
 action = "build"
 seen = "partly seen"
-places = [[7.95, 1.52, 13.7, 11.5, 1.83, 14.1], [7.95, 2.33, 13.7, 11.5, 2.62, 14.1]]
-note = "Two dark ridges, 15 to 20 cm wide and about 13 cm high on the sills. They run from the opening to the nave to the one on the right side, so they are taken for old beams that lie on both sills. Only the few points from the air show them, so between the sills their height is uncertain"
+places = [[7.95, 1.57, 13.73, 11.22, 1.73, 13.93], [7.92, 2.33, 13.73, 11.18, 2.48, 13.93]]
+note = "Two old beams, 15 cm wide and about 14 cm high. They lie on the sills of the opening to the nave and of the one on the right side, and carry the posts (218). Their tops are seen from the air"
 
 [[part]]
 number = 217
@@ -2455,3 +2459,35 @@ places = [
   [11.59, 2.78, 14.78, 11.63, 2.83, 14.82],
 ]
 note = "They stand out by 2 to 3 cm. Two on the back of the left tower, one on the right side of the right one"
+
+[[part]]
+number = 218
+name = "Posts under the bell beams"
+region = "towers"
+action = "build"
+seen = "partly seen"
+places = [
+  [9.01, 1.59, 13.88, 9.12, 1.7, 15.3],
+  [9.01, 2.34, 13.89, 9.12, 2.45, 15.3],
+  [10.2, 1.59, 13.86, 10.31, 1.7, 15.3],
+  [10.2, 2.34, 13.86, 10.31, 2.45, 15.3],
+]
+note = "Four squared timbers, 11 cm thick, in the right tower only. They stand on the beams that lie across (216) and hold up those of the bells (69). Three are seen from the ground, and the fourth only from the air"
+
+[[part]]
+number = 219
+name = "Two small bells, one inside the other"
+region = "towers"
+action = "build"
+seen = "partly seen"
+places = [[-10.09, 1.37, 15.44, -8.9, 1.86, 15.72]]
+note = "Shallow bowls between the bells of the left tower, like the one behind them (70). They probably strike for the clock (36). Their rims and insides are seen from below. What they hang on is not seen: a bent iron that lies on both beams is invented"
+
+[[part]]
+number = 220
+name = "More loudspeakers in the left bell chamber"
+region = "towers"
+action = "leave out"
+seen = "partly seen"
+places = [[-9.9, 0.5, 15.1, -9.45, 0.88, 15.47], [-10.98, 2.08, 15.25, -10.85, 2.24, 15.34]]
+note = "Funnels like the other one (71). One hangs in the front opening. Of another one in the opening on the left side only a dark curved piece is seen. Left out because the user left out that one"

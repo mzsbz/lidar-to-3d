@@ -106,3 +106,84 @@ why = "The blue is paint on the wall, built 2 cm thick. The points are single on
 check = "distance"
 entry = 13
 why = "The door stood open when it was scanned, and it is built closed. Four of five points that are nearest to the left leaf lie at its hinge, x -1.35 to -1.29, on the side of the opening that the closed leaf covers. The scan has next to nothing where its face is."
+
+[[reason]]
+check = "thin surface"
+entry = 49
+facing = "back"
+why = "Nine of ten squares are seen by points from the air alone. Those lie 4 to 13 cm behind the backs of both chambers, everywhere and to the same side, while the points from the ground lie 1 mm from the walls. The others lie where the roofs behind the gables (57) meet the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 49
+facing = "left"
+why = "Three of four squares are on the side of the right chamber that faces the nave. The ground does not see it, and the points from the air lie 3 to 10 cm in front of it, as they do at the backs. Most of the others lie where the roofs behind the gables (57) meet the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 50
+facing = "back"
+why = "At the backs of both towers the points are from the air and lie 3 to 14 cm too far back, while those from the ground lie 3 mm from the foot. The others are single ones inside the front walls, near the hidden inner side of the foot."
+
+[[reason]]
+check = "thin surface"
+entry = 50
+facing = "up"
+why = "The slope of the white edge is seen by few points, nearly all from the air. They lie 2 to 6 cm behind it in the wall, on the right tower also too low. The points from the ground lie 3 mm from the foot."
+
+[[reason]]
+check = "thin surface"
+entry = 50
+facing = "right"
+why = "Two of five squares are the hidden inner side of the foot, at the left side of the left tower, and the points are single ones in the wall. The others lie at the right side of the right tower, where the foot meets the mortar (48), with points from the air 3 cm in front of both."
+
+[[reason]]
+check = "thin surface"
+entry = 50
+facing = "down"
+why = "The under side of the rounded edge is 1 cm wide. The points are from the air and lie 2 to 4 cm beside it, inside the foot and the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 51
+facing = "back"
+why = "The stones are paint on the wall, built 2 cm thick. At the fronts these squares are their hidden inner sides, with points from the air 3 to 6 cm behind them. At the backs the points from the air lie 5 to 12 cm too far back, while those from the ground lie less than 1 mm from the stones."
+
+[[reason]]
+check = "thin surface"
+entry = 52
+facing = "back"
+why = "These are the narrow jambs of the openings at the sides. The points are nearly all from the air and lie 4 to 8 cm behind them, in the wall. The points from the ground lie 2 to 9 mm from the openings."
+
+[[reason]]
+check = "thin surface"
+entry = 53
+facing = "up"
+why = "Only points from the air show the floors. Most of them lie within 2 cm of 13.69 m on the left and 13.52 m on the right. Above that they scatter by 4 to 15 cm, most near the walls, so there is probably dirt on the floor. It is built level."
+
+[[reason]]
+check = "thin surface"
+entry = 216
+facing = "back"
+why = "Only points from the air show these beams. They scatter by 3 to 10 cm around them, to all sides alike, so no other place fits them better."
+
+[[reason]]
+check = "thin surface"
+entry = 216
+facing = "front"
+why = "As at their backs: only points from the air, which scatter by 3 to 10 cm to all sides alike."
+
+[[reason]]
+check = "distance"
+entry = 51
+why = "At the corner of the right tower between its back and the nave, half of the points are from the air and lie 6 cm too far back, as at all of the backs. The points from the ground lie 1 mm from the stones."
+
+[[reason]]
+check = "distance"
+entry = 216
+why = "Only points from the air show these beams. They scatter by 3 to 10 cm around them, to all sides alike, so no other place fits them better."
+
+[[reason]]
+check = "distance"
+entry = 218
+why = "The points from the ground lie 1 to 8 mm from the three posts that they show. The points from the air scatter by 4 to 10 cm around all four, and the one at the back right is seen by nothing else."

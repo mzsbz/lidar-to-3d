@@ -17,15 +17,10 @@ from rebuild.views import Side
 
 type Pair = tuple[float, float]
 
-MORTAR_AT = (
-    0.30,
-    0.20,
-    0.10,
-    0.0,
-    -0.10,
-    -0.18,
-    -0.24,
-)  # out from the frieze, where it was measured
+type Box = tuple[float, float, float, float, float, float]  # x0, y0, z0, x1, y1, z1
+
+# Out from the frieze, where the mortar on the large cornice was measured.
+MORTAR_AT = (0.30, 0.20, 0.10, 0.0, -0.10, -0.18, -0.24)
 ROUND = (Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT)  # against the clock, as seen from above
 
 
@@ -142,6 +137,7 @@ class Opening:
     right: Pair
     spring: float  # where that is
     arch: Sequence[int]  # how far it is from the middle there, every 15 degrees from the right
+    foot: Pair = (0.045, 0.045)  # the radius of its lower corners. No point shows the usual one
 
 
 @dataclass(frozen=True)
@@ -155,11 +151,87 @@ class Room:
 
 
 @dataclass(frozen=True)
+class Stones:
+    """The painted stones of the corner between a side and the next one.
+
+    The lowest one is short, and then every other one. What is given as a pair is so at the lowest
+    joint and at the highest.
+    """
+
+    joints: Sequence[float]  # from the lower end of the lowest stone to the upper end of the last
+    short: tuple[Pair, Pair]  # how long they are on this side and on the next one
+    long: tuple[Pair, Pair]
+
+
+@dataclass(frozen=True)
 class Belfry:
     by: Mapping[Side, Face]
     foot: float  # inside the large cornice
+    edge: Moulding  # the white one around its foot. Below it a blue face goes down
+    stands_out: float  # how far that face lies in front of the walls
+    string: Moulding  # the narrow one, below the gables
+    corners: Mapping[Side, Stones]
     openings: Mapping[Side, Opening]
     room: Room
+    nails: Mapping[Side, Sequence[Pair]]  # in the walls: to the right, and up
+
+
+@dataclass(frozen=True)
+class Bell:
+    """A bell, as if turned on a lathe. Its profiles are radius and height above its rim."""
+
+    rim: tuple[float, float, float]  # the middle of its mouth, in the church
+    lean: Pair  # how far its axis goes along x and y for each metre up
+    outside: Sequence[Pair]  # from the rim up to what it hangs on
+    inside: Sequence[Pair]
+    seen: str = "seen"
+
+
+@dataclass(frozen=True)
+class Yoke:
+    """The wood a bell hangs from: a bar across the beams, and a head that stands on it."""
+
+    bar: Sequence[Pair]  # its outline in x and z
+    # Its front and its back: y in the middle, and how much further back it lies 1 m to the right.
+    bar_at: tuple[Pair, Pair]
+    head: Sequence[Pair]
+    head_at: tuple[float, float, float]  # y of its front and its back, and how far it leans back
+    irons: Sequence[Sequence[tuple[float, float, float]]]  # round bars along such places
+    seen: tuple[str, str] = ("seen", "seen")  # of the bar and of the head
+
+
+@dataclass(frozen=True)
+class Board:
+    """A board or a squared timber that lies across the beams."""
+
+    ends: Pair  # x
+    under: Sequence[Pair]  # y and z of its lower side, from the front to the back
+    thick: float
+    falls: float = 0.0  # how much lower it lies 1 m to the right
+
+
+@dataclass(frozen=True)
+class Weight:
+    """Part of a clapper: a round piece of iron along a line."""
+
+    foot: tuple[float, float, float]
+    way: tuple[float, float, float]  # where it goes from there
+    profile: Sequence[Pair]  # radius, and how far along that line
+
+
+@dataclass(frozen=True)
+class Bells:
+    front: Bell
+    rear: Bell
+    yokes: tuple[Yoke, Yoke]  # of the front bell and of the rear one
+    clapper: Sequence[Weight]  # of the front bell
+    rods: Sequence[Sequence[tuple[float, float, float]]]  # thin ones, on which that hangs
+    beams: Sequence[Sequence[Box]]  # each with the blocks below its ends
+    boards: Sequence[Sequence[Board]]  # each with what lies below it
+    posts: Sequence[Box] = ()
+    across: Sequence[tuple[Pair, Pair, Pair, float]] = ()  # beams along x: x, y, tops, height
+    bowls: Sequence[Sequence[Bell]] = ()  # bowl-shaped bells. Some hang inside each other
+    hanger: Sequence[tuple[float, float, float]] = ()  # a bent iron that carries the first of them
 
 
 @dataclass(frozen=True)
@@ -187,6 +259,7 @@ class Measures:
     cornice: Moulding
     mortar: Mortar
     belfry: Belfry
+    bells: Bells
     roof: Roof
     drum: Eight
     foot: Eight  # of the spire

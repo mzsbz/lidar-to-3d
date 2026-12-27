@@ -1,18 +1,24 @@
-"""The bell chambers: their walls, openings, rooms and ceilings. Runs in Blender only.
+"""The bell chambers: walls, corner stones, openings, rooms and ceilings. Runs in Blender only.
 
-Entries 49 and 52 to 54 of the parts list.
+Entries 49, 51 to 54 and 217 of the parts list. mouldings.py has what runs around the chambers, and
+bells.py what hangs and lies in them.
 """
+
+from collections.abc import Callable
+from itertools import pairwise
+from typing import Any
 
 import numpy as np
 
 from rebuild.church import kit
 from rebuild.church.kit.bodies import inset, nearest
-from rebuild.church.kit.objects import joined, made
+from rebuild.church.kit.objects import joined, made, together
 from rebuild.church.kit.relief import Layer, Pair, relief
-from rebuild.church.towers.measures import Measures, Opening, Room, Uneven
-from rebuild.church.towers.walls import Ends, behind, hollow, ring, square, turned
+from rebuild.church.towers.measures import ROUND, Measures, Opening, Room, Stones, Uneven
+from rebuild.church.towers.walls import Ends, behind, ends, hollow, plate, ring, square, turned
+from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
-from rebuild.shapes import lofted
+from rebuild.shapes import lofted, tube
 from rebuild.views import Side
 from rebuild.volumes import Shape, box
 
@@ -23,6 +29,12 @@ _UNDER = 0.03  # how far the walls end below the upper edge of the gables, insid
 _ROOM = 0.10  # how thick the plaster of the room is, which begins inside the wall
 _SHELL = 0.05  # how thick a ceiling is
 _COUNT = 16  # pieces of a quarter circle
+_SMALL = 0.18  # how large the faces of a room are, so that they can carry its dirt
+# The corner stones stand 1.5 mm out, and a blue ground 1 mm behind them fills the grooves between
+# them. It stands out by the rest, so that it does not lie in one plane with the wall.
+_STONE, _GROUND, _GROOVE = 0.0015, 0.0005, 0.009
+_NAIL, _LONG = 0.005, 0.028  # half as thick as a nail, and how far it stands out
+_SEED = 53
 
 
 def build(site: Site, tower: Measures) -> None:
@@ -48,11 +60,29 @@ def build(site: Site, tower: Measures) -> None:
         thing = made(shape, kit.Material.WHITE_PLASTER)
         site.add(thing, f"Opening of the {name} tower, {side}", entry=52, seen=seen)
 
-    sides = square(room.walls), square(room.walls, _ROOM)
-    thing = hollow(_room(room, holes), kit.Material.WHITE_PLASTER, *sides)
+    for side, stones in belfry.corners.items():
+        after = ROUND[(ROUND.index(side) + 1) % 4]
+        thing = _stones(walls, side, stones)
+        site.add(thing, f"Corner of the {name} tower, {side} and {after}", entry=51, seen="seen")
+
+    # Towards the void the walls of the room have small faces, which carry its dirt.
+    inner = hollow(_room(room, holes), kit.Material.CREAM_PLASTER, square(room.walls, _ROOM))
+    _soil(inner, room, 0)
+    thing = together(inner, made(_floor(room), kit.Material.CEMENT))
     site.add(thing, f"Room of the {name} bell chamber", entry=53, seen="partly seen")
-    thing = made(_vault(room), kit.Material.WHITE_PLASTER)
+    thing = made(_vault(room), kit.Material.CREAM_PLASTER)
+    _soil(thing, room, 1)
     site.add(thing, f"Ceiling of the {name} bell chamber", entry=54, seen="partly seen")
+
+    number = 0
+    for side, nails in belfry.nails.items():
+        for right, up in nails:
+            number += 1
+            into = float(behind(walls, side, right, up))
+            path = [turned(side, right, into + out, up) for out in (0.03, -_LONG)]
+            shape = tube("Nail", [tuple(place.tolist()) for place in path], _NAIL, 8)
+            thing = made(shape, kit.Material.BARE_METAL)
+            site.add(thing, f"Nail {number} in the {name} tower", entry=217, seen="partly seen")
 
 
 def _nave_side(tower: Measures) -> Side:
@@ -68,12 +98,22 @@ def _outline(opening: Opening) -> list[Pair]:
     away = np.interp(np.degrees(angles), np.linspace(0, 180, len(opening.arch)), opening.arch)
     middle = (b + d) / 2
     x, z = middle + away / 1000 * np.cos(angles), spring + away / 1000 * np.sin(angles)
+    left, right = opening.foot
     places = [
-        *zip(np.linspace(c, d, len(up)), up, strict=True),
+        *_rounded(right, lambda up: c + (d - c) * (up - foot) / (spring - foot), -1, up),
         *zip(x, z, strict=True),
-        *reversed(list(zip(np.linspace(a, b, len(up)), up, strict=True))),
+        *reversed(_rounded(left, lambda up: a + (b - a) * (up - foot) / (spring - foot), 1, up)),
     ]
     return [(float(x), float(z)) for x, z in places]
+
+
+def _rounded(radius: float, jamb: Callable[[Any], Any], way: int, up: np.ndarray) -> list[Pair]:
+    """A jamb from the sill up, with a quarter circle at its foot. `way` goes into the opening."""
+    angles = np.radians((0, 22.5, 45, 67.5))
+    z = up[0] + radius * (1 - np.cos(angles))
+    x = jamb(z) + way * radius * (1 - np.sin(angles))
+    straight = np.concatenate([[up[0] + radius], up[up > up[0] + radius + 0.02]])
+    return [*zip(x, z, strict=True), *zip(jamb(straight), straight, strict=True)]
 
 
 def _lining(walls: Uneven, side: Side, outline: list[Pair], room: Ends) -> Shape:
@@ -90,22 +130,78 @@ def _lining(walls: Uneven, side: Side, outline: list[Pair], room: Ends) -> Shape
     return Shape("Opening", turned(side, right, np.where(level == 0, front, back), up), flat.faces)
 
 
+def _stones(walls: Uneven, side: Side, stones: Stones) -> Any:
+    """The stones of one corner as thin blue plates, with grooves around each of them."""
+    after = ROUND[(ROUND.index(side) + 1) % 4]
+    lowest, highest = stones.joints[1], stones.joints[-2]
+    plates, grounds = [], []
+    for number, (foot, top) in enumerate(pairwise(stones.joints)):
+        middle = (foot + top) / 2
+        share = (middle - lowest) / (highest - lowest)
+        here, there = (
+            low + (high - low) * share
+            for low, high in (stones.long if number % 2 else stones.short)
+        )
+        up = np.array([middle])
+        start = float(ends(walls, side, up)[1][0]) - here
+        stop = float(ends(walls, after, up)[0][0]) + there
+        for into, out, gap in ((grounds, _GROUND, 0.0), (plates, _STONE, _GROOVE / 2)):
+            borders = foot + gap, top - gap
+            into.append(
+                plate(
+                    "Stone", walls, side, start + gap, stop - gap,
+                    lambda _side, _right, borders=borders: borders, _SOFT, out,
+                )
+            )  # fmt: skip
+    ground = made(joined("Ground", grounds), kit.Material.BLUE_PLASTER)
+    # What lies in the grooves is dark with dirt.
+    for key, value in (("light", -0.9), ("dust", 0.0), ("hue", 0.0), ("rough", 0.0)):
+        values = np.full(len(ground.data.vertices), value)
+        attributes.write(ground.data, f"tint_{key}", "FLOAT", "POINT", values)
+    return together(ground, made(joined("Stones", plates), kit.Material.BLUE_PLASTER))
+
+
 def _room(room: Room, holes: dict[Side, list[list[Pair]]]) -> Shape:
-    """Its walls, which begin inside those of the chamber, and its floor."""
-    foot, top = room.floor - 0.1, max(room.springs) + 0.1
+    """Its walls, which begin inside those of the chamber."""
+    foot, top = room.floor - 0.1, max(room.springs) + 0.16
     inner, outer = square(room.walls), square(room.walls, _ROOM)
-    walls = ring("Room", outer, inner, foot, [top] * 4, None, holes, 10.0, fade=0.3)
+    return ring("Room", outer, inner, foot, [top] * 4, None, holes, _SMALL, fade=0.3)
+
+
+def _floor(room: Room) -> Shape:
     x0, y0, x1, y1 = room.walls
     edge = _ROOM - 0.02
     ground = (x0 - edge, y0 - edge, room.floor - 0.08, x1 + edge, y1 + edge, room.floor)
-    return joined("Room", [walls, box("Floor", ground)])
+    return box("Floor", ground)
+
+
+def _soil(thing: Any, room: Room, number: int) -> None:
+    """Old plaster that was never painted again: brown, and dirty in large soft patches.
+
+    Where each patch lies is invented.
+    """
+    places = np.array([corner.co[:] for corner in thing.data.vertices])
+    random = np.random.default_rng((_SEED, number, round(1000 * abs(room.walls[0]))))
+    fields = []
+    for _ in range(3):
+        ways = random.normal(size=(6, 3)) * (1.5, 1.5, 1.0)
+        waves = np.sin(places @ ways.T + random.uniform(0, 2 * np.pi, 6))
+        fields.append(waves.sum(axis=1) / 3)
+    deep, dust, rough = fields
+    for key, values in (
+        ("hue", np.full(len(places), -0.25)),
+        ("light", np.clip(0.35 * deep, -1.0, 0.4)),
+        ("dust", np.clip(0.04 + 0.15 * dust, 0, 0.5)),
+        ("rough", np.clip(0.12 + 0.25 * rough, 0, 0.6)),
+    ):
+        attributes.write(thing.data, f"tint_{key}", "FLOAT", "POINT", values)
 
 
 def _vault(room: Room) -> Shape:
     """Four curved sides that lean against each other. Each is a quarter of an ellipse.
 
-    They begin at different heights and meet at the top. The vault begins 2 mm behind the
-    walls, and comes out of them 7 cm higher, so that it never lies in one plane with them.
+    They begin at different heights and meet at the top. The vault begins 8 mm behind the
+    walls, and comes out of them 13 cm higher, so that it never lies in one plane with them.
     """
     x0, y0, x1, y1 = room.walls
     halves = (y1 - y0) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (x1 - x0) / 2
@@ -114,14 +210,18 @@ def _vault(room: Room) -> Shape:
     for angle in np.linspace(0, np.pi / 2, _COUNT + 1):
         z = foot + (room.top - foot) * np.sin(angle)
         up = np.clip((z - springs) / (room.top - springs), 0, 1)
-        # At the top it is 4 mm wide, so that no face is without a size.
-        away = np.minimum(halves * (1 - np.sqrt(1 - up**2)), np.subtract(halves, 0.004)) - 0.002
+        # At the top it is 4 cm wide, so that no face is without a size.
+        away = np.minimum(halves * (1 - np.sqrt(1 - up**2)), np.subtract(halves, 0.02)) - 0.008
         rings.append(_square(room.walls, away, z))
         rings.insert(0, _square(room.walls, away - _SHELL, z + _SHELL * np.sin(angle)))
     return lofted("Ceiling", rings)
 
 
 def _square(ends: Ends, away: np.ndarray, z: float) -> np.ndarray:
-    """Four corners at one height, so far inside the front, right, back and left end."""
+    """A square at one height, so far inside the front, right, back and left end."""
     x0, y0, x1, y1 = ends[0] + away[3], ends[1] + away[0], ends[2] - away[1], ends[3] - away[2]
-    return np.array([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)])
+    corners = np.array([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)])
+    count = round((ends[2] - ends[0]) / _SMALL)
+    shares = np.linspace(0, 1, count, endpoint=False)[:, None]
+    sides = zip(corners, np.roll(corners, -1, axis=0), strict=True)
+    return np.concatenate([a + shares * (b - a) for a, b in sides])
