@@ -277,12 +277,6 @@ entry = 113
 why = "Only the air shows this strip. Its points lie 1 cm above and below a smooth surface through every 10 cm of them, so no strip can fit better. The one that was built goes through their middle: the median is 2 mm off."
 
 [[reason]]
-check = "thin surface"
-entry = 114
-facing = "back"
-why = "This is the foot of the cover, which slants into the wall so that no gap opens. Nobody sees it. The points are those of the wall's face, 4 to 14 cm further out."
-
-[[reason]]
 check = "distance"
 entry = 212
 why = "It is the repair at x 2.8 to 4.4 on the back wall, just over the roof of the rear wing. That strip of the wall only the air saw, and there the points of the whole wall lie 1 to 5 cm further in than beside it, where the ground saw it as well and the built face fits within 5 mm. The repair lies on that face."

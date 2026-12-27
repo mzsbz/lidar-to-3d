@@ -84,13 +84,13 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 5. Top and back of the nave (`modeller`)
 
-- [ ] 5.1 Finish narrow mouldings, cornices, low walls, piers, corner blocks and gutters on both sides (103 to 107, 110), with their dirt and worn edges.
+- [x] 5.1 Finish narrow mouldings, cornices, low walls, piers, corner blocks and gutters on both sides (103 to 107, 110), with their dirt and worn edges.
   Verify: `nix develop --command uv run python -m rebuild section --of both` at y 6, 14, 22 and 30 through both edges shows both lines within 2 cm where the scan has points.
-- [ ] 5.2 Finish the roof: single tiles in tone and slip, the light tiles, the ridge, the mortar at the towers and at the back (108, 109, 111 to 113).
+- [x] 5.2 Finish the roof: single tiles in tone and slip, the light tiles, the ridge, the mortar at the towers and at the back (108, 109, 111 to 113).
   Verify: `nix develop --command uv run python -m rebuild view --side top` beside the scan shows the light tiles in the same places, and `nix develop --command uv run python -m rebuild film --only belfry air` shows no pattern that repeats.
-- [ ] 5.3 Finish the back wall with its cover, slatted opening, cracks, the word DRY, dark runs and repairs (83, 114, 115, 118, 203, 213 and 212 there).
+- [x] 5.3 Finish the back wall with its cover, slatted opening, cracks, the word DRY, dark runs and repairs (83, 114, 115, 118, 203, 213 and 212 there).
   Verify: `nix develop --command uv run python -m rebuild view --side back` of the wall beside the scan, and the word is where the scan has it and of the same size within 2 cm.
-- [ ] 5.4 Look again at entry 30 and every reason that names the nave (design 6). Check the whole region, commit and report.
+- [x] 5.4 Look again at entry 30 and every reason that names the nave (design 6). Check the whole region, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region nave` ends with 0, `--region front` ends with 0 and names no reason as not needed, the nave's room is closed, and the nave has at most 1.4 million triangles.
 
 ## 6. Lower part of the rear wing (`modeller`)
