@@ -49,7 +49,7 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py -k measures` fails while there are no measures, or while one table is copied.
 - [x] 2.5 Build the large shapes of both towers without details: plinths, shafts with their panels and window holes, large cornices, bell chambers with their openings, rooms and ceilings, gabled roofs, drums and spires (39, 41, 42, 47, 49, 52, 53, 54, 57, 58, 60, 61).
   Verify: `nix develop --command uv run python -m rebuild section --of both` at z 3, 7, 10, 13, 15, 19 and 23 and through the middle of each tower both ways shows both lines within 2 cm wherever the scan has points from the ground. The report names the largest gap in each.
-- [ ] 2.6 Check, look at both towers in grey, overcast and late afternoon from *main*, *straight-on* and *air* beside the scan, and look for light that comes through a closed wall or roof. Commit and report.
+- [x] 2.6 Check, look at both towers in grey, overcast and late afternoon from *main*, *straight-on* and *air* beside the scan, and look for light that comes through a closed wall or roof. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region towers --without-pictures` lists the entries of 2.5 as ok, every thing of theirs with a median of at most 1 cm or an explained reason, and `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_assembly.py` passes.
 
 ## 3. Shafts and large cornices (`modeller`)
