@@ -522,7 +522,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-11.51, 0.06, 11.7, -7.43, 4.17, 12.22], [7.58, 0.04, 11.5, 11.63, 4.12, 12.03]]
-note = "A low band that stands out by a few centimetres"
+note = "A low band that stands about 8 cm in front of the walls. A white slope and a small white rounded edge lead out to it. Its upright face below them is blue, like the plinths (39) under their white edges (40). In the same kind of photo red to blue is 0.56 to 0.70 on this face at the backs, 0.59 to 0.62 on blue corner stones (51) and 0.78 to 0.93 on the white wall. From the forecourt one sees only the white edge"
 
 [[part]]
 number = 51
@@ -540,7 +540,7 @@ places = [
   [7.62, 3.4, 12.05, 8.25, 4.1, 16.8],
   [11.05, 3.4, 12.05, 11.7, 4.1, 16.8],
 ]
-note = "Painted like corner stones"
+note = "Painted like corner stones. Blue and white differ by 1 mm or less in the median of every face, by 2.3 mm at most, and with either sign. The joints between the blue stones are thin lines 1 to 2 mm deep"
 
 [[part]]
 number = 52
@@ -2452,4 +2452,26 @@ region = "front"
 action = "build"
 seen = "partly seen"
 places = [[-7.5, 0.2, 11.5, 7.65, 0.31, 12.2]]
-note = "A low band that stands about 8 cm in front of the gable wall, as at the bell chambers (50). Its upper 20 cm are seen from the forecourt. The large cornice hides the rest. From its worn edge mortar slopes up to the gable by 6 cm. Its colour is in doubt: white in the photos from the ground and light blue in those from the air, with a border that follows no edge. Built white, to be looked at again together with the bands of the towers (50)"
+note = "A low band that stands about 8 cm in front of the gable wall, as at the bell chambers (50). Its upper 20 cm are seen from the forecourt. The large cornice hides the rest. From its worn edge mortar slopes up to the gable by 6 cm. Looked at again together with the bands of the towers (50): its rounded upper edge is white, and the upright face from about 7 cm below it is light blue in the photos from the air, red to blue 0.86 to 0.88 against 0.98 on the white wall above. From the ground one sees only the white edge. Built white all over"
+
+[[part]]
+number = 216
+name = "Beams that lie across the right bell chamber"
+region = "towers"
+action = "build"
+seen = "partly seen"
+places = [[7.95, 1.52, 13.7, 11.5, 1.83, 14.1], [7.95, 2.33, 13.7, 11.5, 2.62, 14.1]]
+note = "Two dark ridges, 15 to 20 cm wide and about 13 cm high on the sills. They run from the opening to the nave to the one on the right side, so they are taken for old beams that lie on both sills. Only the few points from the air show them, so between the sills their height is uncertain"
+
+[[part]]
+number = 217
+name = "Nails in the walls of the bell chambers"
+region = "towers"
+action = "build"
+seen = "partly seen"
+places = [
+  [-10.12, 4.0, 13.67, -10.09, 4.04, 13.73],
+  [-10.18, 4.0, 13.66, -10.14, 4.04, 13.72],
+  [11.59, 2.78, 14.78, 11.63, 2.83, 14.82],
+]
+note = "They stand out by 2 to 3 cm. Two on the back of the left tower, one on the right side of the right one"

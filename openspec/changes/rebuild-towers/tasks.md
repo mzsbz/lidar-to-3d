@@ -39,9 +39,9 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 
 ## 2. List, seams and large shapes (`modeller`)
 
-- [ ] 2.1 Go over both towers in close views and in views of the points, from the ground to the rods, and compare with entries 39 to 80 and 211. Name what the list does not have, such as ropes, hooks or cables. A thing gets the next free number from 216 on with a note, a mark is kept for group 6. Check the table of design 3.
+- [x] 2.1 Go over both towers in close views and in views of the points, from the ground to the rods, and compare with entries 39 to 80 and 211. Name what the list does not have, such as ropes, hooks or cables. A thing gets the next free number from 216 on with a note, a mark is kept for group 6. Check the table of design 3.
   Verify: the report lists every find with a picture and what became of it, `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_parts.py` passes, and `git diff ba05617 -- rebuild/church/parts.toml` changes neither `reviewed` nor an old number.
-- [ ] 2.2 Settle 50 and 51 with the points and the colours (design 1): the colour of the foot of the bell chambers, and with it 215, and whether the corner stones are painted. Write the result into the notes of the entries.
+- [x] 2.2 Settle 50 and 51 with the points and the colours (design 1): the colour of the foot of the bell chambers, and with it 215, and whether the corner stones are painted. Write the result into the notes of the entries.
   Verify: the report shows both bands and a known white and blue wall from the same kind of photo with their values, and a section through a corner made with `nix develop --command uv run python -m rebuild section`.
 - [ ] 2.3 Measure each face of shaft and bell chamber of both towers on its own, and every seam of design 6. First adapt the tests that compare the volumes, then correct `rebuild/church/volumes.py`. The rough shapes follow.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py` fails before the volumes change and passes after it. The report has a table with the old and new value of each shared number and the section that it comes from.
