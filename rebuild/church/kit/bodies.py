@@ -47,7 +47,7 @@ def slab(
     # A flat narrow strip behind the round edge keeps the round shading from the large squares.
     rings = [inset(outline, radii * out) for out in (*(a for a, _ in _ROUND[1:]), 2.5) if is_soft]
     layers = [Layer(outline, 0.0), *(Layer(ring, 0.0) for ring in (*rings, *lines))]
-    layers += [Layer(strip, 0.0) for strip in _strips(outline, cell)]
+    layers += [Layer(strip, 0.0) for strip in strips(outline, cell)]
     layers += [Layer(hole, None) for hole in holes]
     flat = relief(name, layers, 1.0)
     x, y, z = flat.vertices.T
@@ -143,10 +143,14 @@ def stretches(there: np.ndarray) -> list[slice]:
 
 def plain(shape: Shape, material: str, hidden: Pair3 = (0, 1, 0)) -> Any:
     """An object of it. Its flat side that nobody sees, by default the back, gets few faces."""
-    thing = made(shape, material)
+    return with_few_faces(made(shape, material), lambda face: face.normal.dot(hidden) > 0.9999)
+
+
+def with_few_faces(thing: Any, is_hidden: Callable[[Any], bool]) -> Any:
+    """The same object. Where it is flat and `is_hidden` says so of a face, it gets few of them."""
     form = bmesh.new()
     form.from_mesh(thing.data)
-    flat = {face for face in form.faces if face.normal.dot(hidden) > 0.9999}
+    flat = {face for face in form.faces if is_hidden(face)}
     edges = [edge for edge in form.edges if set(edge.link_faces) <= flat]
     corners = [corner for corner in form.verts if set(corner.link_faces) & flat]
     bmesh.ops.dissolve_limit(form, angle_limit=radians(0.05), verts=corners, edges=edges)
@@ -155,7 +159,7 @@ def plain(shape: Shape, material: str, hidden: Pair3 = (0, 1, 0)) -> Any:
     return thing
 
 
-def _strips(outline: Sequence[Pair], cell: float) -> list[list[Pair]]:
+def strips(outline: Sequence[Pair], cell: float) -> list[list[Pair]]:
     """Every other row and column of squares. Their borders are the lines of all."""
     (x0, z0), (x1, z1) = np.min(outline, axis=0), np.max(outline, axis=0)
     columns = np.linspace(x0, x1, 2 * max(1, round((x1 - x0) / cell / 2)) + 1)
