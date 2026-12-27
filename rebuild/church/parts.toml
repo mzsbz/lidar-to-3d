@@ -1,7 +1,13 @@
 # What the scan shows of the church, and what is built of it. rebuild/README.md explains the keys.
 # The places are in metres and come from the scan's points: x to the right when one faces the front,
 # y to the back, z up. The user's review is recorded here as 'reviewed'.
-retired = []
+# 216 to 259 belong to rebuild-towers, which is built at the same time. After the merge the new
+# entries from 260 on follow directly after its last number, and this list is empty again.
+retired = [
+  216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231,
+  232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247,
+  248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259,
+]
 reviewed = 2026-12-26
 
 [[part]]

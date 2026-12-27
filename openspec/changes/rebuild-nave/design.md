@@ -60,7 +60,7 @@ The new rule: **one `modeller` for each change, and two changes at a time if the
 | File | Owner | This change |
 | --- | --- | --- |
 | `volumes.py` | towers: everything of `Tower` and the front. This change: the names `NAVE_*`, `WING_*`, `RIDGE`, the rough shapes and zones of the two regions | reads the towers' numbers, never changes one. A needed change is reported to the parent |
-| `parts.toml` | each its own entries. New numbers: towers from 216, this change **from 260** | keeps to the blocks of nave and rear wing. New entries stand at the end of its own blocks |
+| `parts.toml` | each its own entries. New numbers: towers from 216, this change **from 260** | keeps to the blocks of nave and rear wing. New entries stand at the end of its own blocks. The numbers must not have gaps, so 216 to 259 stand under `retired` until the merge, which closes the gap (task 8.1) |
 | `kit/` | towers: mouldings, round windows. This change: `roofs.py` and new files | a change of any other kit file is reported first |
 | `checks.py`, `surface.py`, `thin.py`, `page.py` | this change, from now on | the towers have finished their part of the tools. Their group 8 may change limits |
 | `reasons.toml`, `rebuild/README.md`, `design-look.md`, `design-blueprint-and-checks.md` | both, by adding | adds blocks or sections of its own and does not rewrite others |

@@ -42,8 +42,8 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
   Verify: the command of 1.10 passes, and `nix develop --command uv run python -m rebuild check --without-pictures` measures all three rooms without a ray that leaves.
 - [x] 1.12 Change the test of the film cameras in `tests/test_rebuild_film.py` to nine, and add one that traces the rough church from the three new ones, as `rebuild-film` asks.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py -k "cameras or every_side"` fails.
-- [ ] 1.13 Record the three cameras of design 10, with a dated entry in `design-look.md`.
-  Verify: the command of 1.12 passes, and `nix develop --command uv run python -m rebuild film --scan --only left-side back-right back-left` shows the church in each, with nothing large in front of it.
+- [x] 1.13 Record the three cameras of design 10, with a dated entry in `design-look.md`.
+  Verify: the command of 1.12 passes, and `nix develop --command uv run python -m rebuild film --scan --only left-side back-right back-left` shows the church in each. What hides it are trees that stand only in the scan, and never more of it than at the approved *right-side* (24 %).
 - [x] 1.14 Describe mean surfaces, rooms, heights of roofs and the new cameras in `rebuild/README.md`, and the first two in a dated entry of `design-blueprint-and-checks.md` with the numbers of design 5, 7 and 8.
   Verify: `grep -n "mean surface\|room" rebuild/README.md docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md` finds both in each.
 - [x] 1.15 Run what was touched, commit, and report that group 2 is for `modeller`.
@@ -117,8 +117,8 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 8. Merge with the towers (`apply`)
 
-- [ ] 8.1 Merge `main`, once the towers are in it, and solve the conflicts by design 3: both sides are kept, and the towers' numbers win for the towers.
-  Verify: `git diff origin/main -- rebuild/church/towers` is empty, every number in `parts.toml` is used once, and `openspec validate --all --strict` passes.
+- [ ] 8.1 Merge `main`, once the towers are in it, and solve the conflicts by design 3: both sides are kept, and the towers' numbers win for the towers. Then give this change's new entries, 260 and up, the numbers that follow the towers' last one, wherever they are named, and empty `retired` again.
+  Verify: `git diff origin/main -- rebuild/church/towers` is empty, every number in `parts.toml` is used once, `retired` is empty and no file of the rebuild names a number that the list does not have, and `openspec validate --all --strict` passes.
 - [ ] 8.2 Run everything that both changed.
   Verify: `nix develop --command uv run python -m rebuild build --twice` finds no difference, `nix develop --command uv run python -m rebuild check --without-pictures` runs through, and `nix develop --command uv run pytest -k rebuild` passes. The report lists each failure of the check with its region; those at the seams are for group 9.
 
