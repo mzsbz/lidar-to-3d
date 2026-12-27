@@ -292,7 +292,7 @@ A `Face` and a `slab` look to the front. For another side build one that looks t
 | `balcony` | a slab with rounded shoulders and a spout, and a railing with bulging bars | `slab` |
 | `door` | a frame, a fan of glass, and two leaves of which one is the mirror of the other | `frame` |
 | `leaf` | one leaf alone, for a door whose frame belongs to the region | the leaf |
-| `moulding` | a profile along a path, with one mitre at each corner | the moulding |
+| `moulding` | a profile along a path, with one mitre at each corner, whose edge can be crumbled at some places | the moulding |
 | `tiled_roof` | slopes of tiles of any flat outline, and a ridge with mortar | each of `slopes`; the ridge hangs below the first |
 
 This region is the right wall of the small house in the tests, with its five windows:
@@ -332,7 +332,8 @@ def build(site: Site) -> None:
 - `Bar`, `Disc`, `Plate`, `Strip` and `Panel` are painted on a frame or a leaf one after the other: a later one covers an earlier one, and all of it is one body. `out` is how far a piece stands out, and a negative one is a groove.
 - The path of a moulding runs against the clock as seen from above, and its profile is given outwards and up, as for `swept`. The outline of a slope begins with the left and the right end of its eaves, as seen from outside.
 - What cannot be built is refused, and the message names the size, for example of a frame that leaves nothing of its opening.
-- What a builder makes is whole and clean, because every place of the church has its own wear. How worn a thing is as a whole follows from its material, which the caller chooses: `Frame(material=kit.Material.FLAKED_WOOD)`, `railing_material=kit.Material.RUSTY_METAL` for a balcony, `glass=kit.Material.DARK_GLASS` for a window.
+- The edge of a cornice crumbles where a region says so: `moulding(..., broken=[Broken(at=2.4, length=0.30, depth=0.03)])` breaks 3 cm off, over a length of 30 cm, around the place that is 2.4 m from the start of the path. With `high=0.02` only the lime on top is gone, down to 2 cm below the highest place, and with `seed` it breaks in another way. One sees the `core` there, which is cement. A place may not reach around a bend. The sample *crumbled-cornice* shows both kinds.
+- What a builder makes is whole and clean apart from that, because every place of the church has its own wear. How worn a thing is as a whole follows from its material, which the caller chooses: `Frame(material=kit.Material.FLAKED_WOOD)`, `railing_material=kit.Material.RUSTY_METAL` for a balcony, `glass=kit.Material.DARK_GLASS` for a window.
 - The panes of a round window can differ. `look` gets the middle of each pane, counted from the middle of the window, and says which glass it is and how light, from -1 to 1: `look=lambda place: (kit.Material.LIGHT_GLASS, 0.5) if place[0] > 0.1 else (kit.Material.CLEAR_GLASS, 0)`. `LIGHT_GLASS` is blind and pale, and `DARK_GLASS` also stands for a pane that is broken or open. The sample *tower-window-panes* shows all of them.
 - What the scan shows at one place, such as peeled paint at the foot of one door, is an outline of its wall like any other. `kit/paint.py` says what the marks mean on wood:
 

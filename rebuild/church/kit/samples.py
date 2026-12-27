@@ -92,6 +92,11 @@ SAMPLES: list[Sample] = [
         42,
     ),
     _of_a_builder(
+        "crumbled-cornice", "Cornice with crumbled lime", Side.TOP,
+        (8.9, -0.75, 11.2, 10.4, -0.1, 11.6), 400, (10.75, -1.7, 11.95), (9.82, -0.6, 11.4),
+        45,
+    ),
+    _of_a_builder(
         "front-window", "Front window with its balcony", Side.FRONT,
         (-1.0, -0.45, 6.35, 1.11, 0.3, 9.95), 300, (1.75, -4.6, 7.7), (0.055, 0.0, 8.1),
         40, size=(900, 1200),

@@ -592,6 +592,106 @@ result["volume"] = sum(
     assert seen["volume"] == pytest.approx(area * (7 + 2 * middle), rel=1e-3)
 
 
+# A cornice whose upright edge stands out by 30 cm, from 20 to 30 cm above its foot.
+CORNICE = """
+profile = ((0, 0), (0.1, 0.02), (0.12, 0.1), (0.3, 0.2), (0.3, 0.3), (0, 0.32))
+path = ((0, 0, 11), (4, 0, 11), (4, 3, 11))
+
+
+def cornice(**more):
+    return builders.moulding(profile, path, kit.Material.WHITE_PLASTER, **more)
+
+
+def out(x, heights):
+    '''How far it stands out there.'''
+    return [seen_from(Side.FRONT, x, 0, 11 + up)[1] for up in heights]
+"""
+
+
+def test_a_crumbled_edge_is_broken_at_one_place_alone(kit: Kit) -> None:
+    seen = kit(
+        CORNICE
+        + """
+thing = cornice(broken=[builders.Broken(at=1.5, length=0.3, depth=0.03)])
+result["parts"] = {"moulding": measured(thing)}
+heights = np.linspace(0.205, 0.295, 10)
+result["there"] = [out(x, heights) for x in np.arange(1.36, 1.65, 0.01)]
+result["beside"] = [out(x, heights) for x in (1.0, 1.34, 1.66, 2.0)]
+result["below"] = [out(x, [0.05, 0.12, 0.15]) for x in (1.0, 1.5, 2.0)]
+"""
+    )
+
+    assert seen["parts"]["moulding"]["faults"] == []
+    there = np.array(seen["there"])
+    assert there.min() == pytest.approx(0.27, abs=0.003)
+    assert there.max() <= 0.3 + 1e-5
+    assert np.median(there) < 0.285
+    assert np.ptp(np.diff(there, axis=0)) > 0.002  # it broke off and was not cut
+    assert np.allclose(seen["beside"], 0.3, atol=1e-5)
+    assert np.allclose(seen["below"][1], seen["below"][0], atol=1e-5)
+    assert np.allclose(seen["below"][2], seen["below"][0], atol=1e-5)
+    # What the lime covered has another colour.
+    assert seen["parts"]["moulding"]["materials"] == ["white plaster", "cement"]
+
+
+def test_a_crumbled_edge_can_lose_its_upper_layer_alone(kit: Kit) -> None:
+    seen = kit(
+        CORNICE
+        + """
+broken = builders.Broken(at=1.5, length=0.3, depth=0.05, high=0.02)
+result["parts"] = {"moulding": measured(cornice(broken=[broken]))}
+result["layer"] = [out(x, [0.295, 0.298]) for x in np.arange(1.42, 1.59, 0.02)]
+result["below"] = [out(x, np.linspace(0.205, 0.279, 8)) for x in np.arange(1.36, 1.65, 0.02)]
+"""
+    )
+
+    assert seen["parts"]["moulding"]["faults"] == []
+    assert np.max(seen["layer"]) < 0.295
+    assert np.allclose(seen["below"], 0.3, atol=1e-5)
+
+
+def test_an_edge_without_crumbled_places_is_whole(kit: Kit) -> None:
+    seen = kit(
+        CORNICE
+        + """
+for name, thing in (("without", cornice()), ("with none", cornice(broken=[]))):
+    result[name] = {
+        "corners": [v.co[:] for v in thing.data.vertices],
+        "faces": [p.vertices[:] for p in thing.data.polygons],
+        "materials": [material.name for material in thing.data.materials],
+    }
+"""
+    )
+
+    assert seen["with none"] == seen["without"]
+    assert len(seen["without"]["corners"]) == 18
+
+
+@pytest.mark.parametrize(
+    ("place", "message"),
+    [
+        ("at=1.5, length=0.3, depth=0.31", "0.31 m deep.*0.3 m"),
+        ("at=3.95, length=0.3, depth=0.03", "3.95 m.*bend"),
+        ("at=6.95, length=0.3, depth=0.03", "6.95 m.*end"),
+    ],
+)
+def test_an_impossible_crumbled_place_is_named(kit: Kit, place: str, message: str) -> None:
+    seen = kit(
+        CORNICE
+        + f"""
+from rebuild.for_blender.site import RefusedError
+try:
+    cornice(broken=[builders.Broken({place})])
+except RefusedError as error:
+    result["message"] = str(error)
+result["left"] = [thing.name for thing in bpy.data.objects]
+"""
+    )
+
+    assert re.search(message, seen.get("message", ""))
+    assert seen["left"] == []
+
+
 # --- roofs
 
 
