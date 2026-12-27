@@ -95,13 +95,13 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 6. Lower part of the rear wing (`modeller`)
 
-- [ ] 6.1 Trace the marks of both side walls and the back wall, with the pale patches, both pale bands, the crack, the net of fine cracks and the dark foot (159 to 161, 204, 214), and put them on.
+- [x] 6.1 Trace the marks of both side walls and the back wall, with the pale patches, both pale bands, the crack, the net of fine cracks and the dark foot (159 to 161, 204, 214), and put them on.
   Verify: `nix develop --command uv run python -m rebuild outlines` for each file draws them over the scan, and `nix develop --command uv run python -m rebuild view` of each wall lies beside it. The report says what was left out and why.
-- [ ] 6.2 Build the six barred windows with frames, sills and iron bars, each on its own.
+- [x] 6.2 Build the six barred windows with frames, sills and iron bars, each on its own.
   Verify: `nix develop --command uv run python -m rebuild view --points` of each at 600 pixels for each metre beside the church: the same number of bars, within 1 cm of their places.
-- [ ] 6.3 Build the lower drain pipes with their clamps and ends, and both openings (139, 140).
+- [x] 6.3 Build the lower drain pipes with their clamps and ends, and both openings (139, 140).
   Verify: `nix develop --command uv run python -m rebuild view --points` of each pipe beside the church, and the report shows a cut-out of each clamp's foot on its wall.
-- [ ] 6.4 Check, look from *back-right* and *back-left*, commit and report.
+- [x] 6.4 Check, look from *back-right* and *back-left*, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region rear_wing --without-pictures` lists the entries of this group as ok, with every thing and thin surface of theirs ok or explained.
 
 ## 7. Upper part and roofs of the rear wing (`modeller`)
