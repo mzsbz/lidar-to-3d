@@ -27,8 +27,14 @@ from rebuild.church.nave import (
 from rebuild.church.nave import middle as nave_back
 from rebuild.church.nave import right as nave_right
 from rebuild.church.rear_wing import left as wing_left
+from rebuild.church.rear_wing import left_lines as wing_left_lines
+from rebuild.church.rear_wing import left_openings as wing_left_openings
+from rebuild.church.rear_wing import left_tones as wing_left_tones
 from rebuild.church.rear_wing import middle as wing_back
 from rebuild.church.rear_wing import right as wing_right
+from rebuild.church.rear_wing import right_lines as wing_right_lines
+from rebuild.church.rear_wing import right_openings as wing_right_openings
+from rebuild.church.rear_wing import right_tones as wing_right_tones
 from rebuild.parts import Entry, PartsList, Region
 from rebuild.surface import Solid, Surface
 from rebuild.volumes import Volumes
@@ -292,8 +298,14 @@ def measures(module: ModuleType) -> dict[tuple[float, ...], str]:
         (left_lines, right_lines),
         (left_tones, right_tones),
         (wing_left, wing_right),
+        (wing_left_openings, wing_right_openings),
+        (wing_left_lines, wing_right_lines),
+        (wing_left_tones, wing_right_tones),
     ],
-    ids=["nave", "openings of the nave", "lines of the nave", "tones of the nave", "wing"],
+    ids=[
+        *("nave", "openings of the nave", "lines of the nave", "tones of the nave"),
+        *("wing", "openings of the wing", "lines of the wing", "tones of the wing"),
+    ],
 )
 def test_the_two_sides_share_no_table(left: ModuleType, right: ModuleType) -> None:
     """Each side was measured. So nothing in one is a copy of the other, mirrored or not."""

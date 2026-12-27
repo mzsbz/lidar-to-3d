@@ -280,3 +280,21 @@ why = "Only the air shows this strip. Its points lie 1 cm above and below a smoo
 check = "distance"
 entry = 212
 why = "It is the repair at x 2.8 to 4.4 on the back wall, just over the roof of the rear wing. That strip of the wall only the air saw, and there the points of the whole wall lie 1 to 5 cm further in than beside it, where the ground saw it as well and the built face fits within 5 mm. The repair lies on that face."
+
+# The rear wing.
+
+[[reason]]
+check = "thin surface"
+entry = 120
+facing = "front"
+why = "Nobody sees the inner side of the wall, inside the building. The points are single ones inside the masonry, 25 to 45 cm behind the outer face and 21 to 44 in a square. Five of the seven squares are at the corners with the two upper walls."
+
+[[reason]]
+check = "distance"
+entry = 136
+why = "The ground before the raised strip reaches up to the first end on the left, and it is not built yet. 591 of the 1,049 points that are nearest to this end lie on the ground, at z 1.66 to 1.69. The other 458 have a median of 1 mm."
+
+[[reason]]
+check = "distance"
+entry = 264
+why = "Two of three points that are nearest to the lower iron lie up to 4 m behind the wall, on the cable that hangs from it and is left out (197), and 53 of the 130 nearest to the upper one are single ones in the air around it. The points on the two irons and their wires, 316 and 77, have a median of 7 mm."

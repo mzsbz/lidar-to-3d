@@ -45,11 +45,7 @@ UPPER_FACE = Face(31.5, 8.2, (1.65, 1), (
     (4446, 4428, 4411, 4394, 4385, 4385, 4390, 4392, 4382, 4364, 4342),
 ))
 
-# Holes: both ends, foot and top.
-WINDOWS = (
-    (34.044, 35.254, 2.545, 4.865), (38.88, 40.11, 2.577, 4.905), (43.763, 44.973, 2.6, 4.925),
-)
-# Seen from the air alone.
+# Holes in the upper wall: both ends, foot and top. Seen from the air alone.
 UPPER_WINDOWS = (
     (33.95, 35.15, 8.585, 10.09), (38.72, 39.9, 8.62, 10.135), (43.5, 44.7, 8.654, 10.135),
 )

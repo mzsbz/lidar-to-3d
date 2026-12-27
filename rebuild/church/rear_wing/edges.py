@@ -23,7 +23,7 @@ _LOW_WALL_END = 47.2  # inside the corner blocks
 _INSIDE = 47.42  # behind the face of the back wall
 _INTO_WALL = 0.02
 _GAP = ((0, 8350), (0, 9190))  # from inside the moulding to inside the cap of the block over it
-_STRING_END = 47.0  # on the left it is broken off here
+_STRING_END = 46.51  # on the left it is broken off here, and corner.py goes on
 _BLEACHED = 0.8  # how much of the red paint of the upper low walls is gone
 _WHITE, _RED, _CEMENT = Material.WHITE_PLASTER, Material.RED_PLASTER, Material.CEMENT
 
@@ -40,7 +40,15 @@ def _low(site: Site, side: Side, own, sign: int) -> None:
     if side is Side.RIGHT:
         edges.append(Edge(Side.BACK, own.STRING_BACK, _INTO, _BELOW))
         at = [places(own.STRING, START, _AROUND), [_CORNER, 9.07]]
-    thing = made(joined("Moulding", bodies("Moulding", edges, at)), _WHITE)
+        pieces = bodies("Moulding", edges, at)
+    else:  # it was cut away for three of the drain pipes
+        ends = [START, *(y for gap in own.STRING_GAPS for y in gap), _STRING_END]
+        pieces = [
+            body
+            for a, b in zip(ends[::2], ends[1::2], strict=True)
+            for body in bodies("Moulding", edges, [places(own.STRING, a, b)])
+        ]
+    thing = made(joined("Moulding", pieces), _WHITE)
     site.add(thing, f"Narrow moulding of the rear wing, {side}", entry=123, seen="seen")
 
     edges = [Edge(side, own.CORNICE, own.CORNICE_TOP, _BELOW)]

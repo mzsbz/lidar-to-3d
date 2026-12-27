@@ -56,10 +56,7 @@ UPPER_FACE = Face(31.5, 8.2, (1.1, 1), (
     ),
 ))
 
-# Holes: both ends, foot and top.
-WINDOWS = (
-    (34.113, 35.305, 2.69, 5.01), (38.935, 40.15, 2.715, 5.05), (43.757, 44.982, 2.732, 5.06),
-)
+# Holes in the upper wall: both ends, foot and top.
 UPPER_WINDOWS = (
     (34.066, 35.243, 8.73, 10.19), (38.82, 40.03, 8.77, 10.225), (43.6, 44.857, 8.8, 10.25),
 )
@@ -85,6 +82,8 @@ STRING = Run(
         (46.5, 9417, 6362, 9424, 6375, 9427, 6428, 9450, 6467),
     ),
 )
+# Where the narrow moulding was cut away for the first three drain pipes.
+STRING_GAPS = ((32.410, 32.655), (36.985, 37.120), (41.780, 42.015))
 CORNICE = Run(
     pieces=(
         ((9395, 6619), (9398, 6634), (9413, 6661), (9423, 6667)),
