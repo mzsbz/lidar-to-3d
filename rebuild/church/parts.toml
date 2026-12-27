@@ -501,7 +501,7 @@ region = "towers"
 action = "build"
 seen = "seen"
 places = [[-11.5, 0.06, 11.65, -7.48, 4.13, 12.32], [7.58, 0.04, 11.45, 11.63, 4.09, 12.09]]
-note = "A low band that stands about 8 cm in front of the walls. A white slope and a small white rounded edge lead out to it. Its upright face below them is a light blue, as at the foot of the curved gable (215). At the fronts only points from the air show it: red to blue is 0.86 to 0.90 there, as on 215 with 0.86 to 0.88, where the same photos have 0.97 on the white wall and 0.80 to 0.83 on the blue corner stones (51). Its brightness is 0.8 times that of the white. In the shade of the backs it cannot be told from the blue of the stones. From the forecourt one sees the white edge, and at the right tower a strip of the face 2 to 3 cm wide below it"
+note = "A low band that stands about 8 cm in front of the walls. A white slope and a small white rounded edge lead out to it. Its upright face below them is a light blue, as at the foot of the curved gable (215). At the fronts only points from the air show it: red to blue is 0.86 to 0.90 there, as on 215 with 0.86 to 0.88, where the same photos have 0.97 on the white wall and 0.80 to 0.83 on the blue corner stones (51). Its brightness is 0.8 times that of the white. Counted from white to the blue of the stones that is four tenths of the way, so it has a paint of its own. In the shade of the backs it cannot be told from the blue of the stones. From the forecourt one sees the white edge, and at the right tower a strip of the face 2 to 3 cm wide below it"
 
 [[part]]
 number = 51
@@ -2425,7 +2425,7 @@ region = "front"
 action = "build"
 seen = "partly seen"
 places = [[-7.5, 0.2, 11.5, 7.65, 0.31, 12.2]]
-note = "A low band that stands about 8 cm in front of the gable wall, as at the bell chambers (50). Its upper 20 cm are seen from the forecourt. The large cornice hides the rest. From its worn edge mortar slopes up to the gable by 6 cm. Looked at again together with the bands of the towers (50): its rounded upper edge is white, and the upright face from about 7 cm below it is light blue in the photos from the air, red to blue 0.86 to 0.88 against 0.98 on the white wall above. From the ground one sees only the white edge. Built white all over"
+note = "A low band that stands about 8 cm in front of the gable wall, as at the bell chambers (50). Its upper 20 cm are seen from the forecourt. The large cornice hides the rest. From its worn edge mortar slopes up to the gable by 6 cm. Its rounded upper edge is white, and so are the first 7 cm of the upright face. Below that it is light blue in the photos from the air, red to blue 0.86 to 0.88 against 0.98 on the white wall above, and that border lies at the same height as on the towers (50). In doubt are the next 7 cm: the photos from the ground, which see no deeper, show them white. They are built light blue, so that the band goes on without a step"
 
 [[part]]
 number = 216

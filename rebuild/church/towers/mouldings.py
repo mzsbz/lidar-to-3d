@@ -31,7 +31,6 @@ _RAGGED = 0.07  # from one section of the mortar to the next
 _DUST_FADES = 7.5, 9.0  # metres from the middle of the church: from which place on to which
 _SEED = 48
 _IN = 0.05  # how far what runs around a bell chamber begins inside its wall
-_WASHED = 1.15  # all of the blue below its white edge is as light as the paint gets
 
 
 def build(site: Site, tower: Measures) -> None:
@@ -76,10 +75,9 @@ def _around_the_chamber(site: Site, tower: Measures) -> None:
         out, top = belfry.stands_out, _foot(belfry.edge, side, x)
         return [(-_IN, belfry.foot), (out, belfry.foot), (out, top), (-_IN, top)]
 
-    blue = made(run("Face", walls, height, places, face), kit.Material.BLUE_PLASTER)
-    washed = np.full(len(blue.data.vertices), _WASHED)
-    attributes.write(blue.data, "tint_dust", "FLOAT", "POINT", washed)
-    foot = together(edge, blue)
+    foot = together(
+        edge, made(run("Face", walls, height, places, face), kit.Material.LIGHT_BLUE_PLASTER)
+    )
     site.add(foot, f"Foot of the {name} bell chamber", entry=50, seen="seen")
     tops = max(up for profile in belfry.string.profile.values() for _, up in profile)
     string = _around("Moulding", walls, belfry.string, [(-_IN, tops), (-_IN, 0.0)])

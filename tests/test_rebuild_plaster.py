@@ -144,7 +144,7 @@ bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
 COLOURS = """
-for name, y in (("white", 0), ("blue", 3), ("cream", 6), ("red", 9)):
+for name, y in (("white", 0), ("blue", 3), ("cream", 6), ("red", 9), ("light blue", 12)):
     wall = sheet(name, [(1, y, 0), (1, y + 2, 0), (1, y + 2, 2), (1, y, 2)])
     wall.data.materials.append(kit.material(f"{name} plaster"))
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
@@ -226,7 +226,7 @@ def test_red_plaster_is_grey_only_where_it_was_repaired(tmp_path: Path) -> None:
 def test_a_freshly_painted_wall_is_calm_and_keeps_its_hue(tmp_path: Path) -> None:
     in_blender(tmp_path, COLOURS)
     found = {}
-    for i, name in enumerate(("white", "blue", "cream", "red")):
+    for i, name in enumerate(("white", "blue", "cream", "red", "light blue")):
         view = View(name, Side.RIGHT, Box.of([0.5, 3 * i + 0.1, 0.1, 1.5, 3 * i + 1.9, 1.9]), 50)
         path = tmp_path / f"{name}.png"
         drawings.render(tmp_path / "walls.blend", [Shot(view, Light.OVERCAST, path)])
@@ -238,12 +238,17 @@ def test_a_freshly_painted_wall_is_calm_and_keeps_its_hue(tmp_path: Path) -> Non
     assert hue["blue"] < 0.85 < 1.0 < hue["white"] < hue["cream"] < hue["red"]
     green = {name: colours[:, 1] for name, colours in found.items()}
     assert np.median(green["white"]) > np.median(green["cream"]) > np.median(green["blue"])
+    # The light blue below the bell chambers is about half of the way from the blue to the white.
+    part = (hue["light blue"] - hue["blue"]) / (hue["white"] - hue["blue"])
+    assert 0.3 < part < 0.65
+    assert 0.86 <= hue["light blue"] <= 0.90
+    assert 0.77 < found["light blue"].mean() / found["white"].mean() < 0.85
 
     def unrest(name: str) -> float:
         low, high = np.percentile(green[name], [2, 98])
         return (high - low) / np.median(green[name])
 
-    assert max(unrest("white"), unrest("blue")) < 0.5 * unrest("red")
+    assert max(unrest("white"), unrest("blue"), unrest("light blue")) < 0.5 * unrest("red")
     # But no wall is as even as a sheet of paper.
     assert min(unrest("white"), unrest("blue"), unrest("cream")) > 0.01
 

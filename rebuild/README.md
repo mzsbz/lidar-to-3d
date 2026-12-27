@@ -226,7 +226,7 @@ SAMPLES = [
 ]
 ```
 
-`kit/plaster.py` makes painted plaster. The church has four: `RED_PLASTER`, `WHITE_PLASTER`, `BLUE_PLASTER` and `CREAM_PLASTER`, which is only on the two spires. Each comes from a `Paint`, which names its colours and says how worn it is, and another one is another `Paint`. The first lines of the file say what `tone` and `edge` of an outline mean on it. Writing has to be an area there, because as a line it gets the material of the cracks. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
+`kit/plaster.py` makes painted plaster. The church has five: `RED_PLASTER`, `WHITE_PLASTER`, `BLUE_PLASTER`, `LIGHT_BLUE_PLASTER`, which is only on the feet of the bell chambers and of the curved gable, and `CREAM_PLASTER`, which is on the two spires and in the bell chambers. Each comes from a `Paint`, which names its colours and says how worn it is, and another one is another `Paint`. The first lines of the file say what `tone` and `edge` of an outline mean on it. Writing has to be an area there, because as a line it gets the material of the cracks. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
 
 ```python
 lines = [plaster.Scored(((18.7, 2.14, 0.9), (23.8, 2.17, 0.4)))]  # y, z, how clear it is there

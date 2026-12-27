@@ -21,7 +21,7 @@ patterns come from the place in the world, so they run on from one part to the n
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import Any
 
@@ -137,6 +137,25 @@ BLUE = Paint(
     uneven=1.0,
     below=0.2,
     above=0.12,
+)
+# The upright face of the feet of the bell chambers and of the curved gable. Only photos from the
+# air show it. In them it lies about half of the way from the blue of the corner stones to the white
+# of the walls, in its red and in its green alike, and it has 0.8 times the brightness of the white.
+# What looks greenish there is the photos: they turn the known blue by as much.
+LIGHT_BLUE = replace(
+    BLUE,
+    name="light blue",
+    main=srgb(178, 183, 205),
+    second=srgb(181, 186, 209),
+    older=srgb(182, 184, 201),
+    kept=srgb(152, 157, 184),
+    dust=srgb(190, 194, 210),
+    traces=srgb(172, 172, 182),
+    slurry=srgb(168, 166, 184),
+    line=srgb(190, 191, 202),
+    lip=srgb(204, 207, 222),
+    crack=srgb(170, 168, 175),
+    stir=0.6,
 )
 # The two spires. In the same sun they are darker than the white below them, and their red is 1.05
 # times their blue, where that of the white is 0.98 times. It may be a white that has yellowed.
