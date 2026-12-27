@@ -49,6 +49,8 @@ _STONE, _GROUND = 0.0015, 0.0005
 _FAINT = (3.0, 7.0), (0.02, 0.07), (-5.0, 5.0)
 _END, _ENDS = 0.0045, (0.08, 0.24)
 _PATCHY = 0.6, 1.25  # how much a joint changes along its way
+_RAINED = 0.6  # how much of the dirt on a sill is left at its outer edge
+_ROUND = 0.35  # and how much there is where the sill bends up into the jambs
 _NAIL, _LONG = 0.005, 0.028  # half as thick as a nail, and how far it stands out
 _SEED = 53
 
@@ -70,6 +72,7 @@ def build(site: Site, tower: Measures) -> None:
         # Those towards the nave are seen from the air alone.
         seen = "partly seen" if side == _nave_side(tower) else "seen"
         thing = made(shape, kit.Material.WHITE_PLASTER)
+        _dust(thing, side, belfry.openings[side])
         site.add(thing, f"Opening of the {name} tower, {side}", entry=52, seen=seen)
 
     for side, stones in belfry.corners.items():
@@ -78,11 +81,11 @@ def build(site: Site, tower: Measures) -> None:
         site.add(thing, f"Corner of the {name} tower, {side} and {after}", entry=51, seen="seen")
 
     # Towards the void the walls of the room have small faces, which carry its dirt.
-    inner = hollow(_room(room, holes), kit.Material.CREAM_PLASTER, square(room.walls, _ROOM))
+    inner = hollow(_room(room, holes), kit.Material.WHITE_PLASTER, square(room.walls, _ROOM))
     _soil(inner, room, 0)
     thing = together(inner, made(_floor(room), kit.Material.CEMENT))
     site.add(thing, f"Room of the {name} bell chamber", entry=53, seen="partly seen")
-    thing = made(_vault(room), kit.Material.CREAM_PLASTER)
+    thing = made(_vault(room), kit.Material.WHITE_PLASTER)
     _soil(thing, room, 1)
     site.add(thing, f"Ceiling of the {name} bell chamber", entry=54, seen="partly seen")
 
@@ -142,20 +145,26 @@ def _lining(walls: Uneven, side: Side, outline: list[Pair], room: Ends) -> Shape
     return Shape("Opening", turned(side, right, np.where(level == 0, front, back), up), flat.faces)
 
 
+def _dust(thing: Any, side: Side, opening: Opening) -> None:
+    """Dirt on the sill of an opening. At its outer edge the rain takes some of it away."""
+    places = np.array([corner.co[:] for corner in thing.data.vertices])
+    into = -places @ side.outwards
+    inside = np.interp(into, (into.min(), into.max()), (_RAINED, 1))
+    # At the sill all of it, where that bends up into the jambs a part, and none above and below.
+    up = (places[:, 2] - opening.sill) / min(opening.foot)
+    lies = np.interp(up, (-0.03, 0, 0.1, 0.3, 1), (0, 1, _ROUND, _ROUND / 2, 0))
+    soil(thing, opening.dirt * inside * lies)
+
+
 def _stones(name: str, walls: Uneven, side: Side, stones: Stones) -> Any:
     """The stones of one corner as thin blue plates, with grooves around each of them."""
-    lowest, highest = stones.joints[1], stones.joints[-2]
     random = np.random.default_rng((_SEED, name == "left", ROUND.index(side)))
     none = Groove(0, 0.0, 0.0, 0.0)
     grooves = [none, *_grooves(stones, random), none]
     plates, grounds, light = [], [], []
     for number, (foot, top) in enumerate(pairwise(stones.joints)):
         middle = (foot + top) / 2
-        share = (middle - lowest) / (highest - lowest)
-        here, there = (
-            low + (high - low) * share
-            for low, high in (stones.long if number % 2 else stones.short)
-        )
+        here, there = stones.reach(number)
         up = np.array([middle])
         after = ROUND[(ROUND.index(side) + 1) % 4]
         corner = {
@@ -229,7 +238,7 @@ def _floor(room: Room) -> Shape:
 
 
 def _soil(thing: Any, room: Room, number: int) -> None:
-    """Old plaster that was never painted again: brown, and dirty in large soft patches.
+    """Old white plaster that was never painted again: brown with dirt in large soft patches.
 
     Where each patch lies is invented.
     """
@@ -241,10 +250,10 @@ def _soil(thing: Any, room: Room, number: int) -> None:
         waves = np.sin(places @ ways.T + random.uniform(0, 2 * np.pi, 6))
         fields.append(waves.sum(axis=1) / 3)
     deep, dust, rough = fields
+    soil(thing, room.dirt * np.clip(1 + 0.6 * dust, 0.3, 1.7))
     for key, values in (
         ("hue", np.full(len(places), -0.25)),
         ("light", np.clip(0.35 * deep, -1.0, 0.4)),
-        ("dust", np.clip(0.04 + 0.15 * dust, 0, 0.5)),
         ("rough", np.clip(0.12 + 0.25 * rough, 0, 0.6)),
     ):
         attributes.write(thing.data, f"tint_{key}", "FLOAT", "POINT", values)

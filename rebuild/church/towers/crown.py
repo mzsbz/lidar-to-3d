@@ -32,8 +32,9 @@ _HOLLOW = 0.12  # how thick the drum's wall is. Its foot is open, above the ceil
 _DEEP = 0.75  # how far up that is
 _AROUND, _UP = 48, 24  # pieces of a ball
 _LEVEL = 0.36  # up to here above its lowest place a gabled cornice is level, and there dirt lies
-# The brown line of a spire: over its upper end, and how brown it is there.
-_BROWN = (0.0, 0.025, 0.055), (0.58, 0.26, 0.0)
+_SLOPES = 0.2  # how much of that there is where it slopes
+_DRIPS = 0.9  # how dark the line below its lip is
+_BROWN = 0.012, 0.02  # the brown line of a spire: how far below and above its end it gets less
 _SEED = 56
 _POLE = 0.004  # the radius of the hole in its mesh at the top and at the foot
 
@@ -41,8 +42,8 @@ _POLE = 0.004  # the radius of the hole in its mesh at the top and at the foot
 def build(site: Site, tower: Measures) -> None:
     name = tower.name
     thing = made(gables.cornice(tower), kit.Material.WHITE_PLASTER)
-    dark = 0.5 * gables.below_the_lip(tower, len(thing.data.vertices))
-    _weather(thing, name, 56, 0.6, lambda z: np.where(z < z.min() + _LEVEL, 1.0, 0.12), dark)
+    _weather(thing, name, 56, 0.6, _on_the_level)
+    _drip(thing, name, gables.below_the_lip(tower, len(thing.data.vertices)))
     site.add(thing, f"Gabled cornice of the {name} tower", entry=56, seen="seen")
     thing = made(_roof(tower), kit.Material.WHITE_PLASTER)
     _weather(thing, name, 57, 0.4, all_over=0.09)
@@ -68,7 +69,7 @@ def build(site: Site, tower: Measures) -> None:
     _weather(thing, name, 60, 0.5, all_over=0.06)
     site.add(thing, f"Foot of the {name} spire", entry=60, seen="seen")
     thing = made(lofted("Spire", _rings(tower, tower.spire)), kit.Material.CREAM_PLASTER)
-    _brown_foot(thing, name, tower.brown)
+    _brown_foot(thing, tower)
     site.add(thing, f"{name.capitalize()} spire", entry=61, seen="seen")
 
     ball = tower.ball
@@ -95,16 +96,30 @@ def _weather(
     """
     up = np.array([(thing.matrix_world @ corner.co).z for corner in thing.data.vertices])
     amount = np.maximum(hollow * hollows(thing), all_over) * share(up)
-    soil(thing, amount * (0.3 + 0.7 * uneven(thing, (_SEED, tower == "left", number))))
+    soil(thing, amount * (0.15 + 0.85 * uneven(thing, (_SEED, tower == "left", number))))
 
 
-def _brown_foot(thing: Any, tower: str, high: float) -> None:
-    """The brown line along the lower edge of a spire. It is strongest towards the front."""
+def _on_the_level(up: np.ndarray) -> np.ndarray:
+    """How much dirt lies on a gabled cornice at a height: little where it slopes."""
+    return np.where(up < up.min() + _LEVEL, 1.0, _SLOPES)
+
+
+def _drip(thing: Any, tower: str, below: np.ndarray) -> None:
+    """The dark line that water left on the lower side of the lip of a gabled cornice."""
+    up = np.array([(thing.matrix_world @ corner.co).z for corner in thing.data.vertices])
+    varies = uneven(thing, (_SEED, tower == "left", 1))
+    soil(thing, _DRIPS * below * _on_the_level(up) * (0.75 + 0.25 * varies))
+
+
+def _brown_foot(thing: Any, tower: Measures) -> None:
+    """The brown line along the lower edge of a spire. Each of its sides has its own."""
     places = np.array([(thing.matrix_world @ corner.co)[:] for corner in thing.data.vertices])
-    up = places[:, 2] - places[:, 2].min()
-    share = np.interp(places[:, 1], np.percentile(places[:, 1], (10, 60)), (1.0, 0.65))
-    amount = np.interp(up - high, *_BROWN) * share
-    soil(thing, amount * (0.75 + 0.25 * uneven(thing, (_SEED, tower == "left", 61), 0.3)))
+    rings = len(tower.spire.rings)
+    each = len(places) // rings // len(tower.brown)
+    # At a corner `ring_around` has the last places of one side and the first ones of the next.
+    share, end = np.tile(np.roll(np.repeat(tower.brown, each, axis=0), -2, axis=0), (rings, 1)).T
+    below, above = _BROWN
+    soil(thing, np.interp(places[:, 2] - end, (-below, above), (1, 0)) * share)
 
 
 def ring_around(tower: Measures, away: np.ndarray, up: np.ndarray) -> np.ndarray:

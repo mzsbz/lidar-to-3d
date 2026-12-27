@@ -321,6 +321,7 @@ _SHAFT = Shaft(
 
 _CORNICE = Moulding(
     dirt=(0.35, 0.0),
+    drips=((0.195, 0.217, 0.30), (0.400, 0.437, 0.35)),
     profile={_FRONT: (
         (0.0, 0.0), (0.010, 0.006), (0.013, 0.017), (0.020, 0.026), (0.021, 0.038), (0.026, 0.055),
         (0.036, 0.070), (0.049, 0.081), (0.063, 0.094), (0.071, 0.098), (0.101, 0.103),
@@ -503,6 +504,7 @@ _BELFRY = Belfry(
     ),
     stands_out=0.069,
     string=Moulding(
+        drips=((0.062, 0.085, 0.85), (0.085, 0.100, 0.65)),
         # Only the points at the back show its upper side as well.
         profile={
             _FRONT: (
@@ -599,7 +601,7 @@ _BELFRY = Belfry(
     openings={
         _FRONT: Opening(
             sill=13.908, left=(-10.060, -10.091), right=(-8.934, -8.914), spring=15.95,
-            foot=(0.085, 0.060),
+            foot=(0.085, 0.060), dirt=0.55,
             arch=(587, 589, 600, 602, 597, 594, 591, 588, 586, 581, 586, 584, 583),
         ),
         _RIGHT: Opening(
@@ -622,6 +624,7 @@ _BELFRY = Belfry(
         floor=13.69,
         springs=(17.055, 17.070, 17.025, 17.095),
         top=18.11,
+        dirt=0.40,
     ),
 )
 
@@ -843,6 +846,13 @@ _CORD = (
     (-2.0195, 13.460, 0.007), (-2.0255, 13.400, 0.007), (-2.0310, 13.340, 0.006),
     (-2.034, 13.260, 0.006), (-2.034, 13.180, 0.007),
     (-2.031, 13.100, 0.008), (-2.028, 12.950, 0.010),
+)
+
+# The brown line of the spire on its eight sides, from the right one on against the clock: how brown
+# it is, and at which height it ends.
+_BROWN = (
+    (0.65, 21.730), (0.53, 21.765), (0.40, 21.785), (0.58, 21.770),
+    (0.32, 21.730), (0.55, 21.732), (0.65, 21.727), (0.66, 21.727),
 )
 # fmt: on
 
@@ -1250,7 +1260,7 @@ MEASURES = Measures(
     drum_edge=_DRUM_EDGE,
     foot=_FOOT,
     spire=_SPIRE,
-    brown=0.13,
+    brown=_BROWN,
     ball=_BALL,
     rod=_ROD,
     vane=_VANE,

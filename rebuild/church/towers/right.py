@@ -342,6 +342,7 @@ _SHAFT = Shaft(
 
 _CORNICE = Moulding(
     dirt=(0.18, 0.0),  # cleaner than the left one
+    drips=((0.194, 0.217, 0.25), (0.404, 0.439, 0.20)),
     profile={_FRONT: (
         (0.0, 0.0), (0.012, 0.005), (0.016, 0.015), (0.022, 0.025), (0.023, 0.037), (0.029, 0.055),
         (0.039, 0.069), (0.051, 0.078), (0.064, 0.092), (0.071, 0.097), (0.101, 0.101),
@@ -522,6 +523,7 @@ _BELFRY = Belfry(
     ),
     stands_out=0.0835,
     string=Moulding(
+        drips=((0.056, 0.064, 0.65), (0.064, 0.090, 0.80)),
         # Some points at the back and on the left side show its upper side as well.
         profile={
             _FRONT: (
@@ -626,7 +628,7 @@ _BELFRY = Belfry(
     openings={
         _FRONT: Opening(
             sill=13.709, left=(9.055, 9.088), right=(10.205, 10.242), spring=15.70,
-            foot=(0.055, 0.065),
+            foot=(0.055, 0.065), dirt=0.65,
             arch=(578, 581, 584, 587, 591, 586, 583, 590, 596, 592, 585, 577, 576),
         ),
         _RIGHT: Opening(
@@ -649,6 +651,7 @@ _BELFRY = Belfry(
         # No point shows the vault's back side. It begins as high as on the right.
         springs=(16.825, 16.760, 16.760, 16.740),
         top=17.86,
+        dirt=0.22,  # its walls are lighter in the scan than those of the left one
     ),
 )
 
@@ -924,6 +927,13 @@ _PATCHES = (
         foot=((1.980, 13.586), (2.010, 13.579), (2.040, 13.584), (2.085, 13.573), (2.140, 13.590)),
         top=13.708,
     ),
+)
+
+# The brown line of the spire on its eight sides, from the right one on against the clock: how brown
+# it is, and at which height it ends.
+_BROWN = (
+    (0.55, 21.500), (0.36, 21.475), (0.35, 21.485), (0.48, 21.475),
+    (0.62, 21.510), (0.55, 21.488), (0.65, 21.465), (0.62, 21.500),
 )
 # fmt: on
 
@@ -1243,7 +1253,7 @@ MEASURES = Measures(
     drum_edge=_DRUM_EDGE,
     foot=_FOOT,
     spire=_SPIRE,
-    brown=0.105,
+    brown=_BROWN,
     ball=_BALL,
     rod=_ROD,
     vane=_VANE,

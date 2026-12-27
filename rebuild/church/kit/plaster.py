@@ -16,8 +16,8 @@ Writing has to be an area to be painted like this. As a line it gets the materia
 Paint mostly fades from one tone into the next without any border. That is no outline: `tint` lays
 such tones over a wall, as spots that run into each other.
 
-Dirt that gathers in corners has no border either. `wear.soil` lays it on, and here it breaks up
-into a film and specks.
+Dirt that gathers in corners has no border either. `wear.soil` lays it on, and here it becomes a
+film in soft patches.
 
 Everything smaller is invented here: grain, brush marks, small lumps and the way an edge frays. All
 patterns come from the place in the world, so they run on from one part to the next.
@@ -55,6 +55,7 @@ class Paint:
     dust: Colour  # washed out, under a dusty film
     traces: Colour  # what the mortar of a repair took from the paint
     dirt: Colour  # what water carried down
+    film: Colour  # the same where it is thin
     slurry: Colour  # thin cement that ran down over it
     lime: Colour  # crumbs of white lime that stick to it
     line: Colour  # how much light a scored line leaves
@@ -81,6 +82,7 @@ RED = Paint(
     dust=srgb(177, 157, 149),
     traces=srgb(166, 143, 133),
     dirt=srgb(74, 58, 50),
+    film=srgb(127, 113, 106),
     slurry=srgb(160, 145, 137),
     lime=srgb(222, 215, 203),
     line=srgb(166, 136, 128),
@@ -106,6 +108,7 @@ WHITE = Paint(
     dust=srgb(214, 211, 202),
     traces=srgb(198, 194, 186),
     dirt=srgb(92, 82, 68),
+    film=srgb(160, 155, 144),
     slurry=srgb(205, 203, 193),
     lime=srgb(241, 239, 234),
     line=srgb(211, 209, 204),
@@ -131,6 +134,7 @@ BLUE = Paint(
     dust=srgb(168, 175, 199),
     traces=srgb(152, 153, 170),
     dirt=srgb(78, 67, 100),
+    film=srgb(118, 112, 139),
     slurry=srgb(144, 141, 168),
     lime=srgb(229, 227, 221),
     line=srgb(172, 172, 184),
@@ -155,6 +159,7 @@ LIGHT_BLUE = replace(
     kept=srgb(152, 157, 184),
     dust=srgb(190, 194, 210),
     traces=srgb(172, 172, 182),
+    film=srgb(133, 129, 150),
     slurry=srgb(168, 166, 184),
     line=srgb(190, 191, 202),
     lip=srgb(204, 207, 222),
@@ -172,6 +177,7 @@ CREAM = Paint(
     dust=srgb(209, 204, 191),
     traces=srgb(190, 184, 171),
     dirt=srgb(112, 82, 54),
+    film=srgb(166, 134, 92),  # the brown line at the foot of a spire has 1.2 times as much red
     slurry=srgb(158, 138, 115),
     lime=srgb(233, 227, 216),
     line=srgb(198, 191, 179),
@@ -356,16 +362,16 @@ class _Plaster(Marked):
         return n.mix(self.times(share, cover), colour, dried)
 
     def soiled(self, colour: Any) -> Any:
-        """What gathered below a lip: a thin film, and here and there specks and short runs."""
+        """What gathered below a lip or on top of it: a film in soft patches and short runs."""
         n = self.n
-        there = n.attribute(DIRT)
-        uneven = self.total(
-            self.times(self.bays, 0.07), self.times(self.brush, 0.09), self.times(self.flecks, 0.10)
+        patches = self.total(
+            self.times(self.clouds(3.0, 51, 3, 0.5, warp=0.3), 0.8),
+            self.times(self.brush, 0.3),
+            self.times(self.mottle, 0.15),
         )
-        share = n.step(n.add(there, uneven), 0.12, 1.0, 0, 0.85)
-        share = self.times(share, n.step(there, 0.0, 0.12))
-        film = n.mix(0.5, self.of.slurry, self.of.dirt)
-        return n.mix(share, colour, n.mix(n.step(share, 0.1, 0.6), film, self.of.dirt))
+        # It only gets thinner and thicker, so a clean place stays clean and no speck stands alone.
+        share = self.times(n.attribute(DIRT), n.step(patches, -1.8, 1.8, 0.6, 1.1))
+        return n.mix(share, colour, n.mix(n.step(share, 0.25, 1.1), self.of.film, self.of.dirt))
 
     def limed(self, colour: Any) -> tuple[Any, Any]:
         """White lime lies on top of everything. Also where it is."""

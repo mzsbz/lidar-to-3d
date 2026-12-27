@@ -49,6 +49,9 @@ class Moulding:
     lip: Mapping[Side, Sequence[tuple[float, int, int]]]  # x, how much further out, and higher
     loose: Pair = (0.0, 0.0)  # from which out on the lip strays, and from which on by all of that
     dirt: Pair = (0.45, 0.0)  # in its hollows, and on its lowest 2 cm. 0 is clean, 1 is full
+    # Lines that water left on what looks down: from which height above the lower edge to which one,
+    # and how much dirt lies there.
+    drips: Sequence[tuple[float, float, float]] = ()
 
 
 @dataclass(frozen=True)
@@ -139,6 +142,7 @@ class Opening:
     spring: float  # where that is
     arch: Sequence[int]  # how far it is from the middle there, every 15 degrees from the right
     foot: Pair = (0.045, 0.045)  # the radius of its lower corners. No point shows the usual one
+    dirt: float = 0.9  # how much of it lies on the sill: 0 is clean, 1 is full
 
 
 @dataclass(frozen=True)
@@ -149,6 +153,7 @@ class Room:
     floor: float
     springs: tuple[float, float, float, float]  # where the vault begins on each side, by `ROUND`
     top: float
+    dirt: float  # how brown its walls and its vault are: 0 is clean, 1 is full of dirt
 
 
 class Groove(NamedTuple):
@@ -172,6 +177,14 @@ class Stones:
     short: tuple[Pair, Pair]  # how long they are on this side and on the next one
     long: tuple[Pair, Pair]
     grooves: Sequence[Groove] = ()  # those that the points show. The others are too faint for them
+
+    def reach(self, number: int) -> Pair:
+        """How long one of them is on this side and on the next one."""
+        lowest, highest = self.joints[1], self.joints[-2]
+        middle = (self.joints[number] + self.joints[number + 1]) / 2
+        share = (middle - lowest) / (highest - lowest)
+        here, there = self.long if number % 2 else self.short
+        return here[0] + (here[1] - here[0]) * share, there[0] + (there[1] - there[0]) * share
 
 
 @dataclass(frozen=True)
@@ -390,7 +403,9 @@ class Measures:
     drum_edge: DrumEdge
     foot: Eight  # of the spire
     spire: Eight
-    brown: float  # how high the brown line reaches above the lowest place of the spire
+    # The brown line along the lower edge of the spire: how brown it is on each of the eight sides,
+    # from 0 to 1, and z of where it ends there.
+    brown: Sequence[Pair]
     ball: Ball
     rod: Rod
     vane: Vane

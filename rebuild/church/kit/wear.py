@@ -2,7 +2,7 @@
 
 Runs in Blender only. A border that the scan shows is an outline and comes from `outlines/`. What
 gathers under every lip has none, so it is a number at each corner of the mesh, and the plaster
-breaks it up into a film and specks.
+makes it a film in soft patches.
 """
 
 from collections.abc import Sequence
