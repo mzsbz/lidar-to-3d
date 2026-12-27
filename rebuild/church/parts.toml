@@ -1228,7 +1228,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-10.91, 4.25, 10.47, -10.44, 31.8, 10.98], [10.43, 4.25, 10.2, 10.95, 31.8, 10.7]]
-note = "Grey mortar between the tiles and the low walls"
+note = "Grey mortar between the tiles and the low walls. Seen only from the air; how it ends under the tiles is invented"
 
 [[part]]
 number = 111
@@ -1334,7 +1334,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.48, 31.85, 7.9, -4.05, 47.63, 11.31], [4.05, 31.85, 7.9, 4.5, 47.59, 11.21]]
-note = "The upper right wall is thinly scanned"
+note = "The upper right wall is thinly scanned: only the scanner in the air saw most of it"
 
 [[part]]
 number = 122
@@ -1632,7 +1632,7 @@ places = [
   [-8.95, 46.82, 6.63, -4.4, 47.32, 8.8],
   [4.41, 46.82, 6.66, 8.91, 47.36, 8.75],
 ]
-note = "Grey mortar"
+note = "Grey mortar. Seen only from the air; how it ends under the tiles is invented"
 
 [[part]]
 number = 143
@@ -1653,6 +1653,7 @@ places = [
   [4.34, 31.85, 10.81, 4.52, 47.63, 10.94],
   [-4.5, 47.55, 10.82, 4.5, 47.72, 11.0],
 ]
+note = "On the right, in front of y 41, only the scanner in the air saw it"
 
 [[part]]
 number = 145
@@ -1665,7 +1666,7 @@ places = [
   [4.37, 31.85, 10.98, 4.7, 47.83, 11.47],
   [-4.68, 47.5, 11.08, 4.72, 47.88, 11.5],
 ]
-note = "It runs around the back"
+note = "It runs around the back. On the right, in front of y 41, only the scanner in the air saw it"
 
 [[part]]
 number = 146
@@ -1674,6 +1675,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.51, 31.85, 11.37, -4.14, 47.2, 12.28], [4.23, 31.85, 11.23, 4.55, 47.2, 12.19]]
+note = "On the right, in front of y 41, only the scanner in the air saw them"
 
 [[part]]
 number = 147
@@ -1696,6 +1698,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.7, 47.03, 11.3, -4.24, 47.8, 12.26], [4.25, 47.03, 11.3, 4.71, 47.79, 12.17]]
+note = "How far they stand out at the back, 1 cm, is invented"
 
 [[part]]
 number = 149
@@ -1712,7 +1715,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.29, 31.85, 11.21, -3.94, 47.33, 11.75], [3.95, 31.85, 11.17, 4.3, 47.33, 11.65]]
-note = "Grey mortar"
+note = "Grey mortar. Seen only from the air; how it ends under the tiles is invented"
 
 [[part]]
 number = 151
@@ -2551,7 +2554,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-4.91, 47.28, 8.35, -4.34, 47.75, 9.35], [4.34, 47.24, 8.35, 4.93, 47.73, 9.25]]
-note = "They stand 6 to 7 cm out of the low walls (155), at the upper walls, and their caps are level like those of the corner blocks (127)"
+note = "They stand 6 to 7 cm out of the low walls (155), at the upper walls, and their caps are level like those of the corner blocks (127). The mortar that closes the gap to the upper wall is partly invented"
 
 [[part]]
 number = 215

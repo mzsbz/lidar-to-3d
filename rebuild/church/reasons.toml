@@ -78,14 +78,14 @@ why = "The door stood open when it was scanned, and it is built closed. Four of 
 [[reason]]
 check = "distance"
 entry = 110
-why = "Only the air shows this mortar, in a gap 5 to 30 cm wide, and half of its points lie more than 2 cm off any smooth surface. The one that was built goes through their middle: on the right the mean of every 3 m is 3 mm off or less, but for the last metre with 13 mm. On the left it is 8 mm off or less behind y 13 and up to 3 cm too high in front of it, where the gap is only 5 to 10 cm wide."
+why = "Only the air shows this mortar, in a gap 5 to 30 cm wide. On the left more than half of its points and on the right a third lie more than 2 cm off any smooth surface. The one that was built goes through their middle: the median of every 3 m is 6 mm off or less, but 11 mm at both ends of the left one and 9 mm at the back end of the right one. On the left, between y 16 and 22, the points also climb the foot of the low wall, up to 15 cm high; that is not built."
 
 [[reason]]
 check = "distance"
 entry = 142
-why = "Only the air shows this mortar, in a gap about 20 cm wide. Its points lie 1.5 cm above and below a smooth surface, and the one that was built goes through their middle."
+why = "Only the air shows this mortar, in a gap about 20 cm wide. Its points lie 1.5 cm above and below a smooth surface, and the one that was built goes through their middle: the median of every 3 m along the sides and of every metre at the back is 9 mm off or less, but 13 mm in the upper half metre at the back on the right."
 
 [[reason]]
 check = "distance"
 entry = 150
-why = "Only the air shows this mortar, in a gap 15 to 20 cm wide. Its points lie 1.5 cm above and below a smooth surface, and the one that was built goes through their middle."
+why = "Only the air shows this mortar, in a gap 15 to 20 cm wide. Its points lie 1.5 cm above and below a smooth surface, and the one that was built goes through their middle: the median of every 3 m is 6 mm off or less."

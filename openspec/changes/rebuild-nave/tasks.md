@@ -59,7 +59,7 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py -k share` fails while one table is copied, and passes with the measured ones.
 - [x] 2.4 Build the large shapes of both regions: all walls with the holes for windows and doors, cornices, low walls, and all roof slopes with their heights and tiles (81 to 83, 104, 105, 108, 119 and the other walls, cornices, low walls and roofs of the wing).
   Verify: `nix develop --command uv run python -m rebuild section --of both` at z 3, 6, 9 and 11, at y 3, 12, 22, 31, 36 and 45, shows both lines within 2 cm wherever the scan has points from the ground. The report names the largest gap in each.
-- [ ] 2.5 Check, look at both regions from all nine film cameras in grey and overcast beside the scan, commit and report.
+- [x] 2.5 Check, look at both regions from all nine film cameras in grey and overcast beside the scan, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region nave --without-pictures` and `--region rear_wing` list the entries of 2.4 as ok, every thing of theirs with a median of at most 1 cm or an explained reason. All three rooms are closed, but for holes of windows and doors that are named.
 
 ## 3. Right side of the nave (`modeller`)
