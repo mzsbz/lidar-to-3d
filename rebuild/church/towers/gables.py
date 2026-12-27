@@ -22,9 +22,11 @@ from rebuild.volumes import Shape
 _EVERY = 0.2  # metres from one section to the next
 _ROOM = 0.03  # so much is free between a mitre and a section
 _IN = 0.05  # how far it begins inside the wall
+_HIDDEN = 6  # corners of its section that nobody sees
 _BORDER = 0.235  # how far out the roof reaches, behind the white edge of the lip
 _UNDER = 0.01  # how far the walls end below its line, inside the roof
 _LEANS = 0.38  # how far the face of the lip goes on outwards for each metre up
+_BELOW_LIP = -30, -2  # millimetres from the line: what looks down there
 
 
 def walls_of(tower: Measures) -> Uneven:
@@ -67,6 +69,15 @@ def cornice(tower: Measures) -> Shape:
         return points
 
     return lofted("Gabled cornice", _rings(tower, outline), is_closed=True)
+
+
+def below_the_lip(tower: Measures, count: int) -> np.ndarray:
+    """For each of the corners of `cornice` 1 if it is on the lower side of the lip, else 0."""
+    under, above = (np.array(part)[:, 1] for part in tower.gables.outline)
+    first, last = _BELOW_LIP
+    looks_down = (above > first) & (above < last)
+    section = np.concatenate([np.zeros(len(under)), looks_down, np.zeros(_HIDDEN)])
+    return np.tile(section, count // len(section))
 
 
 def ended(outline: np.ndarray, top: float) -> np.ndarray:

@@ -9,6 +9,7 @@ of what lies there at the right.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from rebuild.church import volumes
 from rebuild.church.kit import Material
@@ -47,6 +48,7 @@ class Moulding:
     foot: Mapping[Side, Sequence[Pair]]  # x and z of its lower edge
     lip: Mapping[Side, Sequence[tuple[float, int, int]]]  # x, how much further out, and higher
     loose: Pair = (0.0, 0.0)  # from which out on the lip strays, and from which on by all of that
+    dirt: Pair = (0.45, 0.0)  # in its hollows, and on its lowest 2 cm. 0 is clean, 1 is full
 
 
 @dataclass(frozen=True)
@@ -149,6 +151,15 @@ class Room:
     top: float
 
 
+class Groove(NamedTuple):
+    """A joint between two stones, in millimetres, and how much darker it is than they are."""
+
+    number: int  # counted from the lower end of the lowest stone, which is 0
+    wide: float
+    dark: float
+    rises: float  # so much over 40 cm, from this side towards the next one
+
+
 @dataclass(frozen=True)
 class Stones:
     """The painted stones of the corner between a side and the next one.
@@ -160,6 +171,7 @@ class Stones:
     joints: Sequence[float]  # from the lower end of the lowest stone to the upper end of the last
     short: tuple[Pair, Pair]  # how long they are on this side and on the next one
     long: tuple[Pair, Pair]
+    grooves: Sequence[Groove] = ()  # those that the points show. The others are too faint for them
 
 
 @dataclass(frozen=True)
@@ -339,6 +351,20 @@ class Ledge:
 
 
 @dataclass(frozen=True)
+class Patch:
+    """An uneven patch of plaster on a wall, with an outline that is not straight."""
+
+    side: Side
+    across: Sequence[float]
+    up: Sequence[float]
+    out: Sequence[Sequence[float]]  # how far it stands out there, in millimetres, by height
+    begins: Sequence[Pair]  # its left edge: up, and to the right
+    ends: Sequence[Pair]
+    foot: Sequence[Pair]  # its lower edge: to the right, and up
+    top: float
+
+
+@dataclass(frozen=True)
 class Plank:
     """A straight board that lies across a trough of the roof."""
 
@@ -364,6 +390,7 @@ class Measures:
     drum_edge: DrumEdge
     foot: Eight  # of the spire
     spire: Eight
+    brown: float  # how high the brown line reaches above the lowest place of the spire
     ball: Ball
     rod: Rod
     vane: Vane
@@ -371,3 +398,5 @@ class Measures:
     irons: Sequence[Iron]
     ledges: Sequence[Ledge]
     plank: Plank | None = None  # on the roof
+    patches: Sequence[Patch] = ()
+    cord: Sequence[Place] = ()  # out of the left opening: to the right, up, and out from the wall

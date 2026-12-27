@@ -5,12 +5,14 @@ cornices, and irons.py the lightning conductors.
 """
 
 from collections.abc import Callable, Sequence
+from typing import Any
 
 import numpy as np
 
 from rebuild.church import kit, volumes
 from rebuild.church.kit.bodies import At, floor
 from rebuild.church.kit.objects import joined, made
+from rebuild.church.kit.wear import hollows, soil, uneven
 from rebuild.church.towers import gables
 from rebuild.church.towers.measures import DrumEdge, Eight, Measures, Plank, Rod
 from rebuild.for_blender.site import Site
@@ -29,14 +31,21 @@ _SAWN = 0.005  # the edges of a board
 _HOLLOW = 0.12  # how thick the drum's wall is. Its foot is open, above the ceiling of the room
 _DEEP = 0.75  # how far up that is
 _AROUND, _UP = 48, 24  # pieces of a ball
+_LEVEL = 0.36  # up to here above its lowest place a gabled cornice is level, and there dirt lies
+# The brown line of a spire: over its upper end, and how brown it is there.
+_BROWN = (0.0, 0.025, 0.055), (0.58, 0.26, 0.0)
+_SEED = 56
 _POLE = 0.004  # the radius of the hole in its mesh at the top and at the foot
 
 
 def build(site: Site, tower: Measures) -> None:
     name = tower.name
     thing = made(gables.cornice(tower), kit.Material.WHITE_PLASTER)
+    dark = 0.5 * gables.below_the_lip(tower, len(thing.data.vertices))
+    _weather(thing, name, 56, 0.6, lambda z: np.where(z < z.min() + _LEVEL, 1.0, 0.12), dark)
     site.add(thing, f"Gabled cornice of the {name} tower", entry=56, seen="seen")
     thing = made(_roof(tower), kit.Material.WHITE_PLASTER)
+    _weather(thing, name, 57, 0.4, all_over=0.09)
     site.add(thing, f"Roof of the {name} tower", entry=57, seen="partly seen")
 
     if tower.plank:
@@ -53,10 +62,13 @@ def build(site: Site, tower: Measures) -> None:
     thing = made(lofted("Drum", [*reversed(rings), *inside]), kit.Material.BLUE_PLASTER)
     site.add(thing, f"Drum of the {name} tower", entry=58, seen="seen")
     thing = made(_drum_edge(tower, tower.drum_edge), kit.Material.WHITE_PLASTER)
+    _weather(thing, name, 59, 0.6, all_over=0.08)
     site.add(thing, f"Cornice of the {name} drum", entry=59, seen="seen")
     thing = made(lofted("Foot", _rings(tower, tower.foot)), kit.Material.WHITE_PLASTER)
+    _weather(thing, name, 60, 0.5, all_over=0.06)
     site.add(thing, f"Foot of the {name} spire", entry=60, seen="seen")
     thing = made(lofted("Spire", _rings(tower, tower.spire)), kit.Material.CREAM_PLASTER)
+    _brown_foot(thing, name, tower.brown)
     site.add(thing, f"{name.capitalize()} spire", entry=61, seen="seen")
 
     ball = tower.ball
@@ -67,6 +79,32 @@ def build(site: Site, tower: Measures) -> None:
     site.add(thing, f"Ball on the {name} spire", entry=62, seen="seen")
     thing = made(_rod(tower.rod), kit.Material.BARE_METAL)
     site.add(thing, f"Rod on the {name} spire", entry=63, seen="seen")
+
+
+def _weather(
+    thing: Any,
+    tower: str,
+    number: int,
+    hollow: float,
+    share: Callable[[np.ndarray], np.ndarray] = np.ones_like,
+    all_over: float | np.ndarray = 0.0,
+) -> None:
+    """Dirt in the hollows of a body, and a thin film over all of it, from 0 to 1.
+
+    `share` says how much of that counts at a height.
+    """
+    up = np.array([(thing.matrix_world @ corner.co).z for corner in thing.data.vertices])
+    amount = np.maximum(hollow * hollows(thing), all_over) * share(up)
+    soil(thing, amount * (0.3 + 0.7 * uneven(thing, (_SEED, tower == "left", number))))
+
+
+def _brown_foot(thing: Any, tower: str, high: float) -> None:
+    """The brown line along the lower edge of a spire. It is strongest towards the front."""
+    places = np.array([(thing.matrix_world @ corner.co)[:] for corner in thing.data.vertices])
+    up = places[:, 2] - places[:, 2].min()
+    share = np.interp(places[:, 1], np.percentile(places[:, 1], (10, 60)), (1.0, 0.65))
+    amount = np.interp(up - high, *_BROWN) * share
+    soil(thing, amount * (0.75 + 0.25 * uneven(thing, (_SEED, tower == "left", 61), 0.3)))
 
 
 def ring_around(tower: Measures, away: np.ndarray, up: np.ndarray) -> np.ndarray:

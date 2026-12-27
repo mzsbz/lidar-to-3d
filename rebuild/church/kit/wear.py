@@ -5,6 +5,7 @@ gathers under every lip has none, so it is a number at each corner of the mesh, 
 breaks it up into a film and specks.
 """
 
+from collections.abc import Sequence
 from typing import Any
 
 import bmesh  # pyright: ignore[reportMissingImports]
@@ -37,6 +38,18 @@ def hollows(thing: Any) -> np.ndarray:
             result[corner.index] = max(result[corner.index], share)
     form.free()
     return result
+
+
+def uneven(thing: Any, seed: Sequence[int], size: float = 0.7) -> np.ndarray:
+    """A number from 0 to 1 for each corner of the mesh, that changes slowly from place to place.
+
+    Dirt never lies equally thick along a whole moulding. Where there is more of it is invented.
+    """
+    places = np.array([(thing.matrix_world @ corner.co)[:] for corner in thing.data.vertices])
+    random = np.random.default_rng(seed)
+    ways = random.normal(size=(7, 3)) * 2 * np.pi / (2.5 * size)
+    waves = np.sin(places @ ways.T + random.uniform(0, 2 * np.pi, 7))
+    return np.clip(0.5 + 1.3 * waves.mean(axis=1), 0, 1)
 
 
 def soil(thing: Any, amount: np.ndarray) -> None:

@@ -5,6 +5,7 @@ bells.py what hangs and lies in them.
 """
 
 from collections.abc import Callable
+from functools import partial
 from itertools import pairwise
 from typing import Any
 
@@ -14,8 +15,17 @@ from rebuild.church import kit
 from rebuild.church.kit.bodies import inset, nearest
 from rebuild.church.kit.objects import joined, made, together
 from rebuild.church.kit.relief import Layer, Pair, relief
+from rebuild.church.kit.wear import soil
 from rebuild.church.towers import gables
-from rebuild.church.towers.measures import ROUND, Measures, Opening, Room, Stones, Uneven
+from rebuild.church.towers.measures import (
+    ROUND,
+    Groove,
+    Measures,
+    Opening,
+    Room,
+    Stones,
+    Uneven,
+)
 from rebuild.church.towers.walls import Ends, behind, ends, hollow, plate, ring, square, turned
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
@@ -32,7 +42,13 @@ _COUNT = 16  # pieces of a quarter circle
 _SMALL = 0.18  # how large the faces of a room are, so that they can carry its dirt
 # The corner stones stand 1.5 mm out, and a blue ground 1 mm behind them fills the grooves between
 # them. It stands out by the rest, so that it does not lie in one plane with the wall.
-_STONE, _GROUND, _GROOVE = 0.0015, 0.0005, 0.009
+_STONE, _GROUND = 0.0015, 0.0005
+# The joints that no point shows are fainter than the others: how wide, how much darker than the
+# stones, and how much they rise. Which one has what is invented. The ends of the stones against the
+# white show as a thin darker line on all of them.
+_FAINT = (3.0, 7.0), (0.02, 0.07), (-5.0, 5.0)
+_END, _ENDS = 0.0045, (0.08, 0.24)
+_PATCHY = 0.6, 1.25  # how much a joint changes along its way
 _NAIL, _LONG = 0.005, 0.028  # half as thick as a nail, and how far it stands out
 _SEED = 53
 
@@ -58,7 +74,7 @@ def build(site: Site, tower: Measures) -> None:
 
     for side, stones in belfry.corners.items():
         after = ROUND[(ROUND.index(side) + 1) % 4]
-        thing = _stones(walls, side, stones)
+        thing = _stones(name, walls, side, stones)
         site.add(thing, f"Corner of the {name} tower, {side} and {after}", entry=51, seen="seen")
 
     # Towards the void the walls of the room have small faces, which carry its dirt.
@@ -126,11 +142,13 @@ def _lining(walls: Uneven, side: Side, outline: list[Pair], room: Ends) -> Shape
     return Shape("Opening", turned(side, right, np.where(level == 0, front, back), up), flat.faces)
 
 
-def _stones(walls: Uneven, side: Side, stones: Stones) -> Any:
+def _stones(name: str, walls: Uneven, side: Side, stones: Stones) -> Any:
     """The stones of one corner as thin blue plates, with grooves around each of them."""
-    after = ROUND[(ROUND.index(side) + 1) % 4]
     lowest, highest = stones.joints[1], stones.joints[-2]
-    plates, grounds = [], []
+    random = np.random.default_rng((_SEED, name == "left", ROUND.index(side)))
+    none = Groove(0, 0.0, 0.0, 0.0)
+    grooves = [none, *_grooves(stones, random), none]
+    plates, grounds, light = [], [], []
     for number, (foot, top) in enumerate(pairwise(stones.joints)):
         middle = (foot + top) / 2
         share = (middle - lowest) / (highest - lowest)
@@ -139,22 +157,61 @@ def _stones(walls: Uneven, side: Side, stones: Stones) -> Any:
             for low, high in (stones.long if number % 2 else stones.short)
         )
         up = np.array([middle])
-        start = float(ends(walls, side, up)[1][0]) - here
-        stop = float(ends(walls, after, up)[0][0]) + there
-        for into, out, gap in ((grounds, _GROUND, 0.0), (plates, _STONE, _GROOVE / 2)):
-            borders = foot + gap, top - gap
-            into.append(
-                plate(
-                    "Stone", walls, side, start + gap, stop - gap,
-                    lambda _side, _right, borders=borders: borders, _SOFT, out,
-                )
-            )  # fmt: skip
+        after = ROUND[(ROUND.index(side) + 1) % 4]
+        corner = {
+            side: float(ends(walls, side, up)[1][0]),
+            after: float(ends(walls, after, up)[0][0]),
+        }
+        run = corner[side] - here, corner[after] + there
+        low, high = grooves[number], grooves[number + 1]
+        borders = partial(_borders, corner, (foot, low), (top, high))
+        grounds.append(plate("Stone", walls, side, *run, borders, _SOFT, _GROUND))
+        inside = run[0] + _END, run[1] - _END
+        borders = partial(borders, share=1.0)
+        plates.append(plate("Stone", walls, side, *inside, borders, _SOFT, _STONE))
+        # In its upper half the ground is as dark as the joint above, and at its ends as they are.
+        places = grounds[-1].vertices
+        dark = np.where(places[:, 2] > middle, high.dark, low.dark)
+        dark = dark * random.uniform(*_PATCHY, len(dark))
+        for on, way, end in ((side, -1, run[0]), (after, 1, run[1])):
+            out = places @ on.outwards
+            beyond = way * (places @ on.right - end) > -0.02
+            dark[beyond & (out > out.max() - 0.03)] = random.uniform(*_ENDS)
+        light.append(dark)
     ground = made(joined("Ground", grounds), kit.Material.BLUE_PLASTER)
-    # What lies in the grooves is dark with dirt.
-    for key, value in (("light", -0.9), ("dust", 0.0), ("hue", 0.0), ("rough", 0.0)):
-        values = np.full(len(ground.data.vertices), value)
-        attributes.write(ground.data, f"tint_{key}", "FLOAT", "POINT", values)
+    # What lies in the grooves is dark with dirt, and dark paint is deeper in colour.
+    dark = np.concatenate(light)
+    soil(ground, np.interp(dark, (0.05, 0.45), (0.0, 0.75)))
+    for key, value in (("light", -7.0), ("dust", 0.0), ("hue", 0.0), ("rough", 0.0)):
+        attributes.write(ground.data, f"tint_{key}", "FLOAT", "POINT", value * dark)
     return together(ground, made(joined("Stones", plates), kit.Material.BLUE_PLASTER))
+
+
+def _borders(
+    corner: dict[Side, float],
+    foot: tuple[float, Groove],
+    top: tuple[float, Groove],
+    on: Side,
+    right: float,
+    share: float = 0.0,
+) -> Pair:
+    """Where a stone begins and ends there, inside its grooves by a share of their width."""
+    along = (right - corner[on]) / 0.4
+    (low, below), (high, above) = foot, top
+    return (
+        low + (below.rises * along + share * below.wide / 2) / 1000,
+        high + (above.rises * along - share * above.wide / 2) / 1000,
+    )
+
+
+def _grooves(stones: Stones, random: np.random.Generator) -> list[Groove]:
+    """All joints between the stones of a corner, from the lowest on."""
+    seen = {groove.number: groove for groove in stones.grooves}
+    result = []
+    for number in range(1, len(stones.joints) - 1):
+        faint = Groove(number, *(random.uniform(*between) for between in _FAINT))
+        result.append(seen.get(number, faint))
+    return result
 
 
 def _room(room: Room, holes: dict[Side, list[list[Pair]]]) -> Shape:

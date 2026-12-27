@@ -12,6 +12,7 @@ from rebuild.church.kit import plaster
 from rebuild.church.kit.bodies import inset, plain, strips
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.relief import Layer, Pair, relief
+from rebuild.church.kit.wear import soil, uneven
 from rebuild.church.towers.measures import ROUND, Field, Lump, Measures, Moulding, Panel, Uneven
 from rebuild.church.towers.walls import (
     around,
@@ -40,6 +41,8 @@ _FILLET = 0.008  # and of the corner between its sides and its floor
 _WHITE = 0.008  # where its white begins, behind the wall
 _BESIDE = 0.004  # how far the scored line at the border of a blue field lies inside it
 _FAINT = 0.75  # how clear that line is
+_SPLASHED = 0.6  # how much dirt lies at the foot of a plinth
+_SEED = 39
 
 
 def build(site: Site, tower: Measures) -> None:
@@ -48,6 +51,10 @@ def build(site: Site, tower: Measures) -> None:
     inside = square(_inner(tower.plinth.walls), 0.0)
     shape = ring("Plinth", plinth.walls, inside, plinth.foot, plinth.tops, soft=_SOFT)
     thing = hollow(shape, kit.Material.BLUE_PLASTER, inside)
+    # What splashes up from the ground: a film at its foot that thins out within one face.
+    up = np.array([corner.co.z for corner in thing.data.vertices])
+    splashed = np.where(up < up.min() + 0.01, _SPLASHED, 0)
+    soil(thing, splashed * (0.35 + 0.65 * uneven(thing, (_SEED, name == "left"), 0.4)))
     site.add(thing, f"Plinth of the {name} tower", entry=39, seen="seen")
 
     shaft = tower.shaft

@@ -14,6 +14,7 @@ from rebuild.church import kit
 from rebuild.church.kit import stone
 from rebuild.church.kit.objects import made, together
 from rebuild.church.kit.relief import Pair
+from rebuild.church.kit.wear import hollows, soil, uneven
 from rebuild.church.towers.measures import MORTAR_AT, ROUND, Measures, Moulding, Uneven
 from rebuild.church.towers.walls import ends, run
 from rebuild.for_blender import attributes
@@ -30,6 +31,7 @@ _BEGINS, _STRAYS, _ENDS = 0.375, 0.015, -0.36
 _RAGGED = 0.07  # from one section of the mortar to the next
 _DUST_FADES = 7.5, 9.0  # metres from the middle of the church: from which place on to which
 _SEED = 48
+_REACHES = 0.02, 0.05  # metres to the next corner of a section, from which on dirt gets less
 _IN = 0.05  # how far what runs around a bell chamber begins inside its wall
 
 
@@ -40,9 +42,12 @@ def build(site: Site, tower: Measures) -> None:
     # The corners of each section that nobody sees. The white edge begins in the plinth, and behind
     # its lip the top of the large cornice lies below the mortar, down into the bell chamber.
     edge = _around("Edge", tower.plinth.walls, tower.plinth.edge, [(-0.205, -0.012)])
+    _weather(edge, name, tower.plinth.edge, 1)
     string = _around("Narrow moulding", walls, shaft.string, [(-0.050, 0.0)])
+    _weather(string, name, shaft.string, 1)
     inner = [(-_DEEP, 0.450), (-_DEEP, 0.35), (-0.05, 0.35), (-0.05, 0.0)]
     cornice = _around("Cornice", frieze, tower.cornice, inner)
+    _weather(cornice, name, tower.cornice, len(inner))
     for thing, what, entry in (
         (edge, "White edge of the {} plinth", 40),
         (string, "Narrow moulding of the {} tower", 45),
@@ -64,6 +69,7 @@ def _around_the_chamber(site: Site, tower: Measures) -> None:
     high = max(up for profile in belfry.edge.profile.values() for _, up in profile)
     # Its lower end goes 2 cm down into the blue body, and all of them begin in the wall.
     edge = _around("Edge", walls, belfry.edge, [(-_IN, high), (-_IN, -0.02), (0.05, -0.02)])
+    _weather(edge, name, belfry.edge, 3)
     height = _below(belfry.edge)
     places = {}
     for side in ROUND:
@@ -81,6 +87,7 @@ def _around_the_chamber(site: Site, tower: Measures) -> None:
     site.add(foot, f"Foot of the {name} bell chamber", entry=50, seen="seen")
     tops = max(up for profile in belfry.string.profile.values() for _, up in profile)
     string = _around("Moulding", walls, belfry.string, [(-_IN, tops), (-_IN, 0.0)])
+    _weather(string, name, belfry.string, 2)
     site.add(string, f"Narrow moulding of the {name} bell chamber", entry=55, seen="seen")
 
 
@@ -100,6 +107,28 @@ def _around(name: str, walls: Uneven, moulding: Moulding, inner: Sequence[Pair])
         return _pairs(out, up + _foot(moulding, side, x))
 
     return made(run(name, walls, height, places, section), kit.Material.WHITE_PLASTER)
+
+
+def _weather(thing: Any, tower: str, moulding: Moulding, hidden: int) -> None:
+    """Dirt in the hollows of a moulding, and on the lowest 2 cm of it, where the water drips off.
+
+    `hidden` corners of its section are inside a wall.
+    """
+    outline = np.array(moulding.profile[Side.FRONT])
+    drips = np.interp(outline[:, 1], (0.004, 0.02), (1, 0))
+    # Dirt fades to the next corner of the section. Where that is far away it would hang as a cloud
+    # on a clean band.
+    lengths = np.linalg.norm(np.diff(outline, axis=0), axis=1)
+    longest = np.maximum(np.append(lengths, 0), np.insert(lengths, 0, 0))
+    near = np.interp(longest, _REACHES, (1, 0))
+    rows = np.zeros((2, len(outline) + hidden))
+    rows[:, : len(outline)] = near, drips
+    sections = len(thing.data.vertices) // rows.shape[1]
+    near, drips = np.tile(rows, sections)
+    seed = _SEED, tower == "left", round(1000 * _below(moulding))
+    hollow, low = moulding.dirt
+    amount = np.maximum(hollow * near * hollows(thing), low * drips)
+    soil(thing, amount * (0.45 + 0.55 * uneven(thing, seed)))
 
 
 def _section(moulding: Moulding, side: Side, x: float, profile: Sequence[Pair]) -> list[Pair]:
