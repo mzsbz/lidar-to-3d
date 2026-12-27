@@ -18,35 +18,35 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 1. Tools, kit, cameras and map (`apply`)
 
-- [ ] 1.1 Amend the map as design 2 says: a dated entry under `Amendments` in `map.md` with what was wrong, the new rule and the reason, a pointer to it at decision 7 and at the order, and `amendments: 1` in `arc.md` with the user's decisions of 2026-12-27. Do not touch `docs/HANDOFF.md`.
+- [x] 1.1 Amend the map as design 2 says: a dated entry under `Amendments` in `map.md` with what was wrong, the new rule and the reason, a pointer to it at decision 7 and at the order, and `amendments: 1` in `arc.md` with the user's decisions of 2026-12-27. Do not touch `docs/HANDOFF.md`.
   Verify: `node scripts/check-arc-status.mjs` passes, and `grep -n "2026-12-27" docs/arcs/open/agent-rebuild/map.md` shows the entry and both pointers.
-- [ ] 1.2 Write tests that hold the search for the nearest surface to its present result, in `tests/test_rebuild_checks.py`: a wall with many small marks, a point near the shared edge of two parts, and points far away give the same place, part and distance as a plain search over all triangles. Add one that fails while a search measures more than a tenth of the triangles in its lists on the marked wall.
+- [x] 1.2 Write tests that hold the search for the nearest surface to its present result, in `tests/test_rebuild_checks.py`: a wall with many small marks, a point near the shared edge of two parts, and points far away give the same place, part and distance as a plain search over all triangles. Add one that fails while a search measures more than a tenth of the triangles in its lists on the marked wall.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py -k search` fails only on the number of measured triangles.
-- [ ] 1.3 Make the search faster and its lists smaller (design 8), in `rebuild/surface.py`. Keep `checks.json` of a full check from before.
+- [x] 1.3 Make the search faster and its lists smaller (design 8), in `rebuild/surface.py`. Keep `checks.json` of a full check from before.
   Verify: the command of 1.2 passes, `nix develop --command uv run python -m rebuild check --without-pictures` writes a `checks.json` that `cmp` finds equal to the kept one, and the report quotes time and peak memory before and after.
-- [ ] 1.4 Write tests for the mean surface, one for each scenario of its two requirements in `rebuild-checks`, in `tests/test_rebuild_checks.py` and `tests/test_rebuild_assembly.py`.
+- [x] 1.4 Write tests for the mean surface, one for each scenario of its two requirements in `rebuild-checks`, in `tests/test_rebuild_checks.py` and `tests/test_rebuild_assembly.py`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py tests/test_rebuild_assembly.py -k mean` fails.
-- [ ] 1.5 Let a part state its mean surface, keep it beside the part in `church.npz`, and measure distance and thin surfaces against it (design 5).
+- [x] 1.5 Let a part state its mean surface, keep it beside the part in `church.npz`, and measure distance and thin surfaces against it (design 5).
   Verify: the command of 1.4 passes, and `nix develop --command uv run python -m rebuild check --region front --without-pictures` still gives the front its median of 0.095 cm.
-- [ ] 1.6 Write tests, marked `blender`, for tiled roofs with heights and for single light tiles, one for each scenario of `rebuild-kit`, in `tests/test_rebuild_kit.py`.
+- [x] 1.6 Write tests, marked `blender`, for tiled roofs with heights and for single light tiles, one for each scenario of `rebuild-kit`, in `tests/test_rebuild_kit.py`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py -k "sagging or light_tile"` fails.
-- [ ] 1.7 Give `tiled_roof` heights, light and dark places, eight places across a tile and its mean surface (design 5). Add a sample of a sagging roof with two light tiles.
+- [x] 1.7 Give `tiled_roof` heights, light and dark places, eight places across a tile and its mean surface (design 5). Add a sample of a sagging roof with two light tiles.
   Verify: the command of 1.6 passes, `nix develop --command uv run python -m rebuild samples --twice` finds no difference, and the picture of the approved roof sample lies beside the old one in the report, without a difference that one sees.
-- [ ] 1.8 Write tests, marked `blender`, for low walls with piers and a corner block, in `tests/test_rebuild_kit.py`: they have the asked size within 1 cm, follow a line of measured heights, and refuse a pier that is wider than its wall is long.
+- [x] 1.8 Write tests, marked `blender`, for low walls with piers and a corner block, in `tests/test_rebuild_kit.py`: they have the asked size within 1 cm, follow a line of measured heights, and refuse a pier that is wider than its wall is long.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py -k low_wall` fails.
-- [ ] 1.9 Write that builder in a new file of the kit, with a sample of a stretch of the nave's right side.
+- [x] 1.9 Write that builder in a new file of the kit, with a sample of a stretch of the nave's right side.
   Verify: the command of 1.8 passes, and `nix develop --command uv run python -m rebuild samples` draws the new sample.
-- [ ] 1.10 Write tests for closed rooms, one for each scenario of *A closed room is closed*, in `tests/test_rebuild_checks.py`, and one that the church records three rooms.
+- [x] 1.10 Write tests for closed rooms, one for each scenario of *A closed room is closed*, in `tests/test_rebuild_checks.py`, and one that the church records three rooms.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py tests/test_rebuild_church.py -k room` fails.
-- [ ] 1.11 Read rooms from `building.toml`, check them (design 7), and show the result in the report, the summary and the page. Record the three rooms of the church.
+- [x] 1.11 Read rooms from `building.toml`, check them (design 7), and show the result in the report, the summary and the page. Record the three rooms of the church.
   Verify: the command of 1.10 passes, and `nix develop --command uv run python -m rebuild check --without-pictures` measures all three rooms without a ray that leaves.
-- [ ] 1.12 Change the test of the film cameras in `tests/test_rebuild_film.py` to nine, and add one that traces the rough church from the three new ones, as `rebuild-film` asks.
+- [x] 1.12 Change the test of the film cameras in `tests/test_rebuild_film.py` to nine, and add one that traces the rough church from the three new ones, as `rebuild-film` asks.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py -k "cameras or every_side"` fails.
 - [ ] 1.13 Record the three cameras of design 10, with a dated entry in `design-look.md`.
   Verify: the command of 1.12 passes, and `nix develop --command uv run python -m rebuild film --scan --only left-side back-right back-left` shows the church in each, with nothing large in front of it.
-- [ ] 1.14 Describe mean surfaces, rooms, heights of roofs and the new cameras in `rebuild/README.md`, and the first two in a dated entry of `design-blueprint-and-checks.md` with the numbers of design 5, 7 and 8.
+- [x] 1.14 Describe mean surfaces, rooms, heights of roofs and the new cameras in `rebuild/README.md`, and the first two in a dated entry of `design-blueprint-and-checks.md` with the numbers of design 5, 7 and 8.
   Verify: `grep -n "mean surface\|room" rebuild/README.md docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md` finds both in each.
-- [ ] 1.15 Run what was touched, commit, and report that group 2 is for `modeller`.
+- [x] 1.15 Run what was touched, commit, and report that group 2 is for `modeller`.
   Verify: `nix develop --command uv run pytest -k rebuild` passes, `nix develop --command pyright` and `nix develop --command ruff check src rebuild tests` are clean, and `git status --short` is empty.
 
 ## 2. List, seams and large shapes of both regions (`modeller`)
