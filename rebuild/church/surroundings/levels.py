@@ -32,6 +32,8 @@ _DRAWN_DOWN = (
 )  # fmt: skip
 # Here the end of the right path counts too.
 _BESIDE_THE_PATH = ((10.0, 32.5), (10.5, 32.5))
+# The edge of the ground as a closed line, and how far behind it no height of the table is needed.
+_EDGE, _BEYOND = (*plan.EDGE, plan.EDGE[0]), 1.5
 # The round kerb of the tree.
 _KERB: Rectangle = (16.3, 2.3, 17.7, 3.7)
 # Inside the church and its paths, where a few heights belong to doorsteps and weeds, and beside the
@@ -283,11 +285,15 @@ def _without(table: Heights, places: Sequence[Rectangle]) -> Heights:
     for x0, y0, x1, y1 in places:
         hidden |= (x > x0) & (x < x1) & (y > y0) & (y < y1)
     metres = np.where(hidden.reshape(table.metres.shape), np.nan, table.metres)
-    return replace(table, metres=metres).filled()
+    # Only the rows with holes and one beside them, because a small table is filled more quickly.
+    rows = np.flatnonzero(np.isnan(metres).any(axis=0))
+    some = slice(max(rows[0] - 1, 0), rows[-1] + 2)
+    metres[:, some] = replace(table, metres=metres[:, some]).filled().metres
+    return replace(table, metres=metres)
 
 
 def _rows(table: Heights, start: float, end: float) -> Heights:
-    """Only what lies between these y, because a small table is filled more quickly."""
+    """Only what lies between these y."""
     y = table.first[1] + table.spacing * np.arange(table.metres.shape[1])
     some = (y >= start) & (y <= end)
     first = (table.first[0], float(y[some][0]))
@@ -295,10 +301,12 @@ def _rows(table: Heights, start: float, end: float) -> Heights:
 
 
 def _across_the_church(table: Heights) -> Heights:
-    """The table with a straight line from left to right in each row where the church stands, which
-    is quicker than to fill that large a hole."""
+    """The table with a straight line from left to right in each row where the church stands, and
+    level on from the last height where the ground has ended, which is quicker than to fill such
+    large holes."""
     x, y = table.places.T
-    inside = np.zeros(len(x), bool)
+    beyond = plan.is_outside(table.places) & (plan.away(table.places, _EDGE) > _BEYOND)
+    inside = beyond & np.isnan(table.metres).ravel()
     for x0, y0, x1, y1 in _INSIDE:
         inside |= (x > x0) & (x < x1) & (y > y0) & (y < y1)
     inside = inside.reshape(table.metres.shape)
@@ -306,7 +314,8 @@ def _across_the_church(table: Heights) -> Heights:
     across = table.first[0] + table.spacing * np.arange(len(metres))
     for row in np.flatnonzero(inside.any(axis=0)):
         some, known = inside[:, row], np.isfinite(metres[:, row])
-        metres[some, row] = np.interp(across[some], across[known], metres[known, row])
+        if known.any():
+            metres[some, row] = np.interp(across[some], across[known], metres[known, row])
     return replace(table, metres=metres)
 
 

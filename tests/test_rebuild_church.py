@@ -41,7 +41,7 @@ from rebuild.church.surroundings import plan
 from rebuild.church.towers.measures import Measures
 from rebuild.church.volumes import AXIS_AT
 from rebuild.ground import holds
-from rebuild.parts import Entry, PartsList, Region
+from rebuild.parts import Entry, PartsList, Region, Seen
 from rebuild.surface import Solid, Surface
 from rebuild.views import Side
 from rebuild.volumes import Volumes
@@ -1013,10 +1013,11 @@ def test_soil_lies_on_the_paving_at_its_line(seams: Seams, name: str) -> None:
 
 @pytest.mark.blender
 def test_the_ramp_goes_on_from_the_platform_without_a_step(seams: Seams) -> None:
+    below_the_railing = 1.2
     x = np.arange(12.0, 12.9, 0.1)
-    starts = np.column_stack([x, np.full(len(x), 4.66), np.full(len(x), 1.5)])
-    platform = 1.5 - seams.building.first_hit(starts, np.array([0.0, 0.0, -1.0]))[0]
-    ramp = seams.height(np.column_stack([x, np.full(len(x), 4.73)]))
+    starts = np.column_stack([x, np.full(len(x), 4.66), np.full(len(x), below_the_railing)])
+    platform = below_the_railing - seams.building.first_hit(starts, np.array([0.0, 0.0, -1.0]))[0]
+    ramp = seams.height(np.column_stack([x, np.full(len(x), 4.73)]), below_the_railing)
 
     assert np.abs(platform - ramp).max() < 0.012
 
@@ -1065,6 +1066,29 @@ def test_nothing_is_built_outside_of_the_edge(
 
     assert places[~holds([tuple(corner) for corner in wider], places)].tolist() == []
     assert inside[is_open & np.isnan(seams.height(inside))].tolist() == []  # nor is there a hole
+
+
+@pytest.mark.blender
+def test_the_grass_is_invented_and_grows_out_of_the_soil(church: Church, volumes: Volumes) -> None:
+    """No blade is ground: each stands in it, and none is higher than 6 cm or beyond the edge."""
+    blades = [i for i, part in enumerate(church.parts) if part.name.startswith("Grass")]
+    own = [i for i, part in enumerate(church.parts) if part.region == Region.SURROUNDINGS]
+    is_soil = np.isin(church.part_of, own) & ~np.isin(church.part_of, blades)
+    soil = Solid(Surface(church.surface.vertices, church.surface.triangles[is_soil]))
+
+    assert {church.parts[i].entry for i in blades} >= {181, 182}
+    assert {church.parts[i].seen for i in blades} == {Seen.INVENTED}
+    for number in blades:
+        name = church.parts[number].name
+        corners = church.triangles_of(number)
+        assert len(church.mean_of_part(number).triangles), name  # which the checks measure instead
+        assert holds(volumes.module.EDGE, corners.reshape(-1, 3)[:, :2]).all(), name
+        some = corners[::25].reshape(-1, 3).astype(float)
+        starts = np.column_stack([some[:, :2], np.full(len(some), 6.0)])
+        length, _ = soil.first_hit(starts, np.array([0.0, 0.0, -1.0]))
+        above = (some[:, 2] - (6.0 - length)).reshape(-1, 3)
+        assert above.max() <= 0.06, name
+        assert above.min(axis=1).max() <= 0, f"{name} floats"
 
 
 @pytest.mark.blender

@@ -1853,12 +1853,11 @@ region = "surroundings"
 action = "build"
 seen = "seen"
 places = [
-  [-11.5, -1.75, 0.15, -5.9, -1.35, 0.45],
-  [10.85, 9.2, 1.2, 11.25, 9.95, 1.78],
-  [10.85, 18.3, 1.2, 11.1, 18.6, 1.35],
-  [11.95, 11.0, 0.55, 12.4, 11.6, 0.95],
+  [-11.5, -1.75, 0.17, -5.9, -1.35, 0.34],
+  [10.81, 9.27, 1.2, 11.12, 18.52, 1.83],
+  [11.93, 11.07, 0.64, 12.62, 11.65, 0.88],
 ]
-note = "Small and scattered. The highest one stands beside the right front door"
+note = "Small and scattered: a row of tufts of 5 to 9 cm along the platform, clumps at the end of the ramp, and at the foot of the right wall a tuft and, beside the front door, a plant of 60 cm, a small one and a bush. Which leaf of the tufts and the bush is where is invented"
 
 [[part]]
 number = 165
@@ -2003,7 +2002,7 @@ name = "White railings of the ramp"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[12.82, 3.68, 0.9, 12.98, 6.85, 1.95], [11.82, 6.85, 1.15, 11.98, 10.02, 2.15]]
+places = [[12.82, 3.68, 0.9, 12.98, 6.85, 1.95], [11.86, 6.85, 1.15, 11.96, 10.02, 2.15]]
 note = "Two bent tubes and two posts each. The white paint is chipped in places"
 
 [[part]]
@@ -2135,8 +2134,8 @@ name = "Blue handrails of the stairs"
 region = "surroundings"
 action = "build"
 seen = "partly seen"
-places = [[-11.65, 51.5, 2.5, -11.1, 55.4, 4.35], [11.25, 52.6, 2.6, 11.75, 54.6, 4.2]]
-note = "In the middle of the stairs, two rails on posts. The left one is seen along its whole length, the right one only in small parts"
+places = [[-11.62, 51.55, 2.42, -11.52, 55.17, 4.27], [11.44, 51.64, 2.24, 11.54, 55.26, 4.1]]
+note = "In the middle of the stairs, two round rails on two posts each. Of the left one the front post is seen well, both rails up to 25 cm behind it, and a row of points along the front of the back post, which end on the line of the upper rail. How far that reaches beyond the back post is taken from the front. The right one is seen in a few scattered points only, so it is a copy of the left one, moved as its stairs are"
 
 [[part]]
 number = 187

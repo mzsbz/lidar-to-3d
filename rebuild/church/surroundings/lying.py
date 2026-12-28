@@ -1,15 +1,19 @@
 """Bodies that lie on the ground and follow it. Runs in Blender only."""
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Any
 
 import bmesh  # pyright: ignore[reportMissingImports]
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 
+from rebuild.church.kit import cracks
 from rebuild.church.kit.bodies import floor
 from rebuild.church.kit.objects import made
 from rebuild.church.surroundings.plan import Pair
+from rebuild.for_blender import attributes
+from rebuild.for_blender.site import Site
 from rebuild.volumes import Shape
 
 type Level = Callable[[np.ndarray], np.ndarray]  # how high it is at places, n x 2
@@ -63,6 +67,32 @@ def sheet(
         faces += [(b, a, below[a], below[b]) for a, b in border]
         vertices = np.concatenate([vertices, vertices[corners] - (0, 0, _SKIRT)])
     return made(Shape(name, vertices, faces), material)
+
+
+def show(thing: Any, **shares: np.ndarray | float) -> None:
+    """Store numbers at the corners of a thing, by the names under which its material knows them."""
+    count = len(thing.data.vertices)
+    for name, share in shares.items():
+        attributes.write(thing.data, name, "FLOAT", "POINT", np.broadcast_to(share, count).copy())
+
+
+def corners(thing: Any) -> np.ndarray:
+    """Where the corners of a thing are that lies at the origin."""
+    places = np.empty(3 * len(thing.data.vertices), np.float32)
+    thing.data.vertices.foreach_get("co", places)
+    return places.reshape(-1, 3).astype(float)
+
+
+def put(
+    site: Site, thing: Any, entry: int, crack: Any, wall: str = "ground", cell: float = 0.05
+) -> list[Any]:
+    """The marks of one entry, as parts of its thing, which was handed over before."""
+    marks = site.outlines(wall)
+    own = tuple(mark for mark in marks.outlines if mark.entry == entry)
+    pieces = cracks.put([thing], replace(marks, outlines=own), cell, crack)
+    for piece in pieces:
+        site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen, parent=thing)
+    return [piece.thing for piece in pieces]
 
 
 def apart(thing: Any, name: str, is_part: Callable[[np.ndarray], np.ndarray]) -> Any:

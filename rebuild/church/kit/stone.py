@@ -40,6 +40,13 @@ DUST = "dust"
 # What stairs store on their cement: a number for each step, so that no cloud runs on to the next;
 # how far a place lies below an upper edge, in metres; and how much dirt hangs there, from 0 to 1.
 CAST, BELOW, DIRT = "cast", "below", "dirt"
+# What a path stores on its cement: how far feet and rain have taken off its light skin, 0 to 1.
+TRODDEN = "trodden"
+# And how much of a thin grey-blue wash is left on that, from 0 to 1.
+BLUISH = "bluish"
+# Lime that splashed from a wall lies in specks and thins out into nothing: 1 for that, and 0 for
+# lime that ran or was spilled. How thick it lies is the tone of its stain.
+SPLASHED = "splashed"
 
 
 def cement() -> Any:
@@ -107,9 +114,29 @@ class _Cement(Marked):
         # What looks up is walked on, or washed clean by the rain.
         up = self.times(n.step(self.upward, 0.4, 0.9), 0.35)
         colour = n.mix(up, colour, srgb(216, 212, 203))
+        colour = n.mix(n.attribute(TRODDEN), colour, self.trodden())
         thick = n.step(self.total(self.patch, self.times(self.mottle, 0.6)), -2.2, 2.2, 0.6, 1)
         dust = self.times(n.attribute(DUST), thick)
         return n.mix(dust, colour, srgb(173, 127, 108))
+
+    def trodden(self) -> Any:
+        """Grey, with small stones showing: rests of the light skin, and dirt in broad drifts."""
+        n = self.n
+        broad = self.total(self.clouds(0.8, 120, 7, 0.62, warp=0.4), self.times(self.mottle, 0.3))
+        colour = n.mix(n.step(broad, -2.2, 2.2), srgb(140, 135, 129), srgb(160, 154, 147))
+        skin = self.total(self.clouds(1.9, 121, 8, 0.66, warp=0.3), self.times(self.flecks, 0.35))
+        colour = self.veil(colour, srgb(190, 184, 175), skin, 0.7, 2.6, 0.6)
+        grime = self.total(self.clouds(1.2, 129, 8, 0.66), self.times(self.mottle, 0.45))
+        colour = self.veil(colour, srgb(112, 105, 98), grime, 0.5, 3.0, 0.6)
+        stones = self.clouds(75, 130, 2, 0.5)
+        # Worn off in patches, in which it is as light as the skin.
+        wash = self.times(n.attribute(BLUISH), n.step(skin, 1.7, 0.2))
+        colour = n.mix(
+            wash, colour, n.mix(n.step(broad, -2.2, 2.2), srgb(118, 130, 141), srgb(142, 152, 160))
+        )
+        return self.shaken(
+            colour, self.times(n.step(stones, 1.2, 2.2), 0.16), self.times(self.flecks, 0.035)
+        )
 
     def dirty(self, colour: Any) -> Any:
         """Dabs of dirt that hang from an edge. Some of them run down a little."""
@@ -147,6 +174,7 @@ class _Cement(Marked):
         tone = n.attribute(f"{Mark.STAIN}_tone")
         edge = n.attribute(f"{Mark.STAIN}_edge")
         share = self.inside(Mark.STAIN, (0.003, 0.014), (0.004, 0.045))
+        share = self.times(share, n.subtract(1, n.attribute(SPLASHED)))
         lies = n.mix(n.step(tone, 0.02, 0.25), srgb(90, 79, 67), srgb(170, 147, 117))
         lies = n.mix(n.step(tone, 0.27, 0.48), lies, srgb(184, 177, 164))
         lies = n.mix(n.step(tone, 0.52, 0.73), lies, srgb(141, 131, 78))
@@ -159,7 +187,18 @@ class _Cement(Marked):
         holds = self.times(n.step(holds, -2.6, 2.2, least, 1.0), self.blend(edge, 1.15, soft))
         film = n.step(self.total(self.flow, self.times(self.mottle, 0.5)), -2.4, 2.4, 0.18, 0.72)
         is_film = self.times(n.step(tone, 0.27, 0.45), n.step(tone, 0.73, 0.55))
-        return n.mix(self.times(share, self.blend(is_film, holds, film)), colour, lies)
+        colour = n.mix(self.times(share, self.blend(is_film, holds, film)), colour, lies)
+        return n.mix(self.splashes(tone), colour, srgb(236, 233, 225))
+
+    def splashes(self, tone: Any) -> Any:
+        """Where a wall's lime lies in specks: most of it in the middle of its strip."""
+        n = self.n
+        specks = self.total(self.flecks, self.times(self.mottle, 0.7), self.times(self.patch, 0.9))
+        thick = self.times(
+            n.step(tone, 0.7, 1.0, 0.45, 1.0), n.step(self.depth(Mark.STAIN), -0.02, 0.13)
+        )
+        found = n.step(n.add(specks, self.times(thick, 3.4)), 2.1, 3.1, 0.0, 0.85)
+        return self.times(self.times(found, n.step(thick, 0.0, 0.15)), n.attribute(SPLASHED))
 
     def broken(self) -> Any:
         """Where the skin came off. Along one rim it broke here and wore down there."""

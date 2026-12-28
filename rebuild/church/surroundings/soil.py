@@ -4,17 +4,19 @@ Entries 162, 163, 165 to 169, 181, 182, 187 and 234 of the parts list. Runs in B
 """
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 
-from rebuild.church.kit import Material, paving
+from rebuild.church.kit import Material, cracks, paving
+from rebuild.church.kit import ground as GROUND
 from rebuild.church.kit.bodies import inset
-from rebuild.church.kit.objects import finish, together
-from rebuild.church.surroundings import plan
+from rebuild.church.kit.objects import finish
+from rebuild.church.surroundings import cover, grass, levels, plan
 from rebuild.church.surroundings.levels import Ground
-from rebuild.church.surroundings.lying import Level, apart, sheet
+from rebuild.church.surroundings.lying import Level, apart, corners, sheet, show
 from rebuild.church.volumes import EDGE
 from rebuild.for_blender.nodes import Nodes, srgb
 from rebuild.for_blender.site import Site, mesh_object
@@ -23,51 +25,123 @@ from rebuild.volumes import Shape
 
 _LIGHT = (167, 168, 169)  # stones that are laid one by one
 _STRIP = 163
+_PAVED = (162, _STRIP, 165, 166)
+_CELL = 0.07  # metres: the size of the faces under a mark, two thirds of a stone
 # Where the forecourt becomes the ground beside the church, and that the ground behind it.
 _FRONT, _BACK = -1.35, 48.2
 SIDE = 0.40  # how deep the side goes
 # How high soil lies over the paving that runs in below it, by how far its line is away.
 _LIP = ((0.0, 0.05, 0.14, 0.32, 0.60), (-0.022, 0.006, 0.014, 0.010, 0.0))
+# Where no blade stands: on the square of concrete, and on the ends of the stairs.
+_SQUARE = (
+    levels.SQUARE[0] - 0.05, levels.SQUARE[1] - 0.05, levels.SQUARE[2] + 0.05,
+    levels.SQUARE[3] + 0.05,
+)  # fmt: skip
+_STAIRS = [(x0 - 0.05, 54.5, x1 + 0.05, 55.45) for x0, x1 in (plan.STAIRS_LEFT, plan.STAIRS_RIGHT)]
+# Joints that are filled or washed out, and earth over the stones: behind the right lawn it lies on
+# them up to the bank, and at the left end of the scan.
+_TINTS = (
+    paving.Tint(15.9, -5.2, 0.7, 1.3, joint=0.95), paving.Tint(16.4, -6.6, 0.5, 0.6, joint=0.9),
+    paving.Tint(12.3, 45.8, 0.9, 1.2, joint=-0.7), paving.Tint(14.0, 5.5, 0.9, 2.6, joint=-0.7),
+    paving.Tint(-13.6, 22.5, 1.4, 2.8, joint=-0.7),
+    *(paving.Tint(-12.9 + 0.3 * i, 42.93 + 0.06 * i, 0.2, 0.16, joint=-0.7) for i in range(7)),
+    paving.Tint(14.6, 44.8, 0.9, 0.8, earth=0.45), paving.Tint(16.3, 45.3, 1.2, 0.9, earth=0.62),
+    paving.Tint(17.7, 45.3, 0.9, 1.1, earth=0.58), paving.Tint(15.3, 46.4, 1.2, 0.6, earth=0.6),
+    paving.Tint(13.6, 46.4, 0.45, 1.3, earth=0.55), paving.Tint(13.9, 47.9, 0.5, 0.8, earth=0.5),
+    paving.Tint(-15.3, 47.7, 0.5, 0.5, earth=0.55), paving.Tint(-15.1, 48.9, 0.5, 0.7, earth=0.3),
+    paving.Tint(-14.9, 50.1, 0.7, 0.5, earth=0.45),
+)  # fmt: skip
 
 
 def build(site: Site, ground: Ground) -> None:
     _paving(site, ground)
-    for number, (side, line) in enumerate((("left", plan.LAWN_LEFT), ("right", plan.LAWN_RIGHT))):
+    grown: list[tuple[str, Any, Sequence[plan.Pair], grass.Cover, Sequence[levels.Rectangle]]] = []
+    for number, (side, line, spots) in enumerate(
+        (("left", plan.LAWN_LEFT, cover.LAWN_LEFT), ("right", plan.LAWN_RIGHT, cover.LAWN_RIGHT))
+    ):
         level = _over_the_paving(ground.yard, line)
         lawn = sheet("Lawn", line, level, Material.GRASS, lines=_rows(line))
+        soil = _covered(lawn, spots, _border(line), 10 * number)
         site.add(lawn, f"Lawn {number + 1}, {side}", entry=181, seen="seen")
-    for name, line, seen in (
-        ("between the stairs", plan.BANK, "seen"), ("on the left", plan.BED_LEFT, "seen"),
-        ("on the right", plan.BED_RIGHT, "partly seen"),
-    ):  # fmt: skip
-        level = ground.bank if line is plan.BANK else _over_the_paving(ground.bank, line)
-        rows = [] if line is plan.BANK else _rows(line)
+        grown.append((f"{side} lawn", lawn, line, soil, ()))
+    for number, (name, line, spots, seen) in enumerate((
+        ("between the stairs", plan.BANK, cover.BANK, "seen"),
+        ("on the left", plan.BED_LEFT, cover.BED_LEFT, "seen"),
+        ("on the right", plan.BED_RIGHT, cover.BED_RIGHT, "partly seen"),
+    )):  # fmt: skip
+        is_bank = line is plan.BANK
+        level = ground.bank if is_bank else _over_the_paving(ground.bank, line)
+        rows = [] if is_bank else _rows(line)
         bank = sheet("Bank", line, level, Material.GRASS, 0.125, _beside_the_stairs, rows)
+        soil = _covered(bank, spots, [] if is_bank else _border(line), 20 + 10 * number)
         site.add(bank, f"Bank {name}", entry=182, seen=seen)
-    upper = sheet("Path", plan.UPPER_PATH, ground.upper, Material.EARTH, 0.125, _before)
+        grown.append((f"bank {name}", bank, line, soil, [_SQUARE] if is_bank else ()))
+    line = plan.UPPER_PATH
+    upper = sheet("Path", line, ground.upper, Material.GRASS, 0.125, _before)
+    soil = _covered(upper, cover.UPPER_PATH, [], 50)
     site.add(upper, "Path above the bank", entry=187, seen="seen")
+    grown.append(("path above the bank", upper, line, soil, _STAIRS))
     _side(site, ground)
+    # After all of them, because each change between a thing and its parts costs an update.
+    for number, (name, thing, line, soil, without) in enumerate(grown):
+        blades = grass.on(thing, line, soil, 40 + number, without)
+        site.add(blades, f"Grass on the {name}", seen="invented", parent=thing)
+
+
+def _covered(
+    thing: Any, spots: Sequence[cover.Spot], border: Sequence[plan.Pair], seed: int
+) -> grass.Cover:
+    """Store on a soil what lies on it, and return that for its blades."""
+
+    def result(places: np.ndarray) -> np.ndarray:
+        return cover.at(places, spots, border, seed)
+
+    grown, green, brown, litter = result(corners(thing)[:, :2]).T
+    show(
+        thing,
+        **{GROUND.GROWN: grown, GROUND.GREEN: green, GROUND.BROWN: brown, GROUND.LITTER: litter},
+    )
+    return result
 
 
 def _paving(site: Site, ground: Ground) -> None:
-    marks = site.outlines("ground").outlines
-    light = [mark for mark in marks if mark.entry in _LIGHT and mark.kind is Mark.REPAIR]
+    marks = site.outlines("ground")
+    light = [m for m in marks.outlines if m.entry in _LIGHT and m.kind is Mark.REPAIR]
     laid = paving.lay(
         "Paving", plan.PAVING, ground.yard, [paving.inlay(mark) for mark in light], plan.HOLES
     )
-    for thing in (laid.ground, *laid.inlays):
+    sheets = [laid.ground, *laid.inlays]
+    for thing in sheets:
         _end_at_the_edge(thing, ground)
+    paving.tint(sheets, [*_TINTS, *_earth_beside_the_lawns()])
+    # The other marks of this file lie on the cement of the paths.
+    own = [m for m in marks.outlines if m.entry in _PAVED and m not in light]
+    pieces = cracks.put(sheets, replace(marks, outlines=tuple(own)), _CELL, GROUND.crack())
     rest = laid.ground
-    strip = [mark for mark in marks if mark.entry == _STRIP]
-    parts: list[tuple[int, str, str, Callable[[np.ndarray], np.ndarray]]] = [
-        (_STRIP, "Light strip across the way", "partly seen", lambda at: _any(strip, at)),
-        (162, "Paving before the church", "seen", lambda at: _across(at, 12.8, _FRONT, 0) < 0),
-        (166, "Paving behind the church", "seen", lambda at: _across(at, 9.8, _BACK, 45) > 0),
-        (165, "Paving left of the church", "seen", lambda at: at[:, 0] < 0),
+    parts: list[tuple[int, str, Callable[[np.ndarray], np.ndarray]]] = [
+        (162, "Paving before the church", lambda at: _across(at, 12.8, _FRONT, 0) < 0),
+        (166, "Paving behind the church", lambda at: _across(at, 9.8, _BACK, 45) > 0),
+        (165, "Paving left of the church", lambda at: at[:, 0] < 0),
     ]
-    for entry, name, seen, is_part in parts:
-        site.add(apart(rest, name, is_part), name, entry=entry, seen=seen)
-    site.add(rest, "Paving right of the church", entry=165, seen="seen")
+    before, behind, left = (
+        site.add(apart(rest, name, is_part), name, entry=entry, seen="seen")
+        for entry, name, is_part in parts
+    )
+    right = site.add(rest, "Paving right of the church", entry=165, seen="seen")
+    for piece in pieces:
+        if piece.entry == _STRIP:
+            site.add(piece.thing, "Light strip across the way", entry=_STRIP, seen=piece.seen)
+            continue
+        beside = left if corners(piece.thing)[0, 0] < 0 else right
+        parent = {162: before, 166: behind}.get(piece.entry, beside)
+        site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen, parent=parent)
+    for number, (thing, where, spots) in enumerate((
+        (before, "before the church", grass.JOINTS_BEFORE),
+        (left, "left of the church", grass.JOINTS_LEFT),
+        (right, "right of the church", grass.JOINTS_RIGHT),
+    )):  # fmt: skip
+        blades = grass.in_joints(spots, ground.yard, 50 + number)
+        site.add(blades, f"Grass in the joints {where}", seen="invented", parent=thing)
     flowers: dict[int, list[Any]] = {}
     for mark, stones in zip(light, laid.inlays, strict=True):
         if mark.entry == 167:
@@ -77,8 +151,29 @@ def _paving(site: Site, ground: Ground) -> None:
             what = "platform" if mark.entry == 168 else "paths and rear wing"
             name = f"Light border {mark.number} along the {what}"
             site.add(stones, name, entry=mark.entry, seen=mark.seen)
-    for number, petals in sorted(flowers.items()):
-        site.add(together(*petals), f"Flower {number} in the paving", entry=167, seen="seen")
+    # First all flowers and then their petals, because each change between them costs an update.
+    names = {number: f"Flower {number} in the paving" for number in sorted(flowers)}
+    for number, name in names.items():
+        site.add(flowers[number][0], name, entry=167, seen="seen")
+    for number, name in names.items():
+        first, *others = flowers[number]
+        for i, petal in enumerate(others, 2):
+            site.add(petal, f"{name}, piece {i}", entry=167, seen="seen", parent=first)
+
+
+def _earth_beside_the_lawns() -> list[paving.Tint]:
+    """Where their kerbs are left out the earth lies on the stones, here more and there less."""
+    random = np.random.default_rng(31)
+    result = []
+    for line in (plan.LAWN_LEFT, plan.LAWN_RIGHT, plan.BED_LEFT, plan.BED_RIGHT):
+        border = _border(line)
+        length = float(np.linalg.norm(np.diff(np.array(border), axis=0), axis=1).sum())
+        for x, y in plan.at(border, np.arange(0.2, length, 0.5)):
+            wide, deep = random.uniform(0.28, 0.62, 2)
+            result.append(
+                paving.Tint(float(x), float(y), wide, deep, earth=float(random.uniform(0.25, 0.8)))
+            )
+    return result
 
 
 def _end_at_the_edge(thing: Any, ground: Ground) -> None:
@@ -128,19 +223,24 @@ def _any(marks: Sequence[Outline], middles: np.ndarray) -> np.ndarray:
 
 def _over_the_paving(level: Level, line: Sequence[plan.Pair]) -> Level:
     """Soil that comes up out of the joints at its line, and hides the paving behind it."""
-    # Not along the edge of the ground, where it is cut off, nor beside the stairs and at the rim.
-    _, _, inside = plan.to_edge(np.array(line, float))
-    border = [
-        (x, y)
-        for (x, y), away in zip(line, inside, strict=True)
-        if away > 0.005 and abs(x) > 13.065 and y < plan.RIM - 0.01
-    ]
+    border = _border(line)
 
     def result(places: np.ndarray) -> np.ndarray:
         calm = np.clip(plan.to_edge(places)[2] / 0.3, 0, 1)
         return level(places) + calm * np.interp(plan.away(places, border), *_LIP)
 
     return result
+
+
+def _border(line: Sequence[plan.Pair]) -> list[plan.Pair]:
+    """Where a soil meets the paving: not along the edge of the ground, where it is cut off, nor
+    beside the stairs and at the rim."""
+    _, _, inside = plan.to_edge(np.array(line, float))
+    return [
+        (x, y)
+        for (x, y), away in zip(line, inside, strict=True)
+        if away > 0.005 and abs(x) > 13.065 and y < plan.RIM - 0.01
+    ]
 
 
 def _side(site: Site, ground: Ground) -> None:

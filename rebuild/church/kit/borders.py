@@ -34,6 +34,7 @@ _COARSE, _FINE = 6, 10  # squares along a stone, to move it and to cut it
 _NEAR = 4  # squares: corners that are nearer to each other become one
 _BLOCK = 0.12  # metres: squares are looked at in blocks of this size
 _LEVEL = 5_000_000  # pairs of a side and a place that is level with it, worked out at once
+_PAIRS = 40_000  # the same for distances, so few that they stay close to the processor
 
 
 @dataclass(frozen=True)
@@ -136,7 +137,7 @@ class _Line:
     def depth(self, places: np.ndarray) -> np.ndarray:
         """How far inside each place is, below 0 outside."""
         sides = np.arange(len(self.start))
-        few = 1 + 1_000_000 // len(sides)
+        few = 1 + _PAIRS // len(sides)
         away = [self._gaps(places[i : i + few], sides)[0].min(axis=1)
                 for i in range(0, len(places), few)]  # fmt: skip
         return np.concatenate(away) * np.where(is_within(self.start, self.end, places), 1, -1)
@@ -152,7 +153,7 @@ class _Line:
         count = (away <= np.abs(depth)[:, None] + 2 * reach).sum(axis=1).max(initial=1)
         tried = np.argsort(away, axis=1)[:, :count]
         found, along, turn = (np.empty(places.shape[:2]) for _ in range(3))
-        few = 1 + 1_000_000 // (places.shape[1] * count)
+        few = 1 + _PAIRS // (places.shape[1] * count)
         for first in range(0, len(places), few):
             some = slice(first, first + few)
             sides = tried[some, None]
@@ -431,14 +432,15 @@ class _Squares:
         used, mine = np.flatnonzero(is_used), (np.cumsum(is_used) - 1)[mine]
         around = [dy * count[0] + dx for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
         near = -np.sort(-np.concatenate([table[used + step] for step in around], axis=1), axis=1)
-        near = near[:, : max(1, (near >= 0).sum(axis=1).max())]
+        many = np.maximum((near >= 0).sum(axis=1), 1)
         result, distance = np.full(len(mine), -1), np.full(len(mine), np.inf)
         rows = np.flatnonzero(near[mine, 0] >= 0)
+        rows = rows[np.argsort(many[mine[rows]], kind="stable")]
         sites, given = sites.astype(np.float32), self.places.astype(np.float32)
         few = 6000  # at once, so that the numbers stay close to the processor
         for first in range(0, len(rows), few):
             some = rows[first : first + few]
-            tried = near[mine[some]]
+            tried = near[mine[some], : many[mine[some[-1]]]]
             x, y = np.moveaxis(given[some][:, None] - sites[tried], 2, 0)
             cos, sin = self._turn[some].T[..., None]
             x, y = x * cos + y * sin, y * cos - x * sin
@@ -625,11 +627,13 @@ def _joined(
             corner = top[corner]
         return corner
 
-    near = (_NEAR * step) ** 2
-    for path, _, _ in paths:
-        (a, b), (c, d) = corners[path[0]], corners[path[-1]]
-        one, two = first(path[0]), first(path[-1])
-        if one != two and (a - c) ** 2 + (b - d) ** 2 < near and len(path) < 2 * _NEAR + 1:
+    ends = np.array([(path[0], path[-1]) for path, _, _ in paths])
+    there = np.array(corners)[ends]
+    is_near = ((there[:, 0] - there[:, 1]) ** 2).sum(axis=1) < (_NEAR * step) ** 2
+    is_near &= np.array([len(path) for path, _, _ in paths]) < 2 * _NEAR + 1
+    for start, end in ends[is_near].tolist():
+        one, two = first(start), first(end)
+        if one != two:
             top[max(one, two)] = min(one, two)
     number: dict[int, int] = {}
     places: list[Pair] = []

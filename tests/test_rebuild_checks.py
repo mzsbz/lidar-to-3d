@@ -394,6 +394,60 @@ def test_a_thin_surface_is_measured_at_the_mean_surface(
     assert found.state is state
 
 
+# --- grass, which is no ground
+
+
+def lawn(too_low: float, says_so: bool = True) -> ThingResult:
+    """What the report says of a lawn that lies too low, with blades of up to 6 cm."""
+    soil = scene.slab((0, 0, -1, 10, 10, -too_low), cells=1)
+    feet = np.random.default_rng(3).uniform(0.1, 9.9, (20_000, 2))
+    x, y = np.repeat(feet, 3, axis=0).T
+    x += np.tile([0, 0.004, 0.002], len(feet))
+    blades = scene.Surface(
+        np.column_stack([x, y, np.tile([0, 0, 0.06], len(feet)) - too_low]),
+        np.arange(3 * len(feet)).reshape(-1, 3),
+        np.empty((0, 3)),
+    )
+    level = scene.Surface(
+        np.array([(0, 0, -too_low), (10, 0, -too_low), (10, 10, -too_low), (0, 10, -too_low)]),
+        np.array([(0, 1, 2), (0, 2, 3)]),
+        np.empty((0, 3)),
+    )
+    house = [
+        Made("Lawn", "front", soil, 1),
+        Made(
+            "Grass",
+            "front",
+            blades,
+            seen="invented",
+            parent="Lawn",
+            mean=level if says_so else None,
+        ),
+    ]
+    places = np.random.default_rng(4).uniform(0.5, 9.5, (20_000, 2))
+    points = np.column_stack([places, np.zeros(len(places))]).astype(np.float32)
+    zones = {name: [Box.of([100 * i, 0, -2, 100 * i + 10, 10, 5])] for i, name in enumerate(Region)}
+    entry = Entry(1, "Lawn", Region.FRONT, Action.BUILD, Seen.SEEN, [Box.of([0, 0, -1, 10, 10, 0])])
+    report = checks.examine(
+        PartsList([entry], [], None),
+        Volumes(ModuleType("volumes"), zones, {}),
+        [],
+        churches.church(house),
+        [points],
+    )
+    return thing(report, "Lawn")
+
+
+def test_grass_does_not_hide_a_lawn_that_is_too_low() -> None:
+    found = lawn(0.1)
+
+    assert found.state is State.FAILED
+    assert found.median == pytest.approx(0.1, abs=0.0005)
+    assert lawn(0.0).state is State.OK
+    # Without its mean surface the blades themselves would be measured, and be nearer.
+    assert (lawn(0.1, says_so=False).median or 1) < 0.09
+
+
 # --- rooms into which no light may fall
 
 # Up to just below the roof, because one sees a gap below it only from about its height.

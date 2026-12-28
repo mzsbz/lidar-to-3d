@@ -1241,3 +1241,30 @@ entry = 176
 seen = "seen"
 width = 0.012
 line = [[12.550, 11.090], [12.606, 11.113], [12.700, 11.088], [12.762, 11.070], [12.850, 11.080], [12.930, 11.063]]
+
+[[outline]]  # skin broken off at the edge of the right raised path
+number = 134
+kind = "faded"
+entry = 175
+seen = "seen"
+tone = 0.4
+edge = 0.4
+points = [[11.880, 13.100], [11.925, 13.060], [11.932, 13.350], [11.930, 13.780], [11.900, 13.820], [11.870, 13.600], [11.895, 13.400]]
+
+[[outline]]  # skin broken off at the edge of the right raised path
+number = 135
+kind = "faded"
+entry = 175
+seen = "seen"
+tone = 0.4
+edge = 0.4
+points = [[11.885, 18.700], [11.925, 18.680], [11.930, 18.860], [11.905, 18.930], [11.870, 18.840]]
+
+[[outline]]  # skin broken off at the edge of the left raised path
+number = 136
+kind = "faded"
+entry = 172
+seen = "seen"
+tone = 0.4
+edge = 0.4
+points = [[-11.985, 23.700], [-11.930, 23.760], [-11.945, 23.950], [-11.905, 24.100], [-11.940, 24.280], [-11.985, 24.320]]
