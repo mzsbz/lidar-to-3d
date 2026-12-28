@@ -47,6 +47,11 @@ class Box:
     def grown(self, by: float) -> "Box":
         return Box.of([*np.subtract(self.lower, by), *np.add(self.upper, by)])
 
+    def within(self, other: "Box") -> "Box | None":
+        """What both share, if it is more than a border."""
+        lower, upper = np.maximum(self.lower, other.lower), np.minimum(self.upper, other.upper)
+        return Box.of([*lower, *upper]) if (lower < upper).all() else None
+
     def holds(self, points: np.ndarray) -> np.ndarray:
         """Which of the points are inside."""
         # As arrays of doubles: a plain number would be rounded to the points' precision.

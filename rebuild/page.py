@@ -14,7 +14,17 @@ from rebuild.blueprint import Blueprint, replacing
 from rebuild.box import Box
 from rebuild.building import Building
 from rebuild.changes import Change, What, compare, digest, fingerprint
-from rebuild.checks import CHECK_IT, JUDGED_FROM, NEAR, Pictures, Report, State, ThingResult
+from rebuild.checks import (
+    CHECK_IT,
+    JUDGED_FROM,
+    NEAR,
+    Pictures,
+    RegionResult,
+    Report,
+    State,
+    ThingResult,
+    falls_short,
+)
 from rebuild.parts import Entry, PartsList, Region, Seen
 from rebuild.rooms import HOLE_FROM, RAYS
 from rebuild.surface import Solid, Surface
@@ -935,6 +945,19 @@ def _because(reason: str | None) -> str:
     return escape(reason) if reason else '<strong class="open">Open: no reason yet</strong>'
 
 
+def _because_of(result: RegionResult | ThingResult) -> str:
+    """The same for a distance, whose reason can say how far it reaches."""
+    because = _because(result.reason)
+    if result.reason is None or result.reaches is None:
+        return because
+    reach = f"{result.reaches * 100:g} cm"
+    if falls_short(result):
+        return (
+            f'<strong class="open">Open: the reason reaches only to {reach}</strong><br>{because}'
+        )
+    return f"{because} (reaches to {reach})"
+
+
 def _checks(parts: PartsList, report: Report) -> str:
     return "\n".join(
         [
@@ -970,7 +993,7 @@ def _distances(report: Report) -> str:
     for region in report.regions:
         median = "-" if region.median is None else f"{region.median * 100:.1f} cm"
         near = "-" if region.near is None else f"{region.near:.0%}"
-        reason = _because(region.reason) if region.state is State.FAILED else "-"
+        reason = _because_of(region) if region.state is State.FAILED else "-"
         name = Region(region.region).shown
         rows.append(
             _row(columns, [name, _state(region.state), median, near, f"{region.points:,}", reason])
@@ -997,7 +1020,7 @@ def _things(parts: PartsList, report: Report) -> str:
                 "-" if thing.median is None else f"{thing.median * 100:.2f} cm",
                 "-" if thing.near is None else f"{thing.near:.0%}",
                 f"{thing.points:,}",
-                _because(thing.reason),
+                _because_of(thing),
             ]
             rows.append(_row(shown, cells[: len(shown)]))
         return _table(shown, rows)

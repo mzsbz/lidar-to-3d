@@ -5,13 +5,16 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import rebuild_church as churches
 import rebuild_scene as scene
 from PIL import Image
+from rebuild_church import Made
 
 from lidar_to_3d import InputError, LidarTo3dError
 from lidar_to_3d.blender import run_script
-from rebuild import blueprint, drawings, film
+from rebuild import assembly, blueprint, drawings, film, floor
 from rebuild.__main__ import main
+from rebuild.assembly import Church
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building
 from rebuild.drawings import Light, Shot
@@ -452,6 +455,132 @@ def test_a_comparison_picture_after_a_film_picture(
     # Two pictures that a GPU draws alone differ as well, in a few values of a million.
     assert difference.max() <= 1
     assert np.count_nonzero(difference) < 1e-4 * difference.size
+
+
+# --- the floor
+
+SIDE = 12  # the entry of the side of the ground
+GROUND = """
+from rebuild.for_blender.site import mesh_object
+from rebuild.volumes import box
+
+
+def build(site):
+    ground = mesh_object(box("ground", (-7, -6, -0.1, 7, 12, 0)))
+    site.add(ground, "Ground", entry=13, seen="seen")
+    side = mesh_object(box("side", (-7, -6, -0.4, 7, 12, -0.1)))
+    site.add(side, "Side of the ground", entry=12, seen="invented")
+"""
+FLOOR = """
+[floor]
+entry = 12
+colour = [205, 203, 200]
+bounce = [124, 117, 113]
+fade = [30, 110]
+
+[frame]"""
+
+
+@pytest.fixture
+def on_ground(house: Path) -> Building:
+    """The small house on a piece of ground, whose side is entry 12."""
+    text = (house / "building.toml").read_text()
+    (house / "building.toml").write_text(text.replace("\n[frame]", FLOOR))
+    (house / "regions" / "surroundings.py").write_text(GROUND)
+    with (house / "parts.toml").open("a") as file:
+        for number, seen, box in (
+            (12, "invented", [-7, -6, -0.4, 7, 12, -0.1]),
+            (13, "seen", [-7, -6, -0.1, 7, 12, 0]),
+        ):
+            file.write(
+                f'\n[[part]]\nnumber = {number}\nname = "Ground {number}"\n'
+                f'region = "surroundings"\naction = "build"\nseen = "{seen}"\nplaces = [{box}]\n'
+            )
+    return Building.read(house)
+
+
+def uneven_ground() -> Church:
+    """A church whose ground rises by 2 m to the back, with a mound of 50 cm at its right edge."""
+    y = np.linspace(-6, 12, 73)
+    right = np.column_stack([np.full(73, 7.0), y, (y + 6) / 9 + 0.5 * np.exp(-((y - 3) ** 2))])
+    top = np.concatenate([[(-7, -6, 0)], right, [(-7, 12, 2)]])
+    here = np.arange(len(top))
+    beside, below = np.roll(here, -1), len(top)
+    faces = [[here + below, beside + below, beside], [here + below, beside, here]]
+    vertices = np.concatenate([top, top - (0, 0, 0.4)])
+    side = scene.Surface(vertices, np.concatenate([np.stack(f, 1) for f in faces]), vertices)
+    return churches.church([Made("Side", "surroundings", side, SIDE)])
+
+
+def test_the_floor_begins_at_the_lower_edge_and_levels_out(on_ground: Building) -> None:
+    sheet = floor.of(on_ground, uneven_ground())
+
+    assert sheet is not None
+    x, y, z = sheet.vertices.T
+    away = np.hypot(np.maximum(np.abs(x) - 7, 0), np.maximum(np.abs(y - 3) - 9, 0))
+    right = np.isclose(x, 7, atol=1e-5)
+    mound = 0.5 * np.exp(-((y[right] - 3) ** 2))
+    np.testing.assert_allclose(z[right], (y[right] + 6) / 9 + mound - 0.4, atol=0.01)
+    # Each direction runs on level from 10 m on, and nothing is left of the mound.
+    turn, beyond = np.arctan2(y - 3, x), np.hypot(x, y - 3) > 100
+    at_ten = (away > 7) & ~beyond & (np.abs(turn) < 0.5)
+    outer = at_ten & (away > away[at_ten].max() - 1)
+    order = np.argsort(turn[beyond])
+    far = np.interp(turn[outer], turn[beyond][order], z[beyond][order])
+    np.testing.assert_allclose(z[outer], far, atol=0.01)
+    left, middle, right = np.interp([-0.3, 0, 0.3], turn[beyond][order], z[beyond][order])
+    assert middle == pytest.approx((left + right) / 2, abs=0.02)
+    assert np.hypot(x, y - 3).max() >= 110
+
+
+def test_a_floor_needs_the_side_of_the_ground(on_ground: Building) -> None:
+    """While the ground is rough there is no floor. Once it is built, its side has to be there."""
+    rough = churches.church(churches.built_house())
+    ground = scene.slab((-7, -6, -0.1, 7, 12, 0), cells=1)
+    without = churches.church([Made("Ground", "surroundings", ground, 13)])
+
+    assert floor.of(on_ground, rough) is None
+    with pytest.raises(LidarTo3dError, match=r"floor.*entry 12.*no part"):
+        floor.of(on_ground, without)
+
+
+@pytest.mark.blender
+def test_the_floor_has_no_line_at_the_horizon(on_ground: Building, tmp_path: Path) -> None:
+    church = assembly.build(on_ground, tmp_path)
+    # It looks past the right side of the house. The shadow falls to the left.
+    camera = Camera("level", (9, -20, 2), (9, 0, 2), 25, (960, 540))
+    shots = [Shot(camera, light, tmp_path / f"{light}.png") for light in film.LIGHTS]
+
+    drawings.render(tmp_path / assembly.FILE, shots, floor.of(on_ground, church))
+
+    for shot in shots:
+        rows = pixels(shot.path)[270 - 40 : 270 + 40, 560:940].mean(axis=(1, 2))
+        assert np.abs(np.diff(rows)).max() <= 6, shot.light
+        assert rows.min() > 100, shot.light  # neither a dark plain nor the dark lower sky
+
+
+@pytest.mark.blender
+def test_the_floor_is_only_in_film_pictures(on_ground: Building, tmp_path: Path) -> None:
+    church = assembly.build(on_ground, tmp_path)
+    assert not [part.name for part in church.parts if "floor" in part.name.lower()]
+    camera = Camera("street", (6, -16, 3), (0, 0, 2), 28, (320, 180))
+    shots = {
+        name: Shot(camera, light, tmp_path / f"{name}.png")
+        for name, light in (
+            ("alone", Light.SOFT),
+            ("before", Light.OVERCAST),
+            ("film", Light.OVERCAST),
+            ("after", Light.SOFT),
+        )
+    }
+
+    drawings.render(tmp_path / assembly.FILE, [shots["alone"], shots["before"]])
+    sheet = floor.of(on_ground, church)
+    drawings.render(tmp_path / assembly.FILE, [shots["film"], shots["after"]], sheet)
+
+    drawn = {name: np.array(Image.open(shot.path)).astype(int) for name, shot in shots.items()}
+    assert np.abs(drawn["film"] - drawn["before"])[150:].max() > 20
+    assert np.abs(drawn["after"] - drawn["alone"]).max() <= 1  # a GPU differs by that much
 
 
 @pytest.mark.blender

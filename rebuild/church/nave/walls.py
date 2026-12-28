@@ -34,6 +34,10 @@ _CELL = 0.13  # small enough for soft tones
 _BAND_INSIDE = 10.7
 _BAND_SOFT = 0.012
 _BAND_END = 9.95  # around the corner it goes on into the raised strip of the rear wing
+# Where both pieces lie in each other at the corner, the one behind the wall gives way: with its
+# top, and beside the face at each of these heights, from the ground on.
+_BAND_LOWER = 0.003
+_BAND_LEVELS = (1.35, 1.5, 1.8)
 
 
 def build(site: Site) -> dict[Side, tuple[Any, list[Any], Any]]:
@@ -87,8 +91,9 @@ def _bands(side: Side, own: ModuleType, sign: int) -> tuple[list[Any], Any]:
         inside = small.mouth_holes(mouths)
         shape = wall(name, side, own.BAND, outline, _BAND_INSIDE, inside, soft=soft, cell=_CELL)
         if is_last:
-            out = sign * (float(own.BAND.at(end, 1.8)) - _BESIDE)
-            back = _sorted([(x, z) for x in (_BAND_END * sign, out) for z in (_FOOT, high[-1])])
+            faces = [float(own.BAND.at(end, z)) for z in _BAND_LEVELS]
+            across = _BAND_END * sign, sign * (min(faces) - _BESIDE)
+            back = _sorted([(x, z) for x in across for z in (_FOOT, high[-1] - _BAND_LOWER)])
             flat = Face(-12.0, 0.0, (24.0, 3.0), [[round(own.BAND_BACK * 1000)] * 2] * 2)
             soft = [0, 0, _BAND_SOFT, _BAND_SOFT]
             turned = wall(name, Side.BACK, flat, back, own.BAND_BACK - 0.3, soft=soft, cell=_CELL)

@@ -6,6 +6,7 @@ from typing import Any
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 
+from rebuild.heights import Heights
 from rebuild.outlines import Wall
 from rebuild.parts import Region, Seen
 from rebuild.tables import one_of
@@ -22,9 +23,16 @@ class Site:
     The region makes its objects in any way it likes and hands each one over with :meth:`add`.
     """
 
-    def __init__(self, region: Region, volumes: Any, walls: Mapping[str, Wall]) -> None:
+    def __init__(
+        self,
+        region: Region,
+        volumes: Any,
+        walls: Mapping[str, Wall],
+        heights: Mapping[str, Heights] | None = None,
+    ) -> None:
         self.region = region
         self._walls = walls
+        self._heights = heights or {}
         self.volumes = volumes  # the module, with the shared dimensions
         self.parts: list[Any] = []
         self._collection = bpy.data.collections.new(region.shown)
@@ -39,6 +47,16 @@ class Site:
     def outlines(self, wall: str) -> Wall:
         """The marks of a wall, by the name of its file, for `marks.put`."""
         return _wall(f"the region '{self.region}'", self._walls, wall)
+
+    def heights(self, name: str) -> Heights:
+        """A measured table of heights of the ground, by the name of its file."""
+        if name not in self._heights:
+            names = ", ".join(self._heights) or "none"
+            raise RefusedError(
+                f"the region '{self.region}' asks for the heights '{name}'. There are {names}. "
+                "Each table has a file in heights/"
+            )
+        return self._heights[name]
 
     def add(
         self,

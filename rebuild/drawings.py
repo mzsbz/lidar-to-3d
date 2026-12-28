@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 from lidar_to_3d import InputError, LidarTo3dError, blender, explained
 from rebuild import surface
 from rebuild.building import Frame
+from rebuild.floor import Sheet
 from rebuild.points import Points
 from rebuild.surface import Surface
 from rebuild.views import Camera, Section, View
@@ -68,8 +69,11 @@ def write_scan_file(model: Path, frame: Frame, target: Path) -> None:
         raise LidarTo3dError(f"Blender did not write {target}")
 
 
-def render(file: Path, shots: Sequence[Shot]) -> str:
-    """Draw pictures of a Blender file. Returns whether the GPU or the CPU computed them."""
+def render(file: Path, shots: Sequence[Shot], floor: Sheet | None = None) -> str:
+    """Draw pictures of a Blender file. Returns whether the GPU or the CPU computed them.
+
+    The floor is only in those of the two film lights.
+    """
     if not shots:
         return ""
     if not file.is_file():
@@ -91,6 +95,7 @@ def render(file: Path, shots: Sequence[Shot]) -> str:
             }
             for shot in shots
         ],
+        "floor": floor.for_blender() if floor else None,
     }
     with TemporaryDirectory(prefix="rebuild-") as folder:
         path = Path(folder) / "job.json"

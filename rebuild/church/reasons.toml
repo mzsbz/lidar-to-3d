@@ -32,6 +32,12 @@ why = "These are the round tops of the holes for the windows, hidden inside thei
 
 [[reason]]
 check = "thin surface"
+entry = 6
+facing = "down"
+why = "Nobody sees the underside of the steps, which lie on the paving. The points are single ones inside the masonry below the treads, 20 to 31 in a square and 10 to 20 cm above the underside."
+
+[[reason]]
+check = "thin surface"
 entry = 10
 facing = "back"
 why = "The door stood open when it was scanned, and it is built closed. The points are what one saw through it: the threshold at 1.18 m, the lintel at 4.91 m and the wall beside the opening, all 41 to 53 cm to the back, behind the closed leaves."
@@ -470,11 +476,6 @@ why = "Nobody sees the inner side of the wall, inside the building. The points a
 
 [[reason]]
 check = "distance"
-entry = 136
-why = "The ground before the raised strip reaches up to the first end on the left, and it is not built yet. 591 of the 1,049 points that are nearest to this end lie on the ground, at z 1.66 to 1.69. The other 458 have a median of 1 mm."
-
-[[reason]]
-check = "distance"
 entry = 228
 why = "Two of three points that are nearest to the lower iron lie up to 4 m behind the wall, on the cable that hangs from it and is left out (197), and 53 of the 130 nearest to the upper one are single ones in the air around it. The points on the two irons and their wires, 316 and 77, have a median of 7 mm."
 
@@ -676,3 +677,105 @@ check = "thin surface"
 entry = 233
 facing = "down"
 why = "Nobody saw the underside, and how thick the slab is was chosen. Nearly all of the points are those of its top. Half of them lie 6 to 11 cm above the underside."
+
+[[reason]]
+check = "thin surface"
+entry = 172
+facing = "left"
+why = "299 of 315 squares of this side are well seen and fit. The other 16 are nearly all in the lowest strip, where only the last centimetres of the wall stand out of the paving. Their points are the dirt and the weeds in the corner, 2 to 19 cm before the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 175
+facing = "right"
+why = "225 of 256 squares of this side are well seen and fit. The other 31 are nearly all in the lowest strip, where only the last centimetres of the wall stand out of the paving. Two of three points that lie off are the dirt and the weeds before it, 8 to 17 cm away, and the rest are strays under the path."
+
+[[reason]]
+check = "distance"
+entry = 182
+reaches = 0.04
+why = "The soil has tufts of grass, and in the right part leaves of the trees hang over it and lie on it. The table follows the lowest points. In the middle and on the left the median is 1.3 cm, on the right 3.8 cm: only the air saw that part, with 8,800 points on 24 square metres, and its points scatter by 13 cm at one place."
+
+[[reason]]
+check = "distance"
+entry = 183
+reaches = 0.024
+why = "The kerb at the foot fits with 0.6 cm. The rim at the top is 12 cm wide and stands 4 to 25 cm out of the soil, with grass on both sides, and leaves hide a fifth of it. Its height was taken from the densest layer along its top."
+
+[[reason]]
+check = "thin surface"
+entry = 183
+facing = "front"
+why = "The front of the kerb is 7 to 10 cm high, and that of the rim 4 to 25 cm. Six of seven points that lie off are the paving with its dirt, or the grass, up to 17 cm before them. The tops of both are well seen."
+
+[[reason]]
+check = "thin surface"
+entry = 183
+facing = "back"
+why = "Of the back of the kerb only the upper edge stands out of the soil, and the path covers that of the rim. The points are the grass and the earth beside them. How wide both are was chosen after the places where the edge is seen."
+
+[[reason]]
+check = "thin surface"
+entry = 184
+facing = "up"
+why = "Two scans disagree here. The one from the ground shows every lip and every sloping front, and the steps were built on it: seen from the side, its points lie on the built fronts within a centimetre. The one from the air scatters by 3 to 5 cm and rounds off each step, so before each front its points lie up to 15 cm above the tread."
+
+[[reason]]
+check = "thin surface"
+entry = 184
+facing = "front"
+why = "The fronts slope back under the lips, as the scan from the ground shows. The points that lie off are those from the air, which round off each step and lie 3 to 12 cm before the fronts."
+
+[[reason]]
+check = "thin surface"
+entry = 184
+facing = "right"
+why = "The ends of the steps lie in the soil but for a corner of each. The points are the grass beside them, 7 to 18 cm away."
+
+[[reason]]
+check = "distance"
+entry = 185
+reaches = 0.05
+why = "Leaves hide these stairs. There are 3,300 points on 11 square metres, all from the air, and they scatter by 15 cm at one place, over the treads and under them. Moved by up to 6 cm up or down or 16 cm to the front or the back, they fit no better than by 3.9 cm. The number of the steps, their depth and their form are those of the left stairs, which are well seen."
+
+[[reason]]
+check = "thin surface"
+entry = 185
+facing = "up"
+why = "Leaves hide these treads. No square has more than 32 points, and those that lie off are as often above the tread as below it, by up to 9 cm."
+
+[[reason]]
+check = "distance"
+entry = 187
+reaches = 0.033
+why = "The path is trodden earth with litter on it, and leaves hang over it in places. Half of the points lie between 1.4 cm below and 3.9 cm above it, and their middle 1 cm above, because the table follows the lowest layer."
+
+[[reason]]
+check = "distance"
+entry = 188
+reaches = 0.016
+why = "Only the air saw the square, with 890 points that scatter by 3 cm, and grass hangs over its sides. The middle of the points on its top is 0.3 cm off."
+
+[[reason]]
+check = "thin surface"
+entry = 234
+facing = "left"
+why = "The side is no thing of the place: the ground was cut off where the scan ends. The points are those of the paving, the grass and the soil, which go on beyond the cut."
+
+[[reason]]
+check = "thin surface"
+entry = 234
+facing = "right"
+why = "The side is no thing of the place: the ground was cut off where the scan ends. The points are those of the paving, the grass and the soil, which go on beyond the cut."
+
+[[reason]]
+check = "thin surface"
+entry = 234
+facing = "front"
+why = "The side is no thing of the place: the ground was cut off where the scan ends. The points are those of the paving, the grass and the soil, which go on beyond the cut."
+
+[[reason]]
+check = "thin surface"
+entry = 234
+facing = "back"
+why = "The side is no thing of the place: the ground was cut off where the scan ends. The points are those of the path, which goes on behind the cut."

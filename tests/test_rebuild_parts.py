@@ -216,6 +216,18 @@ def test_a_reason_for_the_distance_of_a_thing_names_its_entry(tmp_path: Path) ->
     assert reason.subject == (Check.DISTANCE, 13, None, None)
 
 
+@pytest.mark.parametrize(("reaches", "is_refused"), [(0.025, False), (0.01, True)])
+def test_how_far_a_reason_reaches(tmp_path: Path, reaches: float, is_refused: bool) -> None:
+    path = tmp_path / "reasons.toml"
+    path.write_text(REASONS.replace('region = "rear_wing"', f"entry = 13\nreaches = {reaches}"))
+
+    if is_refused:
+        with pytest.raises(LidarTo3dError, match=r"entry 13 reaches to 1 cm.*no failure"):
+            read_reasons(path)
+    else:
+        assert read_reasons(path)[0].reaches == reaches
+
+
 @pytest.mark.parametrize("subject", ["", 'region = "front"\nentry = 13'], ids=["none", "both"])
 def test_a_reason_for_the_distance_of_a_region_or_a_thing(tmp_path: Path, subject: str) -> None:
     path = tmp_path / "reasons.toml"

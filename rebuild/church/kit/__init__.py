@@ -33,6 +33,7 @@ class Material(StrEnum):
     ASPHALT = "asphalt"
     EARTH = "earth"
     GRASS = "grass"
+    PAVING = "paving"
 
 
 def material(name: str) -> Any:

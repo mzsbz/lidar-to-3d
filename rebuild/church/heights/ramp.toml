@@ -1,0 +1,33 @@
+# Heights of the ground in millimetres. 3 places every 0.25 m from left to right, and a row for each
+# 0.25 m from the front to the back. A dot: the scan has too few points there.
+# Made with: python -m rebuild heights --box 12.12 4.73 0.6 12.88 11.12 1.1 --edge 12.2 5.2 12.8 5.2 12.8 11 12.2 11 --without 177 --spacing 0.25
+spacing = 0.25
+first = [12.25, 4.75]
+rows = """
+ 945  943  943
+ 948  945  945
+ 951  949  948
+ 956  952  950
+ 958  954  953
+ 961  957  955
+ 948  945  944
+ 931  926  924
+ 916  912  908
+ 901  895  892
+ 884  880    .
+ 870  866    .
+ 853  851  847
+ 836  833  831
+ 820  816  815
+ 807  804  803
+ 796  791  788
+ 783  778  773
+ 767  763  759
+ 753  749  746
+ 741  736  732
+ 729  723  719
+ 717  711  706
+ 709  700  693
+ 702  693  685
+ 694  684  675
+"""

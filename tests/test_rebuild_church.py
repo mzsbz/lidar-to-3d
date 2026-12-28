@@ -2,16 +2,17 @@
 
 from collections import Counter
 from collections.abc import Iterator, Mapping
-from dataclasses import astuple, fields, is_dataclass
+from dataclasses import astuple, dataclass, fields, is_dataclass
 from datetime import date
+from functools import cached_property
 from importlib import import_module
-from pathlib import Path
 from types import ModuleType
 
 import numpy as np
 import pytest
 
 from rebuild import assembly, outlines, rooms
+from rebuild.assembly import Church
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building, Room
 from rebuild.church.front.faces import WALL
@@ -36,9 +37,11 @@ from rebuild.church.rear_wing import right as wing_right
 from rebuild.church.rear_wing import right_lines as wing_right_lines
 from rebuild.church.rear_wing import right_openings as wing_right_openings
 from rebuild.church.rear_wing import right_tones as wing_right_tones
+from rebuild.church.surroundings import plan
 from rebuild.church.towers.measures import Measures
 from rebuild.church.volumes import AXIS_AT
-from rebuild.parts import Entry, PartsList, Region
+from rebuild.ground import holds
+from rebuild.parts import Entry, PartsList, Region, Seen
 from rebuild.surface import Solid, Surface
 from rebuild.views import Side
 from rebuild.volumes import Volumes
@@ -52,8 +55,9 @@ MOST_TRIANGLES = {
     Region.TOWERS: 700_000,
     Region.NAVE: 1_400_000,
     Region.REAR_WING: 600_000,
+    Region.SURROUNDINGS: 800_000,  # with the grass
 }
-MOST_OF_ALL = 3_200_000  # with the rough shapes of the surroundings
+MOST_OF_THE_CHURCH = 3_200_000  # without its surroundings
 
 
 @pytest.fixture(scope="module")
@@ -854,12 +858,244 @@ def test_the_ground_rises_towards_the_back(volumes: Volumes) -> None:
     assert front[:, 2].max() < 0 < 1 < back[:, 2].max()
 
 
-@pytest.mark.blender
-def test_every_region_that_is_modelled_is_complete(parts: PartsList, tmp_path: Path) -> None:
-    church = assembly.build(Building.read(CHURCH), tmp_path / "out")
+# --- the finished church. It is built once for all of them.
 
+
+@pytest.fixture(scope="module")
+def church(tmp_path_factory: pytest.TempPathFactory) -> Church:
+    return assembly.build(Building.read(CHURCH), tmp_path_factory.mktemp("church") / "out")
+
+
+@dataclass(frozen=True)
+class Seams:
+    """What belongs to the ground and what stands on it, each to be met by rays."""
+
+    church: Church
+
+    @cached_property
+    def ground(self) -> Solid:
+        return self._solid([part.region == Region.SURROUNDINGS for part in self.church.parts])
+
+    @cached_property
+    def building(self) -> Solid:
+        return self._solid([part.region != Region.SURROUNDINGS for part in self.church.parts])
+
+    def _solid(self, is_in: list[bool]) -> Solid:
+        rows = np.array(is_in)[self.church.part_of]
+        return Solid(Surface(self.church.surface.vertices, self.church.surface.triangles[rows]))
+
+    def leaves(self, name: str) -> list[np.ndarray]:
+        """The corners of the triangles of both leaves of a side door."""
+        numbers = [
+            i
+            for i, part in enumerate(self.church.parts)
+            if part.name.lower().endswith(f"leaves of the {name}")
+            or part.name.lower().endswith(f"leaf of the {name}")
+        ]
+        return [self.church.triangles_of(number) for number in numbers]
+
+    def height(self, places: np.ndarray, start: float = 6.0) -> np.ndarray:
+        """How high the ground is at places seen from above. NaN where there is none."""
+        starts = np.column_stack([places[:, :2], np.full(len(places), start)])
+        length, _ = self.ground.first_hit(starts, np.array([0.0, 0.0, -1.0]))
+        return np.where(np.isfinite(length), start - length, np.nan)
+
+    def wall(self, places: np.ndarray, heights: np.ndarray, way: np.ndarray) -> np.ndarray:
+        """How far away the building is at these heights. Infinite where there is nothing."""
+        length, _ = self.building.first_hit(np.column_stack([places[:, :2], heights]), way)
+        return length
+
+
+@pytest.fixture(scope="module")
+def seams(church: Church) -> Seams:
+    return Seams(church)
+
+
+# The foot of the church: lines a little before it, and the way to it. The side doors are left out,
+# and so is the back of the platform on the right, where the ramp goes on at the same height.
+FOOT = {
+    "platform, left of the steps": ((-12.85, -1.7), (-5.2, -1.7), (0, 1)),
+    "steps, left side": ((-5.3, -3.8), (-5.3, -1.6), (1, 0)),
+    "steps, front": ((-4.6, -4.35), (4.5, -4.35), (0, 1)),
+    "steps, right side": ((5.25, -3.6), (5.25, -1.7), (-1, 0)),
+    "platform, right of the steps": ((5.2, -1.7), (12.85, -1.7), (0, 1)),
+    "platform, right side": ((13.3, -1.2), (13.3, 4.6), (-1, 0)),
+    "platform, left side": ((-13.4, -1.2), (-13.4, 4.6), (1, 0)),
+    "platform, back": ((-12.9, 5.0), (-12.2, 5.0), (0, -1)),
+    "left tower, back": ((-11.8, 5.0), (-11.05, 5.0), (0, -1)),
+    "right tower, back": ((11.0, 5.0), (11.7, 5.0), (0, -1)),
+    "nave, left, before the front door": ((-11.3, 4.9), (-11.3, 7.5), (1, 0)),
+    "nave, left, between the doors": ((-11.3, 9.6), (-11.3, 26.1), (1, 0)),
+    "nave, left, behind the rear door": ((-11.3, 28.0), (-11.3, 32.0), (1, 0)),
+    "nave, right, before the front door": ((11.2, 4.9), (11.2, 7.5), (-1, 0)),
+    "nave, right, between the doors": ((11.2, 9.4), (11.2, 26.1), (-1, 0)),
+    "nave, right, behind the rear door": ((11.2, 28.0), (11.2, 31.9), (-1, 0)),
+    "nave, back left": ((-10.8, 32.5), (-10.15, 32.5), (0, -1)),
+    "nave, back right": ((10.15, 32.45), (10.65, 32.45), (0, -1)),
+    "rear wing, left": ((-10.4, 32.3), (-10.4, 48.0), (1, 0)),
+    "rear wing, right": ((10.35, 32.3), (10.35, 48.0), (-1, 0)),
+    "rear wing, back": ((-9.8, 48.55), (9.7, 48.55), (0, -1)),
+}
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize("name", FOOT)
+def test_the_seam_between_ground_and_wall(seams: Seams, name: str) -> None:
+    """Every 10 cm the ground reaches the wall and runs in under it, the wall goes on 5 cm below
+    it, and further in there is no ground."""
+    start, end, way = (np.array(value, float) for value in FOOT[name])
+    way = np.append(way, 0.0)
+    count = round(float(np.linalg.norm(end - start)) / 0.1) + 1
+    before = np.linspace(start, end, count)
+
+    # Not higher, because the lowest step stands hardly out of the ground at its ends.
+    away = seams.wall(before, seams.height(before) + 0.01, way)
+    assert (away < 0.5).all(), "there is no wall"
+    at_the_wall, under_it, inside = (
+        before + (away + further)[:, None] * way[:2] for further in (-0.01, 0.04, 0.75)
+    )
+    ground = seams.height(at_the_wall)
+    runs_in = seams.height(under_it)
+    goes_down = seams.wall(before, ground - 0.05, way)
+
+    assert before[~np.isfinite(ground)].tolist() == []  # no gap before the wall
+    assert before[~(np.abs(runs_in - ground) < 0.03)].tolist() == []
+    assert before[~(goes_down < away + 0.06)].tolist() == []
+    assert before[np.isfinite(seams.height(inside))].tolist() == []
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize(
+    "name",
+    ["front side door, left", "front side door, right", "rear side door, left",
+     "rear side door, right"],
+)  # fmt: skip
+def test_the_seam_below_a_side_door(seams: Seams, name: str) -> None:
+    """Ground or doorstep end at most 2 cm below the leaves and do not cover them."""
+    leaves = seams.leaves(name)
+    assert len(leaves) == 2
+    found = []
+    for leaf in leaves:
+        corners = leaf.reshape(-1, 3)
+        (x0, y0, foot), (x1, y1, _) = corners.min(axis=0), corners.max(axis=0)
+        # At the ends of a leaf the blocks of the frame stand before it.
+        y = np.arange(y0 + 0.1, y1 - 0.1, 0.1)
+        front = (x1 + 0.005) if x0 > 0 else (x0 - 0.005)
+        starts = np.column_stack([np.full(len(y), front), y, np.full(len(y), foot + 0.1)])
+        lengths = [
+            solid.first_hit(starts, np.array([0.0, 0.0, -1.0]))[0]
+            for solid in (seams.ground, seams.building)
+        ]
+        found += [foot - (foot + 0.1 - length) for length in np.min(lengths, axis=0)]
+
+    assert max(found) <= 0.02, f"a gap of {max(found) * 100:.0f} cm below the {name}"
+    assert min(found) > -0.005, f"the ground covers the {name}"
+
+
+@pytest.mark.blender
+@pytest.mark.parametrize("name", ["LAWN_LEFT", "LAWN_RIGHT", "BED_LEFT", "BED_RIGHT"])
+def test_soil_lies_on_the_paving_at_its_line(seams: Seams, name: str) -> None:
+    line = getattr(plan, name)
+    length = float(np.linalg.norm(np.diff(np.array(line), axis=0), axis=1).sum())
+    places = plan.at(line, np.arange(0.1, length, 0.1))
+    ahead = plan.at(line, np.arange(0.1, length, 0.1) + 0.01) - places
+    across = np.column_stack([-ahead[:, 1], ahead[:, 0]])
+    across *= 0.03 / np.maximum(np.linalg.norm(across, axis=1), 1e-9)[:, None]
+    # Not at the edge of the ground, beside the stairs and at the path above.
+    is_free = (plan.to_edge(places)[2] > 0.1) & (places[:, 1] < plan.RIM - 0.1)
+    is_free &= (np.abs(places[:, 0]) > 13.2) | (places[:, 1] < 51.5)
+    places, across = places[is_free], across[is_free]
+    step = seams.height(places + across) - seams.height(places - across)
+
+    assert len(places) > 20
+    assert places[~(np.abs(step) < 0.05)].tolist() == []
+
+
+@pytest.mark.blender
+def test_the_ramp_goes_on_from_the_platform_without_a_step(seams: Seams) -> None:
+    below_the_railing = 1.2
+    x = np.arange(12.0, 12.9, 0.1)
+    starts = np.column_stack([x, np.full(len(x), 4.66), np.full(len(x), below_the_railing)])
+    platform = below_the_railing - seams.building.first_hit(starts, np.array([0.0, 0.0, -1.0]))[0]
+    ramp = seams.height(np.column_stack([x, np.full(len(x), 4.73)]), below_the_railing)
+
+    assert np.abs(platform - ramp).max() < 0.012
+
+
+@pytest.mark.blender
+def test_the_edge_is_calm_and_equally_deep(church: Church, seams: Seams, volumes: Volumes) -> None:
+    corners = np.array(volumes.module.EDGE)
+    steps = []
+    for a, b in zip(corners, np.roll(corners, -1, axis=0), strict=True):
+        steps += list(np.linspace(a, b, round(np.linalg.norm(b - a) / 0.25), endpoint=False))
+    middle = corners.mean(axis=0)
+    line = np.array(steps)
+    line += 0.01 * (middle - line) / np.linalg.norm(middle - line, axis=1)[:, None]
+    height = seams.height(line)
+    side = np.concatenate(
+        [church.triangles_of(i) for i, part in enumerate(church.parts) if part.entry == 234]
+        or [np.empty((0, 3, 3))]
+    ).reshape(-1, 3)
+    places, number = np.unique(np.round(side[:, :2], 3), axis=0, return_inverse=True)
+    top, foot = (np.full(len(places), value) for value in (-np.inf, np.inf))
+    np.maximum.at(top, number.ravel(), side[:, 2])
+    np.minimum.at(foot, number.ravel(), side[:, 2])
+
+    assert np.isfinite(height).all()
+    assert np.abs(np.roll(height, -4) - height).max() <= 0.30  # on one metre
+    assert len(places) > 400
+    assert np.abs(top - foot - 0.40).max() <= 0.01
+
+
+@pytest.mark.blender
+def test_nothing_is_built_outside_of_the_edge(
+    church: Church, seams: Seams, volumes: Volumes
+) -> None:
+    corners = np.array(volumes.module.EDGE)
+    middle = corners.mean(axis=0)
+    wider = middle + (corners - middle) * 1.0005  # 1 to 2 cm
+    own = [i for i, part in enumerate(church.parts) if part.region == Region.SURROUNDINGS]
+    places = church.surface.triangles[np.isin(church.part_of, own)]
+    places = church.surface.vertices[np.unique(places)][:, :2]
+    x, y = np.meshgrid(np.arange(-17.5, 18.5, 0.5), np.arange(-8.75, 56, 0.5))
+    inside = np.column_stack([x.ravel(), y.ravel()])
+    inside = inside[holds(volumes.module.EDGE, inside)]
+    down = np.array([0.0, 0.0, -1.0])
+    starts = np.column_stack([inside, np.full(len(inside), 40.0)])
+    is_open = ~np.isfinite(seams.building.first_hit(starts, down)[0])
+
+    assert places[~holds([tuple(corner) for corner in wider], places)].tolist() == []
+    assert inside[is_open & np.isnan(seams.height(inside))].tolist() == []  # nor is there a hole
+
+
+@pytest.mark.blender
+def test_the_grass_is_invented_and_grows_out_of_the_soil(church: Church, volumes: Volumes) -> None:
+    """No blade is ground: each stands in it, and none is higher than 6 cm or beyond the edge."""
+    blades = [i for i, part in enumerate(church.parts) if part.name.startswith("Grass")]
+    own = [i for i, part in enumerate(church.parts) if part.region == Region.SURROUNDINGS]
+    is_soil = np.isin(church.part_of, own) & ~np.isin(church.part_of, blades)
+    soil = Solid(Surface(church.surface.vertices, church.surface.triangles[is_soil]))
+
+    assert {church.parts[i].entry for i in blades} >= {181, 182}
+    assert {church.parts[i].seen for i in blades} == {Seen.INVENTED}
+    for number in blades:
+        name = church.parts[number].name
+        corners = church.triangles_of(number)
+        assert len(church.mean_of_part(number).triangles), name  # which the checks measure instead
+        assert holds(volumes.module.EDGE, corners.reshape(-1, 3)[:, :2]).all(), name
+        some = corners[::25].reshape(-1, 3).astype(float)
+        starts = np.column_stack([some[:, :2], np.full(len(some), 6.0)])
+        length, _ = soil.first_hit(starts, np.array([0.0, 0.0, -1.0]))
+        above = (some[:, 2] - (6.0 - length)).reshape(-1, 3)
+        assert above.max() <= 0.06, name
+        assert above.min(axis=1).max() <= 0, f"{name} floats"
+
+
+@pytest.mark.blender
+def test_every_region_that_is_modelled_is_complete(parts: PartsList, church: Church) -> None:
     assert church.built == list(MOST_TRIANGLES)
-    assert len(church.part_of) <= MOST_OF_ALL
+    around = [i for i, part in enumerate(church.parts) if part.region == Region.SURROUNDINGS]
+    assert (~np.isin(church.part_of, around)).sum() <= MOST_OF_THE_CHURCH
     for region, most in MOST_TRIANGLES.items():
         numbers = [i for i, part in enumerate(church.parts) if part.region == region]
         own = [church.parts[i] for i in numbers]

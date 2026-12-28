@@ -15,7 +15,7 @@ It rests on quick studies: the rough church in plain colours with the trial towe
 7. **Glass**, clear and coloured
 8. **Ground:** asphalt, earth and grass
 
-They belong to the kit, and every region takes them from there. The leaves and bark of the new trees belong to the surroundings.
+They belong to the kit, and every region takes them from there. On 2026-12-28 the paving of small set stones came to them, because the forecourt is no asphalt.
 
 **Colours come from places in the scan without glare and shadow**, and are judged in the neutral light. The scan's colours are not true: sunlit walls are burnt out to white, and shaded ones have a blue cast.
 
@@ -156,8 +156,16 @@ And these are left to the regions:
 
 ## Left to other steps
 
-- **Trees, ground beyond the scan and what stands on the horizon:** the sitting on the surroundings. In the studies the church stood on a bare plain.
+- **What lies beyond the scan:** settled on 2026-12-28, see below.
 - **Final film pictures:** the last step of the arc.
+
+## Around the church
+
+**2026-12-28: the ground ends where the scan ends,** with a clean edge, and nothing is made up beyond it. The user decided it, and that there are no trees. The [map](map.md#amendments) has the words.
+
+**The film pictures stand on a light neutral floor** that begins at the lower edge of the ground's side and fades into the horizon between 30 and 110 m from the middle. Without one the church floats and throws no shadow; a dark one is a black plain in the afternoon. The camera sees 205, 203, 200 of 255. The church gets back only as much light as from paving, 124, 117, 113, so that its shaded parts do not get brighter. The numbers are in `building.toml`.
+
+**It leans as the ground does.** Within 10 m of the edge its folds are gone, and from there it runs on level in each direction. One level all around was tried and lost: the edge behind the church lies 3.8 m above the lowest place, and that looked like a dune. The price is a soft line at the far right of *main*, where the ground is higher than the camera: 18 of 255 from one row of pixels to the next, against 25 in the trial from which the floor was chosen.
 
 ## For the final look
 
@@ -168,3 +176,20 @@ Found on 2026-12-28 in the pictures of the finished nave and rear wing, and left
 - **The courses of the tiles** are a little too clear in *belfry*.
 - **The back wall of the wing** has slightly too little violet.
 - **The ledge behind the cover of the curved gable (33)** is lighter than in the scan. It belongs to the front.
+
+Found on 2026-12-29 in the pictures of the finished surroundings, and left to the same step:
+
+**The ground is not what makes the bell chambers dark.** Values of 255 in *main*, late afternoon, on the same four places as in the trial that chose the floor:
+
+| Place | Approved ground | Trial with floor and paving | Finished ground |
+| --- | --- | --- | --- |
+| right chamber, front opening | 40, 37, 36 | 40, 37, 36 | 40, 37, 36 |
+| left chamber, side opening | 117, 113, 111 | 117, 113, 111 | 117, 113, 110 |
+| under the cornice | 154, 147, 144 | 148, 140, 136 | 144, 136, 135 |
+| blue foot of the front | 133, 132, 149 | 133, 131, 148 | 133, 131, 148 |
+
+- **Under the cornice it is 10 darker than with the approved ground,** because the real paving is darker than the plain one and throws less light up. Nothing was changed for it.
+- **The paving is dark in the low sun.** In *main* it has 134, 128, 124 in the overcast light and 111, 97, 90 in the afternoon, beside white steps. Its stones have the tone of the scan, measured from above in the overcast light. So a change belongs to the light and not to the stones.
+- **The floor is not evenly lit in the afternoon.** In *main* and *back-left* soft waves lie on it, probably where the folds of the edge level out. In *back-left* it has 150, 143, 142 on the left and 47, 77, 106 on the right, because the shadow of the church ends there. In *air* a tongue of light, 127, 125, 131, lies in the shadow, 40, 70, 98, at the lower left edge. In the overcast light the floor is even.
+- **The cut side of the ground is lighter than the paving** where the sun meets it: 171, 150, 132 against 111, 87, 81 in *right-side*. It reads as a clean edge, but it is the brightest line at the foot of the picture.
+- ***back-right* and *back-left* would gain from cameras some metres closer.** The floor takes the lower quarter of both, and the edge rises and falls across it. In the afternoon *back-left* and *left-side* lie wholly in the shadow: their paving has 16, 28, 41 and 15, 25, 36.

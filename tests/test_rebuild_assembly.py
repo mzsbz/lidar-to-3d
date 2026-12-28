@@ -1,6 +1,7 @@
 """The church file: from nothing, from scripts alone, the same every time, and every part marked."""
 
 import json
+import re
 import shutil
 from collections import Counter
 from collections.abc import Callable
@@ -336,18 +337,6 @@ def test_empty_regions_show_their_rough_shapes(house: House, tmp_path: Path) -> 
 
 
 @pytest.mark.blender
-def test_the_empty_regions_of_the_church(house: House, tmp_path: Path) -> None:
-    """They stand in the small house here, whose volumes are fewer. Its front, its towers, its
-    nave and its rear wing are its own, and there is nothing in the last three."""
-    building = house(nave=EMPTY)
-    empty = set(Region) - {Region.FRONT}
-    for region in empty - {Region.TOWERS, Region.NAVE, Region.REAR_WING}:
-        shutil.copy(CHURCH / "regions" / f"{region}.py", building.regions)
-
-    assert assembly.build(building, tmp_path / "out").rough == empty
-
-
-@pytest.mark.blender
 def test_a_region_that_is_built_shows_its_parts_alone(house: House, tmp_path: Path) -> None:
     church = assembly.build(house(nave=EMPTY), tmp_path / "out")
 
@@ -627,6 +616,63 @@ def test_a_damaged_file_of_outlines_stops_the_build(house: House, tmp_path: Path
         assembly.build(building, out)
 
     assert {path.name: path.read_bytes() for path in out.iterdir()} == before
+
+
+HEIGHTS = """spacing = 1.0
+first = [0, 0]
+rows = \"\"\"
+100 300
+100 300
+\"\"\"
+"""
+
+
+def with_heights(building: Building, text: str) -> Building:
+    building.heights.mkdir()
+    (building.heights / "bank.toml").write_text(text)
+    return building
+
+
+@pytest.mark.blender
+def test_a_region_gets_a_table_of_heights_by_its_name(house: House, tmp_path: Path) -> None:
+    high = "thing.location.z = float(site.heights('bank').at([[0.5, 0.5]])[0])"
+    building = with_heights(
+        house(towers=script(high, "site.add(thing, 'Box', 2, 'seen')")), HEIGHTS
+    )
+
+    church = assembly.build(building, tmp_path / "out")
+
+    number = [part.name for part in church.parts].index("Box")
+    assert church.triangles_of(number)[..., 2].min() == pytest.approx(0.2, abs=1e-6)
+    building = with_heights(house(towers="def build(site):\n    site.heights('hill')"), HEIGHTS)
+    with pytest.raises(LidarTo3dError, match=r"'towers' asks for the heights 'hill'.*are bank"):
+        assembly.build(building, tmp_path / "out")
+
+
+@pytest.mark.blender
+def test_damaged_heights_stop_the_build(house: House, tmp_path: Path) -> None:
+    building = with_heights(house(), HEIGHTS.replace("300", "3OO"))
+
+    with pytest.raises(LidarTo3dError, match=r"bank.toml: '3OO' is neither"):
+        assembly.build(building, tmp_path / "out")
+
+    assert not list((tmp_path / "out").iterdir())
+
+
+@pytest.mark.blender
+def test_the_build_prints_the_seconds_of_each_region(
+    house: House, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    building = house(towers="import time\ndef build(site):\n    time.sleep(0.5)")
+
+    assert main(["build", "--building", str(building.folder), "--out", str(tmp_path / "o")]) == 0
+
+    (line,) = [one for one in capsys.readouterr().out.splitlines() if one.startswith("Seconds: ")]
+    assert re.fullmatch(
+        r"Seconds: front \d+\.\d, towers 0\.[5-9], nave \d+\.\d, rear_wing \d+\.\d, "
+        r"surroundings \d+\.\d, and \d+\.\d for the rest\.",
+        line,
+    )
 
 
 @pytest.mark.blender

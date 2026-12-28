@@ -7,7 +7,7 @@ Defines how the scripts of a building become one Blender file: from nothing, wit
 ## Requirements
 
 ### Requirement: One command builds the church from nothing
-One command SHALL build the Blender file from the scripts and the lists in git alone, outlines included. It SHALL NOT read an earlier build or the blueprint. The file SHALL appear under its name only when it is complete.
+One command SHALL build the Blender file from the scripts and the lists in git alone, outlines and tables of heights included. It SHALL NOT read an earlier build or the blueprint. The file SHALL appear under its name only when it is complete.
 
 #### Scenario: Without a blueprint
 - **WHEN** the church is built where neither a blueprint nor an earlier build exists

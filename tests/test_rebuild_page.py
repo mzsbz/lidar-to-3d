@@ -633,6 +633,25 @@ def test_a_failed_thing_is_shown_with_its_median(made: Path) -> None:
     assert "Failures in the checks without a reason: 1." in shown.text
 
 
+def test_the_page_shows_how_far_a_reason_reaches(made: Path) -> None:
+    file, report = saved(made)
+    report.regions[2] = RegionResult(Region.NAVE, State.FAILED, 9, 0.012, 0.7, "a tree", 0.015)
+    report.things[:] = [
+        ThingResult(4, "Low lawn", State.FAILED, 1500, 0.018, 0.61, "it has grass", 0.025),
+        ThingResult(4, "High lawn", State.FAILED, 1500, 0.1, 0.0, "it has grass", 0.025),
+    ]
+    report.write(file)
+
+    shown = write(made)
+
+    assert "a tree (reaches to 1.5 cm)" in shown.text
+    things = shown.part("<h3>Distance of each thing</h3>", "<h3>Parts list</h3>")
+    low, high = things[things.index("Low lawn") :].split("High lawn")
+    assert "it has grass (reaches to 2.5 cm)" in low and "Open" not in low
+    assert "Open: the reason reaches only to 2.5 cm" in high and "it has grass" in high
+    assert "Failures in the checks without a reason: 1." in shown.text
+
+
 def test_a_room_with_a_hole_is_shown_with_its_place(made: Path) -> None:
     file, report = saved(made)
     assert "Closed rooms" not in write(made).text

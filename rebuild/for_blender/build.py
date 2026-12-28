@@ -4,10 +4,12 @@
 
 RESULT is an empty folder. It gets church.blend, and what rebuild/assembly.py reads: church.npz
 with every triangle and church.json with every part. When the build is refused, it gets
-refused.txt with the reason and nothing else.
+refused.txt with the reason and nothing else. It prints a line for each region with the seconds
+that its script took, and one for the rest.
 """
 
 import sys
+import time
 from pathlib import Path
 
 import bpy  # pyright: ignore[reportMissingImports]
@@ -16,9 +18,10 @@ ROOT = Path(__file__).parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from lidar_to_3d import LidarTo3dError  # noqa: E402
-from rebuild import outlines  # noqa: E402
+from rebuild import heights, outlines  # noqa: E402
 from rebuild.for_blender import contents  # noqa: E402
 from rebuild.for_blender.site import RefusedError, Site  # noqa: E402
+from rebuild.heights import Heights  # noqa: E402
 from rebuild.outlines import Wall  # noqa: E402
 from rebuild.parts import PartsList, Region  # noqa: E402
 from rebuild.volumes import Volumes, load  # noqa: E402
@@ -29,13 +32,14 @@ def build_region(
     building: Path,
     volumes: Volumes,
     walls: dict[str, Wall],
+    tables: dict[str, Heights],
     is_reviewed: bool,
 ) -> Site:
     """Run a region's script, or put its rough shapes there when it builds nothing."""
     who = f"the region '{region}'"
     script = building / "regions" / f"{region}.py"
     before = set(bpy.data.objects)
-    site = Site(region, volumes.module, walls)
+    site = Site(region, volumes.module, walls, tables)
     contents.run(f"the script of {who}", lambda: load(script).build(site))
     contents.check(who, before, [site.top, *site.parts], "site.add")
     if not site.parts:
@@ -67,14 +71,23 @@ def describe_parts(sites: list[Site]) -> list[dict]:
 
 
 def build(building: Path, result: Path) -> None:
+    start = time.perf_counter()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts = PartsList.read(building / "parts.toml")
     volumes = Volumes.read(building / "volumes.py")
     walls = outlines.read_all(building / "outlines", parts)
+    tables = heights.read_all(building / "heights")
     is_reviewed = parts.reviewed is not None
-    sites = [build_region(region, building, volumes, walls, is_reviewed) for region in Region]
+    sites, spent = [], 0.0
+    for region in Region:
+        before = time.perf_counter()
+        sites.append(build_region(region, building, volumes, walls, tables, is_reviewed))
+        seconds = time.perf_counter() - before
+        spent += seconds
+        print(f"SECONDS {region} {seconds:.3f}")
     bpy.context.view_layer.update()
     contents.write(describe_parts(sites), result, "church")
+    print(f"SECONDS rest {time.perf_counter() - start - spent:.3f}")
 
 
 def main() -> None:

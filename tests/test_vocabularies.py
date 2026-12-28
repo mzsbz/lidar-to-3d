@@ -67,6 +67,7 @@ def test_materials_of_the_kit() -> None:
         "asphalt",
         "earth",
         "grass",
+        "paving",
     ]
 
 

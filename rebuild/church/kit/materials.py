@@ -33,6 +33,7 @@ MAKERS: dict[str, Callable[[], Any]] = {
     Material.ASPHALT: ground.asphalt,
     Material.EARTH: ground.earth,
     Material.GRASS: ground.grass,
+    Material.PAVING: ground.paving,
 }
 
 
