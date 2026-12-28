@@ -13,6 +13,7 @@ from rebuild.for_blender.site import RefusedError, mesh_object
 from rebuild.volumes import Shape
 
 _CORNER = radians(28)  # as in objects.py
+_TWINS = 1e-7  # metres
 _BEHIND = 0.5  # how far a face looks into the church that nobody sees
 
 
@@ -39,6 +40,20 @@ def cut_out(thing: Any, holes: Sequence[Shape]) -> None:
     bpy.data.meshes.remove(old)
     thing.data.name = name
     thing.data.set_sharp_from_angle(angle=_CORNER)
+
+
+def without_twins(thing: Any) -> None:
+    """Make one of the corners in the same place, so that no face has lost its width.
+
+    With such faces Blender may take a body's outside for its inside when it cuts, and which one it
+    takes depends on how many processors it has. The faces have to be small ones: a large one that
+    touches itself would go.
+    """
+    form = bmesh.new()
+    form.from_mesh(thing.data)
+    bmesh.ops.remove_doubles(form, verts=form.verts[:], dist=_TWINS)
+    form.to_mesh(thing.data)
+    form.free()
 
 
 def dice(thing: Any, cell: float) -> None:

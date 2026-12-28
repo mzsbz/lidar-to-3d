@@ -11,7 +11,6 @@ from typing import Any
 import numpy as np
 
 from rebuild.church.kit import Material
-from rebuild.church.kit.cuts import cut_out
 from rebuild.church.kit.relief import Pair
 from rebuild.church.kit.runs import Run
 from rebuild.church.kit.walls import behind, upright, wall
@@ -49,10 +48,8 @@ def build(site: Site) -> tuple[dict[Side, Any], dict[Side, Any]]:
     for side, own, sign in SIDES:
         holes = [around(it, GROOVE) for it in OPENINGS[side].WINDOWS]
         low = _side_wall(side, own.FACE, own.CORNICE, 9.35 * sign, holes)
-        thing = upright(low, side, Material.RED_PLASTER)
-        if side is Side.LEFT:
-            for body in corner.cuts():
-                cut_out(thing, [body])
+        broken = corner.cuts() if side is Side.LEFT else []
+        thing = upright(low, side, Material.RED_PLASTER, broken)
         site.add(thing, f"Side wall of the rear wing, {side}", entry=119, seen="seen")
         lower[side] = thing
         holes = upper_windows.holes(side)
@@ -63,9 +60,7 @@ def build(site: Site) -> tuple[dict[Side, Any], dict[Side, Any]]:
         seen = "seen" if side is Side.LEFT else "partly seen"  # the right one has few points
         site.add(thing, f"Upper wall of the rear wing, {side}", entry=121, seen=seen)
         upper[side] = thing
-    thing = upright(_back_wall(), Side.BACK, Material.RED_PLASTER)
-    for body in corner.cuts(_FURTHER):
-        cut_out(thing, [body])
+    thing = upright(_back_wall(), Side.BACK, Material.RED_PLASTER, corner.cuts(_FURTHER))
     site.add(thing, "Back wall of the rear wing", entry=120, seen="seen")
     lower[Side.BACK] = thing
     return lower, upper

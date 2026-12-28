@@ -10,9 +10,10 @@ from typing import Any
 import numpy as np
 
 from rebuild.church.kit import stone
-from rebuild.church.kit.bodies import plain, slab
+from rebuild.church.kit.bodies import slab, with_few_faces
+from rebuild.church.kit.cuts import cut_out, without_twins
 from rebuild.church.kit.faces import Face
-from rebuild.church.kit.objects import finish
+from rebuild.church.kit.objects import finish, made
 from rebuild.church.kit.relief import Pair
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import mesh_object
@@ -145,7 +146,13 @@ def differing(
     return np.clip(usual + 4 * more * usual * (1 - usual), 0, 1)
 
 
-def upright(shape: Shape, side: Side, material: str) -> Any:
-    """An object of such a wall, with few faces at its back."""
-    back = -side.outwards
-    return plain(shape, material, hidden=(back[0], back[1], back[2]))
+def upright(shape: Shape, side: Side, material: str, cuts: Sequence[Shape] = ()) -> Any:
+    """An object of such a wall, without the bodies that are cut out of it, one after the other. Its
+    back has few faces."""
+    hidden = -side.outwards
+    thing = made(shape, material)
+    if cuts:
+        without_twins(thing)
+    for body in cuts:
+        cut_out(thing, [body])
+    return with_few_faces(thing, lambda face: face.normal.dot(hidden.tolist()) > 0.9999)

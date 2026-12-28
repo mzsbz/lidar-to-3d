@@ -175,6 +175,61 @@ def test_a_hidden_side_gets_few_faces_and_nothing_else_changes(bent: bool, tmp_p
     assert found["joined"] == before["behind"] if bent else found["joined"] < 100
 
 
+CUT = f"""
+sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
+
+
+def look(path):
+    import bmesh
+    from rebuild.church.kit import Material
+    from rebuild.church.kit.faces import Face
+    from rebuild.church.kit import walls
+    from rebuild.church.kit.walls import behind, upright, wall
+    from rebuild.views import Side
+    from rebuild.volumes import box
+
+    def seen(thing):
+        form = bmesh.new()
+        form.from_mesh(thing.data)
+        places = [[tuple(corner.co) for corner in face.verts] for face in form.faces]
+        found = {{
+            "volume": form.calc_volume(signed=True),
+            "closed": all(edge.is_contiguous for edge in form.edges),
+            "touching": sum(len(set(ring)) < len(ring) for ring in places),
+            "behind": sum(face.normal.x < -0.999 for face in form.faces),
+        }}
+        form.free()
+        return found
+
+    # The end is laid against the wall at the back, so what is round there loses its width.
+    long = Face(0.0, 0.0, (10.0, 3.0), [[9000] * 2] * 2)
+    back = Face({FACE.left}, {FACE.foot}, {FACE.step}, {ROWS})
+    outline = [(2, 1), (9.05, 1), (9.05, 5), (2, 5)]
+    shape = wall("Wall", Side.RIGHT, long, outline, 8.0, soft=(0, 0.006, 0.006, 0))
+    shape = behind(shape, Side.BACK, back, 0.01)
+    given, cut_out = [], walls.cut_out
+    walls.cut_out = lambda thing, bodies: (given.append(seen(thing)), cut_out(thing, bodies))
+    cuts = box("One", (8.8, 3, 3, 9.5, 4, 4)), box("Two", (8.8, 5, 2, 9.5, 6, 3))
+    whole = seen(upright(shape, Side.RIGHT, Material.RED_PLASTER))
+    return [whole, seen(upright(shape, Side.RIGHT, Material.RED_PLASTER, cuts)), *given]
+"""
+
+
+def test_what_is_cut_out_of_a_wall_leaves_it_closed(tmp_path: Path) -> None:
+    whole, cut, first, second = look_at(tmp_path, CUT, tmp_path)
+
+    # Two squares of 1 m, 20 cm deep.
+    assert whole["volume"] - cut["volume"] == pytest.approx(0.4, abs=0.001)
+    assert cut["closed"]
+    # A face without a width has no clear inside. Given such faces, Blender turned a wall of the
+    # church inside out with one processor and not with 16.
+    assert whole["touching"] > 0
+    assert first["volume"] == pytest.approx(whole["volume"], abs=1e-6)
+    assert [stage["touching"] for stage in (first, second, cut)] == [0, 0, 0]
+    assert first["closed"]
+    assert 0 < cut["behind"] < 40
+
+
 BEHIND = f"""
 sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
 
