@@ -13,7 +13,8 @@ null or what rebuild/floor.py says of the floor. The lights:
 
 Behind these the background is transparent. The other two are for judging the look:
 
-- afternoon: a low, warm sun from the front right, a computed sky, and the colours of a film
+- afternoon: a low, warm sun, a computed sky, and the colours of a film. The sun stands at the front
+  right, unless the camera has a `sun` of its own
 - overcast: a white sky with a weak, wide sun, which tints nothing. Colours come out as they are,
   so that a picture can be laid beside one of the scan
 
@@ -35,7 +36,7 @@ SUN = {"none": 0.0, "soft": 2.0, "grey": 2.4}
 FILM = ("afternoon", "overcast")
 FILM_SAMPLES = 160  # the rest of the grain is removed
 # How the church stands: x to the right of one who faces the front, y to the back.
-AFTERNOON_SUN = (1, -0.42)  # where it stands, as x and y
+AFTERNOON_SUN = (1, -0.42)  # where it stands, as x and y, unless a camera says otherwise
 AFTERNOON_HEIGHT = math.radians(13)
 AFTERNOON_KELVIN = 4300  # how warm its light is: the less, the more orange
 # AgX bleaches what is bright. In stops: any lighter turns red plaster into salmon. The strong
@@ -43,6 +44,7 @@ AFTERNOON_KELVIN = 4300  # how warm its light is: the less, the more orange
 AFTERNOON_EXPOSURE = -0.7
 AFTERNOON_LOOK = "AgX - High Contrast"
 OVERCAST_SUN = (0.3, -0.8, 1.5)
+SKY_NODE = "computed sky"
 HORIZON = 0.004  # how high the sky is looked at for its colour at the horizon, of 1
 
 
@@ -100,7 +102,7 @@ def computed_sky(has_floor: bool):
     sky.sky_type = "MULTIPLE_SCATTERING"
     sky.sun_disc = False
     sky.sun_elevation = AFTERNOON_HEIGHT
-    sky.sun_rotation = math.atan2(*AFTERNOON_SUN)
+    sky.name = SKY_NODE
     background = world.node_tree.nodes["Background"]
     background.inputs["Strength"].default_value = 0.11
     links = world.node_tree.links
@@ -131,16 +133,27 @@ def linear(colour) -> list[float]:
     return [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts] + [1.0]
 
 
-def lay_floor(scene, floor: dict):
-    """Around the building, matt, and clear where it has faded into the horizon."""
-    mesh = bpy.data.meshes.new("floor")
-    mesh.from_pydata(floor["vertices"], [], floor["faces"])
-    mesh.shade_smooth()
-    thing = bpy.data.objects.new("floor", mesh)
+def flat_faces(scene, name: str, faces: list):
+    """An object of faces that share no corner. Each is a list of its corners."""
+    mesh = bpy.data.meshes.new(name)
+    corners = [corner for face in faces for corner in face]
+    numbers = iter(range(len(corners)))
+    mesh.from_pydata(corners, [], [[next(numbers) for _ in face] for face in faces])
+    thing = bpy.data.objects.new(name, mesh)
     scene.collection.objects.link(thing)
+    return thing
+
+
+def lay_floor(scene, floor: dict) -> list:
+    """Around the building, matt, and clear where it has faded into the horizon. With it comes what
+    is added to the side of the ground, in the same material."""
+    strip = flat_faces(scene, "side down to the floor", floor["strip"])
+    for material in bpy.data.objects[floor["like"]].data.materials[:1]:
+        strip.data.materials.append(material)
+    thing = flat_faces(scene, "floor", [floor["corners"]])
     material = bpy.data.materials.new("floor")
     material.use_nodes = True
-    mesh.materials.append(material)
+    thing.data.materials.append(material)
     tree = material.node_tree
     tree.nodes.clear()
     add, link = tree.nodes.new, tree.links.new
@@ -155,6 +168,10 @@ def lay_floor(scene, floor: dict):
     matt = add("ShaderNodeBsdfDiffuse")
     (mixed,) = (socket for socket in colour.outputs if socket.type == "RGBA")
     link(mixed, matt.inputs["Color"])
+    # The plane leans by a few degrees, which the low sun would show.
+    upwards = add("ShaderNodeCombineXYZ")
+    upwards.inputs["Z"].default_value = 1
+    link(upwards.outputs["Vector"], matt.inputs["Normal"])
     away = add("ShaderNodeVectorMath")
     away.operation = "DISTANCE"
     level = add("ShaderNodeVectorMath")
@@ -172,7 +189,7 @@ def lay_floor(scene, floor: dict):
     link(matt.outputs["BSDF"], both.inputs[1])
     link(add("ShaderNodeBsdfTransparent").outputs["BSDF"], both.inputs[2])
     link(both.outputs["Shader"], add("ShaderNodeOutputMaterial").inputs["Surface"])
-    return thing
+    return [thing, strip]
 
 
 def colour_of(sun, kelvin: float) -> list[float]:
@@ -200,12 +217,15 @@ def use_view(
     scene.cycles.use_denoising = is_film
 
 
-def light_for_film(scene, light: str, kelvin: float | None, sun, sky, afternoon) -> None:
+def light_for_film(scene, light: str, kelvin: float | None, side, sun, sky, afternoon) -> None:
+    """`side` is where the afternoon sun stands, as x and y, or None for the usual place."""
     sun.data.use_shadow = True
     scene.cycles.samples = FILM_SAMPLES
     if light == "afternoon":
         scene.world = afternoon
-        x, y = Vector(AFTERNOON_SUN).normalized() * math.cos(AFTERNOON_HEIGHT)
+        side = side or AFTERNOON_SUN
+        afternoon.node_tree.nodes[SKY_NODE].sun_rotation = math.atan2(*side)
+        x, y = Vector(side).normalized() * math.cos(AFTERNOON_HEIGHT)
         colour = colour_of(sun, kelvin or AFTERNOON_KELVIN)
         shine(sun, Vector((x, y, math.sin(AFTERNOON_HEIGHT))), 5.2, 0.01, colour)
         use_view(scene, True, "AgX", AFTERNOON_LOOK, AFTERNOON_EXPOSURE)
@@ -282,16 +302,16 @@ def main() -> None:
     bpy.ops.wm.open_mainfile(filepath=job["file"], load_ui=False)
     scene = bpy.context.scene
     sun, sky, grey = prepare(scene)
-    floor = lay_floor(scene, job["floor"]) if job["floor"] else None
-    afternoon = computed_sky(floor is not None)
+    floor = lay_floor(scene, job["floor"]) if job["floor"] else []
+    afternoon = computed_sky(bool(floor))
     for shot in job["shots"]:
-        light = shot["light"]
-        axes = look(scene, shot["camera"])
+        light, camera = shot["light"], shot["camera"]
+        axes = look(scene, camera)
         # Each picture sets everything, so that none depends on the one before it.
-        if floor is not None:
-            floor.hide_render = floor.hide_viewport = light not in FILM
+        for thing in floor:
+            thing.hide_render = thing.hide_viewport = light not in FILM
         if light in FILM:
-            light_for_film(scene, light, shot["kelvin"], sun, sky, afternoon)
+            light_for_film(scene, light, shot["kelvin"], camera.get("sun"), sun, sky, afternoon)
         else:
             light_for_comparing(scene, light, sun, sky, shot, axes)
         for collection in scene.collection.children:

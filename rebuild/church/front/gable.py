@@ -11,10 +11,11 @@ import numpy as np
 
 from rebuild.church import kit, volumes
 from rebuild.church.front import clock, faces, lines, moulding
-from rebuild.church.kit import traced
+from rebuild.church.kit import stone, traced
 from rebuild.church.kit.bodies import along, fade, layer, plain, slab, stretches, wander
 from rebuild.church.kit.faces import curve
 from rebuild.church.kit.objects import joined, made
+from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
 from rebuild.shapes import lofted
 from rebuild.volumes import Axis, Shape, extruded
@@ -123,10 +124,11 @@ _COVER_MORTAR = (  # its middle x and z, how far it reaches, and how much higher
     (5.40, 13.87, 0.25, 0.015),
 )  # fmt: skip
 
-# Behind its two level ends a ledge of bare cement falls from the back of the cover, as grey as the
-# back of the wall, so that the rain drips clear of it. From where to where it reaches, and between
-# which places its height goes from the first to the last list: at five places along y. How thick it
-# is is a guess. A light line on it is left out: the sun, or a joint, the scan does not tell.
+# Behind its two level ends a ledge of cement falls from the back of the cover, so that the rain
+# drips clear of it. Growth and dust make it a dark brown grey; in the scan it is darker still in
+# places. From where to where it reaches, and between which places its height goes from the first to
+# the last list: at five places along y. How thick it is is a guess. A light line on it is left out:
+# the sun, or a joint, the scan does not tell.
 _LEDGE_AT = (0.92, 0.96, 1.04, 1.10, 1.16)
 _LEDGES = (
     ("left", (-7.30, -5.56), (-7.0, -6.5), (13.615, 13.630, 13.622, 13.605, 13.590),
@@ -135,6 +137,7 @@ _LEDGES = (
      (13.525, 13.530, 13.522, 13.482, 13.436)),
 )  # fmt: skip
 _LEDGE_THICK = 0.04
+_LEDGE_GROWTH, _LEDGE_DUST = 0.66, 0.8
 
 
 def build(site: Site) -> None:
@@ -161,6 +164,9 @@ def build(site: Site) -> None:
         site.add(top, name, seen="partly seen", parent=cover)
     for side, ends, places, first, last in _LEDGES:
         ledge = made(_ledge(ends, places, first, last), kit.Material.CEMENT)
+        for of, much in ((stone.GROWTH, _LEDGE_GROWTH), (stone.DUST, _LEDGE_DUST)):
+            everywhere = np.full(len(ledge.data.vertices), much)
+            attributes.write(ledge.data, of, "FLOAT", "POINT", everywhere)
         name = f"Ledge behind the cover of the curved gable, {side}"
         site.add(ledge, name, seen="partly seen", parent=cover)
 

@@ -65,6 +65,14 @@ _DARK_FOOT = srgb(74, 49, 45)
 # And the orange above it is deeper than on the other walls: against the red over it, it has 2 to 3
 # times as much red light against blue. Seen at x 0 to 9.4, z 2.8 to 3.4.
 _DEEP_ORANGE = srgb(190, 108, 61), srgb(176, 93, 50)
+# The red of that wall itself has a little more violet in it than that of the others.
+_SHADED = replace(
+    _FLAKED,
+    name="shaded red",
+    main=srgb(180, 121, 106),
+    second=srgb(163, 117, 124),
+    older=srgb(185, 138, 121),
+)
 # The black band at the feet of the wing's upper walls. It has 0.05 of the light of the white frames
 # in it on the right, in the haze of the photo from the air, and 0.015 on the left.
 _TAR = srgb(36, 34, 38), srgb(54, 50, 53)
@@ -717,7 +725,7 @@ def rolled() -> Any:
 
 def shaded() -> Any:
     """The red of the back wall of the rear wing."""
-    return _once(replace(_FLAKED, name="shaded red"), _Shaded)
+    return _once(_SHADED, _Shaded)
 
 
 def kerb() -> Any:

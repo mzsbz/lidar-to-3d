@@ -1,7 +1,8 @@
 """The neutral floor on which a building stands in its film pictures.
 
-It is no part of the church. It begins at the lower edge of the side of the ground and runs on level
-from `LEVEL_FROM` metres further out. for_blender/pictures.py lets it fade into the horizon.
+It is no part of the church. It is one plane, as high as it goes below the lower edge of the side of
+the ground, and that side reaches down to it. for_blender/pictures.py lights it as if it were level
+and lets it fade into the horizon.
 """
 
 from dataclasses import dataclass
@@ -15,27 +16,29 @@ from rebuild.building import Building, Floor
 from rebuild.parts import PartsList
 from rebuild.surface import Surface
 
-LEVEL_FROM = 10.0  # metres from the edge
-_RINGS = 20  # up to there
-_STEP = 0.5  # metres along the edge
 _UPRIGHT = 0.1  # the most that the normal of an upright face points up or down
 _SAME = 1e-4  # metres: corners of two triangles that are this near are one
 _BEYOND = 1.05  # it ends a little behind the place where it can no longer be seen
+_INTO = 0.01  # metres that the side of the ground goes on below it, so that no light gets through
+_FAR, _HIGH = 1e3, 1e6  # metres: where the search for the plane begins
+_BELOW = 1e-9  # metres: how far a corner has to lie below a plane to count
 
 
 @dataclass(frozen=True)
 class Sheet:
-    """The floor as Blender gets it."""
+    """The floor as Blender gets it. All faces have four corners."""
 
     recorded: Floor
     middle: tuple[float, float]  # from here its distances are counted
-    vertices: np.ndarray
-    faces: np.ndarray  # with four corners each, seen from above against the clock
+    corners: np.ndarray  # 4 x 3, seen from above against the clock
+    strip: np.ndarray  # n x 4 x 3: the side of the ground from its lower edge down to the floor
+    like: str  # the part whose material the strip gets
 
     def for_blender(self) -> dict[str, Any]:
         return {
-            "vertices": self.vertices.tolist(),
-            "faces": self.faces.tolist(),
+            "corners": self.corners.tolist(),
+            "strip": self.strip.tolist(),
+            "like": self.like,
             "middle": self.middle,
             "colour": self.recorded.colour,
             "bounce": self.recorded.bounce,
@@ -48,7 +51,7 @@ def of(building: Building, church: Church) -> Sheet | None:
     if building.floor is None:
         return None
     number = building.floor.entry
-    who = f"{building.file}: the floor begins at entry {number}"
+    who = f"{building.file}: the floor lies below entry {number}"
     entry = PartsList.read(building.parts).find(number)
     if entry is None:
         raise LidarTo3dError(f"{who}, which is not on the parts list")
@@ -64,7 +67,7 @@ def of(building: Building, church: Church) -> Sheet | None:
             f"{who}, '{entry.name}', whose upright faces have no closed lower edge around the "
             "ground. Its faces have to share their corners"
         )
-    return around(edge, building.floor)
+    return below(edge, building.floor, church.parts[side[0]].name)
 
 
 def lower_edge(side: Surface) -> np.ndarray | None:
@@ -113,46 +116,49 @@ def _area(line: np.ndarray) -> float:
     return float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y) / 2)
 
 
-def around(edge: np.ndarray, recorded: Floor) -> Sheet:
-    """The floor from a closed line outwards, away from the middle of what it takes in."""
+def below(edge: np.ndarray, recorded: Floor, like: str) -> Sheet:
+    """The floor below a closed line, and the upright faces from the line down to it."""
+    a, b, c = highest_below(edge)
+
+    def on_it(places: np.ndarray) -> np.ndarray:
+        return np.column_stack([places, a + places @ (b, c)])
+
     middle = (edge[:, :2].min(axis=0) + edge[:, :2].max(axis=0)) / 2
-    edge = _in_steps(edge)
-    out = edge[:, :2] - middle
-    after = np.roll(out, -1, axis=0)
-    if (out[:, 0] * after[:, 1] - after[:, 0] * out[:, 1] <= 0).any():
-        raise LidarTo3dError(
-            "the edge of the ground turns back on itself, seen from its middle, so no floor can "
-            "run outwards from it"
-        )
-    away = np.linalg.norm(out, axis=1)
-    out /= away[:, None]
-    # Farther out the floor only leans as the ground does, without the folds of its edge. One level
-    # for all lost: behind the church it lies 3.8 m above the lowest place, and that looked like a
-    # dune.
-    lean = np.column_stack([np.ones(len(edge)), out])
-    level = lean @ np.linalg.lstsq(lean, edge[:, 2], rcond=None)[0]
-    end = max(recorded.fade[1] * _BEYOND, away.max() + LEVEL_FROM + 1)
-    rings = []
-    for share in np.linspace(0, 1, _RINGS + 1):
-        # Level at both ends, so that neither shows as a line.
-        fallen = share**3 * (share * (share * 6 - 15) + 10)
-        height = edge[:, 2] + (level - edge[:, 2]) * fallen
-        rings.append(np.column_stack([edge[:, :2] + out * share * LEVEL_FROM, height]))
-    rings.append(np.column_stack([middle + out * end, level]))
-    here = np.arange(len(edge))
-    beside = np.roll(here, -1)
-    faces = [
-        np.column_stack([here, here + len(edge), beside + len(edge), beside]) + i * len(edge)
-        for i in range(len(rings) - 1)
-    ]
+    square = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)])
+    corners = on_it(middle + square * recorded.fade[1] * _BEYOND)
+    foot = on_it(edge[:, :2]) - (0, 0, _INTO)
+    strip = np.stack([foot, np.roll(foot, -1, axis=0), np.roll(edge, -1, axis=0), edge], axis=1)
     x, y = middle.tolist()
-    return Sheet(recorded, (x, y), np.concatenate(rings), np.concatenate(faces))
+    return Sheet(recorded, (x, y), corners, strip, like)
 
 
-def _in_steps(line: np.ndarray) -> np.ndarray:
-    """A closed line with more places between its corners."""
-    result = []
-    for start, end in zip(line, np.roll(line, -1, axis=0), strict=True):
-        count = max(1, int(np.ceil(np.linalg.norm(end - start) / _STEP)))
-        result.append(start + (end - start) * (np.arange(count) / count)[:, None])
-    return np.concatenate(result)
+def highest_below(line: np.ndarray) -> np.ndarray:
+    """The plane that is nowhere above a closed line, and highest in the mean along it.
+
+    It comes as a, b and c of z = a + b x + c y. It lies on three corners of the line that have the
+    middle of the line between them. The search begins on three made-up ones, far away and high
+    up. While a corner is below the plane, the lowest one takes the place of one of the three, so
+    that the middle stays between them. So the plane sinks there with each step.
+    """
+    after = np.roll(line, -1, axis=0)
+    long = np.linalg.norm(after - line, axis=1)
+    middle = long @ (line + after)[:, :2] / 2 / long.sum()
+    turn = np.radians([90, 210, 330])
+    far = np.column_stack([_FAR * np.cos(turn), _FAR * np.sin(turn), np.full(3, _HIGH)])
+    places = np.concatenate([far, line - (*middle, 0)])
+    at, height = np.column_stack([np.ones(len(places)), places[:, :2]]), places[:, 2]
+    three = np.arange(3)
+    while True:
+        plane = np.linalg.solve(at[three], height[three])
+        over = height - at @ plane
+        lowest = over.argmin()
+        if over[lowest] > -_BELOW:
+            break
+        # The shares of the three in the middle, and how the new one changes them. The first that
+        # would fall below 0 has to go.
+        share = np.linalg.solve(at[three].T, (1, 0, 0))
+        less = np.linalg.solve(at[three].T, at[lowest])
+        until = np.divide(share, less, out=np.full(3, np.inf), where=less > 1e-12)
+        three[until.argmin()] = lowest
+    a, b, c = plane
+    return np.array([a - middle @ (b, c), b, c])

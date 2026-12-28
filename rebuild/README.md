@@ -16,7 +16,7 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild outlines FILE` | draws recorded or proposed outlines beside the scan |
 | `uv run python -m rebuild heights --edge X Y X Y ...` | measures the ground as a table of heights, and says how much of it inside the edge the scan shows |
 | `uv run python -m rebuild build` | builds the church in Blender, and prints the seconds of each region; `--twice` proves that it comes out the same |
-| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures. `--kelvin 3700 5000` tries other warmths of the afternoon, and `--scan` draws the scan from the same cameras |
+| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures. `--kelvin 3700 5000` tries other warmths of the afternoon, `--scan` draws the scan from the same cameras, and `--large` draws them twice as wide and high |
 | `uv run python -m rebuild samples` | builds the samples of the kit without any region, and draws them on one sheet; `--only NAME ...` draws some of them again, `--twice` proves that they come out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason. `--region front` checks one region alone, in a fraction of the time |
 | `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time; `--since FILE` begins with what changed since the list that they answered |
@@ -53,7 +53,7 @@ Everything is written to `out/church/`, which Git ignores.
 | `checks.json`, `pictures/` | what `check` found, and scan and church from the same cameras |
 | `checks-front.json` | what `check --region front` found. `checks.json` stays as it was |
 | `outlines/` | proposed outlines, and pictures of outlines beside the scan |
-| `film/` | the film pictures, such as `main-afternoon.png`, `main-afternoon-3700K.png` with another warmth, and `main-scan.png` of the scan |
+| `film/` | the film pictures, such as `main-afternoon.png`, `main-afternoon-3700K.png` with another warmth, `main-scan.png` of the scan, and `main-afternoon-large.png` twice as wide and high |
 | `samples/` | `sheet.png` with all samples for a phone, each picture alone, and `samples.blend` |
 | `page/index.html` | the review page, which opens from disk. It keeps the answers in the browser, or in the artifact's database when it is shown as a private artifact on claude.ai, and uploads nothing by itself. `Copy my answers` gives them as text |
 
@@ -434,13 +434,29 @@ A new builder goes into `BUILDERS` in `kit/builders.py` and gets a sample. `test
 | Light | What it is for |
 | --- | --- |
 | `overcast` | judging colours. A white sky with a weak, wide sun, which tints nothing. Colours come out as they are, as in the pictures of the scan |
-| `afternoon` | judging the look. A low, warm sun from the front right, a computed sky, and the colours of a film |
+| `afternoon` | judging the look. A low, warm sun, a computed sky, and the colours of a film. The sun stands at the front right, unless the camera says otherwise |
 
 The warmth of the afternoon is one number, `AFTERNOON_KELVIN` in `for_blender/pictures.py`, the temperature of its sun: the lower, the more orange. It is 4300, which the user chose among three. `film --kelvin 3700 5000 --only main` draws a picture for each of these and leaves the recorded number and the usual picture as they are. The sun stands in the same place in all of them.
+
+A film camera can have a sun of its own, for a side that the usual one leaves in the shade:
+
+```toml
+[[film]]
+name = "left-side"
+position = [-26.0, 34.0, 2.8]
+target = [-9.5, 13.0, 7.0]
+lens = 24
+size = [1920, 1080]
+sun = [-1.0, -0.42]           # where it stands as seen from the church, as x and y. Optional
+```
+
+Only its side changes, and the sky turns with it. Its height, its warmth and its strength are the same for all. Without `sun` it stands at 1, -0.42. Of the church's nine cameras *left-side*, *air*, *back-left* and *back-right* have their own, so the nine pictures do not show one moment: each side is seen at an hour that lights it. A `[[camera]]` for comparing with the scan refuses the key.
 
 `film --scan` draws the scan from the same cameras, in its own colours and on an empty background, so that a film picture can be laid beside it. It needs the blueprint and no church.
 
 `film` draws `church.blend` from the `[[film]]` cameras of `building.toml`: `name`, `position`, `target`, `lens` in millimetres and `size` in pixels. `check` has cameras and lights of its own, and nothing here changes its pictures.
+
+**`film --large`** draws every picture twice as wide and high, those of the church with 3840 by 2160 pixels, for a large screen or to look at from close up. It shows the same, goes together with the other options, and leaves the usual pictures as they are. On the project's machine all nine took 9 minutes with the graphics card. With the processor alone *main* took 13 minutes, so all nine should take about two hours. One alone comes with `--only main --light afternoon`.
 
 ### The floor
 
@@ -448,7 +464,7 @@ A building with a `[floor]` stands on a light neutral floor in its film pictures
 
 ```toml
 [floor]
-entry = 234                   # the side of the ground. The floor begins at its lower edge
+entry = 234                   # the side of the ground. The floor lies below its lower edge
 colour = [205, 203, 200]      # what the camera sees, of 255
 bounce = [124, 117, 113]      # as what it throws light back at the building
 fade = [30.0, 110.0]          # metres from the middle of the ground, between which it fades away
@@ -456,4 +472,6 @@ fade = [30.0, 110.0]          # metres from the middle of the ground, between wh
 
 - While the region of that entry is rough there is no floor. Once it is built, `film` stops if the entry has no part.
 - The side may be one thing or several. Its upright faces have to share their corners all around, so that their lower edge is one closed line.
-- The floor follows the edge, loses its folds within 10 m and leans only as the ground does as a whole. Below the horizon the camera then sees the colour of the horizon, while the building is lit by the sky as it is.
+- The floor is one plane: of all that are nowhere above that lower edge, the one that is highest in the mean along it. So it leans a little as the ground does. It is lit as if it were level, because the low sun would show that it leans.
+- The side of the ground reaches down to the plane in the same material. For the church it gets up to 93 cm longer at the back, where it looks 1.3 m high, and up to 28 cm in front. In `church.blend` it is 40 cm high everywhere; the rest belongs to the floor.
+- Below the horizon the camera then sees the colour of the horizon, while the building is lit by the sky as it is.

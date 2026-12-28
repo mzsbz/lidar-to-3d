@@ -160,9 +160,11 @@ _IN_THE_WALL, _AT_THE_WALL = -7.60, -7.557
 # dark, and above it is the white of the wall.
 _COVE = 0.05
 _SLAB_POINTS = 10  # of its top, from the wall to the rim
-# How much black growth lies on it, along y: near the wall, and from x -7.1 to the edge, where its
-# front half is much lighter.
-_SLAB_GROWTH = (1.0, 0.9, 0.4), (1.8, 0.95, 0.5), (2.1, 1.0, 0.95), (3.43, 1.0, 1.0)
+# How much growth lies on it, along y: near the wall, and from x -7.1 to the edge, whose front half
+# is beige in the scan. The rest of it is a warm brown, so dust lies on all of it, and the more the
+# more growth there is.
+_SLAB_GROWTH = (1.0, 0.68, 0.16), (1.75, 0.70, 0.22), (2.1, 0.72, 0.62), (3.43, 0.74, 0.72)
+_SLAB_DUST = (0.1, 0.7), (0.55, 1.0)  # at so much growth so much dust
 
 
 def build(site: Site, tiles_of_the_nave: Any) -> None:
@@ -193,6 +195,8 @@ def build(site: Site, tiles_of_the_nave: Any) -> None:
     growth = np.interp(x, [-7.25, -7.1], [0, 1])
     growth = (1 - growth) * np.interp(y, at, near) + growth * np.interp(y, at, far)
     attributes.write(slab.data, stone.GROWTH, "FLOAT", "POINT", growth)
+    dust = np.interp(growth, *_SLAB_DUST)
+    attributes.write(slab.data, stone.DUST, "FLOAT", "POINT", dust)
     site.add(slab, "Slab beside the left bell chamber", entry=233, seen="seen")
 
 

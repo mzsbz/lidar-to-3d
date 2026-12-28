@@ -301,6 +301,8 @@ def _film(options: argparse.Namespace) -> int:
         if not file.is_file():
             raise LidarTo3dError(f"{file} does not exist. Make it with: {assembly.BUILD_IT}")
         stands_on = floor.of(building, assembly.Church.read(out)) if building.floor else None
+    if options.large:
+        shots = film.large(shots)
     drawings.render(file, shots, stands_on)
     for shot in shots:
         print(shot.path)
@@ -526,6 +528,11 @@ def _parser() -> argparse.ArgumentParser:
         "--scan",
         action="store_true",
         help="draw the scan from these cameras instead, in its own colours; needs no church",
+    )
+    command.add_argument(
+        "--large",
+        action="store_true",
+        help="twice as wide and as high, with names that say so; slow without a graphics card",
     )
 
     text = "build the samples of the kit without any region, and draw them in both lights"

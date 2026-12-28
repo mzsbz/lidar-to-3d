@@ -171,6 +171,9 @@ class Camera:
     target: Position
     lens: float  # millimetres, for a sensor of 36
     size: tuple[int, int]
+    # Where the afternoon sun stands as seen from the building, as x and y. None: where it usually
+    # does. Only a film camera has one.
+    sun: tuple[float, float] | None = None
 
     def record(self) -> dict[str, Any]:
         return {
@@ -192,4 +195,5 @@ class Camera:
             "up": np.cross(right, forwards).tolist(),
             "size": list(self.size),
             "lens": self.lens,
+            "sun": self.sun,
         }

@@ -1,6 +1,8 @@
 """Film pictures: the recorded cameras, and the two lights in which the look is judged."""
 
 import shutil
+from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +44,7 @@ def without_film(folder: Path) -> Building:
 def test_the_nine_cameras_of_the_church() -> None:
     """As docs/arcs/open/agent-rebuild/design-look.md has them."""
     size = (1920, 1080)
+    mirrored = (-1, -0.42)
 
     assert Building.read(CHURCH).film == [
         Camera("main", (29, -31, 1.5), (1, 5, 12.8), 25, size),
@@ -49,10 +52,10 @@ def test_the_nine_cameras_of_the_church() -> None:
         Camera("right-side", (26, 34, 2.8), (9.5, 13, 7), 24, size),
         Camera("door", (3.8, -12.5, 1.2), (-0.4, 0, 4.4), 23, size),
         Camera("belfry", (-4, -19, 19), (-9.3, 2, 17.5), 52, size),
-        Camera("air", (-34, -36, 32), (0, 17, 7), 32, size),
-        Camera("left-side", (-26, 34, 2.8), (-9.5, 13, 7), 24, size),
-        Camera("back-right", (27, 66, 5), (2, 41, 7), 28, size),
-        Camera("back-left", (-27, 64, 5), (-3, 41, 7), 28, size),
+        Camera("air", (-34, -36, 32), (0, 17, 7), 32, size, mirrored),
+        Camera("left-side", (-26, 34, 2.8), (-9.5, 13, 7), 24, size, mirrored),
+        Camera("back-right", (27, 66, 5), (3, 38, 8.6), 32, size, (1, 0.35)),
+        Camera("back-left", (-27, 64, 5), (-4, 38, 8.6), 32, size, (-1, 0.35)),
     ]
 
 
@@ -177,6 +180,14 @@ def test_a_film_camera_stands_somewhere(house: Path) -> None:
         Building.read(house)
 
 
+def test_a_sun_without_a_side(house: Path) -> None:
+    text = (house / "building.toml").read_text()
+    (house / "building.toml").write_text(text.replace("[[film]]", "[[film]]\nsun = [0, 0]"))
+
+    with pytest.raises(LidarTo3dError, match=r"\[\[film\]\] 1: 'sun' .* 0, 0"):
+        Building.read(house)
+
+
 def test_every_camera_in_both_lights(tmp_path: Path) -> None:
     shots = film.shots(Building.read(CHURCH), tmp_path)
 
@@ -208,6 +219,26 @@ def test_the_late_afternoon_with_other_temperatures(tmp_path: Path) -> None:
     ]
     assert film.shots(building, tmp_path, ["main"], Light.AFTERNOON, [4300]) == shots[:1]
     assert {shot.kelvin for shot in film.shots(building, tmp_path)} == {None}
+
+
+def test_a_large_picture_of_one_camera(
+    house: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (camera,) = Building.read(house).film
+    out, drawn = tmp_path / "out", []
+    out.mkdir()
+    (out / assembly.FILE).touch()
+
+    def render(_: Path, shots: Sequence[Shot], __: object) -> None:
+        drawn.extend(shots)
+
+    monkeypatch.setattr(drawings, "render", render)
+    where = ["--building", str(house), "--out", str(out)]
+    assert main(["film", *where, "--only", "corner", "--light", "afternoon", "--large"]) == 0
+
+    larger = replace(camera, size=(1280, 720))
+    path = out / "film" / "corner-afternoon-large.png"
+    assert drawn == [Shot(larger, Light.AFTERNOON, path)]
 
 
 @pytest.mark.parametrize("kelvin", [2000, 10000])
@@ -374,6 +405,25 @@ def test_a_cooler_sun_is_less_red(plain: Path, tmp_path: Path) -> None:
     assert warm[0] / warm[2] > 1.05 * cool[0] / cool[2]
 
 
+def in_squares(path: Path) -> np.ndarray:
+    """The mean colour of each square of 10 pixels."""
+    picture = pixels(path)
+    height, width = picture.shape[:2]
+    return picture.reshape(height // 10, 10, width // 10, 10, 3).mean(axis=(1, 3))
+
+
+@pytest.mark.blender
+def test_a_camera_with_a_sun_of_its_own(plain: Path, tmp_path: Path) -> None:
+    x, y, z = CORNER.position
+    other = replace(CORNER, name="other", position=(-x, y, z), sun=(-1, -0.42))
+    cameras = (other, CORNER)  # so its sun has to be gone from the picture after it
+    shots = [Shot(each, Light.AFTERNOON, tmp_path / f"{each.name}.png") for each in cameras]
+    drawings.render(plain / "white.blend", shots)
+    mirrored, usual = (in_squares(shot.path) for shot in shots)
+
+    assert np.abs(mirrored[:, ::-1] - usual).max() <= 3
+
+
 WITH_SHADOW = """
 import sys
 import bpy
@@ -512,25 +562,27 @@ def uneven_ground() -> Church:
     return churches.church([Made("Side", "surroundings", side, SIDE)])
 
 
-def test_the_floor_begins_at_the_lower_edge_and_levels_out(on_ground: Building) -> None:
-    sheet = floor.of(on_ground, uneven_ground())
+def test_the_floor_is_one_plane_below_the_ground(on_ground: Building) -> None:
+    church = uneven_ground()
+    sheet = floor.of(on_ground, church)
 
     assert sheet is not None
-    x, y, z = sheet.vertices.T
-    away = np.hypot(np.maximum(np.abs(x) - 7, 0), np.maximum(np.abs(y - 3) - 9, 0))
-    right = np.isclose(x, 7, atol=1e-5)
-    mound = 0.5 * np.exp(-((y[right] - 3) ** 2))
-    np.testing.assert_allclose(z[right], (y[right] + 6) / 9 + mound - 0.4, atol=0.01)
-    # Each direction runs on level from 10 m on, and nothing is left of the mound.
-    turn, beyond = np.arctan2(y - 3, x), np.hypot(x, y - 3) > 100
-    at_ten = (away > 7) & ~beyond & (np.abs(turn) < 0.5)
-    outer = at_ten & (away > away[at_ten].max() - 1)
-    order = np.argsort(turn[beyond])
-    far = np.interp(turn[outer], turn[beyond][order], z[beyond][order])
-    np.testing.assert_allclose(z[outer], far, atol=0.01)
-    left, middle, right = np.interp([-0.3, 0, 0.3], turn[beyond][order], z[beyond][order])
-    assert middle == pytest.approx((left + right) / 2, abs=0.02)
-    assert np.hypot(x, y - 3).max() >= 110
+
+    # The highest plane that is nowhere above the lower edge touches it all around but at the mound.
+    def plane(places: np.ndarray) -> np.ndarray:
+        return (places[..., 1] + 6) / 9 - 0.4
+
+    np.testing.assert_allclose(sheet.corners[:, 2], plane(sheet.corners), atol=1e-5)
+    assert np.abs(sheet.corners[:, :2] - sheet.middle).min() >= 110
+    # Upright faces go down to it from the whole edge, each from where the one before it ended.
+    low, high = sheet.strip[:, :2], sheet.strip[:, 2:]
+    vertices = church.surface.vertices
+    edge = vertices[len(vertices) // 2 :].astype(float)
+    begin = next(i for i in range(len(edge)) if np.allclose(edge[i], high[0, 1]))
+    np.testing.assert_allclose(high[:, 1], np.roll(edge, -begin, axis=0), atol=1e-6)
+    np.testing.assert_allclose(high[:, 0], np.roll(high[:, 1], -1, axis=0), atol=1e-6)
+    np.testing.assert_allclose(low[..., :2], high[:, ::-1, :2], atol=1e-6)
+    assert (low[..., 2] <= plane(low)).all()
 
 
 def test_a_floor_needs_the_side_of_the_ground(on_ground: Building) -> None:
