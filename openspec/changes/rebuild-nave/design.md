@@ -257,9 +257,30 @@ Only the scanner in the air saw that strip, from steeply above. The one on the g
 
 | What | Where |
 | --- | --- |
-| Low walls, outside: in the scan the upper part of the panels is mostly light, and the lower part above the moulding an almost closed dark band with an uneven upper edge. The church has dark runs over the full height | at the start of group 7, because the low walls of the wing use the same recipe. First measure how the dark share changes with the height, on both sides |
-| Tiles with growth: in the scan the dark patches are short and blocky, often one tile wide and one or two rows deep, and gather in some areas. The church has thin long dashes, spread evenly. The amount is right | in the rounds of group 9: only shape and grouping |
+| Low walls, outside: in the scan the upper part of the panels is mostly light, and the lower part above the moulding an almost closed dark band with an uneven upper edge. The church has dark runs over the full height | done at the start of group 7, because the low walls of the wing use the same recipe. The dark share was measured by the height on both sides of the nave, and again on the wing |
+| Tiles with growth: in the scan the dark patches are short and blocky, often one tile wide and one or two rows deep, and gather in some areas. The church has thin long dashes, spread evenly. The amount is right | done in group 7, because the roofs of the wing use the same recipe: single dark tiles, alone or two or three together, as many as the scan has in each part of each slope (`dark` of `tiled_roof`) |
 | The rows of the tiles in *belfry* are fainter than in the scan | stays |
+
+**What the check of the places proves.** An entry has to lie where its box in `parts.toml` is. The boxes of the things of group 6, the lower part of the rear wing, were taken from the built parts. So for them that check says nothing about the position, and only the distances to the scan's points do. The boxes of group 7 come from the scan's points on the sides that can be seen. Their hidden sides, such as the back of a frame, are those of the built part, and the notes in the list say so.
+
+**The scanner in the air is 10 cm off at the back.** At the back end of the rear wing its points lie about 10 cm too far to the front. The ground saw four of the same things: the back wall, the lip of the cover on its gable, the back of the piece with the scrolls, and the edges of the upper windows on the left. In x and z both agree. This is how it was built:
+
+| What | Where it stands |
+| --- | --- |
+| What the ground saw | where the ground has it |
+| The cover of the gable, the scrolls and the block under the cross: their thickness is known from the air alone | their backs where the ground has them, the rest behind them in the thickness that the air gives |
+| The upper windows and pipes on the left | moved back by what their edges showed, 5 to 15 cm |
+| The side of the low back walls to the roof, the mortar before them, and all tiles | in the points of the air, because nothing fixed is beside them. So these walls are 25 cm thick, and in the air's points alone they would be 15 |
+
+Many small surfaces there fail the check of thinly scanned surfaces for this reason. `reasons.toml` names for each of them how many of its points fit when they are moved back by 10 cm.
+
+**The sections of task 7.1.** At y 34, 40 and 46, 97, 99 and 98 of 100 points within 30 cm of the church lie within 2 cm of it. The lines are further apart in these places:
+
+| Place | Why |
+| --- | --- |
+| The pipe on the right low roof at y 46, 2 to 4 cm | In the points of the air a thin pipe is a wide, low bump over the tiles. It lies on their rolls and cannot lie lower |
+| The foot of the low walls behind the cornices and over the gutters, 2 to 6 cm | Only the air saw these corners, and its points round them off |
+| Something 9 cm high on the left cornice at y 46 | A bird, which was left out |
 
 ## Risks / Trade-offs
 
