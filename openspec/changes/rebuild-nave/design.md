@@ -282,6 +282,8 @@ Many small surfaces there fail the check of thinly scanned surfaces for this rea
 | The foot of the low walls behind the cornices and over the gutters, 2 to 6 cm | Only the air saw these corners, and its points round them off |
 | Something 9 cm high on the left cornice at y 46 | A bird, which was left out |
 
+By its wording the task asks for 2 cm everywhere, so it stays open until the parent has decided on these places, as it did for task 5.1.
+
 ## Risks / Trade-offs
 
 - [The two changes drift apart in look] → both use the approved kit and the same table of faults, and group 9 looks at front, towers and nave in one picture.

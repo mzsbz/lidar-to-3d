@@ -370,12 +370,6 @@ why = "Only the air saw these pipes, and in its points a pipe of 7.5 cm is a sof
 
 [[reason]]
 check = "thin surface"
-entry = 143
-facing = "right"
-why = "This is the outer edge of the mortar, a few centimetres high, where it ends on the tiles. Most points that lie off belong to the rolls of the tiles beside it, up to 15 cm further out."
-
-[[reason]]
-check = "thin surface"
 entry = 147
 facing = "front"
 why = "The sides of these piers are only 6 to 7 cm deep. The squares hold the faces beside them too: 71 of 100 points that lie off belong to the low wall."

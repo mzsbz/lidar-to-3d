@@ -108,11 +108,11 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 - [ ] 7.1 Finish cornices, low walls, piers, corner blocks, gutters and mortar of the low sides, both low roofs with the pipes that cross them, and the slopes of the low back walls.
   Verify: `nix develop --command uv run python -m rebuild section --of both` at y 34, 40 and 46 through both low roofs shows both lines within 2 cm where the scan has points.
-- [ ] 7.2 Finish the upper walls with their windows, sills, raised strips and pipes, and the upper roof with its ridge.
+- [x] 7.2 Finish the upper walls with their windows, sills, raised strips and pipes, and the upper roof with its ridge.
   Verify: `nix develop --command uv run python -m rebuild view` of both upper walls beside the scan. The report says what is *partly seen* on the right one, and gives its median.
-- [ ] 7.3 Build the back gable with both scrolls, the round window, the cross and the hook of the cable.
+- [x] 7.3 Build the back gable with both scrolls, the round window, the cross and the hook of the cable.
   Verify: `nix develop --command uv run python -m rebuild view --side back` and `view --points` of the cross, from the back and from the side, beside the church.
-- [ ] 7.4 Check the whole region, commit and report.
+- [x] 7.4 Check the whole region, commit and report.
   Verify: `nix develop --command uv run python -m rebuild check --region rear_wing` ends with 0, each new reason in `rebuild/church/reasons.toml` names what in the scan causes it, both rooms are closed, and the wing has at most 600,000 triangles.
 
 ## 8. Merge with the towers (`apply`)
