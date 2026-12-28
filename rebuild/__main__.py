@@ -6,18 +6,24 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
+import numpy as np
+
 from lidar_to_3d import InputError, LidarTo3dError, explained, interrupts
 from rebuild import assembly, outlines
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building
-from rebuild.parts import PartsList, Region, read_reasons
+from rebuild.parts import PartsList, Region, Seen, read_reasons
 from rebuild.views import Axis, Section, Side, View
 from rebuild.volumes import Volumes
 
 if TYPE_CHECKING:
     from PIL import Image
 
+    from rebuild.ground import Corner, Ground
+
 _LONGER_SIDE = 1600  # pixels
+_BEYOND = 1.0  # metres outside of an edge that `heights` measures as well
+_WIDE = 1.0  # metres: a place of the parts list that is narrower is no surface with heights
 
 
 def _frame(options: argparse.Namespace) -> int:
@@ -93,6 +99,113 @@ def _section(options: argparse.Namespace) -> int:
     width, height = section.view.size
     print(f"{target}: {width} x {height} pixels, {scale:g} for each metre")
     return 0
+
+
+def _heights(options: argparse.Namespace) -> int:
+    from rebuild import blueprint
+    from rebuild.ground import Ground
+
+    building, out = Building.read(options.building), _out(options)
+    parts, volumes = PartsList.read(building.parts), Volumes.read(building.volumes)
+    if not options.spacing > 0:
+        raise InputError("--spacing has to be above zero")
+    bodies: list[Box] = []
+    for number in options.without or ():
+        entry = parts.find(number)
+        if entry is None:
+            raise InputError(f"the parts list has no entry {number}, which --without names")
+        bodies += entry.places
+    edge, zones = _edge(options, volumes), volumes.zones[Region.SURROUNDINGS]
+    if options.box or edge:
+        box = Box.of(options.box) if options.box else _around(edge, zones)
+        zones = [shared for zone in zones if (shared := zone.within(box))]
+    made = blueprint.read(building, out)
+    ground = Ground.measure(made.points, zones, parts.left_out, bodies, options.spacing)
+    _print_fits(ground, parts)
+    is_fine = not edge or _print_edge(ground, edge, volumes)
+    target = options.to or out / "heights.toml"
+    ground.heights.write(target, _heights_command(options))
+    table = ground.heights.metres
+    print(f"{target}: {table.size:,} places, {np.isnan(table).sum():,} of them empty")
+    return 0 if is_fine else 1
+
+
+def _around(edge: "list[Corner]", zones: list[Box]) -> Box:
+    reach = np.array(edge)
+    lower, upper = reach.min(axis=0) - _BEYOND, reach.max(axis=0) + _BEYOND
+    low, high = min(zone.lower[2] for zone in zones), max(zone.upper[2] for zone in zones)
+    return Box.of([*lower, low, *upper, high])
+
+
+def _print_fits(ground: "Ground", parts: PartsList) -> None:
+    """How near the table is to the points of each surface on the parts list."""
+    everything = Box.of([-np.inf] * 3 + [np.inf] * 3)
+    listed = [("All of it", everything)] + [
+        (f"{entry.number} {entry.name}" + (f", {i} of {entry.count}" * (entry.count > 1)), place)
+        for entry in parts.entries
+        if entry.region is Region.SURROUNDINGS and entry.is_built
+        if entry.seen is not Seen.INVENTED
+        for i, place in enumerate(entry.places, 1)
+        if place.size[:2].min() >= _WIDE
+    ]
+    print("The table against points of the scan that it was not made from:")
+    fits = ground.fits([place for _, place in listed])
+    for (name, _), fit in zip(listed, fits, strict=True):
+        if fit:
+            print(
+                f"{name}: median {fit.median * 1000:.1f} mm, {fit.near:.0%} within 10 cm, "
+                f"at one place they scatter over {fit.scatter * 1000:.0f} mm"
+            )
+
+
+def _print_edge(ground: "Ground", edge: "list[Corner]", volumes: Volumes) -> bool:
+    """What an edge takes in. Returns whether all of its corners lie on scanned ground."""
+    from rebuild.ground import FEW, SQUARE
+
+    others = [
+        zone
+        for region, zones in volumes.zones.items()
+        if region is not Region.SURROUNDINGS
+        for zone in zones
+    ]
+    lower = np.min([zone.lower for zone in others], axis=0)
+    upper = np.max([zone.upper for zone in others], axis=0)
+    sides, outside = ground.inside(edge, Box.of([*lower, *upper]))
+    for side in sides:
+        print(
+            f"{side.name}: {side.area:.0f} m² of ground, {100 * side.few:.1f} % of its squares of "
+            f"{SQUARE * 100:.0f} cm have fewer than {FEW} points, {100 * side.none:.1f} % have none"
+        )
+    for found in outside:
+        x, y = found.corner
+        print(
+            f"Corner {found.number} ({x:g}, {y:g}) lies outside: {found.distance:.1f} m from the "
+            "nearest scanned ground"
+        )
+    if not outside:
+        print("Every corner lies on scanned ground.")
+    return not outside
+
+
+def _edge(options: argparse.Namespace, volumes: Volumes) -> "list[Corner]":
+    """The corners of the option, or those that the building records. None are fine as well."""
+    given = options.edge
+    if given is None:
+        given = [number for corner in getattr(volumes.module, "EDGE", ()) for number in corner]
+        if not given:
+            return []
+    if len(given) % 2 or len(given) < 6:
+        raise InputError("an edge needs x and y of at least 3 corners, one after the other")
+    return list(zip(map(float, given[::2]), map(float, given[1::2]), strict=True))
+
+
+def _heights_command(options: argparse.Namespace) -> str:
+    """What makes the same table again. An edge from volumes.py is not repeated."""
+    words = ["python -m rebuild heights"]
+    for name in ("box", "edge", "without"):
+        if values := getattr(options, name):
+            words += [f"--{name}", *(f"{value:g}" for value in values)]
+    return " ".join([*words, f"--spacing {options.spacing:g}"])
 
 
 def _trace(options: argparse.Namespace) -> int:
@@ -292,7 +405,10 @@ def _parser() -> argparse.ArgumentParser:
         return command
 
     def add_box(
-        command: argparse.ArgumentParser, is_required: bool = True, usual: str = ""
+        command: argparse.ArgumentParser,
+        is_required: bool = True,
+        usual: str = "",
+        has_scale: bool = True,
     ) -> None:
         command.add_argument(
             "--box",
@@ -302,6 +418,8 @@ def _parser() -> argparse.ArgumentParser:
             metavar=("X0", "Y0", "Z0", "X1", "Y1", "Z1"),
             help=f"what to show, in metres in the building's frame{usual}",
         )
+        if not has_scale:
+            return
         command.add_argument(
             "--scale",
             type=float,
@@ -344,6 +462,34 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--at", type=float, required=True, help="where, in metres on this axis")
     add_box(command)
     add_choice(command, ["scan", "rebuild", "both"])
+
+    text = "measure the ground as a table of heights, and how much of it an edge takes in"
+    command = add("heights", _heights, text)
+    add_box(
+        command,
+        is_required=False,
+        usual="; by default around the edge",
+        has_scale=False,
+    )
+    command.add_argument(
+        "--edge",
+        nargs="+",
+        type=float,
+        metavar="X Y",
+        help="the corners where the ground ends; by default EDGE of volumes.py",
+    )
+    command.add_argument(
+        "--without",
+        nargs="+",
+        type=int,
+        metavar="NUMBER",
+        help="entries of the parts list that are built as bodies of their own, such as a raised "
+        "path. Things that are left out never count",
+    )
+    command.add_argument(
+        "--spacing", type=float, default=0.5, metavar="METRES", help="by default 0.5"
+    )
+    command.add_argument("--to", type=Path, metavar="FILE", help="the TOML file to write")
 
     text = "propose outlines of repairs from the colours of the scan, for you to correct"
     command = add("trace", _trace, text)
