@@ -13,6 +13,10 @@ One command SHALL measure the ground in a box as a table of heights at a given s
 - **WHEN** a left-out thing stands on the ground and hides it
 - **THEN** the places below it are empty, and those beside it are not raised
 
+#### Scenario: A leftover at the border
+- **WHEN** one place at the border of the scan has points 30 cm above the ground beside it
+- **THEN** that place is empty in the table, and the ground has no mound there
+
 #### Scenario: Grass
 - **WHEN** the points of a place scatter over 6 cm because grass grows there
 - **THEN** the table has the middle of their heights, and the command names the scatter
