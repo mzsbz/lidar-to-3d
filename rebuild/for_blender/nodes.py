@@ -52,7 +52,8 @@ class Nodes:
                 self.tree.links.new(value, socket)
             elif socket.type == "RGBA" and len(value) == 3:
                 socket.default_value = (*value, 1)
-            else:
+            # Blender goes through the whole material each time, also for a number that is there.
+            elif not isinstance(value, (int, float)) or socket.default_value != value:
                 socket.default_value = value
         return node.outputs[output]
 

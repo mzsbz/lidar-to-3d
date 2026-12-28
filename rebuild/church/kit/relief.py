@@ -135,9 +135,9 @@ def _body(
     """The triangles at the level of each, the back, and the walls between two levels."""
     last = len(fronts) - 1
     beside = {
-        (int(p), int(q)): int(at)
-        for corner, at in zip(triangles, level, strict=True)
-        for p, q in zip(corner, np.roll(corner, -1), strict=True)
+        (p, q): at
+        for corner, at in zip(triangles.tolist(), level.tolist(), strict=True)
+        for p, q in _around(corner)
     }
     # Each corner's upright edge is cut at every level that a face around it has.
     there = defaultdict(lambda: {last})

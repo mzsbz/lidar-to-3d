@@ -29,9 +29,11 @@ class Face:
         high, wide = len(self.rows), len(self.rows[0])
         column, u = _between((np.asarray(x) - self.left) / self.step[0], wide)
         row, v = _between((np.asarray(z) - self.foot) / self.step[1], high)
-        along, up = _weights(u), _weights(v)
-        parts = [along[i] * up[j] * beyond[row + j, column + i] for i in range(4) for j in range(4)]
-        return np.sum(parts, axis=0)
+        # All 16 places around at once. A tower asks 300,000 times for a few places each.
+        most = max(u.ndim, v.ndim)
+        along, up = _fitted(_weights(u)[_ALONG], most), _fitted(_weights(v)[_UP], most)
+        around = beyond[row + _fitted(_UP, most), column + _fitted(_ALONG, most)]
+        return np.add.reduce(along * up * around, axis=0)
 
     @cached_property
     def _beyond(self) -> np.ndarray:
@@ -64,16 +66,30 @@ def curve(at: np.ndarray, places: np.ndarray, values: np.ndarray) -> np.ndarray:
 
 def _between(place: np.ndarray, count: int) -> tuple[np.ndarray, np.ndarray]:
     """The place before it, and the share of the way to the next one."""
-    inside = np.clip(place, 0, count - 1)
+    inside = np.minimum(np.maximum(place, 0), count - 1)
     before = np.minimum(inside.astype(int), count - 2)
     return before, inside - before
 
 
-def _weights(t: np.ndarray) -> list[np.ndarray]:
+_ALONG, _UP = np.repeat(np.arange(4), 4), np.tile(np.arange(4), 4)
+
+
+def _fitted(of_each: np.ndarray, most: int) -> np.ndarray:
+    """Numbers for each of the 16 places, ready to meet those of places with so many axes."""
+    missing = most + 1 - of_each.ndim
+    if not missing:
+        return of_each
+    return of_each.reshape(len(of_each), *[1] * missing, *of_each.shape[1:])
+
+
+def _weights(t: np.ndarray) -> np.ndarray:
     """Of the four places around, for a curve through all of them without a bend."""
-    return [
-        (-(t**3) + 2 * t**2 - t) / 2,
-        (3 * t**3 - 5 * t**2 + 2) / 2,
-        (-3 * t**3 + 4 * t**2 + t) / 2,
-        (t**3 - t**2) / 2,
-    ]
+    square, cube = t**2, t**3
+    return np.array(
+        [
+            (-cube + 2 * square - t) / 2,
+            (3 * cube - 5 * square + 2) / 2,
+            (-3 * cube + 4 * square + t) / 2,
+            (cube - square) / 2,
+        ]
+    )

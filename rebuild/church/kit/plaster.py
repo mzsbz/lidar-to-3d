@@ -30,7 +30,6 @@ from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
-from mathutils import Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
 from rebuild.church.kit import cracks
@@ -38,7 +37,7 @@ from rebuild.church.kit.patterns import Marked, Patterns
 from rebuild.for_blender import attributes
 from rebuild.for_blender.marks import FACING, seen_at
 from rebuild.for_blender.nodes import Colour, srgb
-from rebuild.for_blender.site import RefusedError
+from rebuild.for_blender.site import RefusedError, world_places
 from rebuild.outlines import Mark
 from rebuild.views import Side
 
@@ -244,16 +243,11 @@ def spread(
     bpy.context.view_layer.update()
     middle, reach = where[:, :2], where[:, 2:]
     for wall in walls:
-        places = np.array([(wall.matrix_world @ v.co)[:] for v in wall.data.vertices])
-        turned = wall.matrix_world.to_3x3()
-        lengths = [
-            float(np.linalg.norm(np.ptp(places[list(face.vertices)], axis=0)))
-            for face in wall.data.polygons
-            if (turned @ face.normal) @ Vector(side.outwards) > FACING
-        ]
-        if not lengths:
+        places = world_places(wall)
+        lengths = _lengths(wall, places, side)
+        if not len(lengths):
             raise RefusedError(f"'{wall.name}' has no face that is seen from the side '{side}'")
-        longest = max(lengths)
+        longest = lengths.max()
         if longest > _COARSE:
             raise RefusedError(
                 f"'{wall.name}' has faces up to {longest:.2f} m long, and a tint needs corners at "
@@ -264,6 +258,20 @@ def spread(
         found = weight @ given / (weight.sum(axis=1, keepdims=True) + _USUAL)
         for i, name in enumerate(names):
             attributes.write(wall.data, name, "FLOAT", "POINT", found[:, i])
+
+
+def _lengths(wall: Any, places: np.ndarray, side: Side) -> np.ndarray:
+    """How long the faces are that are seen from a side: the diagonals of the boxes around them."""
+    mesh = wall.data
+    normals = np.empty(3 * len(mesh.polygons), np.float32)
+    mesh.polygons.foreach_get("normal", normals)
+    starts, corners = np.empty(len(mesh.polygons), np.int32), np.empty(len(mesh.loops), np.int32)
+    mesh.polygons.foreach_get("loop_start", starts)
+    mesh.loops.foreach_get("vertex_index", corners)
+    there = places[corners]
+    size = np.maximum.reduceat(there, starts) - np.minimum.reduceat(there, starts)
+    outwards = np.array(wall.matrix_world.to_3x3()).T @ side.outwards
+    return np.linalg.norm(size[normals.reshape(-1, 3) @ outwards > FACING], axis=1)
 
 
 class Plaster(Marked):
@@ -640,7 +648,7 @@ def score(
 
 
 def _tree(wall: Any) -> Any:
-    corners = [(wall.matrix_world @ v.co)[:] for v in wall.data.vertices]
+    corners = world_places(wall).tolist()
     return BVHTree.FromPolygons(corners, [p.vertices[:] for p in wall.data.polygons])
 
 

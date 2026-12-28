@@ -130,8 +130,13 @@ def straighten(thing: Any) -> None:
     modifier = thing.modifiers.new("Straighten", "WEIGHTED_NORMAL")
     modifier.mode, modifier.weight, modifier.keep_sharp = "FACE_AREA", 100, True
     old = thing.data
-    layers = bpy.context.evaluated_depsgraph_get()
-    thing.data = bpy.data.meshes.new_from_object(thing.evaluated_get(layers))
+    # In a scene of its own, because Blender works out the whole scene for it.
+    alone = bpy.data.scenes.new("Straighten")
+    alone.collection.objects.link(thing)
+    layer = alone.view_layers[0]
+    layer.update()
+    thing.data = bpy.data.meshes.new_from_object(thing.evaluated_get(layer.depsgraph))
+    bpy.data.scenes.remove(alone)
     thing.modifiers.remove(modifier)
     name = old.name
     bpy.data.meshes.remove(old)

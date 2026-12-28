@@ -1,13 +1,14 @@
 """The marks that were traced from the scan, on the things of a region. Runs in Blender only."""
 
 from collections.abc import Mapping, Sequence
+from functools import cache
 from typing import Any
 
 import numpy as np
 
 from rebuild.church.kit import cracks
 from rebuild.for_blender import marks
-from rebuild.for_blender.site import Site
+from rebuild.for_blender.site import Site, world_places
 
 
 def put(
@@ -29,9 +30,12 @@ def put(
     """
     own: dict[int, Any] = {}
     for name in files:
+        box_of = cache(_box)  # the marks of the next file cut the walls again
         for piece in cracks.put(things, site.outlines(name), cell, lines):
             if piece.entry in walls:
-                parent = min(walls[piece.entry], key=lambda wall: _away(piece.thing, wall))
+                there = walls[piece.entry]
+                away = _away(piece.thing, [box_of(wall) for wall in there])
+                parent = there[int(np.argmin(away))]
             else:
                 parent = own.get(piece.entry)
                 if piece.entry in whole:
@@ -39,13 +43,15 @@ def put(
             site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen, parent=parent)
 
 
-def _away(mark: Any, wall: Any) -> float:
-    """How far the middle of a mark lies outside of the box of a wall."""
-    middle = _corners(mark).mean(axis=0)
-    corners = _corners(wall)
-    outside = np.maximum(corners.min(axis=0) - middle, middle - corners.max(axis=0))
-    return float(np.linalg.norm(np.maximum(outside, 0)))
+def _box(thing: Any) -> np.ndarray:
+    """The lowest and the highest place of its corners."""
+    places = world_places(thing)
+    return np.stack([places.min(axis=0), places.max(axis=0)])
 
 
-def _corners(thing: Any) -> np.ndarray:
-    return np.array([(thing.matrix_world @ corner.co)[:] for corner in thing.data.vertices])
+def _away(mark: Any, boxes: Sequence[np.ndarray]) -> np.ndarray:
+    """How far the middle of a mark lies outside of each box."""
+    middle = world_places(mark).mean(axis=0)
+    lowest, highest = np.moveaxis(np.array(boxes), 1, 0)
+    outside = np.maximum(lowest - middle, middle - highest)
+    return np.linalg.norm(np.maximum(outside, 0), axis=1)
