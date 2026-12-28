@@ -18,10 +18,11 @@ This is steps 4 and 5 of [the map](../../../docs/arcs/open/agent-rebuild/map.md)
 - **Three film cameras are added**, for the left side and both rear corners. The six existing ones hardly show them.
 - **The map is amended:** this change runs beside `rebuild-towers`, with a second `modeller`, and before the user has judged the front. The user decided that on 2026-12-27.
 - **Near the end `main` is merged** with the finished towers, and the seams are looked at together.
+- **The afternoon light becomes 4300 K** in place of 3700. The user chose it on 2026-12-28, when they approved the front with its towers.
 
 This change does not stop for the user. What was decided in their place is in the design, with the reasons.
 
-Left out: the ground and the trees, the inside of the church, the choice of the light, and publishing the page. The numbers of the towers are not touched. Nothing in `src/` changes.
+Left out: the ground and the trees, the inside of the church, and publishing the page. The numbers of the towers are not touched. Nothing in `src/` changes.
 
 ## Capabilities
 

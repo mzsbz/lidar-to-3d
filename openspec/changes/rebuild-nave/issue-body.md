@@ -19,6 +19,7 @@ Behind its finished front, the rebuilt church is still a plain grey block. This 
 - **The kit gains** roofs that follow an uneven surface, single light tiles, tiles with about half the triangles, and low walls with piers.
 - **The check becomes faster** with exactly the same results, measures tiles at their mean surface, and finds holes through which light falls into the closed building.
 - **Three film cameras are added:** the left side and both rear corners.
+- **The afternoon light becomes 4300 K** in place of 3700, as the user chose on 2026-12-28 when they approved the front with its towers.
 - **The work goes in ten groups:** tools first, then the large shapes, right side, left side, top and back of the nave, lower and upper part of the rear wing. Then the finished towers are merged, and up to six rounds compare pictures with the scan. At the end five faults are built in on purpose, and the check has to find each.
 - **It runs beside the change for the towers**, with a second modelling agent. The map of the arc gets a dated amendment for this.
 
@@ -28,5 +29,5 @@ Behind its finished front, the rebuilt church is still a plain grey block. This 
 - Where glare and leaves hide the left wall, its colours are invented in the manner of the right one, and marked so.
 - The nave may have 1.4 million triangles, the rear wing 600,000 and the whole church 3.2 million. A full check has to stay below 15 minutes and 10 GB, by estimate it takes about 10 minutes, and nothing needs a graphics card.
 - Nave and rear wing are built before the user has judged the front. If the look has to change, all of it changes.
-- The six existing cameras, the light and the numbers of the towers do not change. The ground stays rough.
+- The six existing cameras and the numbers of the towers do not change. The ground stays rough.
 - CI has neither Blender nor the scan. How these regions look and how near they are to the scan is proven only on the user's machine.

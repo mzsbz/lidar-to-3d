@@ -106,7 +106,7 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 7. Upper part and roofs of the rear wing (`modeller`)
 
-- [ ] 7.1 Finish cornices, low walls, piers, corner blocks, gutters and mortar of the low sides, both low roofs with the pipes that cross them, and the slopes of the low back walls.
+- [x] 7.1 Finish cornices, low walls, piers, corner blocks, gutters and mortar of the low sides, both low roofs with the pipes that cross them, and the slopes of the low back walls.
   Verify: `nix develop --command uv run python -m rebuild section --of both` at y 34, 40 and 46 through both low roofs shows both lines within 2 cm where the scan has points.
 - [x] 7.2 Finish the upper walls with their windows, sills, raised strips and pipes, and the upper roof with its ridge.
   Verify: `nix develop --command uv run python -m rebuild view` of both upper walls beside the scan. The report says what is *partly seen* on the right one, and gives its median.
@@ -121,6 +121,8 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
   Verify: `git diff origin/main -- rebuild/church/towers` is empty, every number in `parts.toml` is used once, `retired` is empty and no file of the rebuild names a number that the list does not have, and `openspec validate --all --strict` passes.
 - [ ] 8.2 Run everything that both changed.
   Verify: `nix develop --command uv run python -m rebuild build --twice` finds no difference, `nix develop --command uv run python -m rebuild check --without-pictures` runs through, and `nix develop --command uv run pytest -k rebuild` passes. The report lists each failure of the check with its region; those at the seams are for group 9.
+- [ ] 8.3 Record 4300 K for the afternoon light, which the user chose on 2026-12-28 when they approved the front with its towers, so that the rounds of group 9 are judged in it. First let the test in `tests/test_rebuild_film.py` ask for it, then change `rebuild/for_blender/pictures.py`. Correct the examples in `rebuild/README.md`, and `arc.md` and `design-look.md`, which still wait for the user's judgement.
+  Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py -k kelvin` fails before the number changes and passes after it, `grep -rn "3700" rebuild tests` finds no place that calls it the usual light, and `node scripts/check-arc-status.mjs` passes.
 
 ## 9. Seams and rounds (`modeller`)
 

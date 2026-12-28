@@ -282,7 +282,7 @@ Many small surfaces there fail the check of thinly scanned surfaces for this rea
 | The foot of the low walls behind the cornices and over the gutters, 2 to 6 cm | Only the air saw these corners, and its points round them off |
 | Something 9 cm high on the left cornice at y 46 | A bird, which was left out |
 
-By its wording the task asks for 2 cm everywhere, so it stays open until the parent has decided on these places, as it did for task 5.1.
+By its wording the task asks for 2 cm everywhere. The parent decided on 2026-12-28 that it counts as met with these three places, as for task 5.1. No limit changes.
 
 ## Risks / Trade-offs
 
