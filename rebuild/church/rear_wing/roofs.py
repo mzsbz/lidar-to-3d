@@ -7,7 +7,7 @@ Entries 141 to 143 and 149 to 151 of the parts list.
 import numpy as np
 
 from rebuild.church.kit import Material, stone
-from rebuild.church.kit.bodies import floor
+from rebuild.church.kit.bodies import floor, plain
 from rebuild.church.kit.faces import Face
 from rebuild.church.kit.gutters import gutter
 from rebuild.church.kit.objects import made
@@ -51,6 +51,7 @@ _BEFORE, _UNDER, _THICK = (46.82, 47.36), 0.055, 0.2
 # The mortar at the feet of the upper walls: where it ends, how far it goes on into the wall and
 # under the tiles, and how far below them its body reaches.
 _FEET, _IN_WALL, _UNDER_TILES, _BELOW_TILES = 47.36, 0.05, 0.05, 0.1
+_DOWN = 0.0, 0.0, -1.0
 _EDGE, _UNDER_SILL = 0.005, 0.015  # it goes down so far inside the edges of a sill, and so deep
 
 
@@ -92,17 +93,18 @@ def build(site: Site) -> None:
     for side, own in ((Side.LEFT, left), (Side.RIGHT, right)):
         eaves, top = _LOW[side]
         shape = gutter(eaves, heights[side], own.GUTTER, own.LOW_WALL, _ENDS)
-        thing = made(shape, Material.CEMENT)
+        thing = plain(shape, Material.CEMENT, _DOWN)
         _grown(thing, lambda x, _: np.full(len(x), dirt.GUTTER))
         site.add(thing, f"Gutter of the rear wing, {side}", entry=142, seen="seen")
         thing = made(_before(eaves, top, heights[side], own.MORTAR), Material.CEMENT)
         _grown(thing, lambda _, y: np.interp(y, *dirt.MORTAR))
         site.add(thing, f"Mortar before the low back wall, {side}", entry=142, seen="seen")
-        thing = made(_at_the_wall(side, heights[side], own.UPPER_FACE), Material.CEMENT)
+        shape, below = _at_the_wall(side, heights[side], own.UPPER_FACE)
+        thing = plain(shape, Material.CEMENT, below)
         _grown(thing, _wall_dirt(side, own.UPPER_FACE))
         site.add(thing, f"Mortar at the foot of the upper wall, {side}", entry=143, seen="seen")
         shape = gutter(_HIGH[side][0], upper[side], own.UPPER_GUTTER, own.UPPER_LOW_WALL, _ENDS)
-        thing = made(shape, Material.CEMENT)
+        thing = plain(shape, Material.CEMENT, _DOWN)
         _grown(thing, lambda x, _: np.full(len(x), dirt.UPPER_GUTTER))
         site.add(thing, f"Upper gutter of the rear wing, {side}", entry=150, seen="seen")
 
@@ -152,8 +154,11 @@ def _before(eaves: float, top: float, tiles: Face, mortar: Face) -> Shape:
     return Shape(flat.name, places, flat.faces)
 
 
-def _at_the_wall(side: Side, tiles: Face, wall: Face) -> Shape:
-    """It slopes from the wall down to the last tiles, and lies over some of them."""
+def _at_the_wall(side: Side, tiles: Face, wall: Face) -> tuple[Shape, Place]:
+    """It slopes from the wall down to the last tiles, and lies over some of them.
+
+    Nobody sees its underside, so that is flat. The place says where it faces.
+    """
     sign = float(side.outwards[0])
 
     def ends(y: np.ndarray) -> np.ndarray:
@@ -193,7 +198,12 @@ def _at_the_wall(side: Side, tiles: Face, wall: Face) -> Shape:
             lines.append([(sign * (first - _IN_WALL), at), (sign * (first + past), at)])
     flat = floor("Mortar", outline, over, -_BELOW_TILES, cell=0.06, lines=lines)
     x, y, z = flat.vertices.T
-    return Shape(flat.name, np.stack([x, y, z + tiles.at(x, y)], axis=1), flat.faces)
+    level = tiles.at(x, y)
+    (a, b, c), *_ = np.linalg.lstsq(np.stack([x, y, np.ones(len(x))], axis=1), level)
+    is_below = np.isclose(z, -_BELOW_TILES)
+    places = np.stack([x, y, z + np.where(is_below, a * x + b * y + c, level)], axis=1)
+    length = float(np.sqrt(a**2 + b**2 + 1))
+    return Shape(flat.name, places, flat.faces), (float(a) / length, float(b) / length, -1 / length)
 
 
 def _wall_dirt(side: Side, wall: Face):
