@@ -40,7 +40,7 @@ A building SHALL be able to record rooms, each with a region. The check SHALL fa
 - **THEN** the room passes
 
 #### Scenario: A gap between wall and roof
-- **WHEN** the roof ends 2 cm above the wall along 1 m
+- **WHEN** the roof of a hall 6 m wide and 7 m long ends 2 cm above the wall along 1 m
 - **THEN** the check fails, and the report names a place at that wall
 
 #### Scenario: A building without rooms

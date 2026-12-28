@@ -7,7 +7,7 @@ amendments: 1
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are being built (`rebuild-nave`), and the surroundings are still rough shapes.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are modelled too, and the surroundings are still rough shapes.
 
 ## What the user decided
 
@@ -73,6 +73,11 @@ The same day, with the plan of the nave:
 
 - **Both are approved**, and the late afternoon gets 4300 K in place of 3700, as recommended. The values are in [design-look.md](design-look.md#the-warmth-of-the-afternoon).
 
+The same day, near the end of the nave:
+
+- **The testing is cut.** The full gates run once, in the hook before the push, and what the last group had already shown is not run again. What was left out stands in the pull request of `rebuild-nave`.
+- What was invented, in doubt and decided in the user's place is listed in [2026-12-28-nave.md](2026-12-28-nave.md).
+
 ## Progress
 
 - [x] Exploration written down
@@ -86,16 +91,16 @@ The same day, with the plan of the nave:
 - [x] Front (`rebuild-front`, #56): 36 entries of the list, 454,386 triangles. The check ends without an open failure; ten hidden thin surfaces fail with a written reason. The user approved it on 2026-12-28, with the towers. The list then had 215 entries, 192 to build and 23 left out: 14 and 37 turned out to be no things, and 215, the foot of the gable, is new
 - [x] Towers (`rebuild-towers`, #58): 518,346 triangles, and 974,770 in the whole church. The check ends without an open failure; 17 things and 25 thin surfaces of the towers fail with a written reason. The questions about 50, 67, 72 and 215 are settled. The user approved them on 2026-12-28. The list then had 222 entries, 197 to build and 25 left out
 - [x] Front and towers, judged by the user on 2026-12-28: approved, with 4300 K for the afternoon light, out of 3700, 4300 and 5000
-- [ ] Nave
-- [ ] Rear wing
+- [x] Nave (`rebuild-nave`, #59): 1,185,064 triangles, median distance 0.12 cm
+- [x] Rear wing (`rebuild-nave`, #59): 593,616 triangles, median distance 0.14 cm. The whole church has 2,752,428. The check ends without an open failure; 28 things of the two regions fail with a written reason. One build takes 109 s, and its limit of 90 s is not met. The list has 232 entries, 206 to build and 26 left out
 - [ ] Surroundings
 - [ ] Final look, judged by the user
 
 ## Next step
 
-**The rest of `rebuild-nave`.** Nave and rear wing are modelled, and the finished towers are merged. What is left of that change are the seams between nave and towers, up to six rounds in which the pictures are compared with the scan, and the last check of the whole. After that come the surroundings. The user looks again at the finished church.
+**The surroundings** (`rebuild-surroundings`, #64), which are planned and under way. After them comes the final look, and the user looks again at the finished church.
 
-What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers, and they stay.
+What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers and with the nave, and they stay. Two are tight: one build takes 109 s of 90 s allowed, and the full check 891 s of 900 s. The numbers are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
 
 How the tools are used is in [rebuild/README.md](../../../../rebuild/README.md), and their rules are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md). The scan's mesh does not have very thin things, such as a lightning conductor; `view --points` draws the scan's own points, which show them.
 
