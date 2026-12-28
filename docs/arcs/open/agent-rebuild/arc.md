@@ -7,7 +7,7 @@ amendments: 1
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are modelled too, and so is the ground around the church, up to a clean edge where the scan ends. No region is a rough shape any more. What is left is the final look.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are modelled too, and so is the ground around the church, up to a clean edge where the scan ends. No region is a rough shape any more. The final look is built too: light, floor and cameras of the film pictures, and four colours. What is left is the user's judgement of the finished church.
 
 ## What the user decided
 
@@ -100,11 +100,16 @@ The same day, with the plan of the surroundings:
 - [x] Nave (`rebuild-nave`, #59): 1,185,064 triangles, median distance 0.12 cm
 - [x] Rear wing (`rebuild-nave`, #59): 593,616 triangles, median distance 0.14 cm. The whole church has 2,752,428. The check ends without an open failure; 28 things of the two regions fail with a written reason. One build takes 109 s, and its limit of 90 s is not met. The list has 232 entries, 206 to build and 26 left out
 - [x] Surroundings (`rebuild-surroundings`, #64): 517,366 triangles, of which 210,817 are grass, median distance 0.26 cm. The full check ends without an open failure and takes 18 min 21 s, and its limit of 15 min is not met. The list has 238 entries, 202 to build and 36 left out
-- [ ] Final look, judged by the user
+- [x] Final look (`rebuild-final-look`, #72): the film floor is one plane, four of the nine film cameras have a sun of their own, the back is seen closer, four colours are nearer to the scan, and `film --large` draws 3840 by 2160 pixels. The shape of the church did not change, so it was not checked again
+- [ ] The finished church, judged by the user
 
 ## Next step
 
-**The final look**, step 7 of the [map](map.md#order): the light, the floor of the film pictures, the cameras at the back, and the other points in [design-look.md](design-look.md#for-the-final-look). After it the user judges the finished church. That includes the paving of small set stones, which the user has not seen yet.
+**The user judges the finished church**, by the nine large film pictures, which were sent to them on 2026-12-29. The final look, step 7 of the [map](map.md#order), is built; what was chosen for it, and what lost, is in [design-look.md](design-look.md#the-final-look). The arc stays open until they have judged. To look at in particular:
+
+- The paving of small set stones, which was not in the pictures they approved.
+- At the back the side of the ground looks up to 1.3 m high, because it reaches down to the floor. It is 40 cm in the church file. The recommendation is to keep it: it reads as the base of an architect's model.
+- The sun stands in four different places, so the nine pictures do not show one moment.
 
 What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers and with the nave, and they stay. Two are a problem (#67): one build of the church took 109 s of 90 s allowed, and the full check took 891 s of 900 s with rough ground and takes 1,101 s with the finished one. The numbers are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
 
@@ -121,4 +126,4 @@ Settled with the nave, all in `reasons.toml`:
 - **The back of the gable (30)** still fails now that the roof stands, so its reason was written anew: hidden masonry, and points of the air that lie behind the wall just over the tiles.
 - **The conductors and their clamps (73, 74, 75):** the reason for 75 and the one for 73 facing right are gone, because the side walls of the nave stand and both pass. The reasons for the distance of 73 and 74 no longer name that wall.
 
-What was invented, in doubt and decided on the nave and the rear wing is in [2026-12-28-nave.md](2026-12-28-nave.md), and on the ground around the church in [2026-12-29-surroundings.md](2026-12-29-surroundings.md). What the final look has to come back to is in [design-look.md](design-look.md#for-the-final-look).
+What was invented, in doubt and decided on the nave and the rear wing is in [2026-12-28-nave.md](2026-12-28-nave.md), and on the ground around the church in [2026-12-29-surroundings.md](2026-12-29-surroundings.md). How the points left to the final look ended is in [design-look.md](design-look.md#for-the-final-look).

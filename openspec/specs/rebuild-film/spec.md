@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines the pictures on which the look of a rebuild is judged: two fixed lights, of which the late afternoon can be tried in other warmths, and a set of film cameras, from which the scan can be drawn as well. They are apart from the pictures of the check.
+Defines the pictures on which the look of a rebuild is judged: two lights, of which the late afternoon can be tried in other warmths and can come from another side for one camera, and a set of film cameras, from which the scan can be drawn as well. They are apart from the pictures of the check.
 
 ## Requirements
 
 ### Requirement: Film cameras are recorded
-A building SHALL be able to record film cameras in git, each with its place, what it looks at, its lens and the size of its picture. The church SHALL have nine, 16 to 9.
+A building SHALL be able to record film cameras in git, each with its place, what it looks at, its lens and the size of its picture, and, where it needs one, the side of its own afternoon sun. The church SHALL have nine, 16 to 9.
 
 #### Scenario: The church
 - **WHEN** the film pictures of the church are drawn
@@ -18,7 +18,7 @@ A building SHALL be able to record film cameras in git, each with its place, wha
 - **THEN** the command refuses, and the message names the file and what to add
 
 ### Requirement: Late afternoon light
-Film pictures SHALL be drawn in the light of a late afternoon: a low, warm sun from the front right with a visible sky.
+Film pictures SHALL be drawn in the light of a late afternoon: a low, warm sun with a visible sky. The sun SHALL stand at the front right, unless the film camera records another side for it. Its height, its warmth and its strength SHALL be the same for every camera, and the sky SHALL turn with it.
 
 #### Scenario: The lit sides
 - **WHEN** a plain white house is drawn in this light
@@ -27,6 +27,14 @@ Film pictures SHALL be drawn in the light of a late afternoon: a low, warm sun f
 #### Scenario: A red wall and a white one
 - **WHEN** a house of red plaster and a white one are drawn in this light
 - **THEN** the lit red wall is deeper in colour than in the overcast light and hardly brighter, and the white wall stays light
+
+#### Scenario: A camera with a sun of its own
+- **WHEN** a symmetrical house is drawn from the front right in the usual light, and in the same run from the front left by a camera whose sun stands at the front left
+- **THEN** the second picture is the mirror image of the first one, within 3 of 255 in the mean of each square of 10 pixels
+
+#### Scenario: A sun without a side
+- **WHEN** a film camera records its sun as 0, 0
+- **THEN** the building is refused, and the message names the camera's entry and `sun`
 
 ### Requirement: Overcast light
 Film pictures and samples SHALL also be drawn in an overcast light that does not tint, so that colours can be judged.
@@ -90,7 +98,7 @@ Together the film cameras of the church SHALL show both long sides, both rear co
 - **THEN** each long side fills at least a quarter of one picture, and the rear wing at least a tenth of each picture of a rear corner
 
 ### Requirement: Film pictures stand on a neutral floor
-A building SHALL be able to record a floor for its film pictures. It SHALL begin at the lower edge of the building's ground and fade into the horizon without a line. It SHALL NOT be in the church file or in a comparison picture, and it SHALL NOT change the light on the building noticeably. Without a recorded floor the film pictures SHALL stay as they are.
+A building SHALL be able to record a floor for its film pictures. It SHALL fade into the horizon without a line. Neither the floor nor what is added to the side of the ground SHALL be in the church file or in a comparison picture, and they SHALL NOT change the light on the building noticeably. Without a recorded floor the film pictures SHALL stay as they are.
 
 #### Scenario: No line at the horizon
 - **WHEN** a house on a piece of ground with such a floor is drawn from a height of 2 m in both lights
@@ -98,8 +106,22 @@ A building SHALL be able to record a floor for its film pictures. It SHALL begin
 
 #### Scenario: The light stays
 - **WHEN** the church is drawn from the main camera in the afternoon with the floor
-- **THEN** the front opening of the right bell chamber differs from the picture on the ground that the user approved by at most 5 of 255
+- **THEN** the mean of each square of 10 pixels on the church differs from the picture that was drawn before the floor became a plane by at most 3 of 255
 
 #### Scenario: Only in film pictures
 - **WHEN** the church is built, and a comparison picture is drawn
 - **THEN** neither the church file nor the picture contains the floor
+
+### Requirement: Large film pictures
+The command SHALL be able to draw film pictures twice as wide and twice as high as recorded, with the same framing. Their names SHALL say so, and the usual pictures SHALL stay as they are. No GPU SHALL be needed for it.
+
+#### Scenario: One large picture
+- **WHEN** the main camera of the church is asked for in the afternoon and large
+- **THEN** exactly one picture is drawn, 3840 by 2160 pixels, its name says that it is large, and the usual picture of that camera is unchanged
+
+### Requirement: The floor is one plane below the ground
+The floor of the film pictures SHALL be one plane: of all planes that are nowhere above the lower edge of the building's ground, the one that is highest in the mean along that edge. The side of the ground SHALL reach down to it all around, so that no gap is left. The floor SHALL be lit as if it were level.
+
+#### Scenario: Ground that rises unevenly
+- **WHEN** the floor is made for ground that rises by 2 m to the back and has a mound at its right edge
+- **THEN** all of the floor lies in one plane, the plane touches the lower edge and is nowhere above it, and the added side closes the gap between them all around

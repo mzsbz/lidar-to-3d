@@ -333,7 +333,7 @@ region = "front"
 action = "build"
 seen = "seen"
 places = [[-7.45, 0.38, 13.4, 7.5, 1.16, 17.85]]
-note = "Slabs along the edge of the gable. Behind their level ends, left of x -5.6 and right of 5.7, a ledge of bare cement falls to the back as far as 1.16"
+note = "Slabs along the edge of the gable. Behind their level ends, left of x -5.6 and right of 5.7, a ledge of cement, dark brown grey with growth and dust, falls to the back as far as 1.16"
 
 [[part]]
 number = 34
@@ -2669,7 +2669,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-7.6, 0.93, 13.5, -6.69, 3.43, 13.8]]
-note = "Cement, 60 to 85 cm wide, more than a metre above the tiles of the nave. It goes on from the ledge behind the gable (33) along the inner side of the chamber and rises by 10 cm to the back. A hollow 2 to 5 cm deep runs along it 30 cm from the wall, mortar climbs up to the wall, and there is a hump before its back end. The right tower has none. The points from the air show its top and its edge, and tiles below it. Its underside is not seen: the points at the edge lie 6 to 10 cm apart, so 8 cm is a choice. Nor is what holds it seen, so nothing is built there. Black with growth, but for the front half of its edge"
+note = "Cement, 60 to 85 cm wide, more than a metre above the tiles of the nave. It goes on from the ledge behind the gable (33) along the inner side of the chamber and rises by 10 cm to the back. A hollow 2 to 5 cm deep runs along it 30 cm from the wall, mortar climbs up to the wall, and there is a hump before its back end. The right tower has none. The points from the air show its top and its edge, and tiles below it. Its underside is not seen: the points at the edge lie 6 to 10 cm apart, so 8 cm is a choice. Nor is what holds it seen, so nothing is built there. A warm brown with growth and dust, but for the front half of its edge, which is beige"
 
 [[part]]
 number = 215

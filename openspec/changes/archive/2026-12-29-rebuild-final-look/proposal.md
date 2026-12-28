@@ -8,7 +8,7 @@ The church is finished on all sides, and the user judges it next, from pictures 
 
 ## What Changes
 
-This is step 7, the last one, of [the map](../../../docs/arcs/open/agent-rebuild/map.md). It touches the light, the floor and the cameras of the film pictures, and four small colours in the regions **nave**, **rear wing** and **front**. No part of the church changes its shape.
+This is step 7, the last one, of [the map](../../../../docs/arcs/open/agent-rebuild/map.md). It touches the light, the floor and the cameras of the film pictures, and four small colours in the regions **nave**, **rear wing** and **front**. No part of the church changes its shape.
 
 - **An even floor.** The film pictures stand on one plane, laid as high as it goes below the edge of the ground. The side of the ground reaches down to it. It is lit evenly, and it is still no part of the church file.
 - **A film camera can have a sun of its own**, with the same height and warmth, only from another side. *left-side*, *air*, *back-left* and *back-right* get one, as if the photographer had come at another hour. All others keep the approved sun, so the church in *main*, *straight-on* and *door* stays as it is.
