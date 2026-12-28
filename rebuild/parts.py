@@ -10,6 +10,8 @@ from rebuild.region import Region
 from rebuild.tables import Table
 from rebuild.views import Side
 
+MEDIAN = 0.01  # metres: the largest median distance of a region, and of each thing
+
 
 class Action(StrEnum):
     BUILD = "build"
@@ -148,6 +150,7 @@ class Reason:
     entry: int | None = None  # for the parts list, a thin surface, and the distance of its things
     region: Region | None = None  # for the distance of a region
     facing: Facing | None = None  # for a thin surface
+    reaches: float | None = None  # metres: the largest median distance that it excuses
 
     @property
     def subject(self) -> tuple[Check, int | None, Region | None, Facing | None]:
@@ -175,10 +178,16 @@ def _reason(table: Table) -> Reason:
     if check is Check.DISTANCE:
         if table.has("region") == table.has("entry"):
             raise table.refuse("a distance needs either a 'region' or an 'entry'")
-        if table.has("entry"):
-            result = Reason(check, why, entry=table.whole("entry"))
-        else:
-            result = Reason(check, why, region=table.word("region", Region))
+        entry = table.whole("entry") if table.has("entry") else None
+        region = None if entry is not None else table.word("region", Region)
+        reaches = table.above_zero("reaches") if table.has("reaches") else None
+        if reaches is not None and reaches <= MEDIAN:
+            what = f"the region '{region}'" if entry is None else f"entry {entry}"
+            raise table.refuse(
+                f"the reason for {what} reaches to {reaches * 100:g} cm, and a median of up to "
+                f"{MEDIAN * 100:g} cm is no failure. 'reaches' is in metres"
+            )
+        result = Reason(check, why, entry=entry, region=region, reaches=reaches)
     elif check is Check.PARTS_LIST:
         result = Reason(check, why, entry=table.whole("entry"))
     else:

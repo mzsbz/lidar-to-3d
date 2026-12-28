@@ -38,7 +38,7 @@ current pipeline --> model -----+        |             |
 | Towers | Both towers. The left one starts from run 2 of the tower test. The right one is measured on its own: it looks about 25 cm lower |
 | Nave | Both long sides with their windows and doors, the large tiled roof, the back wall above the rear wing |
 | Rear wing | The tall middle part, the two low side roofs, the walls and barred windows |
-| Surroundings | Forecourt, sloping ground, new trees |
+| Surroundings | Forecourt and sloping ground, up to where the scan ends |
 
 A region reads the volumes and the kit, and never another region. A region that needs a new shared part or another shared dimension asks for it in the kit or the volumes, and does not make its own copy.
 
@@ -71,7 +71,7 @@ Every step after the skeleton is one change or a few. If each building step take
 
 - **In the condition the scan shows.** The real colours: a freshly painted blue and white front, faded red sides. Repair patches, peeled paint, cracks, stains and writing stay where they are, as the parts list names them. They are made in new materials that copy the scan's pictures; the pictures themselves are not used, because they hold sun glare, shadows, leaves and holes.
 - **The main door is closed.** It is open in the scan, which shows its two leaves swung inwards and only scraps of the inside. No interior is built. The belfries are open and are built inside as far as one can see.
-- **Around it:** steps, forecourt, ground and new trees. No car, people, poles or signs.
+- **Around it:** steps, forecourt and ground, with a clean edge where the scan ends. No car, people, poles or signs, and nothing that grows higher than grass and weeds.
 
 ## Design sittings
 
@@ -97,6 +97,10 @@ One to the structure, which `arc.md` counts:
 
 - **2026-12-27: two changes at a time.** What was wrong: decision 7 lets one agent work at a time, and the order lets the nave wait until the user has judged front and towers. The computer is idle most of that time, because the time goes into the agent's thinking. The new rule: **one `modeller` for each change, and two changes at a time if they fill different regions.** So `rebuild-nave` builds nave and rear wing in one change, beside `rebuild-towers` and before that judgement. Heavy commands still run one at a time over both changes, because two checks at once do not fit into 15 GB of memory. The regions, who owns what, and the rest of the order stay, and no region that is already filled becomes invalid. The user decided it. If they do not like the look of the front, what they say is repaired in the kit and in all three regions.
 
-The look was changed once as well, which does not count:
+The look was changed twice as well, which does not count:
 
 - **2026-12-26: the condition is kept.** The map wanted wear without the grey repair patches, and called a faithful record of the damage out of scope. When the user reviewed the parts list, they decided to keep the condition of the building as it was captured. Decision 8 stays: the condition is copied in new materials. Nothing was built with the earlier rule.
+- **2026-12-28: the surroundings end where the scan ends, and nothing is planted.** The map promised new trees around the church. The user saw trials of both a landscape up to the horizon and two trees grown by script, and decided against them: "dont extend the land. keep the clean edge to where the scan ended. if something is only partially in the scan (trees) exclude it." And then: "lets drop all the trees". The session decided in their place that the shrubs go too, because only one group is whole in the scan, and that the street stays out, because it would break the edge. So:
+  - The ground ends at five straight lines along the border of the scanned ground, and its side goes 40 cm straight down.
+  - What the scan cuts off, such as the kerbs of the lawns and at the street, is left out as a whole and stays on the list with the reason. What only leaves or a car hide is built.
+  - The film pictures get a light neutral floor that fades into the horizon. It is not in the church file.

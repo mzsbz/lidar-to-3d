@@ -4,7 +4,8 @@
 
 JOB is a JSON file: `file` is the Blender file and `shots` the pictures. A shot has a `path`, a
 `light` and a `camera` as rebuild/views.py describes it, the name of a `collection` if only that
-one is to be drawn, or null, and `kelvin` for another warmth of the afternoon, or null. The lights:
+one is to be drawn, or null, and `kelvin` for another warmth of the afternoon, or null. `floor` is
+null or what rebuild/floor.py says of the floor. The lights:
 
 - none: the materials alone, for the scan, whose material shines by itself
 - soft: neutral daylight on the file's own materials
@@ -15,6 +16,8 @@ Behind these the background is transparent. The other two are for judging the lo
 - afternoon: a low, warm sun from the front right, a computed sky, and the colours of a film
 - overcast: a white sky with a weak, wide sun, which tints nothing. Colours come out as they are,
   so that a picture can be laid beside one of the scan
+
+Only these two show the floor, if there is one.
 
 The lights and cameras in the file are not used.
 """
@@ -40,6 +43,7 @@ AFTERNOON_KELVIN = 4300  # how warm its light is: the less, the more orange
 AFTERNOON_EXPOSURE = -0.7
 AFTERNOON_LOOK = "AgX - High Contrast"
 OVERCAST_SUN = (0.3, -0.8, 1.5)
+HORIZON = 0.004  # how high the sky is looked at for its colour at the horizon, of 1
 
 
 def use_the_gpu_if_there_is_one(scene) -> None:
@@ -84,8 +88,12 @@ def prepare(scene):
     return sun, sky, grey
 
 
-def computed_sky():
-    """The sky of a late afternoon, without the sun itself, which is a light of its own."""
+def computed_sky(has_floor: bool):
+    """The sky of a late afternoon, without the sun itself, which is a light of its own.
+
+    With a floor the camera sees the colour of the horizon below it, so that the floor can fade
+    into that. The light on the building stays, because everything else sees the sky as it is.
+    """
     world = bpy.data.worlds.new("afternoon")
     world.use_nodes = True
     sky = world.node_tree.nodes.new("ShaderNodeTexSky")
@@ -95,8 +103,76 @@ def computed_sky():
     sky.sun_rotation = math.atan2(*AFTERNOON_SUN)
     background = world.node_tree.nodes["Background"]
     background.inputs["Strength"].default_value = 0.11
-    world.node_tree.links.new(sky.outputs["Color"], background.inputs["Color"])
+    links = world.node_tree.links
+    links.new(sky.outputs["Color"], background.inputs["Color"])
+    if has_floor:
+        add = world.node_tree.nodes.new
+        way, apart = add("ShaderNodeTexCoord"), add("ShaderNodeSeparateXYZ")
+        links.new(way.outputs["Generated"], apart.inputs["Vector"])
+        above = add("ShaderNodeMath")
+        above.operation = "MAXIMUM"
+        links.new(apart.outputs["Z"], above.inputs[0])
+        above.inputs[1].default_value = HORIZON
+        height = add("ShaderNodeMix")  # of numbers, unless it is told otherwise
+        links.new(add("ShaderNodeLightPath").outputs["Is Camera Ray"], height.inputs["Factor"])
+        links.new(apart.outputs["Z"], height.inputs["A"])
+        links.new(above.outputs["Value"], height.inputs["B"])
+        together = add("ShaderNodeCombineXYZ")
+        links.new(apart.outputs["X"], together.inputs["X"])
+        links.new(apart.outputs["Y"], together.inputs["Y"])
+        links.new(height.outputs["Result"], together.inputs["Z"])
+        links.new(together.outputs["Vector"], sky.inputs["Vector"])
     return world
+
+
+def linear(colour) -> list[float]:
+    """A colour of 255 as Blender counts with it."""
+    parts = [part / 255 for part in colour]
+    return [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts] + [1.0]
+
+
+def lay_floor(scene, floor: dict):
+    """Around the building, matt, and clear where it has faded into the horizon."""
+    mesh = bpy.data.meshes.new("floor")
+    mesh.from_pydata(floor["vertices"], [], floor["faces"])
+    mesh.shade_smooth()
+    thing = bpy.data.objects.new("floor", mesh)
+    scene.collection.objects.link(thing)
+    material = bpy.data.materials.new("floor")
+    material.use_nodes = True
+    mesh.materials.append(material)
+    tree = material.node_tree
+    tree.nodes.clear()
+    add, link = tree.nodes.new, tree.links.new
+    # The camera sees a light grey. Such a floor would brighten the shaded parts of the building,
+    # so everything else sees the colour of paving.
+    colour = add("ShaderNodeMix")
+    colour.data_type = "RGBA"
+    # It has a socket of the same name for each kind of value.
+    thrown, seen = (socket for socket in colour.inputs if socket.type == "RGBA")
+    seen.default_value, thrown.default_value = linear(floor["colour"]), linear(floor["bounce"])
+    link(add("ShaderNodeLightPath").outputs["Is Camera Ray"], colour.inputs[0])
+    matt = add("ShaderNodeBsdfDiffuse")
+    (mixed,) = (socket for socket in colour.outputs if socket.type == "RGBA")
+    link(mixed, matt.inputs["Color"])
+    away = add("ShaderNodeVectorMath")
+    away.operation = "DISTANCE"
+    level = add("ShaderNodeVectorMath")
+    level.operation = "MULTIPLY"
+    link(add("ShaderNodeNewGeometry").outputs["Position"], level.inputs[0])
+    level.inputs[1].default_value = (1, 1, 0)
+    link(level.outputs["Vector"], away.inputs[0])
+    away.inputs[1].default_value = (*floor["middle"], 0)
+    faded = add("ShaderNodeMapRange")
+    faded.interpolation_type = "SMOOTHERSTEP"
+    faded.inputs["From Min"].default_value, faded.inputs["From Max"].default_value = floor["fade"]
+    link(away.outputs["Value"], faded.inputs["Value"])
+    both = add("ShaderNodeMixShader")
+    link(faded.outputs["Result"], both.inputs[0])
+    link(matt.outputs["BSDF"], both.inputs[1])
+    link(add("ShaderNodeBsdfTransparent").outputs["BSDF"], both.inputs[2])
+    link(both.outputs["Shader"], add("ShaderNodeOutputMaterial").inputs["Surface"])
+    return thing
 
 
 def colour_of(sun, kelvin: float) -> list[float]:
@@ -206,11 +282,14 @@ def main() -> None:
     bpy.ops.wm.open_mainfile(filepath=job["file"], load_ui=False)
     scene = bpy.context.scene
     sun, sky, grey = prepare(scene)
-    afternoon = computed_sky()
+    floor = lay_floor(scene, job["floor"]) if job["floor"] else None
+    afternoon = computed_sky(floor is not None)
     for shot in job["shots"]:
         light = shot["light"]
         axes = look(scene, shot["camera"])
         # Each picture sets everything, so that none depends on the one before it.
+        if floor is not None:
+            floor.hide_render = floor.hide_viewport = light not in FILM
         if light in FILM:
             light_for_film(scene, light, shot["kelvin"], sun, sky, afternoon)
         else:

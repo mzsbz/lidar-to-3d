@@ -811,6 +811,32 @@ def test_the_distance_of_a_thing_can_have_a_reason() -> None:
     assert f"'First sign': failed, with the reason: {DOOR}: median 3.00 cm" in lines
 
 
+GRASS = "The points lie on blades of grass"
+
+
+@pytest.mark.parametrize(
+    ("off", "is_open", "said"),
+    [
+        (0.018, False, f"failed, with the reason, which reaches to 2.5 cm: {GRASS}: median 1.8"),
+        (0.1, True, f"failed, and the reason reaches only to 2.5 cm: {GRASS}: median 10.0"),
+    ],
+)
+def test_a_reason_reaches_as_far_as_it_says(
+    tmp_path: Path, off: float, is_open: bool, said: str
+) -> None:
+    reason = Reason(Check.DISTANCE, GRASS, entry=2, reaches=0.025)
+
+    report = signs({"First sign": off}, reasons=(reason,))
+    report.write(tmp_path / "checks.json")
+    report = Report.read(tmp_path / "checks.json")
+
+    assert thing(report, "First sign").state is State.FAILED
+    assert report.open == signs().open + is_open
+    assert report.not_needed == []
+    (line,) = [line for line in checks.summary(report, PARTS_OF_SIGNS) if "'First sign'" in line]
+    assert said in line
+
+
 def test_a_reason_that_no_thing_needs() -> None:
     reason = Reason(Check.DISTANCE, DOOR, entry=2)
 

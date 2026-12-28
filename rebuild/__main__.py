@@ -275,13 +275,15 @@ def _build(options: argparse.Namespace) -> int:
         print("The second build shows no difference.")
     built = ", ".join(church.built) or "none"
     print(f"Built regions: {built}. Rough: {', '.join(r for r in Region if r in church.rough)}.")
+    of_regions = ", ".join(f"{region} {church.seconds[region]:.1f}" for region in Region)
+    print(f"Seconds: {of_regions}, and {church.seconds['rest']:.1f} for the rest.")
     count = len(church.surface.triangles)
     print(f"The church is ready: {out / assembly.FILE}, {count:,} triangles")
     return 0
 
 
 def _film(options: argparse.Namespace) -> int:
-    from rebuild import blueprint, drawings, film
+    from rebuild import blueprint, drawings, film, floor
     from rebuild.drawings import Light
 
     building, out = Building.read(options.building), _out(options)
@@ -292,13 +294,14 @@ def _film(options: argparse.Namespace) -> int:
                 "the scan is drawn without any light. Leave out --light and --kelvin, or --scan"
             )
         shots = film.shots_of_scan(building, out, only)
-        file = blueprint.read(building, out).scan_file
+        file, stands_on = blueprint.read(building, out).scan_file, None
     else:
         shots = film.shots(building, out, only, light, options.kelvin or ())
         file = out / assembly.FILE
         if not file.is_file():
             raise LidarTo3dError(f"{file} does not exist. Make it with: {assembly.BUILD_IT}")
-    drawings.render(file, shots)
+        stands_on = floor.of(building, assembly.Church.read(out)) if building.floor else None
+    drawings.render(file, shots, stands_on)
     for shot in shots:
         print(shot.path)
     return 0

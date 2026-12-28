@@ -52,6 +52,8 @@ class Church:
     # Of the parts whose relief is finer than the scan shows. The checks measure these instead.
     means: Surface
     mean_of: np.ndarray  # the number of the part of each of their triangles
+    # What each region's script took and, as 'rest', everything else. Only right after a build.
+    seconds: dict[str, float] = field(default_factory=dict)
 
     @classmethod
     def read(cls, folder: Path, name: str = NAME) -> "Church":
@@ -142,7 +144,7 @@ def run(script: Path, building: Building, out: Path, name: str, twice: bool) -> 
 
 def _run_once(script: Path, building: Building, folder: Path, name: str) -> Church:
     folder.mkdir()
-    blender.run_script(script, str(building.folder.resolve()), str(folder.resolve()))
+    printed = blender.run_script(script, str(building.folder.resolve()), str(folder.resolve()))
     refused = folder / "refused.txt"
     if refused.exists():
         raise LidarTo3dError(refused.read_text())
@@ -150,7 +152,8 @@ def _run_once(script: Path, building: Building, folder: Path, name: str) -> Chur
         raise LidarTo3dError(f"Blender did not write {name}.blend")
     result = Church.read(folder, name)
     _check_means(result)
-    return result
+    lines = (line.split() for line in printed.splitlines() if line.startswith("SECONDS "))
+    return replace(result, seconds={what: float(seconds) for _, what, seconds in lines})
 
 
 def _check_means(church: Church) -> None:

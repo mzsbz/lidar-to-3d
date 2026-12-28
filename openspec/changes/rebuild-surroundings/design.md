@@ -125,7 +125,7 @@ Below the horizon the sky is dark, so its lower half is drawn in the colour of t
 
 The cornice gets slightly darker because of the real paving. So the ground is not what makes the bell chambers dark, and nothing is changed for them. `film` hands the lower edge of the side to Blender, and colours and distances are recorded in `building.toml`. A building without such an edge has no floor and gets the pictures of today.
 
-**No camera looks wrong with the edge.** Two are weaker than the others: in *back-right* and *back-left* the floor takes the lower quarter of the picture, and the edge rises and falls across it. Cameras that stand some metres closer would help; that is for step 7. In *back-right* the trial's floor shows soft folds, because it keeps every height of the edge far out. It has to level out within 10 m. In *left-side* and *air* the long shadow of the church lies on the floor, blue as the sky.
+**No camera looks wrong with the edge.** Two are weaker than the others: in *back-right* and *back-left* the floor takes the lower quarter of the picture, and the edge rises and falls across it. Cameras that stand some metres closer would help; that is for step 7. In *back-right* the trial's floor shows soft folds, because it keeps every height of the edge far out. It has to level out within 10 m. (Built in group 3: within 10 m the folds are gone, and from there each direction runs on level, at a height that leans as the whole ground does. One level all around looked like a dune behind the church, where the edge is 3.8 m higher than in front. At the far right of *main* a soft line of 18 of 255 is left, against 25 in the trial.) In *left-side* and *air* the long shadow of the church lies on the floor, blue as the sky.
 
 ### 5. The ground is a table of heights
 
@@ -185,9 +185,9 @@ Limits of the surroundings alone. Those of the church stay.
 | What | Limit | From |
 | --- | --- | --- |
 | Triangles | **800,000**, grass included | trial: ground 73,000. As much again at borders, 150,000 for stairs, paths and railings, 370,000 for grass, reserve. The 450,000 of the last version did not count what was copied, 2.7 million |
-| Build | **20 s of their own**, beside the 90 s of the church | trial 1.6 s, with copied grass and without marks on the ground |
+| Build | **20 s of their own**, beside the 90 s of the church, which takes 109 s today (#67) | trial 1.6 s, with copied grass and without marks on the ground |
 | `church.blend` | 130 MB | trial 108, the church alone 107. Written-out grass adds at most some 19 |
-| Full check without pictures | 15 min and 10 GB, as before | |
+| Full check without pictures | 15 min and 10 GB, as before | 891 s and 4.3 GB with the nave (#67), so the ground may push it over. It is measured in the one full check of 6.2. If it is over, the report says so and it is added to #67. The limit stays, and nobody spends hours on it here |
 | One film picture | 30 s with a graphics card, 5 min without, as before | trial 17 s with one. The time without one is not measured again |
 
 ### 9. Tests

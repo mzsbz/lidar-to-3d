@@ -16,7 +16,7 @@ from rebuild.blueprint import Blueprint
 from rebuild.box import Box
 from rebuild.building import Building, Room
 from rebuild.drawings import Light, Shot
-from rebuild.parts import Check, Entry, Facing, PartsList, Reason, Region, Seen
+from rebuild.parts import MEDIAN, Check, Entry, Facing, PartsList, Reason, Region, Seen
 from rebuild.surface import Solid
 from rebuild.thin import THIN, Squares, ThinSurface
 from rebuild.volumes import Volumes
@@ -24,7 +24,6 @@ from rebuild.volumes import Volumes
 REPORT, REPORT_OF_ONE = "checks.json", "checks-{}.json"
 CHECK_IT = "python -m rebuild check"
 
-MEDIAN = 0.01  # metres: the largest median distance of a region, and of each thing
 JUDGED_FROM = 100  # points of its own from which on a thing is judged
 NEAR, SHARE = 0.02, 0.85  # at least this share of its points has to be this near
 PLACE = 0.10  # metres by which a thing may be off along each axis
@@ -74,6 +73,7 @@ class RegionResult:
     median: float | None  # metres
     near: float | None  # the share of the points within 2 cm
     reason: str | None = None
+    reaches: float | None = None  # metres: the largest median that the reason excuses
 
 
 @dataclass(frozen=True)
@@ -87,6 +87,7 @@ class ThingResult:
     median: float | None  # metres
     near: float | None  # the share of the points within 2 cm. It is shown and not judged
     reason: str | None = None
+    reaches: float | None = None  # as for a region
 
 
 @dataclass(frozen=True)
@@ -107,6 +108,13 @@ class RoomResult:
     holes: list[list[float]]  # places through which they do, the largest hole first
 
 
+def falls_short(result: RegionResult | ThingResult) -> bool:
+    """Whether the reason does not reach as far as the median, so that it excuses nothing."""
+    if result.reaches is None:
+        return False
+    return result.median is None or result.median > result.reaches
+
+
 @dataclass(frozen=True)
 class Report:
     entries: list[EntryResult]
@@ -122,8 +130,10 @@ class Report:
     @property
     def open(self) -> int:
         """How many failures have no reason."""
-        results = [*self.entries, *self.regions, *self.thin, *self.things]
+        measured = [*self.regions, *self.things]
+        results = [*self.entries, *self.thin, *measured]
         failed = [r for r in results if r.state is State.FAILED and r.reason is None]
+        failed += [r for r in measured if r.state is State.FAILED and falls_short(r)]
         open_rooms = [room for room in self.rooms if room.state is State.FAILED]
         return len(failed) + len(self.strays) + len(open_rooms)
 
@@ -216,20 +226,23 @@ def examine(
     why = {reason.subject: reason for reason in reasons}
     used = set()
 
-    def explain(*subject: Any) -> str | None:
+    def find(*subject: Any) -> Reason | None:
         reason = why.get(subject)  # pyright: ignore[reportArgumentType]
-        if reason is None:
-            return None
-        used.add(subject)
-        return reason.why
+        if reason is not None:
+            used.add(subject)
+        return reason
+
+    def explain(*subject: Any) -> str | None:
+        reason = find(*subject)
+        return reason.why if reason else None
 
     entries, strays = _tick_off(parts, church, squares.most_points(), explain)
     regions = []
     for region in Region:
         state, median, share = _judge(region in church.rough, distances[region], near[region])
-        reason = explain(Check.DISTANCE, None, region, None) if state is State.FAILED else None
+        reason = find(Check.DISTANCE, None, region, None) if state is State.FAILED else None
         points = int(distances[region].sum())
-        regions.append(RegionResult(region, state, points, median, share, reason))
+        regions.append(RegionResult(region, state, points, median, share, *_excuse(reason)))
     thin = []
     for surface in squares.surfaces():
         reason = None
@@ -243,7 +256,7 @@ def examine(
         else:
             state = State.OK
         thin.append(ThinResult(surface, state, reason))
-    of_things = things.results(explain)
+    of_things = things.results(find)
     closed = [room for room in closed if only in (None, room.region)]
     of_rooms = _look_for_holes(closed, church)
     not_needed = [reason for subject, reason in why.items() if subject not in used]
@@ -294,6 +307,11 @@ def _judge(
     return State.OK if is_good else State.FAILED, median, share
 
 
+def _excuse(reason: Reason | None) -> tuple[str | None, float | None]:
+    """What a result says about its reason: why, and how far it reaches."""
+    return (reason.why, reason.reaches) if reason else (None, None)
+
+
 def _measured(distances: np.ndarray, near: int) -> tuple[float | None, float | None]:
     """The median and the share of near points, from how many points there are at each step."""
     count = int(distances.sum())
@@ -333,7 +351,7 @@ class _Things:
         np.add.at(self._distances, (row[is_listed], steps[is_listed]), 1)
         np.add.at(self._near, row[is_listed & is_near], 1)
 
-    def results(self, explain: Any) -> list[ThingResult]:
+    def results(self, find: Any) -> list[ThingResult]:
         result = []
         for i, ((number, thing), entry) in enumerate(zip(self._names, self._entries, strict=True)):
             points = int(self._distances[i].sum())
@@ -347,8 +365,10 @@ class _Things:
                 state = State.OK
             else:
                 state = State.FAILED
-                reason = explain(Check.DISTANCE, number, None, None)
-            result.append(ThingResult(number, thing, state, points, median, share, reason))
+                reason = find(Check.DISTANCE, number, None, None)
+            result.append(
+                ThingResult(number, thing, state, points, median, share, *_excuse(reason))
+            )
         return result
 
 
@@ -529,7 +549,7 @@ def summary(report: Report, parts: PartsList) -> list[str]:
                 f"median {region.median * 100:.1f} cm, {region.near:.0%} within 2 cm, "
                 f"{region.points:,} points"
             )
-        result.append(f"  {region.region}: {_said(region.state, region.reason)}: {measured}")
+        result.append(f"  {region.region}: {_said_of(region)}: {measured}")
     result.append("Things, by the same distance from the points that are nearest to each:")
     for state in (State.OK, State.FEW, State.INVENTED):
         count = sum(thing.state is state for thing in report.things)
@@ -538,7 +558,7 @@ def summary(report: Report, parts: PartsList) -> list[str]:
         if thing.state is State.FAILED and thing.median is not None and thing.near is not None:
             result.append(
                 f"  {_named(parts, thing.entry)}, '{thing.thing}': "
-                f"{_said(thing.state, thing.reason)}: median {thing.median * 100:.2f} cm, "
+                f"{_said_of(thing)}: median {thing.median * 100:.2f} cm, "
                 f"{thing.near:.0%} within 2 cm, {thing.points:,} points"
             )
     result.append("Parts list:")
@@ -592,3 +612,13 @@ def _named(parts: PartsList, number: int) -> str:
 
 def _said(state: State, reason: str | None) -> str:
     return f"{state}, with the reason: {reason}" if reason else str(state)
+
+
+def _said_of(result: RegionResult | ThingResult) -> str:
+    """The same for a distance, whose reason can say how far it reaches."""
+    if result.reason is None or result.reaches is None:
+        return _said(result.state, result.reason)
+    reach = f"{result.reaches * 100:g} cm"
+    if falls_short(result):
+        return f"{result.state}, and the reason reaches only to {reach}: {result.reason}"
+    return f"{result.state}, with the reason, which reaches to {reach}: {result.reason}"

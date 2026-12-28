@@ -36,7 +36,7 @@ With the map, the same day:
 - The church is built at `xhigh`, after its small things are listed, and thinly scanned surfaces are checked on their own.
 - The front is built first, and the user judges it before the rest is built.
 - Real colours and believable wear, without the grey repair patches. (Changed on 2026-12-26, see below.)
-- Steps, forecourt, ground and new trees are built. The car, people, poles and signs are left out.
+- Steps, forecourt and ground are built. The car, people, poles and signs are left out. (On 2026-12-28 the planned planting was dropped, see below.)
 - The main door is closed, and there is no interior.
 - Build scripts and checks are in the repository. Blender files and renders stay in `out/`.
 
@@ -77,6 +77,12 @@ The same day, near the end of the nave:
 
 - **The testing is cut.** The full gates run once, in the hook before the push, and what the last group had already shown is not run again. What was left out stands in the pull request of `rebuild-nave`.
 - What was invented, in doubt and decided in the user's place is listed in [2026-12-28-nave.md](2026-12-28-nave.md).
+
+The same day, with the plan of the surroundings:
+
+- **The ground ends cleanly where the scan ends**, and nothing beyond it is made up. Whatever the scan shows only in part because it ends there is left out.
+- **No trees.** The session decided in the user's place that the shrubs and the street stay out as well. The words and the details are in the [map](map.md#amendments).
+- **The testing is cut here too:** "i think we're being overzealous with the testing". The whole church is checked once and built twice once, after the last round. No fault is built into it on purpose, and the full gates run only in the hook before the push.
 
 ## Progress
 

@@ -123,6 +123,11 @@ class Heights:
         return cls((x, y), spacing, np.array(metres).T)
 
 
+def read_all(folder: Path) -> dict[str, Heights]:
+    """Every table by the name of its file. A building without the folder has none."""
+    return {path.stem: Heights.read(path) for path in sorted(folder.glob("*.toml"))}
+
+
 def _metres(table: Table, text: str) -> float:
     if text == _EMPTY:
         return np.nan

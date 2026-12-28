@@ -15,7 +15,7 @@ It rests on quick studies: the rough church in plain colours with the trial towe
 7. **Glass**, clear and coloured
 8. **Ground:** asphalt, earth and grass
 
-They belong to the kit, and every region takes them from there. The leaves and bark of the new trees belong to the surroundings.
+They belong to the kit, and every region takes them from there. On 2026-12-28 the paving of small set stones came to them, because the forecourt is no asphalt.
 
 **Colours come from places in the scan without glare and shadow**, and are judged in the neutral light. The scan's colours are not true: sunlit walls are burnt out to white, and shaded ones have a blue cast.
 
@@ -156,8 +156,16 @@ And these are left to the regions:
 
 ## Left to other steps
 
-- **Trees, ground beyond the scan and what stands on the horizon:** the sitting on the surroundings. In the studies the church stood on a bare plain.
+- **What lies beyond the scan:** settled on 2026-12-28, see below.
 - **Final film pictures:** the last step of the arc.
+
+## Around the church
+
+**2026-12-28: the ground ends where the scan ends,** with a clean edge, and nothing is made up beyond it. The user decided it, and that there are no trees. The [map](map.md#amendments) has the words.
+
+**The film pictures stand on a light neutral floor** that begins at the lower edge of the ground's side and fades into the horizon between 30 and 110 m from the middle. Without one the church floats and throws no shadow; a dark one is a black plain in the afternoon. The camera sees 205, 203, 200 of 255. The church gets back only as much light as from paving, 124, 117, 113, so that its shaded parts do not get brighter. The numbers are in `building.toml`.
+
+**It leans as the ground does.** Within 10 m of the edge its folds are gone, and from there it runs on level in each direction. One level all around was tried and lost: the edge behind the church lies 3.8 m above the lowest place, and that looked like a dune. The price is a soft line at the far right of *main*, where the ground is higher than the camera: 18 of 255 from one row of pixels to the next, against 25 in the trial from which the floor was chosen.
 
 ## For the final look
 

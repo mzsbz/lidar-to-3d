@@ -564,6 +564,16 @@ target = [-3.0, 41.0, 7.0]
 lens = 28
 size = [1920, 1080]
 
+# What the church stands on in these pictures, and only in them. It begins at the lower edge of entry
+# 234, and there is none while that is not built. `colour` is what the camera sees, and `bounce`
+# the paving, as which the floor throws light back at the church. It fades into the horizon between
+# these distances from the middle of the ground, in metres.
+[floor]
+entry = 234
+colour = [205, 203, 200]
+bounce = [124, 117, 113]
+fade = [30.0, 110.0]
+
 # Rooms into which no light may fall past all parts, each away from its walls and its floor. A box
 # reaches up to the eaves, 15 cm or more below the tiles: one sees a gap below the roof only from
 # about its height. The rear wing has two, because its middle is higher.

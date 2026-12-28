@@ -80,6 +80,16 @@ class Room:
 
 
 @dataclass(frozen=True)
+class Floor:
+    """What the film pictures stand on. It begins at the lower edge of the side of the ground."""
+
+    entry: int  # that side, on the parts list
+    colour: tuple[int, int, int]  # as the camera sees it, of 255
+    bounce: tuple[int, int, int]  # as it throws light back at the building
+    fade: tuple[float, float]  # metres from the middle, between which it fades into the horizon
+
+
+@dataclass(frozen=True)
 class Building:
     folder: Path
     title: str
@@ -92,6 +102,7 @@ class Building:
     cameras: list[View | Camera]  # for comparing the scan and the rebuild
     film: list[Camera]  # for judging the look
     rooms: list[Room]
+    floor: Floor | None  # of the film pictures
 
     @property
     def file(self) -> Path:
@@ -117,6 +128,11 @@ class Building:
     def outlines(self) -> Path:
         """One file for each wall with marks on it."""
         return self.folder / "outlines"
+
+    @property
+    def heights(self) -> Path:
+        """One file for each table of heights of the ground."""
+        return self.folder / "heights"
 
     @property
     def frame(self) -> Frame:
@@ -151,6 +167,7 @@ class Building:
             ],
             film=[_camera(row) for row in table.tables("film")],
             rooms=[_room(row) for row in table.tables("room")],
+            floor=_floor(table.table("floor")) if table.has("floor") else None,
         )
         for used in (credit, measure, table):
             used.end()
@@ -233,6 +250,21 @@ def _camera(table: Table) -> Camera:
 
 def _room(table: Table) -> Room:
     result = Room(_name(table), table.word("region", Region), table.box("box"))
+    table.end()
+    return result
+
+
+def _floor(table: Table) -> Floor:
+    colours = []
+    for key in ("colour", "bounce"):
+        red, green, blue = table.numbers(key, 3)
+        if not all(value in range(256) for value in (red, green, blue)):
+            raise table.refuse(f"'{key}' has to be red, green and blue as whole numbers up to 255")
+        colours.append((int(red), int(green), int(blue)))
+    start, end = table.numbers("fade", 2)
+    if not 0 < start < end:
+        raise table.refuse("'fade' has to be two distances in metres, the smaller one first")
+    result = Floor(table.whole("entry"), colours[0], colours[1], (start, end))
     table.end()
     return result
 

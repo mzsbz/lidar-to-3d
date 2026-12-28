@@ -201,3 +201,25 @@ The faults were tried on the church before its last repair, which changed only h
 - **Each kind of check earns its place.** The region alone finds only the first fault. The hole is found by the rooms alone and the pipe by the list alone.
 - **The hole is near the border.** Holes that were tried in the plan let out 24 to 130 rays, this one 12, and five make a hole. A much smaller one would pass.
 - **28 things of the two regions fail, each with a reason.** They are gutters, mortar, pipes and black bands that only the air saw, and thin wire. The highest median that passes is that of the third upper window on the right (132) with 0.98 cm.
+
+**2026-12-28, from planning the surroundings and making their tools: a reason can end, and the ground is a table of heights.** No limit changed.
+
+*A reason for a distance can say how far it reaches.* On a lawn the points lie on blades and between them, so the right lawn, the bank and the path above it cannot come within 1 cm: measured against a table of heights they have medians of 10.9, 14.9 and 23.8 mm. A reason as before would excuse a lawn at any height. Now it can name the largest median that it excuses, and above that the failure is open. A number of 1 cm or less is refused, because that is no failure.
+
+- Tried on a small thing: with a reason that reaches to 2.5 cm a median of 1.8 cm passes, and one of 10 cm fails and says that the reason does not reach that far.
+- *Partly seen* lost, because it is judged all the same. *Invented* lost, because it would be untrue. A looser limit lost, because it would hold for every other thing too.
+
+*The ground is measured every 50 cm* by `rebuild heights`, without the points of left-out things. Places with too few points stay empty. The medians of the distance between the scan's points and the table:
+
+| Ground | Median |
+| --- | --- |
+| Forecourt | 1.9 mm |
+| Beside the church, left and right | 3.6 and 2.8 mm |
+| Behind it | 3.0 mm |
+| Left and right lawn | 7.2 and 10.9 mm |
+| Bank, and the path above it | 14.9 and 23.8 mm |
+
+- Every 25 cm follows noise, and every metre leaves the raised paths at 4.4 to 8.6 mm. A few planes lost with 13 to 16 mm, even one every 2 m.
+- Inside the edge at which the ground ends, 8.5 % of its squares of 20 cm have fewer than 20 points, and 1.1 % have none. These places are filled smoothly from beside.
+
+*The time of the full check* has 9 s left, and the ground comes on top. It is measured once, in the full check of the surroundings. If it takes more than 15 minutes, that is reported and added to #67, and the limit stays.

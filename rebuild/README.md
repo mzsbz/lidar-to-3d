@@ -14,7 +14,8 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild section --axis z --at 1.5 --box X Y Z X Y Z` | a cut through the scan, and through the church if it is built |
 | `uv run python -m rebuild trace --side right --box X Y Z X Y Z` | proposes outlines of repairs on a wall from the scan's colours |
 | `uv run python -m rebuild outlines FILE` | draws recorded or proposed outlines beside the scan |
-| `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
+| `uv run python -m rebuild heights --edge X Y X Y ...` | measures the ground as a table of heights, and says how much of it inside the edge the scan shows |
+| `uv run python -m rebuild build` | builds the church in Blender, and prints the seconds of each region; `--twice` proves that it comes out the same |
 | `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures. `--kelvin 3700 5000` tries other warmths of the afternoon, and `--scan` draws the scan from the same cameras |
 | `uv run python -m rebuild samples` | builds the samples of the kit without any region, and draws them on one sheet; `--only NAME ...` draws some of them again, `--twice` proves that they come out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason. `--region front` checks one region alone, in a fraction of the time |
@@ -109,18 +110,29 @@ entry = 13
 why = "The door stood open when it was scanned, and it is built closed."
 ```
 
+**A reason for a distance can end.** `reaches` is the largest median that it excuses, in metres. Above that the failure is open, and the report and the page say so. Use it where a surface is uneven by nature and could still be built in the wrong place:
+
+```toml
+[[reason]]
+check = "distance"
+entry = 181
+reaches = 0.025               # more than 0.01, because up to there nothing fails
+why = "The points lie on blades of grass and between them."
+```
+
 ## The church
 
 `church/` holds the building. All numbers are metres in its own frame: x to the right as you face the front, y towards the back, z up, and the origin on the ground in the middle of the front.
 
 | File | What it holds |
 | --- | --- |
-| `building.toml` | the frame, the credit, the views, sections and cameras for comparing with the scan, the film cameras as `[[film]]`, of which the last three show the left side and the back, and the closed rooms as `[[room]]`. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
+| `building.toml` | the frame, the credit, the views, sections and cameras for comparing with the scan, the film cameras as `[[film]]`, of which the last three show the left side and the back, the closed rooms as `[[room]]`, and the `[floor]` of the film pictures. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
 | `parts.toml` | the parts list: every thing of the church with its number and places. Numbers are never used again; a removed one goes to `retired`. An entry can have a `question` for the user, which ends with a recommendation and is deleted once it is answered. `question_side` and `question_box` choose its picture when the automatic one is poor |
 | `volumes.py` | the zone of each region, the shared measures, and the rough shapes that stand in for a region until it is built |
 | `regions/<region>.py` | the modelling script of one region |
 | `<region>/` | more files of a region whose script is too long for one, such as `front/wall.py`. Optional |
 | `outlines/<wall>.toml` | the marks on one wall, such as repairs and cracks, as measured outlines |
+| `heights/<name>.toml` | a table of heights of the ground, from the command `heights` |
 | `kit/` | the materials and repeated parts that regions share, and their samples |
 | `reasons.toml` | why a failed check may stay as it is |
 
@@ -146,7 +158,7 @@ def build(site: Site) -> None:
 - A region that hands nothing over shows its rough shapes. It is measured and not judged. The first real part needs a parts list that the user has reviewed.
 - It sees nothing of the scan. Sizes are numbers that were measured before: in the script, in the volumes, or as outlines. A program may propose an outline; whoever models has looked at it beside the scan before it is recorded.
 - It gives the same church every time. Whatever is random needs a seed that is written down: `random.Random(7)`, `numpy.random.default_rng(7)`, and the seed of every Blender modifier and node. Never use the time, or the order of a set.
-- It opens no file itself, neither pictures nor models. The build has read and checked the outlines of the walls and gives them as `site.outlines("nave-right")`. They are in `church/outlines/`, in Git.
+- It opens no file itself, neither pictures nor models. The build has read and checked the outlines of the walls and gives them as `site.outlines("nave-right")`. They are in `church/outlines/`, in Git. In the same way `site.heights("ground")` gives the table `church/heights/ground.toml`.
 - It uses no image, not even one that it draws itself. Materials are made of Blender's own nodes.
 
 `uv run python -m rebuild build --twice` finds a missing seed and names the part that differs. It compares the parts, every triangle, the values stored on the meshes and the materials. Blender's own operators are not all alike each time: `primitive_uv_sphere_add` begins its faces at another corner in every run, and `primitive_ico_sphere_add` does not.
@@ -161,6 +173,20 @@ profile = [(0, 0), (0.1, 0), (0.2, 0.1), (0, 0.1)]
 cornice = swept("cornice", profile, [(-3, 0, 6), (3, 0, 6), (3, 8, 6)])
 rail = tube("rail", [(0, 0, 1), (0, -0.4, 1), (1, -0.4, 1)], 0.015)
 ```
+
+## The heights of the ground
+
+`heights` measures the ground every half metre, writes a table in millimetres and says how well it fits the scan's points:
+
+```sh
+uv run python -m rebuild heights --without 172 174 175 176 --to rebuild/church/heights/ground.toml
+```
+
+- The points of left-out things never count. `--without` names entries that are built as bodies of their own, such as a raised path.
+- `--edge` takes the corners at which the ground ends, by default `EDGE` of `volumes.py`. A corner outside of the scanned ground is named with its distance from it, and the command ends with 1. `--box` measures another place.
+- A dot in the table is a place with too few points. `table.filled()` closes such holes smoothly from beside, and `table.at(places)` gives the height at any x and y, or NaN beside a hole.
+
+The build reads all tables before the first region, and a damaged one stops it.
 
 ## Marks on the walls
 
@@ -415,3 +441,19 @@ The warmth of the afternoon is one number, `AFTERNOON_KELVIN` in `for_blender/pi
 `film --scan` draws the scan from the same cameras, in its own colours and on an empty background, so that a film picture can be laid beside it. It needs the blueprint and no church.
 
 `film` draws `church.blend` from the `[[film]]` cameras of `building.toml`: `name`, `position`, `target`, `lens` in millimetres and `size` in pixels. `check` has cameras and lights of its own, and nothing here changes its pictures.
+
+### The floor
+
+A building with a `[floor]` stands on a light neutral floor in its film pictures. The floor is not in `church.blend`, in the check or in any other picture.
+
+```toml
+[floor]
+entry = 234                   # the side of the ground. The floor begins at its lower edge
+colour = [205, 203, 200]      # what the camera sees, of 255
+bounce = [124, 117, 113]      # as what it throws light back at the building
+fade = [30.0, 110.0]          # metres from the middle of the ground, between which it fades away
+```
+
+- While the region of that entry is rough there is no floor. Once it is built, `film` stops if the entry has no part.
+- The side may be one thing or several. Its upright faces have to share their corners all around, so that their lower edge is one closed line.
+- The floor follows the edge, loses its folds within 10 m and leans only as the ground does as a whole. Below the horizon the camera then sees the colour of the horizon, while the building is lit by the sky as it is.
