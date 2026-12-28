@@ -7,7 +7,7 @@ amendments: 1
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The nave, the rear wing and the surroundings are still rough shapes.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are being built (`rebuild-nave`), and the surroundings are still rough shapes.
 
 ## What the user decided
 
@@ -69,6 +69,10 @@ The same day, with the plan of the nave:
 - Both regions are one change, `rebuild-nave`, and the back gets the full standard too.
 - The full gates run only at the end of the change, and there are no questions in between.
 
+2026-12-28, with the finished front and towers:
+
+- **Both are approved**, and the late afternoon gets 4300 K in place of 3700, as recommended. The values are in [design-look.md](design-look.md#the-warmth-of-the-afternoon).
+
 ## Progress
 
 - [x] Exploration written down
@@ -79,9 +83,9 @@ The same day, with the plan of the nave:
 - [x] Skeleton: blueprint, parts list, volumes, assembly, checks (`rebuild-skeleton`, #49). The list has 214 entries, 193 to build and 21 left out, and the user approved it on 2026-12-26. The church is rough shapes with 3,372 triangles
 - [x] Design sitting on the look: [design-look.md](design-look.md)
 - [x] Kit: outlines of marks, 20 materials, six builders, samples, and film pictures in two lights (`rebuild-kit`, #54). The user approved it on 2026-12-26
-- [x] Front (`rebuild-front`, #56): 36 entries of the list, 454,386 triangles. The check ends without an open failure; ten hidden thin surfaces fail with a written reason. The user has not seen it yet. The list now has 215 entries, 192 to build and 23 left out: 14 and 37 turned out to be no things, and 215, the foot of the gable, is new
-- [x] Towers (`rebuild-towers`, #58): 518,346 triangles, and 974,770 in the whole church. The check ends without an open failure; 17 things and 25 thin surfaces of the towers fail with a written reason. The questions about 50, 67, 72 and 215 are settled. The user has not judged them yet. The list now has 222 entries, 197 to build and 25 left out
-- [ ] Front and towers, judged by the user, the next step, with the choice between 3700, 4300 and 5000 K for the afternoon light
+- [x] Front (`rebuild-front`, #56): 36 entries of the list, 454,386 triangles. The check ends without an open failure; ten hidden thin surfaces fail with a written reason. The user approved it on 2026-12-28, with the towers. The list then had 215 entries, 192 to build and 23 left out: 14 and 37 turned out to be no things, and 215, the foot of the gable, is new
+- [x] Towers (`rebuild-towers`, #58): 518,346 triangles, and 974,770 in the whole church. The check ends without an open failure; 17 things and 25 thin surfaces of the towers fail with a written reason. The questions about 50, 67, 72 and 215 are settled. The user approved them on 2026-12-28. The list then had 222 entries, 197 to build and 25 left out
+- [x] Front and towers, judged by the user on 2026-12-28: approved, with 4300 K for the afternoon light, out of 3700, 4300 and 5000
 - [ ] Nave
 - [ ] Rear wing
 - [ ] Surroundings
@@ -89,11 +93,7 @@ The same day, with the plan of the nave:
 
 ## Next step
 
-**The user judges front and towers together**, before the rest is built. Both are modelled, and the user has not judged either yet. What they have to see and decide:
-
-- **Front and towers themselves**, in the film pictures, beside the scan. Nave, rear wing and ground are still rough shapes in them.
-- **The warmth of the afternoon:** the pictures at 3700, 4300 and 5000 K are drawn again with finished towers. 4300 K is the recommendation, and 3700 K stays recorded until they choose. The values are in [design-look.md](design-look.md#the-warmth-of-the-afternoon).
-- **The changed parts list:** the page is made with `--since`, so that they see every new, removed or corrected entry of the front and the towers as a card. Among them are six added clamps (211) instead of the about sixteen that they had agreed to.
+**The rest of `rebuild-nave`.** Nave and rear wing are modelled, and the finished towers are merged. What is left of that change are the seams between nave and towers, up to six rounds in which the pictures are compared with the scan, and the last check of the whole. After that come the surroundings. The user looks again at the finished church.
 
 What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers, and they stay.
 

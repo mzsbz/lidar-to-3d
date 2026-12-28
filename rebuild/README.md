@@ -15,7 +15,7 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild trace --side right --box X Y Z X Y Z` | proposes outlines of repairs on a wall from the scan's colours |
 | `uv run python -m rebuild outlines FILE` | draws recorded or proposed outlines beside the scan |
 | `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
-| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures. `--kelvin 4300 5000` tries other warmths of the afternoon, and `--scan` draws the scan from the same cameras |
+| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures. `--kelvin 3700 5000` tries other warmths of the afternoon, and `--scan` draws the scan from the same cameras |
 | `uv run python -m rebuild samples` | builds the samples of the kit without any region, and draws them on one sheet; `--only NAME ...` draws some of them again, `--twice` proves that they come out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason. `--region front` checks one region alone, in a fraction of the time |
 | `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time; `--since FILE` begins with what changed since the list that they answered |
@@ -52,7 +52,7 @@ Everything is written to `out/church/`, which Git ignores.
 | `checks.json`, `pictures/` | what `check` found, and scan and church from the same cameras |
 | `checks-front.json` | what `check --region front` found. `checks.json` stays as it was |
 | `outlines/` | proposed outlines, and pictures of outlines beside the scan |
-| `film/` | the film pictures, such as `main-afternoon.png`, `main-afternoon-4300K.png` with another warmth, and `main-scan.png` of the scan |
+| `film/` | the film pictures, such as `main-afternoon.png`, `main-afternoon-3700K.png` with another warmth, and `main-scan.png` of the scan |
 | `samples/` | `sheet.png` with all samples for a phone, each picture alone, and `samples.blend` |
 | `page/index.html` | the review page, which opens from disk. It keeps the answers in the browser, or in the artifact's database when it is shown as a private artifact on claude.ai, and uploads nothing by itself. `Copy my answers` gives them as text |
 
@@ -388,7 +388,7 @@ A new builder goes into `BUILDERS` in `kit/builders.py` and gets a sample. `test
 | `overcast` | judging colours. A white sky with a weak, wide sun, which tints nothing. Colours come out as they are, as in the pictures of the scan |
 | `afternoon` | judging the look. A low, warm sun from the front right, a computed sky, and the colours of a film |
 
-The warmth of the afternoon is one number, `AFTERNOON_KELVIN` in `for_blender/pictures.py`, the temperature of its sun: the lower, the more orange. `film --kelvin 3700 4300 5000 --only main` draws a picture for each of these and leaves the recorded number and the usual picture as they are. The sun stands in the same place in all of them.
+The warmth of the afternoon is one number, `AFTERNOON_KELVIN` in `for_blender/pictures.py`, the temperature of its sun: the lower, the more orange. It is 4300, which the user chose among three. `film --kelvin 3700 5000 --only main` draws a picture for each of these and leaves the recorded number and the usual picture as they are. The sun stands in the same place in all of them.
 
 `film --scan` draws the scan from the same cameras, in its own colours and on an empty background, so that a film picture can be laid beside it. It needs the blueprint and no church.
 

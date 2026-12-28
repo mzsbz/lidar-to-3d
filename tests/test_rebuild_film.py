@@ -362,12 +362,12 @@ def test_the_late_afternoon_does_not_bleach(plain: Path, tmp_path: Path) -> None
 def test_a_cooler_sun_is_less_red(plain: Path, tmp_path: Path) -> None:
     shots = [
         Shot(SIDES[Side.RIGHT], Light.AFTERNOON, tmp_path / f"{kelvin}.png", kelvin=kelvin)
-        for kelvin in (None, 3700, 5000)
+        for kelvin in (None, 4300, 3700, 5000)
     ]
     drawings.render(plain / "white.blend", shots)
-    usual, warm, cool = (middle(shot.path) for shot in shots)
+    usual, chosen, warm, cool = (middle(shot.path) for shot in shots)
 
-    assert usual == pytest.approx(warm, abs=0.5)  # 3700 is the recorded one
+    assert usual == pytest.approx(chosen, abs=0.5)  # 4300 is the recorded one
     assert warm[0] / warm[2] > 1.05 * cool[0] / cool[2]
 
 

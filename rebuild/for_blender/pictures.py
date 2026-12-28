@@ -34,7 +34,7 @@ FILM_SAMPLES = 160  # the rest of the grain is removed
 # How the church stands: x to the right of one who faces the front, y to the back.
 AFTERNOON_SUN = (1, -0.42)  # where it stands, as x and y
 AFTERNOON_HEIGHT = math.radians(13)
-AFTERNOON_KELVIN = 3700  # how warm its light is: the less, the more orange
+AFTERNOON_KELVIN = 4300  # how warm its light is: the less, the more orange
 # AgX bleaches what is bright. In stops: any lighter turns red plaster into salmon. The strong
 # contrast keeps white plaster white with it.
 AFTERNOON_EXPOSURE = -0.7
