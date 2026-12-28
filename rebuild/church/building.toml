@@ -499,7 +499,7 @@ lens = 24
 size = [1600, 1200]
 
 # The pictures on which the look is judged, settled with the user in
-# docs/arcs/open/agent-rebuild/design-look.md. Three are framed so that the front is whole in them.
+# docs/arcs/closed/2026-12-29-agent-rebuild/design-look.md. Three are framed so that the front is whole in them.
 # The last three show the left side and the back, so that every side is judged in this light.
 # `sun` is where the sun of the late afternoon stands as seen from the church, as x and y. Four have
 # one of their own, so that the side that they show is lit. The others have the approved one, 1, -0.42.

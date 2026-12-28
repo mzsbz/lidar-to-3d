@@ -8,7 +8,7 @@ Behind the modelled front and the towers the church is still a grey box. The nav
 
 ## What Changes
 
-This is steps 4 and 5 of [the map](../../../docs/arcs/open/agent-rebuild/map.md) in one change. It fills the regions **nave** (40 entries of `rebuild/church/parts.toml`: 81 to 118 without 101, and 203, 212, 213) and **rear_wing** (45 entries: 119 to 161, 204 and 214). Entries 101, 191 and 206 stay left out.
+This is steps 4 and 5 of [the map](../../../../docs/architecture/church-rebuild.md) in one change. It fills the regions **nave** (40 entries of `rebuild/church/parts.toml`: 81 to 118 without 101, and 203, 212, 213) and **rear_wing** (45 entries: 119 to 161, 204 and 214). Entries 101, 191 and 206 stay left out.
 
 - **Both regions are modelled** from the scan with the kit, in the condition the scan shows and to the standard of the front, also at the back: long red walls with their repairs, windows with balconies, side doors, tiled roofs, cornices and low walls, barred windows, drain pipes, the gable of the rear wing.
 - **The walls and roofs follow their measured shape.** The right nave wall leans outwards by 21 mm for each metre up, the left one by 2 mm, and the large roof sags by up to 13 cm.

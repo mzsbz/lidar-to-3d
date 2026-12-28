@@ -2,7 +2,7 @@
 
 ## Context
 
-Why this is needed is in [proposal.md](proposal.md). The rules of the look are in `docs/arcs/open/agent-rebuild/design-look.md`, and its part "For the final look" lists what was left to this step.
+Why this is needed is in [proposal.md](proposal.md). The rules of the look are in `docs/arcs/closed/2026-12-29-agent-rebuild/design-look.md`, and its part "For the final look" lists what was left to this step.
 
 Everything below was tried on 2026-12-29 on the finished church. The pictures are in `out/church/plan-look/` of the worktree, which Git ignores. The colours were tried in a copy of the code, so nothing of it is in the repository yet.
 

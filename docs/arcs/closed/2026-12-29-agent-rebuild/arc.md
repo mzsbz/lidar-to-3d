@@ -1,13 +1,14 @@
-status: filling
+status: closed
 opened: 2026-12-25
-map: map.md
+closed: 2026-12-29
 amendments: 1
+disposition: graduated
 
 # Agent rebuild
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are modelled too, and so is the ground around the church, up to a clean edge where the scan ends. No region is a rough shape any more. The final look is built too: light, floor and cameras of the film pictures, and four colours. What is left is the user's judgement of the finished church.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](../../../architecture/church-rebuild.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are modelled too, and so is the ground around the church, up to a clean edge where the scan ends. No region is a rough shape any more. The final look is built too: light, floor and cameras of the film pictures, and four colours. The user approved the finished church on 2026-12-29, and the arc is closed.
 
 ## What the user decided
 
@@ -65,7 +66,7 @@ The same day, with the towers:
 
 The same day, with the plan of the nave:
 
-- Nave and rear wing are built at the same time as the towers, by a second `modeller`, and before the user judges front and towers. This is the first [amendment of the map](map.md#amendments).
+- Nave and rear wing are built at the same time as the towers, by a second `modeller`, and before the user judges front and towers. This is the first [amendment of the map](../../../architecture/church-rebuild.md#amendments).
 - Both regions are one change, `rebuild-nave`, and the back gets the full standard too.
 - The full gates run only at the end of the change, and there are no questions in between.
 
@@ -81,8 +82,13 @@ The same day, near the end of the nave:
 The same day, with the plan of the surroundings:
 
 - **The ground ends cleanly where the scan ends**, and nothing beyond it is made up. Whatever the scan shows only in part because it ends there is left out.
-- **No trees.** The session decided in the user's place that the shrubs and the street stay out as well. The words and the details are in the [map](map.md#amendments).
+- **No trees.** The session decided in the user's place that the shrubs and the street stay out as well. The words and the details are in the [map](../../../architecture/church-rebuild.md#amendments).
 - **The testing is cut here too:** "i think we're being overzealous with the testing". The whole church is checked once and built twice once, after the last round. No fault is built into it on purpose, and the full gates run only in the hook before the push.
+
+2026-12-29, with the nine pictures of the finished church:
+
+- **The church is approved.**
+- **The rebuild gets a branch of its own**, `rebuild`, and leaves `main`: "move the rebuild into it's own branch." The README of `main` tells of it, and the README of the branch shows the results.
 
 ## Progress
 
@@ -101,15 +107,13 @@ The same day, with the plan of the surroundings:
 - [x] Rear wing (`rebuild-nave`, #59): 593,616 triangles, median distance 0.14 cm. The whole church has 2,752,428. The check ends without an open failure; 28 things of the two regions fail with a written reason. One build takes 109 s, and its limit of 90 s is not met. The list has 232 entries, 206 to build and 26 left out
 - [x] Surroundings (`rebuild-surroundings`, #64): 517,366 triangles, of which 210,817 are grass, median distance 0.26 cm. The full check ends without an open failure and takes 18 min 21 s, and its limit of 15 min is not met. The list has 238 entries, 202 to build and 36 left out
 - [x] Final look (`rebuild-final-look`, #72): the film floor is one plane, four of the nine film cameras have a sun of their own, the back is seen closer, four colours are nearer to the scan, and `film --large` draws 3840 by 2160 pixels. The shape of the church did not change, so it was not checked again
-- [ ] The finished church, judged by the user
+- [x] The finished church, judged by the user on 2026-12-29: approved
 
-## Next step
+## How it ended
 
-**The user judges the finished church**, by the nine large film pictures, which were sent to them on 2026-12-29. The final look, step 7 of the [map](map.md#order), is built; what was chosen for it, and what lost, is in [design-look.md](design-look.md#the-final-look). The arc stays open until they have judged. To look at in particular:
+The whole church is built and approved. Its map graduated to [church-rebuild.md](../../../architecture/church-rebuild.md). Three things were pointed out to the user with the pictures, and they approved the church with them: the paving of small set stones, the side of the ground that looks up to 1.3 m high at the back, and the sun that stands in four different places.
 
-- The paving of small set stones, which was not in the pictures they approved.
-- At the back the side of the ground looks up to 1.3 m high, because it reaches down to the floor. It is 40 cm in the church file. The recommendation is to keep it: it reads as the base of an architect's model.
-- The sun stands in four different places, so the nine pictures do not show one moment.
+Nothing is planned after this. Open problems are the issues with the label `rebuild`. How a change to this branch is made is in [HANDOFF.md](../../../HANDOFF.md).
 
 What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers and with the nave, and they stay. Two are a problem (#67): one build of the church took 109 s of 90 s allowed, and the full check took 891 s of 900 s with rough ground and takes 1,101 s with the finished one. The numbers are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
 

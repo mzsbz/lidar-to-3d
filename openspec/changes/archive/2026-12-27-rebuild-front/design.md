@@ -2,7 +2,7 @@
 
 ## Context
 
-Region of [the map](../../../../docs/arcs/open/agent-rebuild/map.md): the front, with what it asks for in the volumes, the kit and the shared tools. The look is settled in [design-look.md](../../../../docs/arcs/open/agent-rebuild/design-look.md), the checks in [design-blueprint-and-checks.md](../../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md).
+Region of [the map](../../../../docs/architecture/church-rebuild.md): the front, with what it asks for in the volumes, the kit and the shared tools. The look is settled in [design-look.md](../../../../docs/arcs/closed/2026-12-29-agent-rebuild/design-look.md), the checks in [design-blueprint-and-checks.md](../../../../docs/arcs/closed/2026-12-29-agent-rebuild/design-blueprint-and-checks.md).
 
 Looked at and measured while planning, on 2026-12-26. The pictures are in `out/church/plan/` of the worktree.
 

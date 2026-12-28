@@ -15,7 +15,7 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 ## 1. Tools and documents (`apply`)
 
 - [x] 1.1 Add a short dated note, 2026-12-26, to the arc's documents (design 1). In `map.md`, "Design sittings": the regions have no sitting any more; the plan and `modeller` decide by the scan and the agreed design, and the user sees the result. In `design-look.md`, point 4 of "The worn condition" and the row on a dark spot in "Played through": in doubt a mark is not copied as something that it may not be; `modeller` decides, records it as *partly seen* or *invented*, and lists it in the report. Leave `amendments` at 0 and `docs/arcs/README.md` as it is.
-  Verify: `grep -rn "the user is asked" docs/arcs/open/agent-rebuild/design-look.md` prints nothing, `node scripts/check-arc-status.mjs` passes, and `git diff dfee269 -- docs/arcs/README.md` is empty.
+  Verify: `grep -rn "the user is asked" docs/arcs/closed/2026-12-29-agent-rebuild/design-look.md` prints nothing, `node scripts/check-arc-status.mjs` passes, and `git diff dfee269 -- docs/arcs/README.md` is empty.
 - [x] 1.2 Write tests for a region with several files in `tests/test_rebuild_assembly.py`, one for each scenario of `rebuild-assembly`: another region reads a file of `front/`, a file of `front/` reads the towers, the kit reads one.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_assembly.py -k imports` fails, because only the regions' own scripts are read today.
 - [x] 1.3 Let `imports_between_regions` and `imports_of_regions` in `rebuild/assembly.py` read a region's folder as well (design 3).
@@ -121,6 +121,6 @@ Baseline at `dfee269`, run on 2026-12-26: `sh scripts/project.sh gates` is fully
 
 - Before the worktree is returned, the parent copies `film/`, `rounds/`, `outlines/`, `samples/`, `church.blend` and `checks.json` of the output folder to `out/church/` of the main checkout.
 - The parent merges without asking once all checks on GitHub are green, as `arc.md` says.
-- The archive step notes in `docs/arcs/open/agent-rebuild/arc.md` that the front is built, and makes the towers the next step. "Front and towers, judged by the user" stays open. `amendments` stays 0.
+- The archive step notes in `docs/arcs/closed/2026-12-29-agent-rebuild/arc.md` that the front is built, and makes the towers the next step. "Front and towers, judged by the user" stays open. `amendments` stays 0.
 - `rebuild-towers` draws the candidates of warmth again with finished towers. After the user's choice it changes the one constant.
 - The page is made with `--since` when the user sees front and towers, so that they see new or corrected entries as cards.

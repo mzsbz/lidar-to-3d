@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the reasons. The change follows the arc's [map](../../../docs/arcs/open/agent-rebuild/map.md), [design-look.md](../../../docs/arcs/open/agent-rebuild/design-look.md), [design-blueprint-and-checks.md](../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md) and what [the front](../../../docs/arcs/open/agent-rebuild/2026-12-27-front.md) decided. It fills the regions **nave** and **rear_wing**. The regions of the map fit. Its order and its "one agent at a time" do not any more, and decision 2 amends them.
+See proposal.md for the reasons. The change follows the arc's [map](../../../../docs/architecture/church-rebuild.md), [design-look.md](../../../../docs/arcs/closed/2026-12-29-agent-rebuild/design-look.md), [design-blueprint-and-checks.md](../../../../docs/arcs/closed/2026-12-29-agent-rebuild/design-blueprint-and-checks.md) and what [the front](../../../../docs/arcs/closed/2026-12-29-agent-rebuild/2026-12-27-front.md) decided. It fills the regions **nave** and **rear_wing**. The regions of the map fit. Its order and its "one agent at a time" do not any more, and decision 2 amends them.
 
 The branch starts at `ba05617` and has the first group of `rebuild-towers` (`0d8b586`): `view --points`, the limit of 1 cm for each thing, the builders of uneven bodies in the kit, and light panes.
 

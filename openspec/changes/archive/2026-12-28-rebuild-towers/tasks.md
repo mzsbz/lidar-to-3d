@@ -119,7 +119,7 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_assembly.py` passes. The test fails while the clamps are left out, and while its limit for the towers is 1,000.
 - [x] 8.5 Draw the three candidates of warmth from *main* and *straight-on* with finished towers, and one sheet with all six for a phone, 1080 pixels wide. Measure blue, white and red as in `design-look.md`, and write a dated entry there. 3700 K stays recorded, and 4300 K stays the recommendation unless the pictures speak against it.
   Verify: `nix develop --command uv run python -m rebuild film --only main straight-on --kelvin 3700 4300 5000` writes six pictures, and `git diff ba05617 -- rebuild/for_blender/pictures.py rebuild/church/building.toml` is empty.
-- [x] 8.6 Write what `modeller` decided into `docs/arcs/open/agent-rebuild/`, in a document named by its day and `-towers.md`, like that of the front: invented, in doubt, decided. Say there what became of 50, 51, 67, 72 and 215, and correct the front's document where it calls 215 in doubt.
+- [x] 8.6 Write what `modeller` decided into `docs/arcs/closed/2026-12-29-agent-rebuild/`, in a document named by its day and `-towers.md`, like that of the front: invented, in doubt, decided. Say there what became of 50, 51, 67, 72 and 215, and correct the front's document where it calls 215 in doubt.
   Verify: every entry of the towers that `parts.toml` calls *invented* or *partly seen* is in it, and `node scripts/check-arc-status.mjs` passes.
 - [x] 8.7 Make the review page with `--since`. It is not published.
   Verify: `nix develop --command uv run python -m rebuild page --since out/parts-before.toml` writes it, and its step `Changes` has a card for 14, 37, 215 and each new or corrected entry of the towers. Look at it at the width of a phone: no picture is empty, cut off or older than the church.
@@ -133,5 +133,5 @@ Baseline at `ba05617`: the last run of `sh scripts/project.sh gates` on the fron
 - Before the worktree is returned, the parent copies `film/`, `rounds/`, `outlines/`, `samples/`, `pictures/`, `page/`, `church.blend`, `church.json`, `church.npz` and `checks.json` of the output folder to `out/church/` of the main checkout.
 - The parent merges without asking once all checks on GitHub are green, as `arc.md` says.
 - **After the merge the parent closes #50**, with a comment that names this change. `finish` closes only #58.
-- The archive step notes in `docs/arcs/open/agent-rebuild/arc.md` that the towers are built and that 50, 67, 72 and 215 are settled. "Front and towers, judged by the user" is the next step and stays open. `amendments` stays 0.
+- The archive step notes in `docs/arcs/closed/2026-12-29-agent-rebuild/arc.md` that the towers are built and that 50, 67, 72 and 215 are settled. "Front and towers, judged by the user" is the next step and stays open. `amendments` stays 0.
 - The parent shows the user front and towers, the sheet of warmths and the page. After their choice one constant changes, in a change of its own.

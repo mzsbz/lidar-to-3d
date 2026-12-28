@@ -2,7 +2,7 @@
 
 What `modeller` and the session decided in place of the user while the ground around the church was built (`rebuild-surroundings`, #64), written down on 2026-12-29. Entry numbers are those of the parts list, whose notes hold the measures and reasons.
 
-What the user decided is short: the ground ends cleanly where the scan ends, what the scan shows only in part because it ends there is left out, and there are no trees. The words are in the [map](map.md#amendments).
+What the user decided is short: the ground ends cleanly where the scan ends, what the scan shows only in part because it ends there is left out, and there are no trees. The words are in the [map](../../../architecture/church-rebuild.md#amendments).
 
 ## Invented
 

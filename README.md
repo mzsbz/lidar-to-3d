@@ -1,41 +1,74 @@
-# lidar-to-3d
+# lidar-to-3d: the rebuilt church
 
-Turns a LiDAR scan (a PLY point cloud) into a textured 3D model that opens in an ordinary viewer.
+> **This is the experimental `rebuild` branch.** The program `lidar-to-3d`, which turns a scan into a textured model with one command, lives on [`main`](https://github.com/mzsbz/lidar-to-3d). This branch has the program too, and on top of it the experiment described here.
 
-The command reads a scan of any size, builds a surface of about 1 million triangles from it, puts the scan's colours on it as an image, and writes the model as GLB, FBX or OBJ. A scan without colours gives a plain grey model.
+![The rebuilt church in the late afternoon](docs/images/rebuild/main.jpg)
 
-Each release is published on the [releases page](https://github.com/mzsbz/lidar-to-3d/releases), with what is new and what the known problems are.
+**The experiment:** can an AI agent build a clean, good-looking 3D model of a real building, with a laser scan as its only blueprint? Claude Opus 5.6, working in Claude Code, rebuilt the whole of Good Death's Church in Blender scripts. No surface and no photo of the scan is in the result: every wall, window, tile and stain is modelled anew from measurements.
 
-## Running it
+## Scan and rebuild
 
-It needs Linux on x86-64 and [Nix](https://nixos.org/download/) with flakes. Nix brings everything else, Blender included.
+On the left the scan, as `lidar-to-3d` turns it into a model. On the right the rebuilt church from the same place. Trees, people, poles and the car were left out on purpose, the main door is closed, and the ground ends where the scan ends.
+
+![From the air: scan and rebuild](docs/images/rebuild/air-scan-and-rebuild.jpg)
+
+![The right side: scan and rebuild](docs/images/rebuild/right-side-scan-and-rebuild.jpg)
+
+The wear is that of the real building. Repairs, peeled paint, cracks and stains were traced from the scan and copied in new materials.
+
+## Results
+
+As of 2026-12-29. The distance is that from the scan's points to the nearest rebuilt surface.
+
+| Part | Triangles | Median distance | Within 2 cm |
+| --- | --- | --- | --- |
+| Front | 454,056 | 1.0 mm | 97.3 % |
+| Towers | 518,088 | 0.7 mm | 97.6 % |
+| Nave | 1,184,772 | 1.2 mm | 99.0 % |
+| Rear wing | 593,616 | 1.4 mm | 98.3 % |
+| Ground, paving, grass | 517,366 | 2.6 mm | 95.6 % |
+
+- **238 things** are on the parts list. 202 are built and 36 are left out. Each built one is marked as seen, partly seen or invented.
+- **The last full check left nothing open.** Where a thing lies further from the scan than allowed, [reasons.toml](rebuild/church/reasons.toml) says why, for example because leaves hid the stairs at the side from the scanner.
+- **It comes out the same every time.** One command builds the church from its scripts, and two builds on the same computer do not differ.
+
+## Pictures
+
+| | |
+| --- | --- |
+| ![The front](docs/images/rebuild/straight-on.jpg) | ![The main door](docs/images/rebuild/door.jpg) |
+| ![The left bell chamber](docs/images/rebuild/belfry.jpg) | ![From the air](docs/images/rebuild/air.jpg) |
+| ![The right side](docs/images/rebuild/right-side.jpg) | ![The left side](docs/images/rebuild/left-side.jpg) |
+| ![From behind, right](docs/images/rebuild/back-right.jpg) | ![From behind, left](docs/images/rebuild/back-left.jpg) |
+
+The sun does not stand in the same place in all of them. The left side, the back and the view from the air have a sun of their own, because they would lie in the shade otherwise.
+
+## What to know
+
+- **Some of it is invented**, where the scan shows nothing: the waves of the roof tiles, the place of each paving stone, every blade of grass, many of the marks on the left wall, and the cut edge of the ground. The [records of each part](docs/arcs/closed/2026-12-29-agent-rebuild/) list it all.
+- **It is one building, not a tool for any building.** The scripts in `rebuild/church/` are this church. The tools around them, for measuring, tracing and checking, take another building's folder as well, but only a small test house was tried.
+- **It is made for still pictures.** There is no version for games or the web, and no interior.
+- **Known weak points:** the paving is dark in the low sun, and the cement beside the left bell chamber is too black. A full check takes 18 minutes, longer than planned ([#67](https://github.com/mzsbz/lidar-to-3d/issues/67)). All open problems have the label [`rebuild`](https://github.com/mzsbz/lidar-to-3d/issues?q=is%3Aissue+is%3Aopen+label%3Arebuild).
+
+## Building the church
+
+It needs Linux on x86-64 and [Nix](https://nixos.org/download/) with flakes. The scan is not needed for this.
 
 ```sh
+git clone --branch rebuild https://github.com/mzsbz/lidar-to-3d
+cd lidar-to-3d
 sh scripts/project.sh setup
-nix develop --command uv run lidar-to-3d scan.ply -o model.glb
+nix develop --command uv run python -m rebuild build
+nix develop --command uv run python -m rebuild film --light afternoon
 ```
 
-The extension of the output chooses the format:
+The first command of `rebuild` writes `out/church/church.blend` in about two minutes, the second one the pictures to `out/church/film/`. A graphics card is not needed, but pictures take much longer without one.
 
-| | `.glb` | `.fbx` | `.obj` |
-| --- | --- | --- | --- |
-| Files | one | one | `model.obj`, `model.mtl`, `model.jpg` and `model.offset.json` |
-| Where the model stands | at the scan's coordinates | at the scan's coordinates | near zero |
-| Seen from behind | visible | depends on the program | depends on the program |
-| Needs Blender | no | yes | no |
+Comparing the church with the scan needs the scan itself and the model that `lidar-to-3d` makes from it. How that works, and how the scripts are written, is in [rebuild/README.md](rebuild/README.md). The whole story, with the trials that lost, is in the [record of the project](docs/arcs/closed/2026-12-29-agent-rebuild/arc.md).
 
-- **GLB** is the one to start with.
-- **An OBJ belongs together with its other files.** Without the `.mtl` and the `.jpg` next to it, it has no colours. A grey one has no `.jpg`.
-- **The model has Y up**, as most viewers expect. The file holds no lights: the viewer lights the model as it does by default, on top of the light and shadow that are in the scan's colours.
-- **If the model looks jagged, or nothing shows**, the scan may lie far from zero, as surveys do. Some programs, Blender among them, cannot show a model there properly. Run the command again with `--move-to-origin`: the model then stays near zero, and `model.offset.json` says how to get from it to the scan's coordinates. The command points this out when it reads such a scan.
+## The scan
 
-`--help` lists every option, such as `--crop` for a part of the scan and `--triangles` for a smaller model. `--keep-work` keeps the files between the steps.
-
-**Tried with** three.js, F3D and Blender in all three formats, and Babylon.js with GLB. The viewers of Windows, macOS and telephones, and Unity, Unreal, Maya, 3ds Max and SketchUp, were not tried.
-
-## How it works
-
-[Open3D](https://www.open3d.org/) builds the surface, [xatlas](https://github.com/jpcy/xatlas) lays it flat for the image with its colours, and Open3D finds the place on the surface of each pixel. The program writes GLB and OBJ itself, and [Blender](https://www.blender.org/) writes FBX. How the parts fit together is in [docs/architecture/scan-to-model.md](docs/architecture/scan-to-model.md), and the reasons behind the choices are in [docs/arcs/closed/2026-12-24-scan-to-model](docs/arcs/closed/2026-12-24-scan-to-model/arc.md).
+Good Death's Church, scanned by Paiva, Cogima, Dezen-Kempter and Carvalho, published at [doi.org/10.5281/zenodo.2609498](https://doi.org/10.5281/zenodo.2609498) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The pictures on the left above are drawn from it.
 
 ## Licence
 

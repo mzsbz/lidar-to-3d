@@ -19,7 +19,7 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 ## 1. Tools, kit, cameras and map (`apply`)
 
 - [x] 1.1 Amend the map as design 2 says: a dated entry under `Amendments` in `map.md` with what was wrong, the new rule and the reason, a pointer to it at decision 7 and at the order, and `amendments: 1` in `arc.md` with the user's decisions of 2026-12-27. Do not touch `docs/HANDOFF.md`.
-  Verify: `node scripts/check-arc-status.mjs` passes, and `grep -n "2026-12-27" docs/arcs/open/agent-rebuild/map.md` shows the entry and both pointers.
+  Verify: `node scripts/check-arc-status.mjs` passes, and `grep -n "2026-12-27" docs/architecture/church-rebuild.md` shows the entry and both pointers.
 - [x] 1.2 Write tests that hold the search for the nearest surface to its present result, in `tests/test_rebuild_checks.py`: a wall with many small marks, a point near the shared edge of two parts, and points far away give the same place, part and distance as a plain search over all triangles. Add one that fails while a search measures more than a tenth of the triangles in its lists on the marked wall.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py -k search` fails only on the number of measured triangles.
 - [x] 1.3 Make the search faster and its lists smaller (design 8), in `rebuild/surface.py`. Keep `checks.json` of a full check from before.
@@ -45,7 +45,7 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 - [x] 1.13 Record the three cameras of design 10, with a dated entry in `design-look.md`.
   Verify: the command of 1.12 passes, and `nix develop --command uv run python -m rebuild film --scan --only left-side back-right back-left` shows the church in each. What hides it are trees that stand only in the scan, and never more of it than at the approved *right-side* (24 %).
 - [x] 1.14 Describe mean surfaces, rooms, heights of roofs and the new cameras in `rebuild/README.md`, and the first two in a dated entry of `design-blueprint-and-checks.md` with the numbers of design 5, 7 and 8.
-  Verify: `grep -n "mean surface\|room" rebuild/README.md docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md` finds both in each.
+  Verify: `grep -n "mean surface\|room" rebuild/README.md docs/arcs/closed/2026-12-29-agent-rebuild/design-blueprint-and-checks.md` finds both in each.
 - [x] 1.15 Run what was touched, commit, and report that group 2 is for `modeller`.
   Verify: `nix develop --command uv run pytest -k rebuild` passes, `nix develop --command pyright` and `nix develop --command ruff check src rebuild tests` are clean, and `git status --short` is empty.
 
@@ -143,7 +143,7 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py tests/test_rebuild_thin.py` and `openspec validate rebuild-nave --strict` pass, and the entry quotes the values of 10.1 and 10.2.
 - [x] 10.4 Let the test of the real church in `tests/test_rebuild_church.py` ask for both regions as well: every entry with as many things as places, a material for every part, at most 1.4 million and 600,000 triangles, and at most 3.2 million for the whole church.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_assembly.py` passes. The test fails while one drain pipe is left out, and while the limit of the nave is 1,000.
-- [x] 10.5 Write what `modeller` decided into `docs/arcs/open/agent-rebuild/`, in a document named by its day and `-nave.md`, like that of the front: invented, in doubt, decided, for both regions.
+- [x] 10.5 Write what `modeller` decided into `docs/arcs/closed/2026-12-29-agent-rebuild/`, in a document named by its day and `-nave.md`, like that of the front: invented, in doubt, decided, for both regions.
   Verify: every entry of both regions that `parts.toml` calls *invented* or *partly seen* is in it, and `node scripts/check-arc-status.mjs` passes.
 - [x] 10.6 Make the review page with `--since`, from the list that the user approved last. It is not published.
   Verify: `git show dfee269:rebuild/church/parts.toml > out/parts-before.toml` and `nix develop --command uv run python -m rebuild page --since out/parts-before.toml` write it, and its step `Changes` has a card for each new or corrected entry. Look at it at the width of a phone: no picture is empty, cut off or older than the church.
@@ -158,4 +158,4 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 - If the towers have not landed when group 7 is done, the parent decides whether 9.2 starts first. Group 8 comes before group 10 in any case.
 - Before the worktree is returned, the parent copies `film/`, `rounds/`, `outlines/`, `samples/`, `pictures/`, `page/`, `church.blend`, `church.json`, `church.npz` and `checks.json` of the output folder to `out/church/` of the main checkout.
 - The parent merges without asking once all checks on GitHub are green, as `arc.md` says.
-- The archive step notes in `docs/arcs/open/agent-rebuild/arc.md` that nave and rear wing are built.
+- The archive step notes in `docs/arcs/closed/2026-12-29-agent-rebuild/arc.md` that nave and rear wing are built.

@@ -11,7 +11,7 @@ The rebuilt church is still rough grey shapes. This change makes the materials i
 - That try read the repairs from picture files, and the build refuses every picture, so that nothing of the scan can end up in the church.
 - Entry 13 of the parts list calls the leaves of the main door invented, but the scan shows them.
 
-The look was settled in `docs/arcs/open/agent-rebuild/design-look.md`.
+The look was settled in `docs/arcs/closed/2026-12-29-agent-rebuild/design-look.md`.
 
 ## Proposal
 

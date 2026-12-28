@@ -29,7 +29,7 @@ Baseline: the branch starts at `580fef1` with the finished church, and there are
   Verify: `nix develop --command uv run python -m rebuild film --light afternoon` draws them. In *main*, *straight-on* and *door* the mean of each square of 10 pixels on the church lies within 3 of 255 of the picture in `out/church/surroundings/g6/`. The report says for each of the nine in one sentence what is still weak.
 - [x] 2.4 Draw all nine large in the afternoon, and look at each.
   Verify: `nix develop --command uv run python -m rebuild film --light afternoon --large` writes nine pictures of 3840 by 2160 in `out/church/film/`, and the report has their paths and how long they took.
-- [x] 2.5 Write into `docs/arcs/open/agent-rebuild/design-look.md`, dated: the floor, the four suns, both cameras and the four colours, with what lost and why. Say at each point of "For the final look" how it ended, and correct the tables and sentences there that no longer hold. Commit.
+- [x] 2.5 Write into `docs/arcs/closed/2026-12-29-agent-rebuild/design-look.md`, dated: the floor, the four suns, both cameras and the four colours, with what lost and why. Say at each point of "For the final look" how it ended, and correct the tables and sentences there that no longer hold. Commit.
   Verify: `node scripts/check-arc-status.mjs` passes, `git diff --stat origin/main -- src pyproject.toml uv.lock` prints nothing, and `git status --short` is empty.
 
 ## Workflow follow-up

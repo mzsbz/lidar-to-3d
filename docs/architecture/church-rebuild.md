@@ -1,6 +1,8 @@
-# Map: rebuilding the church
+# Architecture: the rebuilt church
 
-The structure of the arc, agreed with the user on 2026-12-25. It rests on [the tower test](2026-12-25-tower-test.md) and on renders of today's model of the whole church. The reasons for the approach are in [exploration.md](exploration.md).
+How the rebuild is put together: its parts, who owns what, and the decisions behind it. It was the map of the arc `agent-rebuild`, closed on 2026-12-29 with every step built, and is kept as it was agreed. It holds for the branch `rebuild` only, because `main` does not have the rebuild. The rules of the checks and of the look are in the design documents next to [the arc's record](../arcs/closed/2026-12-29-agent-rebuild/arc.md).
+
+It was agreed with the user on 2026-12-25. It rests on [the tower test](../arcs/closed/2026-12-29-agent-rebuild/2026-12-25-tower-test.md) and on renders of today's model of the whole church. The reasons for the approach are in [exploration.md](../arcs/closed/2026-12-29-agent-rebuild/exploration.md).
 
 **Goal:** the whole church as a clean, cinematic Blender asset, built anew by an agent, with the scan as its blueprint.
 
@@ -58,7 +60,7 @@ Every step after the skeleton is one change or a few. If each building step take
 
 ## Decisions
 
-1. **The pipeline stays as it is.** The rebuild is a separate step that reads the pipeline's files. The `lidar-to-3d` command does not run it, and [scan-to-model.md](../../../architecture/scan-to-model.md) stays true: no stage adds geometry, and none requires a GPU.
+1. **The pipeline stays as it is.** The rebuild is a separate step that reads the pipeline's files. The `lidar-to-3d` command does not run it, and [scan-to-model.md](scan-to-model.md) stays true: no stage adds geometry, and none requires a GPU.
 2. **The code lives in a folder of its own, `rebuild/`, outside the installed package.** The blueprint and the checks are ordinary tested code. The church's own scripts are in `rebuild/church/`. The skeleton extends the lint, type and test checks to this folder. Large files stay in `out/`, which git ignores.
 3. **Blender runs headless, through `blender.py`**, with the flags `openspec/config.yaml` requires. There is no live session driven over MCP.
 4. **The scripts are the source.** One command builds the church file from nothing, and twice in a row gives the same parts and triangles. Nothing is corrected by hand in the `.blend`, because the next build would lose it. Blender files and renders are kept as well.

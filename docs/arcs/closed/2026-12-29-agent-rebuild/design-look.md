@@ -1,6 +1,6 @@
 # Design: look
 
-How the rebuilt church looks: its materials, the worn condition of its walls, the light and the cameras. Settled with the user on 2026-12-26. How the code does it belongs to the changes that build it. The structure is in [map.md](map.md).
+How the rebuilt church looks: its materials, the worn condition of its walls, the light and the cameras. Settled with the user on 2026-12-26. How the code does it belongs to the changes that build it. The structure is in [map.md](../../../architecture/church-rebuild.md).
 
 It rests on quick studies: the rough church in plain colours with the trial tower on both sides, in three kinds of light and from six cameras, and one piece of the right nave wall, about 5 by 4.6 m, copied in a new material. They are in `out/look-sitting/` on the user's computer, which Git ignores.
 
@@ -163,7 +163,7 @@ And these are left to the regions:
 
 ## Around the church
 
-**2026-12-28: the ground ends where the scan ends,** with a clean edge, and nothing is made up beyond it. The user decided it, and that there are no trees. The [map](map.md#amendments) has the words.
+**2026-12-28: the ground ends where the scan ends,** with a clean edge, and nothing is made up beyond it. The user decided it, and that there are no trees. The [map](../../../architecture/church-rebuild.md#amendments) has the words.
 
 **The film pictures stand on a light neutral floor** that lies below the ground's side and fades into the horizon between 30 and 110 m from the middle. Without one the church floats and throws no shadow; a dark one is a black plain in the afternoon. The camera sees 205, 203, 200 of 255. The church gets back only as much light as from paving, 124, 117, 113, so that its shaded parts do not get brighter. The numbers are in `building.toml`.
 

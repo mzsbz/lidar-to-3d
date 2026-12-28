@@ -8,7 +8,10 @@ lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX,
 
 ## Next up
 
-**First: the agent-rebuild arc**, which the user is working on. Its next step is in [its record](arcs/open/agent-rebuild/arc.md#next-step).
+**This is the branch `rebuild`.** It holds the finished rebuild of the church, an experiment that is not on `main`. Nothing is planned for it. Its open problems are the issues with the label `rebuild`, and its structure is in [church-rebuild.md](architecture/church-rebuild.md).
+
+- **A change to the rebuild** is cut from `rebuild` and its pull request goes to `rebuild`. `node scripts/change.mjs` knows only `main`, so lease the worktree with `treehouse get --lease --base rebuild -b change/<name>` and open the pull request with `gh pr create --base rebuild`.
+- **A change to the program** goes to `main` first. Then merge `main` into `rebuild`. The commit that took the rebuild out of `main` has to be merged with `git merge -s ours`, before anything newer. An ordinary merge of it would delete the rebuild here too.
 
 Work on the program itself stopped on 2026-12-24 with release 0.1.0, and none of the issues below has been started. Proposed order, not confirmed by the user:
 
@@ -23,9 +26,7 @@ A new release is due when something changes that users notice, with `/release`. 
 
 One table row per directory under `docs/arcs/open/`: Arc | Status (exploring, mapped, filling or parked) | link to its `arc.md`.
 
-| Arc | Status | Record |
-| --- | --- | --- |
-| Agent rebuild: an agent rebuilds a scanned building as a clean asset, with the scan as blueprint | filling | [arc.md](arcs/open/agent-rebuild/arc.md) |
+None at the moment.
 
 ## Directory conventions
 

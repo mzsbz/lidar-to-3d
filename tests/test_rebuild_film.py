@@ -42,7 +42,7 @@ def without_film(folder: Path) -> Building:
 
 
 def test_the_nine_cameras_of_the_church() -> None:
-    """As docs/arcs/open/agent-rebuild/design-look.md has them."""
+    """As docs/arcs/closed/2026-12-29-agent-rebuild/design-look.md has them."""
     size = (1920, 1080)
     mirrored = (-1, -0.42)
 

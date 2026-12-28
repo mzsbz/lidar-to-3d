@@ -1,10 +1,10 @@
 # Design: blueprint and checks
 
-The rules of the blueprint, the parts list, the checks and the page on which the user reviews them. Settled with the user on 2026-12-25. How the code does it belongs to the change that builds it. The structure is in [map.md](map.md).
+The rules of the blueprint, the parts list, the checks and the page on which the user reviews them. Settled with the user on 2026-12-25. How the code does it belongs to the change that builds it. The structure is in [map.md](../../../architecture/church-rebuild.md).
 
 ## Where the church stands
 
-**Height zero is the forecourt at the foot of the steps**, not the platform in front of the door. The map puts the origin on the ground, and the tower of the trial stood at the same height. The rest of the frame is in [map.md](map.md#kinds-of-thing).
+**Height zero is the forecourt at the foot of the steps**, not the platform in front of the door. The map puts the origin on the ground, and the tower of the trial stood at the same height. The rest of the frame is in [map.md](../../../architecture/church-rebuild.md#kinds-of-thing).
 
 ## The parts list
 

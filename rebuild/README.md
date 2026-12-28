@@ -1,6 +1,6 @@
 # Rebuilding a church from its scan
 
-This folder is for developers of the project. It is no part of the program `lidar-to-3d` and is not in its wheel. It turns a laser scan into a clean church that is modelled again in Blender scripts, and compares the result with the scan. Why it works this way is in `docs/arcs/open/agent-rebuild/`.
+This folder is for developers of the project. It is no part of the program `lidar-to-3d` and is not in its wheel. It turns a laser scan into a clean church that is modelled again in Blender scripts, and compares the result with the scan. Why it works this way is in `docs/arcs/closed/2026-12-29-agent-rebuild/`.
 
 ## Commands
 

@@ -8,7 +8,7 @@ The church can't be rebuilt in Blender yet, because the groundwork is missing: o
 
 The tools of the tower test live in `out/tower-test/`, which git ignores. They only know one tower. Their distance check missed a lightning conductor that was left out and a ledge about 13 cm too high near the wall, both of which the user saw at once.
 
-The structure is in `docs/arcs/open/agent-rebuild/map.md`, the rules are in `design-blueprint-and-checks.md` next to it.
+The structure is in `docs/architecture/church-rebuild.md`, the rules are in `design-blueprint-and-checks.md` next to it.
 
 ## Proposal
 
