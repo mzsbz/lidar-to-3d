@@ -39,7 +39,7 @@ None.
 ## Impact
 
 - **Code:** `rebuild/church/regions/nave.py` and `rear_wing.py` with new folders `rebuild/church/nave/` and `rebuild/church/rear_wing/`; the numbers of these two regions in `rebuild/church/volumes.py`; `rebuild/church/kit/roofs.py` and a new file for low walls; `rebuild/surface.py`, `checks.py`, `thin.py`, `assembly.py`, `building.py`, `page.py`.
-- **Data:** new files in `rebuild/church/outlines/`; corrected places and notes, and new entries **from 260 on**, in `parts.toml`; reasons in `reasons.toml`; cameras and rooms in `building.toml`.
+- **Data:** new files in `rebuild/church/outlines/`; corrected places and notes, and new entries **from 224 on**, in `parts.toml`; reasons in `reasons.toml`; cameras and rooms in `building.toml`.
 - **Shared with `rebuild-towers`:** who owns what is in design 3. Both changes add to `rebuild-checks` and `rebuild-kit`, and never to the same requirement.
 - **Documents:** `map.md`, `arc.md`, `design-look.md`, `design-blueprint-and-checks.md`, `rebuild/README.md`, and a new dated document on the nave and the rear wing in the arc's folder.
 - **Dependencies:** none. Nothing needs a GPU, and no model's API is called.

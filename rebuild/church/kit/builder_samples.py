@@ -357,6 +357,31 @@ def cornice(stage: Any) -> None:
     stage.add(top, "Top of the cornice")
 
 
+def crumbled_cornice(stage: Any) -> None:
+    """A piece of the same one from above, where some of its lime has come off.
+
+    The scan shows the shallow place, where the white layer on top of the lip is gone. The deep one
+    beside it is invented: no edge of this church is broken like that where the scan sees it.
+    """
+    start, end, front, foot = 8.9, 10.4, -0.187, 10.973
+    # Each ends a little earlier than the one below it, so that no two ends lie in one plane.
+    body = extruded("Tower", rectangle(start + 0.002, front, end - 0.002, 0.9), Axis.Z, 10.7, 11.45)
+    stage.add(made(body, kit.Material.WHITE_PLASTER), "Wall of a tower")
+    path = [(start, front, foot), (end, front, foot)]
+    layer = (0.450, 0.484), (0.438, 0.487), (0.370, 0.490), (0.350, 0.475), (0.0, 0.475)
+    places = [
+        builders.Broken(at=9.65 - start, length=0.12, depth=0.05, high=0.012),
+        builders.Broken(at=10.02 - start, length=0.30, depth=0.045),
+    ]
+    thing = builders.moulding(
+        [*_CORNICE[:-1], *layer], path, kit.Material.WHITE_PLASTER, broken=places, seed=3
+    )
+    stage.add(thing, "Crumbled cornice")
+    path = [(start + 0.004, front, foot), (end - 0.004, front, foot)]
+    top = ((0.0, 0.46), (0.386, 0.46), (0.386, 0.489), (0.380, 0.492), (0.0, 0.517))
+    stage.add(builders.moulding(top, path, kit.Material.CEMENT), "Mortar on the crumbled cornice")
+
+
 def roof(stage: Any) -> None:
     """A piece of the nave roof with its ridge. The right slope is a little steeper there."""
     start, end = 12.98, 14.81

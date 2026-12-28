@@ -60,7 +60,7 @@ The new rule: **one `modeller` for each change, and two changes at a time if the
 | File | Owner | This change |
 | --- | --- | --- |
 | `volumes.py` | towers: everything of `Tower` and the front. This change: the names `NAVE_*`, `WING_*`, `RIDGE`, the rough shapes and zones of the two regions | reads the towers' numbers, never changes one. A needed change is reported to the parent |
-| `parts.toml` | each its own entries. New numbers: towers from 216, this change **from 260** | keeps to the blocks of nave and rear wing. New entries stand at the end of its own blocks. The numbers must not have gaps, so 216 to 259 stand under `retired` until the merge, which closes the gap (task 8.1) |
+| `parts.toml` | each its own entries. New numbers: towers from 216, this change **from 224**, which were 260 and up until the merge | keeps to the blocks of nave and rear wing. New entries stand at the end of its own blocks. The numbers must not have gaps, so 216 to 259 stood under `retired` until the merge closed the gap (task 8.1). Since then only 201 is there, which the towers took off the list |
 | `kit/` | towers: mouldings, round windows. This change: `roofs.py` and new files | a change of any other kit file is reported first |
 | `checks.py`, `surface.py`, `thin.py`, `page.py` | this change, from now on | the towers have finished their part of the tools. Their group 8 may change limits |
 | `reasons.toml`, `rebuild/README.md`, `design-look.md`, `design-blueprint-and-checks.md` | both, by adding | adds blocks or sections of its own and does not rewrite others |
@@ -124,7 +124,7 @@ Measured at the scan. The towers' numbers are only read.
 | Low roofs at the upper walls | measured in group 2 | mortar strips |
 | Paving at the left rear door | in the section at y 27.0 it rises from z 1.38 at x -12 over 1.46 to 1.49 at x -11.4 to 1.555 at x -10.92, and to 1.57 at the leaves (x -10.63), whose foot is at z 1.585 | belongs to the surroundings: the rough path (172) lies about 10 cm too low there and leaves a black gap below the leaves. It has to rise to them |
 | Paving at the right rear door | in the section at y 26.9 it lies at z 1.38 from the leaves (x 10.62) to x 10.9, and falls over 1.33 at x 11.1 and 1.27 at x 11.5 to 1.17 at x 12. The leaves end at z 1.385 | belongs to the surroundings, as on the left: the rough ground begins only at x 10.8 and lies 10 cm too low there, which leaves a black gap below these leaves too |
-| Paving at the other side doors | left front z 1.217 to 1.28 before the step (268, foot at z 1.15). Right front, y 8.3: z 1.21 to 1.23 from x 10.6 to 11.97 | the surroundings meet these heights |
+| Paving at the other side doors | left front z 1.217 to 1.28 before the step (232, foot at z 1.15). Right front, y 8.3: z 1.21 to 1.23 from x 10.6 to 11.97 | the surroundings meet these heights |
 | Ledge behind the cover of the curved gable (33) | in *belfry* the scan shows it shaded, with a light edge. The front built it clean and light | belongs to the front, whose region this change does not touch. For a later step, when the user has judged the front |
 
 **Entry 30** fails today at its hidden back, with the reason that the nave's roof is missing. With a trial roof between the towers 170 of its 291 squares were still more than 3 cm off, so the failure will probably stay. Then its reason is written new, after a look at a section. The same holds for any other reason that names the nave.

@@ -7,7 +7,7 @@ amendments: 1
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front is the first region modelled with it. The towers, the nave, the rear wing and the surroundings are still rough shapes.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The nave, the rear wing and the surroundings are still rough shapes.
 
 ## What the user decided
 
@@ -59,6 +59,10 @@ The same day, with the kit:
 
 - What was invented on it, what stayed in doubt and what was decided in the user's place is listed in [2026-12-27-front.md](2026-12-27-front.md).
 
+The same day, with the towers:
+
+- Nobody asked the user anything. What was invented, in doubt and decided in their place is listed in [2026-12-27-towers.md](2026-12-27-towers.md).
+
 The same day, with the plan of the nave:
 
 - Nave and rear wing are built at the same time as the towers, by a second `modeller`, and before the user judges front and towers. This is the first [amendment of the map](map.md#amendments).
@@ -76,8 +80,8 @@ The same day, with the plan of the nave:
 - [x] Design sitting on the look: [design-look.md](design-look.md)
 - [x] Kit: outlines of marks, 20 materials, six builders, samples, and film pictures in two lights (`rebuild-kit`, #54). The user approved it on 2026-12-26
 - [x] Front (`rebuild-front`, #56): 36 entries of the list, 454,386 triangles. The check ends without an open failure; ten hidden thin surfaces fail with a written reason. The user has not seen it yet. The list now has 215 entries, 192 to build and 23 left out: 14 and 37 turned out to be no things, and 215, the foot of the gable, is new
-- [ ] Towers, the next step
-- [ ] Front and towers, judged by the user, with the choice between 3700, 4300 and 5000 K for the afternoon light
+- [x] Towers (`rebuild-towers`, #58): 518,346 triangles, and 974,770 in the whole church. The check ends without an open failure; 17 things and 25 thin surfaces of the towers fail with a written reason. The questions about 50, 67, 72 and 215 are settled. The user has not judged them yet. The list now has 222 entries, 197 to build and 25 left out
+- [ ] Front and towers, judged by the user, the next step, with the choice between 3700, 4300 and 5000 K for the afternoon light
 - [ ] Nave
 - [ ] Rear wing
 - [ ] Surroundings
@@ -85,18 +89,23 @@ The same day, with the plan of the nave:
 
 ## Next step
 
-**The towers** (`rebuild-towers`), built with the kit and from the shared measures in `volumes.py`, which the front has corrected and completed. Then the user judges front and towers together, before the rest is built. What they have to see and decide:
+**The user judges front and towers together**, before the rest is built. Both are modelled, and the user has not judged either yet. What they have to see and decide:
 
+- **Front and towers themselves**, in the film pictures, beside the scan. Nave, rear wing and ground are still rough shapes in them.
 - **The warmth of the afternoon:** the pictures at 3700, 4300 and 5000 K are drawn again with finished towers. 4300 K is the recommendation, and 3700 K stays recorded until they choose. The values are in [design-look.md](design-look.md#the-warmth-of-the-afternoon).
-- **The changed parts list:** entries 14 and 37 are left out and 215 is new. The page is made with `--since`, so that they see these and all corrected entries as cards.
+- **The changed parts list:** the page is made with `--since`, so that they see every new, removed or corrected entry of the front and the towers as a card. Among them are six added clamps (211) instead of the about sixteen that they had agreed to.
 
-What the kit leaves to the towers is in [design-look.md](design-look.md#the-kit-is-approved). The limits of the checks were looked at again with the front, and they stay.
+What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers, and they stay.
 
-How the tools are used is in [rebuild/README.md](../../../../rebuild/README.md), and their rules are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md). The close views of the scan do not show very thin things, such as a lightning conductor; until #50 is done, look for those in sections, which hold the scan's own points.
+How the tools are used is in [rebuild/README.md](../../../../rebuild/README.md), and their rules are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md). The scan's mesh does not have very thin things, such as a lightning conductor; `view --points` draws the scan's own points, which show them.
 
-To settle when the towers are built:
+Settled with the towers:
 
-- **Entry 72**, "Bent wires on the bell beams", may be bent sheets or boards. The scan's points show surfaces 15 to 30 cm wide there. The rear yoke of the right tower (67) may be one of them.
-- **The colour of the foot of the gable (215)**, white or light blue. It is the same band as entry 50 on the towers.
+- **The foot of the bell chambers (50) and of the curved gable (215)** is light blue, with a white upper edge.
+- **Entry 72** is boards and squared timbers that lie loose on the bell beams, no wires.
+- **The rear yoke of the right tower (67)** exists, and is not one of them.
 
-To look at again when the nave is built: the reason for the back of the gable (30) in `reasons.toml`, because most of its failing squares follow the roof of the nave.
+To look at again when the nave is built, all in `reasons.toml`:
+
+- **The back of the gable (30):** most of its failing squares follow the roof of the nave.
+- **The conductors and their clamps (73, 74, 75):** beside the shafts they touch the side walls of the nave, which are still rough boxes. The reason for 75, and the one for 73 facing right, go when the nave is merged. The reasons for the distance of 73 and 74 name the same wall as one of two causes.

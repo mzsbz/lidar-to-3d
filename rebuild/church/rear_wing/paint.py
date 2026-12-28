@@ -1,7 +1,7 @@
 """What lies on the walls of the rear wing: their tones, their scored lines, and what was traced
 from the scan. Runs in Blender only.
 
-Entries 159 to 161, 204, 214 and 266 of the parts list, and the marks that belong to the walls (119
+Entries 159 to 161, 204, 214 and 230 of the parts list, and the marks that belong to the walls (119
 to 121) and to the frames of the windows (128).
 """
 

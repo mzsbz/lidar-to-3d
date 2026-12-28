@@ -1,6 +1,6 @@
 """The mouldings, cornices and low walls of the rear wing, low and high. Runs in Blender only.
 
-Entries 123 to 127, 144 to 147, 154, 155 and 267 of the parts list. On the back wall the low cornice
+Entries 123 to 127, 144 to 147, 154, 155 and 231 of the parts list. On the back wall the low cornice
 rises with the roofs, and the upper one runs around it level.
 """
 
@@ -98,7 +98,7 @@ def _low(site: Site, side: Side, own: ModuleType, sign: int) -> None:
     thing = coated(shape, 4, (_WHITE, 0), above=_CEMENT)
     by_height(thing, dirt.END_BLOCK, np.array([1.6, 1.0, 1.0, 1.6]), flat)
     name = f"Block at the upper end of the low back wall, {side}"
-    site.add(thing, name, entry=267, seen="seen")
+    site.add(thing, name, entry=231, seen="seen")
     wall = min(float(own.UPPER_FACE.at(47.5, z)) for z in (8.4, 8.8, 9.2))
     first, last = sorted((sign * (wall - _INTO_WALL), inner + sign * _INTO_WALL))
     plan = first, own.END_BLOCK[1] + _INTO_WALL, last, face - 0.015

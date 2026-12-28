@@ -2,7 +2,7 @@
 front ones, the hasp of the left rear one, and the step below the left front one. Runs in Blender
 only.
 
-Entries 96 to 100 and 268 of the parts list. No jamb is upright, and no two leaves hang alike: each
+Entries 96 to 100 and 232 of the parts list. No jamb is upright, and no two leaves hang alike: each
 stands a little askew, up to 4 cm, so each has its own measures in `left_openings.py` and
 `right_openings.py`.
 
@@ -284,7 +284,7 @@ def step(site: Site, side: Side, it: Door, own: Doorstep) -> Any:
     ]
     shape = joined("Step", [body("Slab", slab), body("Base", base), body("Joint", joint)])
     thing = made(shape, Material.RED_PLASTER, place.spot, cell=_CELL)
-    site.add(thing, f"Step below the {it.name} side door, {side}", entry=268, seen="seen")
+    site.add(thing, f"Step below the {it.name} side door, {side}", entry=232, seen="seen")
     return thing
 
 

@@ -14,6 +14,7 @@ class Material(StrEnum):
     RED_PLASTER = "red plaster"
     WHITE_PLASTER = "white plaster"
     BLUE_PLASTER = "blue plaster"
+    LIGHT_BLUE_PLASTER = "light blue plaster"
     CREAM_PLASTER = "cream plaster"
     CEMENT = "cement"
     SANDSTONE = "sandstone"

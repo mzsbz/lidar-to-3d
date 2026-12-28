@@ -129,6 +129,30 @@ Tried while planning, on the scan's points of the spires against eight planes, w
 - **On the finished front** it finds one of 62 things, the left leaf of the main door with 1.35 cm. The leaf stood open and is built closed, so entry 13 has a reason. The next highest are the loose edge of the gable's moulding (32) with 0.71 cm and the plate with the year (17) with 0.69 cm. Nine things have too few points: the three spouts, the five hooks and one crack.
 - **What has hardly any points of its own**, such as a lightning conductor, is still found only by the parts list.
 
+**2026-12-27, after the towers were built: the limits stay.** The plan of the towers allowed a change only if a correct surface failed a limit, or if one of five faults that were built in on purpose passed the check. No fault passed. Correct surfaces do fail, but no looser limit would let them through and still find a fault, so they have written reasons.
+
+The full check of the church with front and towers took 11 min 40 s without pictures and 6.4 GB of memory, while other programs ran beside it. The limits are 15 minutes and 10 GB. One build took 108 s, more than the 90 s that the plan allows. Almost half of it went into working out the same corners of the towers again for every column of stones. Now each is worked out once, a build takes 62 s, and the church is the same to the last number.
+
+| Region | Median | Within 2 cm |
+| --- | --- | --- |
+| Towers, 15,485,772 points (limits: 1 cm, 85 %) | 0.07 cm | 96.3 % |
+| Front, 6,300,280 points | 0.10 cm | 97.1 % |
+| Nave, rear wing and surroundings, still rough and not judged | 2.39, 1.70 and 1.28 cm | 41, 55 and 66 % |
+
+| Fault built in | What failed, and what the region says |
+| --- | --- |
+| The right tower with the measures of the left one, moved to its axis and 25 cm lower | The region: 62.1 % within 2 cm, though its median of 0.21 cm passes. Also 41 things, among them the shaft with 7.29 cm and the spire with 1.50 cm |
+| The left spire turned by 22.5 degrees | The left spire (61): median 2.64 cm. Its front as a thin surface: 24 of 43 squares. The region still had 96.1 % |
+| The right spire 10 cm too low, with ball and rod | The right spire (61) with 2.48 cm and its ball (62) with 2.81 cm. Entries 61, 62 and 63 on the list: 12 to 14 cm too low. The region still had 95.9 % |
+| The left conductor left out | Entry 73: nothing at any of its four places. No distance failed, and the region still had 96.2 % |
+| The rear bell of the right tower left out | Entry 65: nothing at one of two places. Also the wood above it (68) with 6.03 cm, because the points of the bell then count for it. The region still had 96.3 % |
+
+- **The limit for each thing earns its place.** Only it and one thin surface find the turned spire. The parts list does not, because the spire is where it should be. On the finished church the two spires have 0.31 and 0.27 cm, so the limit of 1 cm lies well between right and wrong.
+- **What is thin is found by the parts list alone**, as the missing conductor shows.
+- **Of 124 judged things of the towers 17 fail, each with a reason.** These are the conductors and their clamps (73 to 75), beams and posts that only points from the air show (216, 218), one corner of stones (51), a clapper beside a second lump (66) and a vane that turned between the scans (222). The three clamps fail only until the nave stands. The ten worst have medians from 9.96 down to 3.00 cm.
+- **Of 152 judged thin surfaces of the towers 25 fail, each with a reason.** They are hidden edges inside the masonry, or places that only points from the air show. Those lie 4 to 14 cm too far back at both towers. Nineteen sections through the failing places agree with the reasons.
+- **The closest that pass:** the opening of the right bell chamber towards the nave (52) with a median of 0.995 cm, the board on the roof (221) and the left vane (222) with 0.95 cm. Of the thin surfaces the backs of the drums (58) with 52 of 105 squares off. All of them are places where points from the air count.
+
 **2026-12-27, from planning the nave and making its tools: a mean surface for tiles, closed rooms, and a quicker search.** No limit changed.
 
 *Roofs are measured at the mean surface of their tiles.* The wave of a tile is 4.7 cm high and invented, because the scan shows none. Tried on the scan's points with the measured heights of the roofs:

@@ -48,6 +48,7 @@ def test_materials_of_the_kit() -> None:
         "red plaster",
         "white plaster",
         "blue plaster",
+        "light blue plaster",
         "cream plaster",
         "cement",
         "sandstone",

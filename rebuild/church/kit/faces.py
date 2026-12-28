@@ -5,6 +5,7 @@ The numbers of a wall stay with its region, such as those in `front/faces.py`.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cached_property
 
 import numpy as np
 
@@ -24,14 +25,19 @@ class Face:
 
     def at(self, x: np.ndarray | float, z: np.ndarray | float) -> np.ndarray:
         """Where the face lies along y, in metres."""
-        rows = np.array(self.rows[::-1], float) / 1000
-        high, wide = rows.shape
-        beyond = np.pad(rows, 1, mode="reflect", reflect_type="odd")
+        beyond = self._beyond
+        high, wide = len(self.rows), len(self.rows[0])
         column, u = _between((np.asarray(x) - self.left) / self.step[0], wide)
         row, v = _between((np.asarray(z) - self.foot) / self.step[1], high)
         along, up = _weights(u), _weights(v)
         parts = [along[i] * up[j] * beyond[row + j, column + i] for i in range(4) for j in range(4)]
         return np.sum(parts, axis=0)
+
+    @cached_property
+    def _beyond(self) -> np.ndarray:
+        """The rows in metres, from the lowest, with one more place on every side."""
+        rows = np.array(self.rows[::-1], float) / 1000
+        return np.pad(rows, 1, mode="reflect", reflect_type="odd")
 
 
 def curve(at: np.ndarray, places: np.ndarray, values: np.ndarray) -> np.ndarray:

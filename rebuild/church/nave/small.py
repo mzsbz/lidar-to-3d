@@ -1,7 +1,7 @@
 """The small things on the long walls of the nave: the round mouths at the foot, bent irons and
 nails, the hooks on the frames of the windows, and a loop of wire. Runs in Blender only.
 
-Entries 87, 90, 117 and 260 to 262 of the parts list. The scan has a few points of each. Guessed
+Entries 87, 90, 117 and 224 to 226 of the parts list. The scan has a few points of each. Guessed
 are how the hooks are bent, the upper half of the slope of earth in the mouths, and the nail that
 holds the wire.
 """
@@ -99,7 +99,7 @@ def wire(site: Site, side: Side, face: Face, ways: Sequence[Way], nail: Way, thi
     first, *others = (
         _on_the_wall("Wire", side, face, way, thick, Material.PAINTED_WOOD) for way in ways
     )
-    site.add(first, f"Loop of wire on the nave, {side}", entry=262, seen="seen")
+    site.add(first, f"Loop of wire on the nave, {side}", entry=226, seen="seen")
     for i, thing in enumerate(others, 2):
         site.add(thing, f"Loop of wire on the nave, {side}, part {i}", parent=first)
     held = _on_the_wall("Nail", side, face, nail, thick, Material.RUSTY_METAL)
@@ -127,4 +127,4 @@ def hooks(
         lifted = Shape(shape.name, shape.vertices + np.array([0, -out, z]), shape.faces)
         thing = made(lifted, Material.RUSTY_METAL, place.spot)
         name = f"Hook {i} beside the windows of the nave, {side}"
-        site.add(thing, name, entry=260, seen="partly seen")
+        site.add(thing, name, entry=224, seen="partly seen")

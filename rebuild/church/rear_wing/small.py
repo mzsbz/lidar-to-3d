@@ -1,10 +1,10 @@
 """The small irons of the rear wing, with insulators and wires. Runs in Blender only.
 
-Entries 158, 264 and 265 of the parts list.
+Entries 158, 228 and 229 of the parts list.
 
-- The irons for a cable on the back wall (264): some 500 points, enough for where they are and how
+- The irons for a cable on the back wall (228): some 500 points, enough for where they are and how
   far they reach. What the thing at the end of the upper iron is, is a guess: a small insulator.
-- Four insulators around the round window (265). Three are white bells, whose dark lower rim the
+- Four insulators around the round window (229). Three are white bells, whose dark lower rim the
   scanner on the ground saw well, on irons that bend down and into the wall. The fourth hangs
   lower, is darker, and has black points all around it in a ring of 15 cm: a coil of cable, I
   think. A loose end of wire hangs below it.
@@ -107,9 +107,9 @@ def build(site: Site, face: Face) -> None:
 
 def _cable_irons(site: Site, face: Face) -> None:
     first = _rusty(_on_the_wall("Iron", face, _UPPER, _IRON, 10))
-    site.add(first, "Upper iron for cables on the back wall", entry=264, seen="partly seen")
+    site.add(first, "Upper iron for cables on the back wall", entry=228, seen="partly seen")
     second = _rusty(_on_the_wall("Iron", face, _LOWER, _IRON, 10))
-    site.add(second, "Lower iron for cables on the back wall", entry=264, seen="partly seen")
+    site.add(second, "Lower iron for cables on the back wall", entry=228, seen="partly seen")
     x, out, up = _INSULATOR
     shape = _turned("Insulator", (x, float(face.at(x, up)) + out, up), _SPOOL)
     thing = made(shape, Material.BARE_METAL)
@@ -127,7 +127,7 @@ def _around_the_window(site: Site, face: Face) -> None:
         way = ((x, _IN_WALL, low), (x, out - 0.02, low - 0.003), (x, out, low + 0.012),
                (x, out, up + 0.03 * size))  # fmt: skip
         iron = _rusty(_on_the_wall("Iron", face, way, _PIN, 8))
-        site.add(iron, f"Iron at the round window, {name}", entry=265, seen="partly seen")
+        site.add(iron, f"Iron at the round window, {name}", entry=229, seen="partly seen")
         irons[name] = iron
         wide = [(high * size, radius * size) for high, radius in _BELL]
         shape = _turned("Insulator", (x, float(face.at(x, up)) + out, up), wide, lean)

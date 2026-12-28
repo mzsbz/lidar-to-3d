@@ -80,4 +80,4 @@ def _right(site: Site, own: Any) -> None:
     side = Side.RIGHT
     small.mouths(site, side, right.BAND, own.MOUTHS)
     small.irons(site, side, right.FACE, own.IRONS, own.IRON)
-    small.nails(site, side, right.FACE, own.NAILS, own.NAIL, 261)
+    small.nails(site, side, right.FACE, own.NAILS, own.NAIL, 225)

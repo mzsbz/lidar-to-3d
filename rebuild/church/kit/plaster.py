@@ -16,12 +16,15 @@ Writing has to be an area to be painted like this. As a line it gets the materia
 Paint mostly fades from one tone into the next without any border. That is no outline: `tint` lays
 such tones over a wall, as spots that run into each other.
 
+Dirt that gathers in corners has no border either. `wear.soil` lays it on, and here it becomes a
+film in soft patches.
+
 Everything smaller is invented here: grain, brush marks, small lumps and the way an edge frays. All
 patterns come from the place in the world, so they run on from one part to the next.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import Any
 
@@ -52,6 +55,7 @@ class Paint:
     dust: Colour  # washed out, under a dusty film
     traces: Colour  # what the mortar of a repair took from the paint
     dirt: Colour  # what water carried down
+    film: Colour  # the same where it is thin
     slurry: Colour  # thin cement that ran down over it
     lime: Colour  # crumbs of white lime that stick to it
     line: Colour  # how much light a scored line leaves
@@ -78,6 +82,7 @@ RED = Paint(
     dust=srgb(177, 157, 149),
     traces=srgb(166, 143, 133),
     dirt=srgb(74, 58, 50),
+    film=srgb(127, 113, 106),
     slurry=srgb(160, 145, 137),
     lime=srgb(222, 215, 203),
     line=srgb(166, 136, 128),
@@ -103,6 +108,7 @@ WHITE = Paint(
     dust=srgb(214, 211, 202),
     traces=srgb(198, 194, 186),
     dirt=srgb(92, 82, 68),
+    film=srgb(160, 155, 144),
     slurry=srgb(205, 203, 193),
     lime=srgb(241, 239, 234),
     line=srgb(211, 209, 204),
@@ -117,7 +123,8 @@ WHITE = Paint(
 # In the shade of the large cornice the blue field has 0.28, 0.27 and 0.50 times the red, green and
 # blue light of the white one beside it. In the sun the towers allow no more than 0.42, 0.48, 0.74,
 # and there the hue is the same on both of them. The dark run at x 2.44 leaves 0.73, 0.73 and
-# 0.82 times the light beside it, so dirt on this paint looks violet.
+# 0.82 times the light beside it, so dirt on this paint looks violet. On the sunny walls of the scan
+# its patches of 3 to 45 cm differ by 0.65 in a hundred.
 BLUE = Paint(
     name="blue",
     main=srgb(146, 154, 189),
@@ -127,32 +134,54 @@ BLUE = Paint(
     dust=srgb(168, 175, 199),
     traces=srgb(152, 153, 170),
     dirt=srgb(78, 67, 100),
+    film=srgb(118, 112, 139),
     slurry=srgb(144, 141, 168),
     lime=srgb(229, 227, 221),
     line=srgb(172, 172, 184),
     lip=srgb(188, 192, 214),
     crack=srgb(164, 162, 170),
     worn=0.25,
-    stir=0.95,
+    stir=0.6,
     uneven=1.0,
     below=0.2,
     above=0.12,
 )
-# The two spires. In the same sun they are darker than the white below them, and their red is 1.05
-# times their blue, where that of the white is 0.98 times. It may be a white that has yellowed.
+# The upright face of the feet of the bell chambers and of the curved gable. Only photos from the
+# air show it. In them it lies about half of the way from the blue of the corner stones to the white
+# of the walls, in its red and in its green alike, and it has 0.8 times the brightness of the white.
+# What looks greenish there is the photos: they turn the known blue by as much.
+LIGHT_BLUE = replace(
+    BLUE,
+    name="light blue",
+    main=srgb(178, 183, 205),
+    second=srgb(181, 186, 209),
+    older=srgb(182, 184, 201),
+    kept=srgb(152, 157, 184),
+    dust=srgb(190, 194, 210),
+    traces=srgb(172, 172, 182),
+    film=srgb(133, 129, 150),
+    slurry=srgb(168, 166, 184),
+    line=srgb(190, 191, 202),
+    lip=srgb(204, 207, 222),
+    crack=srgb(170, 168, 175),
+)
+# The two spires. In the same sun they are darker than the white below them, and against that white
+# their red is 1.05 times their blue and 1.02 to 1.03 times their green. It may be a white that has
+# yellowed.
 CREAM = Paint(
     name="cream",
-    main=srgb(219, 211, 202),
-    second=srgb(214, 208, 201),
-    older=srgb(221, 210, 195),
-    kept=srgb(184, 173, 158),
-    dust=srgb(209, 203, 190),
-    traces=srgb(190, 182, 170),
+    main=srgb(219, 213, 204),
+    second=srgb(214, 209, 202),
+    older=srgb(221, 212, 197),
+    kept=srgb(184, 175, 160),
+    dust=srgb(209, 204, 191),
+    traces=srgb(190, 184, 171),
     dirt=srgb(112, 82, 54),
+    film=srgb(166, 134, 92),  # the brown line at the foot of a spire has 1.2 times as much red
     slurry=srgb(158, 138, 115),
     lime=srgb(233, 227, 216),
-    line=srgb(198, 190, 178),
-    lip=srgb(230, 222, 209),
+    line=srgb(198, 191, 179),
+    lip=srgb(230, 224, 211),
     crack=srgb(174, 165, 154),
     worn=0.5,
     stir=0.68,
@@ -163,6 +192,9 @@ CREAM = Paint(
 # The letters beside the left tower and the word on the back wall are a dark blue.
 _WRITING = srgb(46, 43, 74), srgb(232, 230, 224)
 _MORTAR = srgb(126, 120, 117), srgb(156, 150, 144), srgb(180, 178, 174)  # dark, usual, light
+
+
+DIRT = "tint_dirt"  # the name of the dirt on a mesh, from 0 to 1
 
 
 # --- tones without a border
@@ -347,6 +379,18 @@ class Plaster(Marked):
         dried = n.mix(n.step(tone, 0.0, 0.5), self.of.dirt, self.of.slurry)
         return n.mix(self.times(share, cover), colour, dried)
 
+    def soiled(self, colour: Any) -> Any:
+        """What gathered below a lip or on top of it: a film in soft patches and short runs."""
+        n = self.n
+        patches = self.total(
+            self.times(self.clouds(3.0, 51, 3, 0.5, warp=0.3), 0.8),
+            self.times(self.brush, 0.3),
+            self.times(self.mottle, 0.15),
+        )
+        # It only gets thinner and thicker, so a clean place stays clean and no speck stands alone.
+        share = self.times(n.attribute(DIRT), n.step(patches, -1.8, 1.8, 0.6, 1.1))
+        return n.mix(share, colour, n.mix(n.step(share, 0.25, 1.1), self.of.film, self.of.dirt))
+
     def limed(self, colour: Any) -> tuple[Any, Any]:
         """White lime lies on top of everything. Also where it is."""
         n = self.n
@@ -503,7 +547,7 @@ def make(paint: Paint, kind: type[Plaster] = Plaster) -> Any:
     rough = s.times(rough, n.step(n.attribute(f"{Mark.FADED}_edge"), 0.25, 0.0))
     rough = n.larger(rough, n.attribute("tint_rough"))
     normal = n.bump(s.shape(repair, lime, rough), 1.0)
-    colour = s.stained(s.paint(rough))
+    colour = s.stained(s.soiled(s.paint(rough)))
     colour = s.repaired(colour, repair)
     # Dust lies on what looks up, and dirt stays below what looks down.
     slope = n.split(normal)[2]

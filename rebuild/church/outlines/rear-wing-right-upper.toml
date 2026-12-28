@@ -9,7 +9,7 @@ side = "right"
 [[outline]]  # black band at the foot
 number = 1
 kind = "stain"
-entry = 266
+entry = 230
 place = 1
 seen = "seen"
 tone = 0

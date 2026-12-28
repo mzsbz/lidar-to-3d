@@ -21,6 +21,15 @@ from rebuild.shapes import lofted
 from rebuild.views import Axis, Side
 from rebuild.volumes import Shape, extruded
 
+# The left end of the foot of the left bell chamber: x, z, x, z, and y of the wall above it.
+_CHAMBER, _CHAMBER_AT = (-11.36, 11.62, -9.7, 12.9), 0.135
+_CORNER_STONES = ((12.20, 12.52, 0.34), (12.53, 12.85, 0.20))  # z, z, and how far it reaches
+_CHAMBER_EDGE = (  # y and z
+    (0.40, 12.03), (0.085, 12.03), (0.072, 12.054), (0.077, 12.077), (0.072, 12.091),
+    (0.063, 12.104), (0.059, 12.121), (0.062, 12.131), (0.073, 12.144), (0.087, 12.158),
+    (0.100, 12.171), (0.110, 12.187), (0.120, 12.199), (0.129, 12.216), (0.134, 12.230),
+    (0.40, 12.230),
+)  # fmt: skip
 # The front wall between two of its windows: where its face lies along y at each height, and how
 # much further in along x. It bulges by a few centimetres.
 _FRONT = (2.5, 3.3, 5.3, 5.4)  # x, z, x, z
@@ -197,6 +206,21 @@ def blue_plaster(stage: Any) -> None:
     stage.add(made(edge, Material.WHITE_PLASTER), "Edge of the plinth")
     plinth = extruded("Plinth", rectangle(left, foot, right, 1.797), Axis.Y, -0.237, 0.2)
     stage.add(made(plinth, Material.BLUE_PLASTER), "Plinth")
+
+
+def light_blue_plaster(stage: Any) -> None:
+    """The foot of the left bell chamber, with the two paints that it is judged by above it."""
+    left, foot, right, top = _CHAMBER
+    wall = extruded("Wall", rectangle(left, foot, right, top), Axis.Y, _CHAMBER_AT, 0.4)
+    stage.add(made(wall, Material.WHITE_PLASTER), "Wall of a bell chamber")
+    for number, (low, high, reach) in enumerate(_CORNER_STONES, start=1):
+        outline = rectangle(left - 0.0015, low, left + reach, high)
+        stone = extruded("Stone", outline, Axis.Y, _CHAMBER_AT - 0.0015, 0.3)
+        stage.add(made(stone, Material.BLUE_PLASTER, soft=0.004), f"Corner stone {number}")
+    edge = extruded("Edge", _CHAMBER_EDGE, Axis.X, left - 0.078, right)
+    stage.add(made(edge, Material.WHITE_PLASTER), "White edge of the foot")
+    face = extruded("Face", rectangle(left - 0.069, foot, right, 12.054), Axis.Y, 0.066, 0.4)
+    stage.add(made(face, Material.LIGHT_BLUE_PLASTER, soft=0.003), "Face of the foot")
 
 
 def cream_plaster(stage: Any) -> None:

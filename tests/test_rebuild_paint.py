@@ -48,7 +48,7 @@ def square(number, kind, y, z, size, **more):
 places = {{
     0: "PAINTED_WOOD", 3: "PAINTED_WOOD", 6: "PAINTED_METAL", 9: "BLUE_METAL", 12: "RUSTY_METAL",
     15: "CLEAR_GLASS", 18: "DARK_GLASS", 21: "FLAKED_WOOD", 24: "PAINTED_WOOD",
-    27: "PAINTED_METAL",
+    27: "PAINTED_METAL", 30: "PAINTED_WOOD",
 }}
 sheets = {{y: sheet(y, kit.Material[name]) for y, name in places.items()}}
 worn = (
@@ -57,6 +57,7 @@ worn = (
 )
 assert len(marks.put([sheets[3]], Wall("right", Side.RIGHT, worn))) == 2
 paint.freshen(sheets[24], sheets[27])
+paint.bare(sheets[30], tone=0.35)
 bpy.ops.wm.save_as_mainfile(filepath=f"{{out}}/sheets.blend")
 """
 
@@ -102,6 +103,15 @@ def test_fresh_paint_is_lighter_and_calmer(drawn: Path, old: int, new: int) -> N
 
     assert np.median(fresh) > np.median(usual) + 6
     assert fresh.std() < 0.7 * usual.std()
+
+
+def test_bare_wood_has_no_paint_left(drawn: Path) -> None:
+    painted = colours(drawn, "painted", 0.1, 0.1, 1.8)
+    bare = colours(drawn, "bare", 30.1, 0.1, 1.8)
+
+    assert np.median(bare) < 0.85 * np.median(painted)
+    # All of it is brown, and not only a patch.
+    assert (bare[..., 0] > 1.08 * bare[..., 2]).mean() > 0.99
 
 
 def test_flaked_wood_has_flakes_of_its_own(drawn: Path) -> None:

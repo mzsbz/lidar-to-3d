@@ -14,6 +14,7 @@ MAKERS: dict[str, Callable[[], Any]] = {
     Material.RED_PLASTER: lambda: plaster.make(plaster.RED),
     Material.WHITE_PLASTER: lambda: plaster.make(plaster.WHITE),
     Material.BLUE_PLASTER: lambda: plaster.make(plaster.BLUE),
+    Material.LIGHT_BLUE_PLASTER: lambda: plaster.make(plaster.LIGHT_BLUE),
     Material.CREAM_PLASTER: lambda: plaster.make(plaster.CREAM),
     Material.CEMENT: stone.cement,
     Material.SANDSTONE: stone.sandstone,
