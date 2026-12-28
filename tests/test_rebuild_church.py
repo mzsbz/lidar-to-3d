@@ -57,7 +57,7 @@ MOST_TRIANGLES = {
     Region.REAR_WING: 600_000,
     Region.SURROUNDINGS: 800_000,  # with the grass
 }
-MOST_OF_ALL = 4_000_000
+MOST_OF_THE_CHURCH = 3_200_000  # without its surroundings
 
 
 @pytest.fixture(scope="module")
@@ -1094,7 +1094,8 @@ def test_the_grass_is_invented_and_grows_out_of_the_soil(church: Church, volumes
 @pytest.mark.blender
 def test_every_region_that_is_modelled_is_complete(parts: PartsList, church: Church) -> None:
     assert church.built == list(MOST_TRIANGLES)
-    assert len(church.part_of) <= MOST_OF_ALL
+    around = [i for i, part in enumerate(church.parts) if part.region == Region.SURROUNDINGS]
+    assert (~np.isin(church.part_of, around)).sum() <= MOST_OF_THE_CHURCH
     for region, most in MOST_TRIANGLES.items():
         numbers = [i for i, part in enumerate(church.parts) if part.region == region]
         own = [church.parts[i] for i in numbers]

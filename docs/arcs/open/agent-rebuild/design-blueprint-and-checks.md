@@ -223,3 +223,42 @@ The faults were tried on the church before its last repair, which changed only h
 - Inside the edge at which the ground ends, 8.5 % of its squares of 20 cm have fewer than 20 points, and 1.1 % have none. These places are filled smoothly from beside.
 
 *The time of the full check* has 9 s left, and the ground comes on top. It is measured once, in the full check of the surroundings. If it takes more than 15 minutes, that is reported and added to #67, and the limit stays.
+
+**2026-12-29, after the surroundings were built: the limits stay, and the full check does not meet its time.** With the finished ground it ends without an open failure.
+
+| What | Measured | Limit |
+| --- | --- | --- |
+| Triangles of the surroundings, grass included | 517,366, of which 210,817 are grass | 800,000 |
+| Triangles of the church without them | 2,750,532 | 3,200,000 |
+| Build of the surroundings | 19.3 s | 20 s |
+| Build of the church without them | 80.5 s: front 9.9, towers 24.3, nave 23.5, rear wing 18.1, and 4.7 for the rest | 90 s |
+| `church.blend` | 128.7 MB | 130 MB |
+| Full check without pictures | **18 min 3 s and 18 min 21 s** | 15 min |
+| Memory of the full check | 4.6 GB | 10 GB |
+
+- **The time of the check is over its limit by more than 3 minutes.** With rough ground it was 14 min 51 s. It is added to #67, and nothing was made faster or looser for it here.
+- **The 80.5 s are not proof that a build now holds its limit.** They are the seconds that the build script counts for itself, without Blender's start and what the command does before and after. The 109 s of the day before are not split up like this, and the machine's speed changes from day to day. That stays an open point in #67.
+- **Build time and file size of the surroundings are close to their limits.** Triangles are not.
+- The time of a film picture was not measured again.
+
+| Region | Median | Within 2 cm |
+| --- | --- | --- |
+| Surroundings, 40,962,116 points (limits: 1 cm, 85 %) | 0.26 cm | 95.6 % |
+| Nave | 0.12 cm | 99.0 % |
+| Rear wing | 0.14 cm | 98.3 % |
+| Towers | 0.07 cm | 97.6 % |
+| Front | 0.10 cm | 97.3 % |
+
+**Reasons that end** are used for five entries. The medians are those of the last check:
+
+| Entry | Median | Reaches to |
+| --- | --- | --- |
+| Bank, right part (182). The other two parts have 1.34 and 1.31 cm | 3.84 cm | 4 cm |
+| Rim of the bank (183) | 1.97 cm | 2.4 cm |
+| Right stairs (185) | 4.26 cm | 5 cm |
+| Path above the bank (187) | 2.87 cm | 3.3 cm |
+| Square of concrete (188) | 1.34 cm | 1.6 cm |
+
+- **The right lawn needs none.** The plan allowed it 2.5 cm, and it stays within 1 cm.
+- **What was found late:** the underside of the front's steps (6). The check judges a surface from five squares on. With rough ground two counted there, and since the finished ground ends below the steps it is five. Nobody sees that side, and it has a reason now.
+- **No fault was built in on purpose** for this region, as planned. That a lawn 10 cm too low is found under its grass is a test with a small made-up lawn.

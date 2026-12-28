@@ -106,7 +106,7 @@ The same day, with the plan of the surroundings:
 
 **The surroundings** (`rebuild-surroundings`, #64), which are planned and under way. After them comes the final look, and the user looks again at the finished church.
 
-What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers and with the nave, and they stay. Two are tight: one build takes 109 s of 90 s allowed, and the full check 891 s of 900 s. The numbers are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
+What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers and with the nave, and they stay. Two are a problem (#67): one build of the church took 109 s of 90 s allowed, and the full check took 891 s of 900 s with rough ground and takes 1,101 s with the finished one. The numbers are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
 
 How the tools are used is in [rebuild/README.md](../../../../rebuild/README.md), and their rules are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md). The scan's mesh does not have very thin things, such as a lightning conductor; `view --points` draws the scan's own points, which show them.
 
@@ -121,4 +121,4 @@ Settled with the nave, all in `reasons.toml`:
 - **The back of the gable (30)** still fails now that the roof stands, so its reason was written anew: hidden masonry, and points of the air that lie behind the wall just over the tiles.
 - **The conductors and their clamps (73, 74, 75):** the reason for 75 and the one for 73 facing right are gone, because the side walls of the nave stand and both pass. The reasons for the distance of 73 and 74 no longer name that wall.
 
-What was invented, in doubt and decided on the nave and the rear wing is in [2026-12-28-nave.md](2026-12-28-nave.md). What the final look has to come back to is in [design-look.md](design-look.md#for-the-final-look).
+What was invented, in doubt and decided on the nave and the rear wing is in [2026-12-28-nave.md](2026-12-28-nave.md), and on the ground around the church in [2026-12-29-surroundings.md](2026-12-29-surroundings.md). What the final look has to come back to is in [design-look.md](design-look.md#for-the-final-look).
