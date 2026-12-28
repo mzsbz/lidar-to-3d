@@ -283,3 +283,10 @@ def test_tar_hides_the_paint_that_growth_lets_through(tmp_path: Path) -> None:
     assert np.percentile(tar, 99) < 0.5 * paint
     assert np.percentile(growth, 99) > 0.6 * paint
     assert np.median(tar) < np.median(growth)
+    # It was brushed on along a line, but growth follows the water down.
+    borders = {}
+    for name, y in (("tar", 0.35), ("growth", 1.35)):
+        found = seen(tmp_path, f"border of the {name}", [0.5, y, 0.6, 1.5, y + 0.3, 0.8], 500)
+        dark = found.mean(axis=2) < 0.6 * paint
+        borders[name] = np.std(dark.mean(axis=0) * 0.2)  # metres
+    assert borders["tar"] < 0.005

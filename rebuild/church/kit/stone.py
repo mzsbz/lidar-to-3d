@@ -254,11 +254,11 @@ def tile() -> Any:
     colour = n.mix(n.step(tone, 1.75, 1.95), colour, srgb(205, 215, 218))
     # In the scan's shade, where nothing but the depth of the hollows darkens them too, they have
     # about 0.6 of the light of the rolls.
-    dirt = n.multiply(low, s.total(1.0, s.times(mottle, 0.2), s.times(patch, 0.12)))
-    colour = s.veil(colour, srgb(118, 62, 45), dirt, 0.15, 1.35, 0.85)
-    # It has ragged edges: only where there is much of it, the clouds do not thin it out.
-    black = n.multiply(growth, s.total(1.0, s.times(mottle, 0.13), s.times(patch, 0.1)))
-    colour = s.veil(colour, srgb(66, 56, 52), black, 0.05, 1.0, 0.85)
+    dirt = n.multiply(low, s.total(1.0, s.times(mottle, 0.1), s.times(patch, 0.08)))
+    colour = s.veil(colour, srgb(118, 62, 45), dirt, 0.15, 1.1, 0.75)
+    # It is soft, and a dark violet brown.
+    black = n.multiply(growth, s.total(1.0, s.times(mottle, 0.17), s.times(patch, 0.12)))
+    colour = s.veil(colour, srgb(68, 51, 52), black, 0.05, 1.0, 0.85)
     colour = s.shaken(colour, s.times(mottle, 0.02), s.times(grain, 0.025))
     height = s.total(s.times(mottle, 0.0002), s.times(grain, 0.00004))
     n.finish(colour, 0.9, n.bump(height, 1.0), Specular_IOR_Level=0.2)

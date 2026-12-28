@@ -420,6 +420,10 @@ class Plaster(Marked):
         thin = n.step(self.total(self.flecks, self.grain), -2.6, -0.6, 0.65, 0.97)
         return n.mix(self.times(share, thin), colour, n.mix(tone, *_WRITING))
 
+    def gloss(self) -> tuple[Any, Any]:
+        """How rough the skin is, and how much it mirrors."""
+        return 0.92, 0.2
+
     def batch(self) -> Any:
         """How light the mortar is, 0 to 1. Each batch dried in soft clouds."""
         return self.total(
@@ -569,7 +573,8 @@ def make(paint: Paint, kind: type[Plaster] = Plaster) -> Any:
     colour = s.scale(colour, n.step(specks, 2.6, 3.2, 1.0, 1 - 0.35 * paint.worn))
     colour, _ = s.limed(colour)
     colour = s.written(colour)
-    n.finish(colour, roughness=0.92, normal=normal, Specular_IOR_Level=0.2)
+    roughness, mirrors = s.gloss()
+    n.finish(colour, roughness=roughness, normal=normal, Specular_IOR_Level=mirrors)
     return material
 
 

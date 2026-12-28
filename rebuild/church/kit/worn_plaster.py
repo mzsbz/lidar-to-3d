@@ -12,12 +12,14 @@ It is made like the other ones in plaster.py, with what their walls do not have:
 - `bare`, mortar without paint.
 - `rained`, the red of the back wall. Black growth ran down over it from the cover: that is what a
   stain below tone 0.7 is on it. From there on it is lime, as on the other walls. A stain of tone 0
-  is a band of tar, which hides the paint.
+  is a band of tar, which hides the paint. It was brushed on along a line, and is thinner and dusty
+  at its border.
 - `splashed`, the red of the rear wing's low walls: the dirt of the back wall lies along its foot,
   and the stripes and the lime of the long walls on it. `rolled` is the same, with straight pieces
   that were painted over in cream and white. `shaded` is for the back wall between them, whose dark
   foot fades upwards.
-- `kerb` and `render`, the concrete of the strip around it, smooth and thrown on rough.
+- `kerb` and `render`, the concrete of the strip around it, smooth and thrown on rough. `dark_kerb`
+  is the strip behind it, which is brown with dirt.
 - `sooty`, a white from which the dirt was never washed, at the top of the walls. `RED_LEFT` says
   where there was a red coat on it, and `CLIMBED` where the dirt climbs up from below.
 
@@ -57,9 +59,19 @@ _CLIMB = 35  # degrees, of its ledges
 # much green and 1.7 times as much blue as the darkest tenth of them, at x -8.5, -7.6, 2 and 5.9.
 _GROWTH = srgb(66, 60, 68), srgb(82, 74, 80)
 _SPLASHED = srgb(66, 55, 52)  # browner, at x 10.2 and -10.6, z 1.6
+# The foot of the wing's back wall is a dark violet brown: it has 0.23, 0.23 and 0.27 times the red,
+# green and blue light of the red above it. Seen at x 4.6 to 9.4, z 2.45 to 2.6.
+_DARK_FOOT = srgb(74, 49, 45)
+# And the orange above it is deeper than on the other walls: against the red over it, it has 2 to 3
+# times as much red light against blue. Seen at x 0 to 9.4, z 2.8 to 3.4.
+_DEEP_ORANGE = srgb(190, 108, 61), srgb(176, 93, 50)
 # The black band at the feet of the wing's upper walls. It has 0.05 of the light of the white frames
 # in it on the right, in the haze of the photo from the air, and 0.015 on the left.
 _TAR = srgb(36, 34, 38), srgb(54, 50, 53)
+_TAR_EDGE = 0.003  # metres, how far its border wanders. On the right it is a line, true to 1 cm
+_TAR_RIM = 0.12  # metres, from its border to where the coat is thick
+# How rough it is and how much it mirrors, compared to paint. Invented: the photos show no gloss.
+_GLOSS, _TAR_GLOSS = (0.92, 0.2), (0.7, 0.28)
 # The word on the back wall. In its strokes 0.54, 0.53 and 0.69 of the light beside them are left.
 _SPRAYED = srgb(50, 25, 31)
 # Rust ran from three bars of the first balcony on the right of the nave. The darkest quarter of its
@@ -113,6 +125,19 @@ _KERB = replace(
     traces=srgb(130, 116, 108),
     dirt=srgb(58, 48, 46),
     stir=0.8,
+)
+# Behind the wing the whole strip is dark and brown: it has 0.21, 0.19 and 0.23 times the red, green
+# and blue light of the wall above it. Seen at x 4.6 to 10, z 2.2 to 2.45.
+_DARK_KERB = replace(
+    _KERB,
+    name="dark concrete",
+    main=srgb(104, 78, 73),
+    second=srgb(92, 68, 67),
+    older=srgb(112, 86, 75),
+    kept=srgb(70, 48, 45),
+    dust=srgb(140, 116, 106),
+    traces=srgb(110, 86, 79),
+    above=1.0,  # its top is lighter with dust
 )
 _RENDER = replace(
     _KERB,
@@ -207,6 +232,7 @@ class _Flaked(Plaster):
     seams = 0.26  # how dark the dirt is that gathered where the mortar ends
     deep = 0.75  # how much of a deep red looks through the orange
     shreds = 1.0  # how much of the lime is left where it is thinnest, by its tone
+    oranges = _ORANGE
 
     # --- colours
 
@@ -219,7 +245,7 @@ class _Flaked(Plaster):
         # Between the patches a part of it is left everywhere.
         left = n.mix(self.even, self._left("coat_orange", torn, 1.0), n.attribute("coat_orange"))
         tone = self.total(self.clouds(3.3, 62, 4, 0.55), self.times(self.brush, 0.5))
-        orange = n.mix(n.step(tone, -1.6, 1.9), *_ORANGE)
+        orange = n.mix(n.step(tone, -1.6, 1.9), *self.oranges)
         orange = self.scale(orange, n.add(1, self.times(n.attribute("tint_light"), 0.16)))
         orange = self.scale(orange, n.add(1, self.times(self.clouds(9, 13, 4, 0.55), 0.03)))
         # In some places a deep red looks through.
@@ -397,6 +423,17 @@ class _Rained(_Flaked):
     torn_dirt = 0.022  # metres, how far the border of splashed dirt wanders
     soft_dirt = 0.085  # metres, how far a stain fades on both sides of its border at most
     least = 0.68  # how much of the growth lies where it is thinnest
+    dirt = _SPLASHED
+
+    @cached_property
+    def tar(self) -> Any:
+        """Which of the stains are tar."""
+        return self.n.step(self.n.attribute(f"{Mark.STAIN}_tone"), 0.015, 0.005)
+
+    def gloss(self) -> tuple[Any, Any]:
+        share = self.times(self.inside(Mark.STAIN, (0.002, 0.01), (0.002, 0.01)), self.tar)
+        rough, mirrors = zip(_GLOSS, _TAR_GLOSS, strict=True)
+        return self.between(share, *rough), self.between(share, *mirrors)
 
     def repaired(self, colour: Any, share: Any) -> Any:
         """The growth lies on the mortar as well."""
@@ -420,18 +457,17 @@ class _Rained(_Flaked):
         A stain that runs across is the dirt that rain splashed up from the roof of the rear wing.
         It lies in clouds.
         """
-        n, splashed = self.n, self.smeared
-        tar = n.step(n.attribute(f"{Mark.STAIN}_tone"), 0.015, 0.005)
+        n, splashed, tar = self.n, self.smeared, self.tar
         cloudy = n.step(n.add(splashed, tar), 0, 1)
         long = self.blend(
             cloudy, self.clouds(1, 95, 5, 0.6, (9, 9, 0.9)), self.clouds(5, 97, 5, 0.6, warp=0.3)
         )
-        fine = self.blend(cloudy, self.clouds(1, 96, 5, 0.62, (33, 33, 2.6)), self.mottle)
+        streaks = self.clouds(1, 96, 5, 0.62, (33, 33, 2.6))
+        fine = self.blend(cloudy, streaks, self.mottle)
         soft = self.between(n.attribute(f"{Mark.STAIN}_edge"), 0.006, self.soft_dirt)
+        wanders = self.blend(tar, self.between(splashed, 0.010, self.torn_dirt), _TAR_EDGE)
         torn = self.total(
-            self.depth(Mark.STAIN),
-            self.times(long, self.between(splashed, 0.010, self.torn_dirt)),
-            self.times(fine, 0.003),
+            self.depth(Mark.STAIN), self.times(long, wanders), self.times(fine, 0.003)
         )
         share = n.step(torn, self.times(soft, -0.85), soft)
         run = self.total(
@@ -440,9 +476,15 @@ class _Rained(_Flaked):
         much = n.step(n.attribute(f"{Mark.STAIN}_tone"), 0.0, 0.7, 0.98, 0.16)
         much = self.times(much, n.step(run, -2.0, 1.2, self.least, 1.05))
         dark = n.mix(n.step(self.mottle, -1.8, 1.8), *_GROWTH)
-        dark = n.mix(splashed, dark, _SPLASHED)
-        much = self.blend(tar, much, 0.97)
-        dark = n.mix(tar, dark, n.mix(n.step(self.mottle, -0.5, 2.2), *_TAR))
+        dark = n.mix(splashed, dark, self.dirt)
+        # A coat of tar covers all, a little less along its border. Dust lies there, and below it
+        # the rain left faint streaks.
+        rim = n.step(self.depth(Mark.STAIN), _TAR_RIM, 0.0)
+        much = self.blend(tar, much, self.between(rim, 0.97, 0.88))
+        dust = self.total(
+            self.times(streaks, 0.7), self.times(self.mottle, 0.5), self.times(rim, 1.4)
+        )
+        dark = n.mix(tar, dark, n.mix(n.step(dust, -0.6, 2.6), *_TAR))
         return n.mix(self.times(share, much), colour, dark)
 
 
@@ -485,6 +527,9 @@ class _Shaded(_Splashed):
 
     torn_dirt = 0.006
     soft_dirt = 0.15
+    least = 1.0
+    dirt = _DARK_FOOT
+    oranges = _DEEP_ORANGE
 
 
 class _Rolled(_Splashed):
@@ -636,8 +681,9 @@ class _Sooty(Plaster):
         ran = self.ran
         some = n.step(much, 0.0, 0.08)
         # First it is a thin film, and only where there is much of it does it turn black.
-        film = n.step(self.total(ran, self.between(much, -1.8, 6.0)), -2.2, 2.6, 0.0, 0.95)
-        dark = n.step(self.total(ran, self.between(much, -6.0, 4.2)), -2.0, 2.4, 0.0, 0.92)
+        calm = self.times(ran, 0.7)
+        film = n.step(self.total(calm, self.between(much, -1.8, 6.0)), -2.2, 2.6, 0.0, 0.95)
+        dark = n.step(self.total(calm, self.between(much, -6.0, 4.2)), -2.0, 2.4, 0.0, 0.92)
         colour = n.mix(self.times(film, some), colour, _SOOT[0], "MULTIPLY")
         crust = self.total(self.times(ran, 0.8), self.times(self.flecks, 0.5))
         crust = n.mix(n.step(crust, 2.0, -2.0), *_SOOT[1:])
@@ -675,8 +721,13 @@ def shaded() -> Any:
 
 
 def kerb() -> Any:
-    """The strip around the rear wing on the left and at the back."""
+    """The strip around the rear wing on the left."""
     return _once(_KERB, _Render)
+
+
+def dark_kerb() -> Any:
+    """The same strip at the back."""
+    return _once(_DARK_KERB, _Render)
 
 
 def render() -> Any:

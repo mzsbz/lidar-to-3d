@@ -7,10 +7,12 @@ are 33 cm apart on the nave, as its `courses` say. The ridge is 24 cm wide, its 
 long, and light mortar lies between them. The rolls are very even in tone. The hollows differ much
 more: some are dark with growth, and most of those of the lowest course are.
 
-Besides, a few tiles are dark all over, roll and hollow. They have 0.4 to 0.7 of the light of the
-others and are a little greyer, without spots, and end sharply where the next one begins. They lie
-alone or two or three together. On most of the nave it is one of 30, but one of five behind the
-towers and one of three in the shade of the nave, so a slope can say how many are where.
+Growth lies on them in two ways. Nearly half of the hollows have some, strong in every tenth: soft
+dark spots, 20 to 60 cm long, which fade up the rolls on both sides. And some tiles are dark as a
+whole: there the growth fills the hollow, covers the rolls and ends sharply where the next tile
+begins. Such a tile has 0.4 to 0.7 of the light of the others. They lie alone or two or three
+together, and more of them in some areas than in others. On most of the nave it is one of 100, but
+one of three behind the towers and in the shade of the nave, so a slope can say how many are where.
 
 Partly seen: the wave of a tile. The points on the roof are 2 to 4 cm apart and show no wave at all.
 But the sun stood across it, and its light and shade are in the colours, on each slope another one.
@@ -53,19 +55,26 @@ _WAVE = np.where(
     -0.007 * np.sin(np.pi * np.clip((_ACROSS - _BROAD) / (1 - _BROAD), 0, 1)),
 )
 _MIDDLE = np.interp(np.arange(400) / 400, [*_ACROSS, 1], [*_WAVE, _WAVE[0]]).mean()
-_HOLLOW = ((_ROLL - _WAVE) / (_ROLL - _WAVE.min())) ** 1.3  # how much dirt lies there
-_UNLIKE = 0.28  # and how much that differs from one hollow to the next
+_HOLLOW = ((_ROLL - _WAVE) / (_ROLL - _WAVE.min())) ** 0.65  # how much dirt lies there
+_UNLIKE = 0.2  # and how much that differs from one hollow to the next
 # Up one tile, from 0 to 1, and how much more dirt lies there: most below the end of the next one.
 _ALONG = np.array([0, 1])
-_SHADE = np.array([0, 0.15])
-# Growth in the hollow of one tile of six, but in few of them much.
-_GROWS = 0.95, 2.6  # above the first there is some, up to the second more and more
+_SHADE = np.array([0, 0.1])
+# Growth in the hollows of nearly half of the tiles, but in few of them much.
+_GROWS = 0.15, 1.8  # above the first there is some, up to the second more and more
+_GOES_ON = 0.7  # how much of a spot is left on the next tile, where it fades out
 _DOWNHILL = 0.2  # how much of it goes on to the tile below
 _EAVES = np.array([1.6, 0.4])  # more of it on the lowest courses, where the rain is slow
-_DARK = 0.03  # the share of the tiles that are dark all over
-_DARKER = -1.7, -1.15  # their tones, from the darkest one
+_TONES = 0.33  # how far the tones of the usual tiles spread
+_DARK = 0.01  # the share of the tiles that are dark as a whole
+_DARKER = -1.45, -1.1  # their tones, from the darkest one
+_BLACK = 0.6, 1.0  # and how much growth sits in their hollows
 _ALIKE = 0.45  # how much of each neighbour's chance to be dark is in that of a tile
-_CLIMBS = np.array([1, 0.8, 0.4, 0.1])  # from the hollow up the roll on each side of it
+_GATHER = 0.5  # and how much of it comes from the area where it lies
+_AREA = 5, 9  # courses and columns from the middle of one area to the next
+# From the hollow up the roll on each side of it, to the top: on a usual tile and on a dark one.
+_CLIMBS = np.array([1, 0.9, 0.6, 0.3, 0.1])
+_DARK_CLIMBS = np.array([1, 0.95, 0.8, 0.6, 0.45])
 _WANDER, _EVERY = 0.008, 2.5  # how far the columns leave their line, and on what length
 _SHORTEST = 0.02  # what has to be left of a course that was cut
 
@@ -160,8 +169,8 @@ def tiled_roof(
     `courses` say for each slope where its tiles end, or None. Then they are equally long from the
     eaves to the top.
 
-    `dark` say for each slope how many of its tiles are dark all over, or None for as many as usual.
-    It is a `Face` like the heights: of a thousand tiles at places of x and y.
+    `dark` say for each slope how many of its tiles are dark as a whole, or None for as many as
+    usual. It is a `Face` like the heights: of a thousand tiles at places of x and y.
     """
     nothing = [None] * len(slopes)
     of_each = zip(slopes, heights or nothing, courses or nothing, dark or nothing, strict=True)
@@ -450,7 +459,7 @@ def _tiles(
     left, right = np.concatenate(around), np.concatenate([around[0] + n - 1, around[1] + wide - 1])
     faces += [left.tolist(), right[::-1].tolist()]
 
-    baked = np.clip(chance.normal(0, 0.55, (courses, columns)), -1, 1)
+    baked = np.clip(chance.normal(0, _TONES, (courses, columns)), -1, 1)
     baked = _darkened(baked, shares, seed)
     # The end of a tile that lies on the course below belongs to the tile above.
     owner = np.full((len(faces), 2), -1)
@@ -465,7 +474,7 @@ def _tiles(
     low = (hollow * np.where(is_deep, unlike, 1))[:, None] + _SHADE[:, None]
     hidden = np.ones(len(floor) * wide)
     low = np.concatenate([low.ravel(), hidden])
-    growth = np.concatenate([_growth(chance, courses, columns).ravel(), hidden])
+    growth = np.concatenate([_growth(chance, baked < -1).ravel(), hidden])
     corners = np.concatenate([rows.reshape(-1, 3), floor.reshape(-1, 3)])
     return Shape("Tiles", corners, [tuple(face) for face in faces]), low, growth, tone, owner
 
@@ -495,13 +504,28 @@ def _darkened(baked: np.ndarray, shares: np.ndarray, seed: int) -> np.ndarray:
     loose = chance.normal(0, 1, (courses + 1, columns + 1))
     own = loose[:-1, :-1] + _ALIKE * (loose[1:, :-1] + loose[:-1, 1:])
     own /= np.sqrt(1 + 2 * _ALIKE**2)
+    # And there are areas with more of them and with fewer.
+    along, across = _slowly(courses, _AREA[0]), _slowly(columns, _AREA[1])
+    areas = along @ chance.normal(0, 1, (along.shape[1], across.shape[1])) @ across.T
+    own = np.sqrt(1 - _GATHER**2) * own + _GATHER * areas
     least = np.vectorize(NormalDist().inv_cdf)(1 - np.clip(shares, 1e-6, 1 - 1e-6))
     return np.where(own > least, chance.uniform(*_DARKER, shares.shape), baked)
 
 
-def _growth(chance: np.random.Generator, courses: int, columns: int) -> np.ndarray:
+def _slowly(count: int, every: int) -> np.ndarray:
+    """What each of `count` tiles in a row has of numbers that lie `every` tiles apart. If those are
+    independent and all spread by 1, so does what the tiles get."""
+    away = np.arange(count)[:, None] / every - np.arange(count // every + 2)
+    shares = np.clip(1 - abs(away), 0, 1)
+    return shares / np.linalg.norm(shares, axis=1, keepdims=True)
+
+
+def _growth(chance: np.random.Generator, is_dark: np.ndarray) -> np.ndarray:
     """How much black growth sits at each corner of the tiles, from 0 to 1: at both ends of each
-    course, from the first column to the last. It sits in the hollows and follows the water."""
+    course, from the first column to the last. It sits in the hollows and follows the water, and a
+    spot of it fades out on the next tiles. On the dark tiles there is much of it, and it climbs
+    further and ends with them."""
+    courses, columns = is_dark.shape
     own = chance.normal(0, 1, (courses, columns))
     for course in range(courses - 2, -1, -1):
         own[course] = _DOWNHILL * own[course + 1] + np.sqrt(1 - _DOWNHILL**2) * own[course]
@@ -512,10 +536,19 @@ def _growth(chance: np.random.Generator, courses: int, columns: int) -> np.ndarr
     across, reach = len(_ACROSS), len(_CLIMBS)
     result = np.zeros((courses, len(_ALONG), columns * across + 1))
     ends = own[:, None] * chance.uniform(0.35, 1, (courses, len(_ALONG), columns))
+    above, below = ends[1:, 0], ends[:-1, -1]
+    ends[1:, 0], ends[:-1, -1] = (
+        np.maximum(above, _GOES_ON * below),
+        np.maximum(below, _GOES_ON * above),
+    )
+    on_dark = chance.uniform(*_BLACK, ends.shape)
     hollows = np.arange(columns) * across + across - 1
     for step in range(1 - reach, reach):
         at = np.minimum(hollows + step, columns * across)
-        result[..., at] = np.maximum(result[..., at], ends * _CLIMBS[abs(step)])
+        there = np.where(
+            is_dark[:, None], on_dark * _DARK_CLIMBS[abs(step)], ends * _CLIMBS[abs(step)]
+        )
+        result[..., at] = np.maximum(result[..., at], there)
     return result
 
 

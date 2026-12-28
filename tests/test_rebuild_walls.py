@@ -200,6 +200,7 @@ sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
 
 def look(path):
     from rebuild.church.kit import Material, stone
+    from rebuild.church.kit.dirt import on_top
     from rebuild.church.kit.runs import Edge, Run, bodies
     from rebuild.church.kit.walls import coated, grown
     from rebuild.for_blender import attributes
@@ -210,9 +211,11 @@ def look(path):
     edge = Edge(Side.LEFT, run, ((100, 0),), ((100, 0),))
     (shape,) = bodies("Step", [edge], [[0.5 * i for i in range(40)]])
 
-    def stored(**more):
+    def stored(top=None, **more):
         thing = coated(shape, 4, (Material.CEMENT, 0))
         grown(thing, [0, 0.5, 1, 0.2], axis=1, seed=7, **more)
+        if top is not None:
+            on_top(thing, [0, 0, top, 0], [False, False, True, False], axis=1, seed=8)
         found = attributes.read(thing.data.attributes[stone.GROWTH])
         places = [corner.co.y for corner in thing.data.vertices]
         return [places, found.ravel().tolist()]
@@ -222,6 +225,7 @@ def look(path):
         "once": stored(),
         "again": stored(),
         "along": stored(differs=0, along=[(0, 0), (9, 0), (10, 0.25), (20, 0.25)]),
+        "top": stored(0.5),
     }}
 """
 
@@ -240,3 +244,7 @@ def test_dirt_differs_along_a_wall(tmp_path: Path) -> None:
     places, found = (np.array(values).reshape(-1, 4) for values in seen["along"])
     assert found[places[:, 1] < 9, 1] == pytest.approx(0.5)
     assert found[places[:, 1] > 10, 1] == pytest.approx(0.75)
+    # What looks up differs much less, and the rest keeps what it has.
+    top = np.array(seen["top"][1]).reshape(-1, 4)
+    assert top[:, [0, 1, 3]] == pytest.approx(once[:, [0, 1, 3]])
+    assert 0.4 < top[:, 2].min() < 0.48 and 0.52 < top[:, 2].max() < 0.6

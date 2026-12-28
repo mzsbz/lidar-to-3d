@@ -977,15 +977,16 @@ from rebuild.for_blender import attributes
 
 shares = Face(0.0, 0.0, (4.0, 6.0), ((1000, 1000), (0, 0)))  # none at y 0, all at y 6
 mesh = builders.tiled_roof([slope], heights=[table()], dark=[shares]).slopes[0].data
-tone = attributes.read(mesh.attributes[stone.TONE]).ravel()
+tone, growth = (attributes.read(mesh.attributes[key]).ravel() for key in (stone.TONE, stone.GROWTH))
 result["faces"] = [
-    [*face.center[:2], float(tone[face.index])] for face in mesh.polygons if face.normal[2] > 0.6
+    [*face.center[:2], float(tone[face.index]), float(growth[list(face.vertices)].mean())]
+    for face in mesh.polygons if face.normal[2] > 0.6
 ]
 bpy.ops.wm.save_as_mainfile(filepath=f"{path}/roof.blend")
 """
     )
 
-    x, y, tone = np.array(seen["faces"]).T
+    x, y, tone, growth = np.array(seen["faces"]).T
     course = np.clip(((4 - x) * 3).astype(int), 0, 11)
     column, across = np.divmod(y / 0.2, 1)
     is_roll = (across > 0.25) & (across < 0.5)
@@ -1000,6 +1001,13 @@ bpy.ops.wm.save_as_mainfile(filepath=f"{path}/roof.blend")
     assert is_dark[:, :4].mean() < 0.2
     assert 0.35 < is_dark[:, 10:20].mean() < 0.65
     assert is_dark[:, -4:].mean() > 0.8
+    # They are black in the hollow, and less so on the roll. The usual ones have only soft spots.
+    is_hollow = across > 0.8
+    on_dark = is_dark[course, np.clip(column.astype(int), 0, 29)]
+    assert growth[is_hollow & on_dark].min() > 0.5
+    assert 0.1 < growth[is_roll & on_dark].mean() < 0.6 * growth[is_hollow & on_dark].mean()
+    assert growth[is_roll & ~on_dark].mean() < 0.5 * growth[is_roll & on_dark].mean()
+    assert np.median(growth[is_hollow & ~on_dark]) < 0.25
 
     view = View("roof", Side.TOP, Box.of([0.5, 0, 9, 3.5, 6, 13]), 100)
     shown = tmp_path / "roof.png"

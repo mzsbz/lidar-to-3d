@@ -14,13 +14,14 @@ import numpy as np
 from rebuild.church.kit import Material, materials, plaster, stone, worn_plaster
 from rebuild.church.kit.plaster import Paint
 from rebuild.church.kit.runs import Edge, Run, shares_of
-from rebuild.church.kit.walls import grown
+from rebuild.church.kit.walls import differing, grown
 from rebuild.for_blender import attributes
 
 type Levels = Sequence[tuple[float, float]]  # heights below the lip, and how much dirt is there
 type Along = Sequence[tuple[float, float]]  # places along the wall, and how much is there
 
 _GROOVE = 0.3  # how much more there is in a groove
+_LEVEL = 0.08  # how much a half share differs along what lies level, where nothing runs down
 _WHITE = {Material.WHITE_PLASTER: plaster.WHITE}
 
 
@@ -77,6 +78,17 @@ def along(
     """For bodies from `kit/runs.py`, as in `grown`: a share for each point of their outline."""
     grown(thing, points, axis, seed, along=more)
     show(thing)
+
+
+def on_top(
+    thing: Any, points: Sequence[float], is_top: Sequence[bool], axis: int, seed: int
+) -> None:
+    """What looks up has nearly the same share everywhere, however much there is along the rest."""
+    growth = thing.data.attributes[stone.GROWTH]
+    before = attributes.read(growth)[:, 0]
+    level = np.tile(is_top, len(before) // len(is_top))
+    found = np.where(level, differing(thing, points, axis, seed, _LEVEL), before)
+    growth.data.foreach_set("value", found.astype(np.float32))
 
 
 def panels(thing: Any, run: Run, own: Panels, is_panel: Sequence[bool], axis: int = 1) -> None:
