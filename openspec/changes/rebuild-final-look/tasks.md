@@ -21,13 +21,13 @@ Baseline: the branch starts at `580fef1` with the finished church, and there are
 
 ## 2. Colours and the last pictures (`modeller`, about 1 hour)
 
-- [ ] 2.1 Put in the four colours of design 4.
+- [x] 2.1 Put in the four colours of design 4.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_kit.py tests/test_rebuild_worn_plaster.py` passes.
-- [ ] 2.2 Keep a copy of `out/church/church.npz`, then build twice, the only time in this change. Compare every array of the new file with the copy.
+- [x] 2.2 Keep a copy of `out/church/church.npz`, then build twice, the only time in this change. Compare every array of the new file with the copy.
   Verify: `nix develop --command uv run python -m rebuild build --twice` finds no difference, and `numpy.array_equal` is true for each array of both files.
-- [ ] 2.3 Draw all nine cameras in the afternoon, and *belfry* and *back-right* in the overcast light as well. Look at each picture in full size, beside the scan for the four colours. Work in at most one round of corrections, and draw only what it touches. A colour may move a little; light, floor and cameras stay as chosen.
+- [x] 2.3 Draw all nine cameras in the afternoon, and *belfry* and *back-right* in the overcast light as well. Look at each picture in full size, beside the scan for the four colours. Work in at most one round of corrections, and draw only what it touches. A colour may move a little; light, floor and cameras stay as chosen.
   Verify: `nix develop --command uv run python -m rebuild film --light afternoon` draws them. In *main*, *straight-on* and *door* the mean of each square of 10 pixels on the church lies within 3 of 255 of the picture in `out/church/surroundings/g6/`. The report says for each of the nine in one sentence what is still weak.
-- [ ] 2.4 Draw all nine large in the afternoon, and look at each.
+- [x] 2.4 Draw all nine large in the afternoon, and look at each.
   Verify: `nix develop --command uv run python -m rebuild film --light afternoon --large` writes nine pictures of 3840 by 2160 in `out/church/film/`, and the report has their paths and how long they took.
 - [ ] 2.5 Write into `docs/arcs/open/agent-rebuild/design-look.md`, dated: the floor, the four suns, both cameras and the four colours, with what lost and why. Say at each point of "For the final look" how it ended, and correct the tables and sentences there that no longer hold. Commit.
   Verify: `node scripts/check-arc-status.mjs` passes, `git diff --stat origin/main -- src pyproject.toml uv.lock` prints nothing, and `git status --short` is empty.

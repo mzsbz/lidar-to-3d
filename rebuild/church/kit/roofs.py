@@ -57,9 +57,7 @@ _WAVE = np.where(
 _MIDDLE = np.interp(np.arange(400) / 400, [*_ACROSS, 1], [*_WAVE, _WAVE[0]]).mean()
 _HOLLOW = ((_ROLL - _WAVE) / (_ROLL - _WAVE.min())) ** 0.65  # how much dirt lies there
 _UNLIKE = 0.2  # and how much that differs from one hollow to the next
-# Up one tile, from 0 to 1, and how much more dirt lies there: most below the end of the next one.
-_ALONG = np.array([0, 1])
-_SHADE = np.array([0, 0.1])
+_ALONG = np.array([0, 1])  # up one tile, from 0 to 1
 # Growth in the hollows of nearly half of the tiles, but in few of them much.
 _GROWS = 0.15, 1.8  # above the first there is some, up to the second more and more
 _GOES_ON = 0.7  # how much of a spot is left on the next tile, where it fades out
@@ -471,7 +469,7 @@ def _tiles(
     unlike = np.clip(chance.normal(1, _UNLIKE, (courses, columns)), 0, 2)[:, column]
     is_deep = np.append(np.tile(_WAVE < 0, columns), False)
     hollow = np.append(np.tile(_HOLLOW, columns), _HOLLOW[0])
-    low = (hollow * np.where(is_deep, unlike, 1))[:, None] + _SHADE[:, None]
+    low = np.repeat((hollow * np.where(is_deep, unlike, 1))[:, None], len(_ALONG), axis=1)
     hidden = np.ones(len(floor) * wide)
     low = np.concatenate([low.ravel(), hidden])
     growth = np.concatenate([_growth(chance, baked < -1).ravel(), hidden])
