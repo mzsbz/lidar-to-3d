@@ -176,3 +176,20 @@ Found on 2026-12-28 in the pictures of the finished nave and rear wing, and left
 - **The courses of the tiles** are a little too clear in *belfry*.
 - **The back wall of the wing** has slightly too little violet.
 - **The ledge behind the cover of the curved gable (33)** is lighter than in the scan. It belongs to the front.
+
+Found on 2026-12-29 in the pictures of the finished surroundings, and left to the same step:
+
+**The ground is not what makes the bell chambers dark.** Values of 255 in *main*, late afternoon, on the same four places as in the trial that chose the floor:
+
+| Place | Approved ground | Trial with floor and paving | Finished ground |
+| --- | --- | --- | --- |
+| right chamber, front opening | 40, 37, 36 | 40, 37, 36 | 40, 37, 36 |
+| left chamber, side opening | 117, 113, 111 | 117, 113, 111 | 117, 113, 110 |
+| under the cornice | 154, 147, 144 | 148, 140, 136 | 144, 136, 135 |
+| blue foot of the front | 133, 132, 149 | 133, 131, 148 | 133, 131, 148 |
+
+- **Under the cornice it is 10 darker than with the approved ground,** because the real paving is darker than the plain one and throws less light up. Nothing was changed for it.
+- **The paving is dark in the low sun.** In *main* it has 134, 128, 124 in the overcast light and 111, 97, 90 in the afternoon, beside white steps. Its stones have the tone of the scan, measured from above in the overcast light. So a change belongs to the light and not to the stones.
+- **The floor is not evenly lit in the afternoon.** In *main* and *back-left* soft waves lie on it, probably where the folds of the edge level out. In *back-left* it has 150, 143, 142 on the left and 47, 77, 106 on the right, because the shadow of the church ends there. In *air* a tongue of light, 127, 125, 131, lies in the shadow, 40, 70, 98, at the lower left edge. In the overcast light the floor is even.
+- **The cut side of the ground is lighter than the paving** where the sun meets it: 171, 150, 132 against 111, 87, 81 in *right-side*. It reads as a clean edge, but it is the brightest line at the foot of the picture.
+- ***back-right* and *back-left* would gain from cameras some metres closer.** The floor takes the lower quarter of both, and the edge rises and falls across it. In the afternoon *back-left* and *left-side* lie wholly in the shadow: their paving has 16, 28, 41 and 15, 25, 36.

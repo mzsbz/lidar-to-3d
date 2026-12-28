@@ -32,6 +32,12 @@ why = "These are the round tops of the holes for the windows, hidden inside thei
 
 [[reason]]
 check = "thin surface"
+entry = 6
+facing = "down"
+why = "Nobody sees the underside of the steps, which lie on the paving. The points are single ones inside the masonry below the treads, 20 to 31 in a square and 10 to 20 cm above the underside."
+
+[[reason]]
+check = "thin surface"
 entry = 10
 facing = "back"
 why = "The door stood open when it was scanned, and it is built closed. The points are what one saw through it: the threshold at 1.18 m, the lintel at 4.91 m and the wall beside the opening, all 41 to 53 cm to the back, behind the closed leaves."
@@ -467,11 +473,6 @@ check = "thin surface"
 entry = 120
 facing = "front"
 why = "Nobody sees the inner side of the wall, inside the building. The points are single ones inside the masonry, 25 to 45 cm behind the outer face and 21 to 44 in a square. Five of the seven squares are at the corners with the two upper walls."
-
-[[reason]]
-check = "distance"
-entry = 136
-why = "The ground before the raised strip reaches up to the first end on the left, and it is not built yet. 591 of the 1,049 points that are nearest to this end lie on the ground, at z 1.66 to 1.69. The other 458 have a median of 1 mm."
 
 [[reason]]
 check = "distance"
