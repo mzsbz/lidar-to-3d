@@ -18,7 +18,7 @@ The ground SHALL run in under every outer wall, stair and platform of the buildi
 - **THEN** the project's test of the real church fails and names the door
 
 ### Requirement: The ground ends cleanly where the scan ends
-The ground SHALL end at recorded straight lines along the border of the scanned ground. Its side SHALL go straight down to the same depth everywhere. Nothing SHALL be built outside but leaves, by at most 30 cm. At most 15 % of the ground inside SHALL have fewer than 20 points of the scan in a square of 20 cm.
+The ground SHALL end at recorded straight lines along the border of the scanned ground. Its side SHALL go straight down to the same depth everywhere. Nothing SHALL be built outside. At most 15 % of the ground inside SHALL have fewer than 20 points of the scan in a square of 20 cm.
 
 #### Scenario: A calm edge
 - **WHEN** the heights along the edge of the church's ground are compared
@@ -31,24 +31,24 @@ The ground SHALL end at recorded straight lines along the border of the scanned 
 ### Requirement: What the edge cuts off is left out
 A tree, shrub, kerb, stair or railing of which the scan shows only a part because it ends there SHALL be left out as a whole and SHALL stay on the parts list with the reason. A surface SHALL end at the edge instead. A thing that something else hides SHALL count as whole.
 
-#### Scenario: Cut and whole trees
+#### Scenario: A kerb that runs out of the scan
 - **WHEN** the church is built
-- **THEN** two new trees stand beside it, and the list names the other five as left out, each with what shows that it is cut off
+- **THEN** no kerb stands at the street or around the lawns, and the list names each as left out, with what shows that it is cut off
 
-### Requirement: New plants stand where plants stood
-Each new tree and shrub SHALL be marked *invented* and SHALL stand within the tolerance of its entry where the scan shows one, with a crown of that size.
+#### Scenario: Trees and shrubs
+- **WHEN** the church is built
+- **THEN** neither tree nor shrub stands beside it, and the list says who decided that
 
-#### Scenario: A tree in the wrong place
-- **WHEN** the tree in the middle of the right side stands 2 m further left
-- **THEN** the check fails and names its entry
+### Requirement: Left-out things leave whole ground
+Ground that a left-out thing hides SHALL be filled in from what lies beside it, without a hole or a mound, and SHALL be marked *partly seen*. The place of a left-out thing on the parts list SHALL NOT hold ground or a part of the building that the scan shows.
 
-### Requirement: A plant grows from its numbers
-A tree or shrub SHALL be grown from recorded numbers and a seed: foot, fork, crown, thickness of the trunk and kind. No branch SHALL float, none SHALL be thicker than the one it grows from, and no twig SHALL leave the crown by more than its own length.
+#### Scenario: Below a shrub
+- **WHEN** the heights of the ground are measured where a left-out shrub stands
+- **THEN** each place where the scan has enough points of the ground has a height
 
-#### Scenario: Two trees of one kind
-- **WHEN** two trees of one kind are grown from different numbers
-- **THEN** their branches differ, and both keep all three rules
+### Requirement: Grass does not hide a wrong ground
+Blades of grass SHALL be marked *invented*, SHALL stand at most 6 cm above the soil, and SHALL be measured at the soil and not at the blades.
 
-#### Scenario: A crown that cannot be reached
-- **WHEN** a crown lies below the fork of its trunk
-- **THEN** the build stops, and the message names the tree
+#### Scenario: A lawn at the wrong height
+- **WHEN** a lawn with its grass is built 10 cm too low
+- **THEN** the check fails and names the lawn
