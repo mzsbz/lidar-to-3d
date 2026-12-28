@@ -85,7 +85,7 @@ def build(site: Site) -> None:
     axes = {Side.RIGHT: 1, Side.BACK: 0, Side.LEFT: 1}
     *_, top, _, _ = starts(edges)
     for i, (side, thing) in enumerate(zip(sides, mouldings, strict=True)):
-        points = shares(edges[i], dirt.GABLE, (0.5,), 0.05, edges)
+        points = shares(edges[i], dirt.GABLE[side], (0.5,), 0.05, edges)
         if side is Side.BACK:
             points = _as_read(thing, points, top - 1, (3, 4))
         along(thing, points, axes[side], 1520 + i)
@@ -100,7 +100,7 @@ def build(site: Site) -> None:
         coated(shape, count, (white, 0), (cement, top - 1)) for shape in bodies("Cover", edges, at)
     ]
     for i, (side, thing) in enumerate(zip(sides, covers, strict=True)):
-        points = shares(edges[i], dirt.GABLE_COVER, dirt.GABLE_TOP, 0.05, edges)
+        points = shares(edges[i], dirt.GABLE_COVER[side], dirt.GABLE_TOP, 0.05, edges)
         if side is Side.BACK:
             points = _as_read(thing, points, top - 1, (1, 2))
         along(thing, points, axes[side], 1530 + i)
