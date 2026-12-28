@@ -11,8 +11,8 @@ pytestmark = pytest.mark.blender
 
 ROOT = Path(__file__).parents[1]
 
-# Three things below each other, each moved, turned and made larger or smaller. Then the region hands
-# them over, the lowest one below a thing that was handed over just before.
+# Three things below each other, each moved, turned and made larger or smaller. Then the region
+# hands them over, the lowest one below a thing that was handed over just before.
 SCRIPT = f"""
 import sys
 sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]

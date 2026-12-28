@@ -117,9 +117,9 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 8. Merge with the towers (`apply`)
 
-- [ ] 8.1 Merge `main`, once the towers are in it, and solve the conflicts by design 3: both sides are kept, and the towers' numbers win for the towers. Then give this change's new entries, 260 and up, the numbers that follow the towers' last one, wherever they are named, and empty `retired` again.
-  Verify: `git diff origin/main -- rebuild/church/towers` is empty, every number in `parts.toml` is used once, `retired` is empty and no file of the rebuild names a number that the list does not have, and `openspec validate --all --strict` passes.
-- [ ] 8.2 Run everything that both changed.
+- [x] 8.1 Merge `main`, once the towers are in it, and solve the conflicts by design 3: both sides are kept, and the towers' numbers win for the towers. Then give this change's new entries, 260 and up, the numbers that follow the towers' last one, wherever they are named, and take the numbers of the gap before them out of `retired` again. (2026-12-28: `retired` was to be empty. The towers retired 201 in `main`, which their vanes replaced, so it has that number and no other.)
+  Verify: `git diff origin/main -- rebuild/church/towers` is empty, every number in `parts.toml` is used once, `retired` has only 201 and no file of the rebuild names a number that the list does not have, and `openspec validate --all --strict` passes.
+- [x] 8.2 Run everything that both changed.
   Verify: `nix develop --command uv run python -m rebuild build --twice` finds no difference, `nix develop --command uv run python -m rebuild check --without-pictures` runs through, and `nix develop --command uv run pytest -k rebuild` passes. The report lists each failure of the check with its region; those at the seams are for group 9.
 - [x] 8.3 Record 4300 K for the afternoon light, which the user chose on 2026-12-28 when they approved the front with its towers, so that the rounds of group 9 are judged in it. First let the test in `tests/test_rebuild_film.py` ask for it, then change `rebuild/for_blender/pictures.py`. Correct the examples in `rebuild/README.md`, and `arc.md` and `design-look.md`, which still wait for the user's judgement.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py -k cooler` fails before the number changes and passes after it, `grep -rn "3700" rebuild tests` finds no place that calls it the usual light, and `node scripts/check-arc-status.mjs` passes.

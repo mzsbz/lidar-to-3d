@@ -228,12 +228,12 @@ why = "In the front bell of the right tower the scan shows two lumps side by sid
 [[reason]]
 check = "distance"
 entry = 73
-why = "The wire is 9 mm thick, and about half of the points nearest to it on the spire, the drum and the bell chamber are not its own. They are from the air, belong to the walls behind it and lie up to 8 cm outside them, as at all of the backs. The points from the ground lie 6 to 7 mm from the wire. On the shaft the points are those of the side wall of the nave, which touches the wire and is not built yet. Without them the median is 3 mm."
+why = "The wire is 9 mm thick, and about half of the points nearest to it on the drum and the bell chamber are not its own. They are from the air, belong to the walls behind it and lie up to 8 cm outside them, as at all of the backs. The points from the ground lie 6 to 7 mm from the wire."
 
 [[reason]]
 check = "distance"
 entry = 74
-why = "The wire is 9 mm thick, and about half of the points nearest to it on the spire, the drum and the bell chamber are not its own. They are from the air, belong to the walls behind it and lie up to 8 cm outside them, as at all of the backs. The points from the ground lie 7 to 13 mm from the wire. On the shaft the points are those of the side wall of the nave, which touches the wire and is not built yet. Without them the median is 3 mm."
+why = "The wire is 9 mm thick, and about half of the points nearest to it on the spire, the drum and the bell chamber are not its own. They are from the air, belong to the walls behind it and lie up to 8 cm outside them, as at all of the backs. The points from the ground lie 7 to 13 mm from the wire."
 
 [[reason]]
 check = "distance"
