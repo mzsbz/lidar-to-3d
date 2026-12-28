@@ -41,7 +41,20 @@ _STAIRS = [(x0 - 0.05, 54.5, x1 + 0.05, 55.45) for x0, x1 in (plan.STAIRS_LEFT, 
 # Joints that are filled or washed out, and earth over the stones: behind the right lawn it lies on
 # them up to the bank, and at the left end of the scan.
 _TINTS = (
-    paving.Tint(15.9, -5.2, 0.7, 1.3, joint=0.95), paving.Tint(16.4, -6.6, 0.5, 0.6, joint=0.9),
+    # Mortar in the joints beside the fourth flower, thick in one place and gone in the next.
+    paving.Tint(15.75, -4.75, 0.35, 0.35, joint=0.9),
+    paving.Tint(15.65, -5.4, 0.3, 0.4, joint=0.95),
+    paving.Tint(16.2, -5.35, 0.22, 0.4, joint=0.15), paving.Tint(15.95, -6.0, 0.35, 0.3, joint=0.7),
+    paving.Tint(15.45, -6.3, 0.3, 0.35, joint=0.4), paving.Tint(16.4, -6.6, 0.4, 0.45, joint=0.9),
+    # The place before the church: earth on the left and before the steps, bare stones on the right.
+    paving.Tint(-10.6, -3.0, 2.0, 0.9, light=-0.6, earth=0.32),
+    paving.Tint(-7.6, -3.6, 1.5, 1.0, light=-0.4, earth=0.27),
+    paving.Tint(-3.0, -6.4, 2.6, 1.1, light=-0.15, earth=0.25),
+    paving.Tint(1.6, -7.0, 2.2, 1.3, light=-0.25, earth=0.28),
+    paving.Tint(-0.5, -9.0, 5.0, 0.8, light=-0.8, earth=0.15),
+    paving.Tint(-9.5, -6.8, 2.4, 1.6, light=0.3), paving.Tint(5.6, -4.6, 1.3, 1.8, light=-0.35),
+    paving.Tint(8.2, -7.4, 1.8, 1.0, light=0.2), paving.Tint(11.8, -6.4, 1.9, 1.6, light=0.6),
+    paving.Tint(12.4, -3.2, 1.4, 0.9, light=0.3, earth=0.2),
     paving.Tint(12.3, 45.8, 0.9, 1.2, joint=-0.7), paving.Tint(14.0, 5.5, 0.9, 2.6, joint=-0.7),
     paving.Tint(-13.6, 22.5, 1.4, 2.8, joint=-0.7),
     *(paving.Tint(-12.9 + 0.3 * i, 42.93 + 0.06 * i, 0.2, 0.16, joint=-0.7) for i in range(7)),
