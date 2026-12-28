@@ -1,9 +1,14 @@
 """Where the nave's roof meets the bell chambers. Runs in Blender only.
 
-Entries 108 and 111 of the parts list. Behind each bell chamber one more row of tiles lies against
-its wall, 15 to 33 cm over the roof, on a body of mortar that comes down to the roof behind it. A
-light strip of mortar runs along the foot of that, and goes on below the tower's cornice down to the
-gutter. Along the inner sides of the bell chambers a small fillet of mortar is black with growth.
+Entries 108, 111 and 233 of the parts list. Behind each bell chamber one more row of tiles lies
+against its wall, 15 to 33 cm over the roof, on a body of mortar that comes down to the roof behind
+it. A light strip of mortar runs along the foot of that, and goes on below the tower's cornice down
+to the gutter. Along the inner sides of the bell chambers a small fillet of mortar is black with
+growth.
+
+Beside the left bell chamber a slab of cement lies more than a metre above the tiles. It begins at
+the ledge behind the gable and ends before the back of the chamber. The points from the air show its
+top and its edge, and the roof goes on below it.
 """
 
 from collections.abc import Sequence
@@ -109,7 +114,7 @@ RIGHT = Shelf(
 )  # fmt: skip
 
 _WALL = 4.06  # inside the back walls of the bell chambers
-_DIRTY = -0.4  # these tiles are dark, but for one
+_DIRTY = -0.6  # these tiles are dark, but for one
 _BED = 0.045  # how far the mortar stays below the mean height of its tiles
 _DOWN = 0.12  # how far everything goes on below the roof
 _STEP = 0.12  # metres from one section of the mortar to the next
@@ -123,6 +128,39 @@ _STRIP = (
     (-0.015, 0.02),
     (-0.02, -_DOWN),
 )
+
+# The slab: at each y where its edge is, how many millimetres over 13 m its top is there, and how
+# many at places across it. A hollow of 3 to 6 cm runs along it, 30 cm from the wall, and mortar
+# climbs up to the wall. Behind y 2.3 it has a hump. The last 9 cm turn round a corner.
+_ACROSS_SLAB = (-7.42, -7.35, -7.27, -7.19, -7.11, -7.03)
+_SLAB: tuple[tuple[float, float, int, tuple[int, ...]], ...] = (
+    (0.93, -7.29, 630, (655, 650)),
+    (1.09, -7.29, 630, (655, 650)),
+    (1.10, -6.720, 629, (670, 658, 644, 635, 631, 628)),
+    (1.20, -6.700, 628, (660, 641, 628, 628, 623, 621)),
+    (1.40, -6.715, 628, (700, 628, 592, 612, 627, 631)),
+    (1.50, -6.760, 627, (712, 620, 572, 586, 628, 634)),
+    (1.70, -6.790, 624, (712, 618, 570, 573, 625, 618)),
+    (1.90, -6.830, 609, (690, 612, 578, 575, 609, 611)),
+    (2.10, -6.885, 608, (692, 627, 593, 614, 629, 630)),
+    (2.30, -6.880, 595, (712, 640, 613, 631, 650, 641)),
+    (2.50, -6.900, 600, (712, 645, 618, 650, 676, 664)),
+    (2.60, -6.970, 602, (705, 650, 640, 657, 678, 653)),
+    (2.80, -6.985, 612, (732, 683, 680, 712, 668, 640)),
+    (3.00, -6.975, 632, (762, 714, 704, 748, 730, 660)),
+    (3.10, -6.980, 652, (778, 730, 733, 760, 735, 685)),
+    (3.20, -6.985, 660, (775, 739, 734, 757, 731, 690)),
+    (3.30, -7.050, 682, (758, 728, 718, 726, 716)),
+    (3.39, -7.130, 694, (713, 706, 703, 704)),
+    (3.43, -7.240, 692, (700, 695)),
+)
+_SLAB_THICK = 0.08
+_IN_THE_WALL, _AT_THE_WALL = -7.60, -7.557
+# Mortar goes on up to the wall by this much from the first of these places. That far the corner is
+# dark, and above it is the white of the wall.
+_COVE = 0.05
+_SLAB_POINTS = 10  # of its top, from the wall to the rim
+_SLAB_GROWTH = (0.9, 0.45), (2.4, 0.55), (3.43, 0.8)  # along y, how much black growth
 
 
 def build(site: Site, tiles_of_the_nave: Any) -> None:
@@ -147,6 +185,29 @@ def build(site: Site, tiles_of_the_nave: Any) -> None:
         light = np.full(len(strip.data.vertices), 0.12)
         attributes.write(strip.data, stone.GROWTH, "FLOAT", "POINT", light)
         site.add(strip, f"Strip of mortar behind the {side} tower", entry=111, seen="seen")
+    slab = made(_slab(np.random.default_rng(233)), Material.CEMENT)
+    places = [corner.co.y for corner in slab.data.vertices]
+    growth = np.interp(places, *np.array(_SLAB_GROWTH).T)
+    attributes.write(slab.data, stone.GROWTH, "FLOAT", "POINT", growth)
+    site.add(slab, "Slab beside the left bell chamber", entry=233, seen="seen")
+
+
+def _slab(chance: np.random.Generator) -> Shape:
+    """It was cast by hand: its rim is round and wavers by some millimetres."""
+    rings = []
+    for y, edge, at_edge, heights in _SLAB:
+        edge += chance.normal(0, 0.004)
+        measured = [_AT_THE_WALL, *_ACROSS_SLAB[: len(heights)], edge]
+        height = 13 + np.array([heights[0] + 1000 * _COVE, *heights, at_edge]) / 1000
+        top = np.linspace(_AT_THE_WALL, edge - 0.03, _SLAB_POINTS)
+        x = np.array([_IN_THE_WALL, *top, edge - 0.008, edge, edge - 0.012, _IN_THE_WALL])
+        z = np.interp(x, measured, height)
+        z[1:-2] += chance.normal(0, 0.003, _SLAB_POINTS + 2)
+        z[-4] -= 0.010
+        z[-3] -= 0.035
+        z[-2:] = height[-1] - _SLAB_THICK, height.min() - _SLAB_THICK
+        rings.append(np.stack([x, np.full(len(x), y), z], axis=1))
+    return lofted("Slab", rings)
 
 
 def _outline(shelf: Shelf) -> list[tuple[float, float, float]]:

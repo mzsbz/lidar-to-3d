@@ -52,7 +52,7 @@ why = "The blue is paint on the wall, built 3 cm thick. The points are single on
 check = "thin surface"
 entry = 30
 facing = "back"
-why = "One square of three belongs to the body of the gable, which the plaster of its back hides. Half of the others lie along the tiles of the nave (108): these rise against the wall there, and their points are up to 20 cm behind it. The rest is the bare back, which bulges by 4 cm within half a metre and has too few points to be followed closer. From 30 cm over the tiles up, the median is 2 cm off or less."
+why = "One square of three belongs to the body of the gable, which the plaster of its back hides. Two of three of the others lie less than 30 cm over the tiles of the nave (108): these rise against the wall there, and their points are up to 20 cm behind it. The rest is the bare back, which bulges by 4 cm within half a metre and has too few points to be followed closer. From 10 cm over the tiles up, the median is 2 cm off or less, and at the very top 4 cm."
 
 [[reason]]
 check = "thin surface"
@@ -665,3 +665,14 @@ check = "thin surface"
 entry = 231
 facing = "right"
 why = "These sides are 30 cm deep, and between the block and the upper wall is a gap of 10 cm with mortar in it. The squares hold the wall and the cornice behind too. Moved back, 75 of 100 points that lie off fit."
+
+[[reason]]
+check = "distance"
+entry = 233
+why = "Only the air saw the slab, and its points scatter by 1 to 2 cm to both sides alike: over the open top, more than 16 cm from the wall, their middle is within 5 mm of it. Nearer to the wall 200 of 3,450 points are white and belong to the wall, whose corner with the dark mortar the air shows rounded, up to 10 cm before the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 233
+facing = "down"
+why = "Nobody saw the underside, and how thick the slab is was chosen. The points are those of its top, 5 to 8 cm above, which scatter into the slab."

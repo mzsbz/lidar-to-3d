@@ -2562,6 +2562,15 @@ places = [[-10.98, 7.67, 1.15, -10.6, 9.48, 1.42]]
 note = "A slab of cement 6 cm thick with a round edge, on a base of the same cement 1 cm behind it. The rear block of the frame stands on the slab, and the front one beside it on the base. Dirty. The scan sees 28 cm of its depth, up to the leaves"
 
 [[part]]
+number = 233
+name = "Slab beside the left bell chamber"
+region = "nave"
+action = "build"
+seen = "seen"
+places = [[-7.6, 0.93, 13.5, -6.69, 3.43, 13.8]]
+note = "Cement, 60 to 85 cm wide, more than a metre above the tiles of the nave. It goes on from the ledge behind the gable (33) along the inner side of the chamber and rises by 10 cm to the back. A hollow 3 to 6 cm deep runs along it 30 cm from the wall, mortar climbs up to the wall, and there is a hump before its back end. The right tower has none. The points from the air show its top and its edge, and tiles below it. Its underside is not seen: the points at the edge lie 6 to 10 cm apart, so 8 cm is a choice. Nor is what holds it seen, so nothing is built there. Dark with growth, most at its back end"
+
+[[part]]
 number = 215
 name = "Foot of the curved gable"
 region = "front"
