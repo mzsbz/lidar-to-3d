@@ -3,7 +3,7 @@
 import ast
 import json
 from collections.abc import Iterator, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import cached_property
 from itertools import pairwise
 from pathlib import Path
@@ -15,13 +15,14 @@ import numpy as np
 from lidar_to_3d import LidarTo3dError, blender, explained, interrupts
 from rebuild.building import Building
 from rebuild.parts import Region
-from rebuild.surface import Surface
+from rebuild.surface import Surface, farthest
 
 NAME, FILE = "church", "church.blend"
 BUILD_IT = "python -m rebuild build"
 
 _SCRIPT = Path(__file__).with_name("for_blender") / "build.py"
 _SHOWN = 5  # differences in a message
+_FITTING = 0.06  # metres: how far a part may lie from the mean surface that it states
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,9 @@ class Church:
     materials: dict[str, Any]
     surface: Surface
     part_of: np.ndarray  # the number of the part of each triangle
+    # Of the parts whose relief is finer than the scan shows. The checks measure these instead.
+    means: Surface
+    mean_of: np.ndarray  # the number of the part of each of their triangles
 
     @classmethod
     def read(cls, folder: Path, name: str = NAME) -> "Church":
@@ -57,10 +61,15 @@ class Church:
         with explained(f"the church in {folder} could not be read"):
             described = json.loads(parts_file.read_text())
             with np.load(triangles) as arrays:
+                if "mean_part" not in arrays:
+                    raise LidarTo3dError(
+                        f"{triangles} is from an earlier version. Build it with: {BUILD_IT}"
+                    )
                 surface = Surface(arrays["vertices"], arrays["triangles"])
-                part_of = arrays["part"]
+                means = Surface(arrays["mean_vertices"], arrays["mean_triangles"])
+                part_of, mean_of = arrays["part"], arrays["mean_part"]
         parts = [Part(**part) for part in described["parts"]]
-        return cls(parts, described["materials"], surface, part_of)
+        return cls(parts, described["materials"], surface, part_of, means, mean_of)
 
     @cached_property
     def rough(self) -> set[Region]:
@@ -70,6 +79,29 @@ class Church:
     @property
     def built(self) -> list[Region]:
         return [region for region in Region if region not in self.rough]
+
+    @cached_property
+    def measured(self) -> "Church":
+        """The same with the mean surface of each part that states one, in place of the part."""
+        if not len(self.mean_of):
+            return self
+        built = ~np.isin(self.part_of, self.mean_of)
+        surface = Surface(
+            np.concatenate([self.surface.vertices, self.means.vertices]),
+            np.concatenate(
+                [
+                    self.surface.triangles[built],
+                    self.means.triangles + len(self.surface.vertices),
+                ]
+            ),
+        )
+        return replace(
+            self, surface=surface, part_of=np.concatenate([self.part_of[built], self.mean_of])
+        )
+
+    def mean_of_part(self, number: int) -> Surface:
+        """The mean surface that a part states, without a triangle if it states none."""
+        return Surface(self.means.vertices, self.means.triangles[self.mean_of == number])
 
     def triangles_of(self, number: int) -> np.ndarray:
         """The corners of one part's triangles, n x 3 x 3."""
@@ -116,7 +148,22 @@ def _run_once(script: Path, building: Building, folder: Path, name: str) -> Chur
         raise LidarTo3dError(refused.read_text())
     if not (folder / f"{name}.blend").is_file():
         raise LidarTo3dError(f"Blender did not write {name}.blend")
-    return Church.read(folder, name)
+    result = Church.read(folder, name)
+    _check_means(result)
+    return result
+
+
+def _check_means(church: Church) -> None:
+    """Refuse a mean surface that is not that of its part, because the checks rely on it."""
+    for number in np.unique(church.mean_of):
+        far, place = farthest(church.triangles_of(number), church.mean_of_part(number))
+        if far > _FITTING:
+            where = ", ".join(f"{value:.2f}" for value in place)
+            raise LidarTo3dError(
+                f"the part '{church.parts[number].name}' lies up to {far * 100:.0f} cm away, at "
+                f"{where}, from the mean surface that it states. It has to cover the whole part "
+                f"and to lie within {_FITTING * 100:.0f} cm of it"
+            )
 
 
 def differences(first: Church, second: Church) -> list[str]:
@@ -144,6 +191,9 @@ def differences(first: Church, second: Church) -> list[str]:
             result.append(f"the part '{name}' has {len(before)} triangles, then {len(after)}")
         elif before.tobytes() != after.tobytes():  # bit for bit
             result.append(f"the part '{name}' has its corners in other places")
+        before, after = first.mean_of_part(one).corners, second.mean_of_part(two).corners
+        if before.tobytes() != after.tobytes():
+            result.append(f"the part '{name}' states another mean surface")
         for value in sorted({*stored[0], *stored[1]}):
             if value not in stored[0] or value not in stored[1]:
                 which = "first" if value in stored[0] else "second"

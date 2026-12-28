@@ -3,6 +3,7 @@
 import json
 import re
 import shutil
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
@@ -13,15 +14,26 @@ import rebuild_church as churches
 import rebuild_scene as scene
 from PIL import Image
 from rebuild_church import Made, built_house, changed, moved
+from rebuild_scene import Vector
 
 from lidar_to_3d import LidarTo3dError
-from rebuild import blueprint, checks
+from rebuild import blueprint, checks, rooms, surface
 from rebuild.__main__ import main
+from rebuild.assembly import Church
 from rebuild.blueprint import Blueprint
 from rebuild.box import Box
-from rebuild.building import Building
-from rebuild.checks import EntryResult, Pictures, RegionResult, Report, State, ThingResult
+from rebuild.building import Building, Room
+from rebuild.checks import (
+    EntryResult,
+    Pictures,
+    RegionResult,
+    Report,
+    RoomResult,
+    State,
+    ThingResult,
+)
 from rebuild.parts import Action, Check, Entry, PartsList, Reason, Region, Seen
+from rebuild.thin import Squares
 from rebuild.volumes import Volumes
 
 PARTS = PartsList.read(scene.FOLDER / "parts.toml")
@@ -306,6 +318,338 @@ def test_a_region_is_the_same_with_and_without_the_tree() -> None:
     # Where the tree is not on the list, it counts.
     not_listed = region(examine(house, points=np.concatenate([nave, tree])), "nave")
     assert not_listed.state is State.FAILED
+
+
+# --- the mean surface of a relief that the scan cannot show
+
+
+def sheet(z: float, waves: float = 0.0, long: float = 0.2) -> scene.Surface:
+    """The upper side of the small house's roof, with waves along x that are so high and long."""
+    half, start, end = scene.WIDTH / 2, 0.4, 7.5
+    x, y = np.meshgrid(np.linspace(-half, half, 481), [start, end])
+    height = z + waves / 2 * np.sin(2 * np.pi * x / long)
+    left = np.arange(480)
+    a, b, c, d = left, left + 1, left + 482, left + 481
+    triangles = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+    return scene.Surface(
+        np.stack([x, y, height], axis=-1).reshape(-1, 3), triangles, np.empty((0, 3))
+    )
+
+
+def tiled(
+    too_low: float = 0.0, waves: float = 0.04, says_so: bool = True, long: float = 0.2
+) -> list[Made]:
+    z = 4.0 - too_low
+    mean = sheet(z) if says_so else None
+    return changed(built_house(), "Roof", shape=sheet(z, waves, long), mean=mean)
+
+
+def test_a_roof_with_waves_is_measured_at_its_mean_surface() -> None:
+    found = thing(examine(tiled()), "Roof")
+
+    assert found.state is State.OK
+    assert found.median is not None and found.median < 0.001
+    # The church still has the waves.
+    church = churches.church(tiled())
+    number = [part.name for part in church.parts].index("Roof")
+    heights = church.triangles_of(number)[:, :, 2]
+    assert [heights.min(), heights.max()] == pytest.approx([3.98, 4.02], abs=1e-4)
+
+
+def test_a_roof_whose_mean_surface_is_too_low_fails() -> None:
+    found = thing(examine(tiled(too_low=0.03)), "Roof")
+
+    assert found.state is State.FAILED
+    assert found.median == pytest.approx(0.03, abs=0.0005)
+
+
+def test_a_part_that_states_no_mean_surface_is_measured_as_it_is_built() -> None:
+    found = thing(examine(tiled(says_so=False)), "Roof")
+
+    assert found.median is not None and 0.005 < found.median < 0.02
+
+
+@pytest.mark.parametrize(
+    ("too_low", "waves", "says_so", "state"),
+    [
+        (0.0, 0.14, True, State.OK),
+        (0.0, 0.14, False, State.FAILED),
+        (0.04, 0.04, True, State.FAILED),
+    ],
+)
+def test_a_thin_surface_is_measured_at_the_mean_surface(
+    too_low: float, waves: float, says_so: bool, state: State
+) -> None:
+    points = scene.points()
+    is_on_roof = (np.abs(points[:, 2] - 4) < 1e-6) & (points[:, 1] > 0.4)
+    few = np.random.default_rng(2).random(len(points)) < 0.25
+    points = points[~is_on_roof | few]
+
+    report = examine(tiled(too_low, waves, says_so, long=1.0), points=points)
+
+    (found,) = [
+        thin for thin in report.thin if (thin.surface.entry, thin.surface.facing) == (8, "up")
+    ]
+    assert found.surface.squares > 500
+    assert found.state is state
+
+
+# --- rooms into which no light may fall
+
+# Up to just below the roof, because one sees a gap below it only from about its height.
+ROOM = Room("hall", Region.NAVE, Box.of([-2.5, 1.0, 0.5, 2.5, 7.0, 3.88]))
+
+
+def hollow(hole: bool = False, gap: bool = False, pane: bool = True) -> list[Made]:
+    """The small house with walls 10 cm thick, whose window goes through the right one."""
+    y, low, z = (scene.WINDOWS[0][i] for i in (1, 2, 5))
+    top = 3.88 if gap else 3.9  # along one metre of the right wall
+    walls = [
+        (-3, 0.4, 0, -2.9, 7.5, 3.9),
+        (-3, 0.4, 0, 3, 0.5, 3.9),
+        (-3, 7.4, 0, 3, 7.5, 3.9),
+        (2.9, 0.4, 0, 3, y, 3.9),
+        (2.9, y, 0, 3, y + 0.8, low),
+        (2.9, y, z, 3, y + 0.8, 3.9),
+        (2.9, y + 0.8, 0, 3, 3, 3.9),
+        (2.9, 3, 0, 3, 4, top),
+        (2.9, 4, 0, 3, 7.5, 3.9),
+    ]
+    roof = [(-3, 0.4, 3.9, 3, 7.5, 4)]
+    if hole:  # 10 by 10 cm
+        roof = [
+            (-3, 0.4, 3.9, 1, 7.5, 4),
+            (1.1, 0.4, 3.9, 3, 7.5, 4),
+            (1, 0.4, 3.9, 1.1, 5, 4),
+            (1, 5.1, 3.9, 1.1, 7.5, 4),
+        ]
+    shapes = {
+        name: scene.join([scene.slab(box, cells=1) for box in boxes])
+        for name, boxes in (("Side walls", walls), ("Roof", roof))
+    }
+    house = [replace(made, shape=shapes.get(made.name, made.shape)) for made in built_house()]
+    return house if pane else [made for made in house if made.name != "Window 1"]
+
+
+def of_rooms(house: list[Made], *closed: Room, only: Region | None = None) -> Report:
+    cloud = [scene.points().astype(np.float32)]
+    return checks.examine(PARTS, VOLUMES, (), churches.church(house), cloud, only, closed)
+
+
+def test_a_room_with_a_hole_in_its_roof() -> None:
+    report = of_rooms(hollow(hole=True), ROOM)
+
+    (found,) = report.rooms
+    assert (found.room, found.region, found.state) == ("hall", Region.NAVE, State.FAILED)
+    assert found.rays >= rooms.HOLE_FROM
+    np.testing.assert_allclose(found.holes, [[1.05, 5.05, 3.95]], atol=0.12)
+    assert report.open == of_rooms(hollow(hole=True)).open + 1
+    (line,) = [line for line in checks.summary(report, PARTS) if "hall" in line]
+    where = ", ".join(f"{value:.2f}" for value in found.holes[0])
+    assert re.search(rf"hall: failed: {found.rays:,} of 2,000,000 rays .*{where}", line)
+
+
+def test_a_closed_room() -> None:
+    report = of_rooms(hollow(), ROOM)
+
+    assert report.rooms == [RoomResult("hall", Region.NAVE, State.OK, 0, [])]
+    assert "  hall: ok: closed" in checks.summary(report, PARTS)
+
+
+def test_a_room_whose_window_has_no_pane() -> None:
+    (found,) = of_rooms(hollow(pane=False), ROOM).rooms
+
+    assert found.state is State.FAILED
+    x, y, z = found.holes[0]
+    assert 2.8 < x < 3.2 and 0.9 < y < 1.9 and 1.3 < z < 2.7
+
+
+def test_a_room_with_a_gap_between_wall_and_roof() -> None:
+    (found,) = of_rooms(hollow(gap=True), ROOM).rooms
+
+    assert found.state is State.FAILED
+    x, y, z = found.holes[0]
+    assert 2.8 < x < 3.2 and 2.9 < y < 4.1 and z == pytest.approx(3.89, abs=0.1)
+
+
+def test_a_room_with_several_holes_names_each() -> None:
+    (found,) = of_rooms(hollow(hole=True, gap=True), ROOM).rooms
+
+    x = sorted(hole[0] for hole in found.holes)
+    assert x == pytest.approx([1.05, 3.0], abs=0.15)
+
+
+def test_a_few_rays_out_of_a_room_are_named_and_not_judged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(rooms, "RAYS", 100_000)
+
+    report = of_rooms(hollow(hole=True), ROOM)
+
+    (found,) = report.rooms
+    assert found.state is State.OK
+    assert 0 < found.rays < rooms.HOLE_FROM and len(found.holes) == 1
+    (line,) = [line for line in checks.summary(report, PARTS) if "hall" in line]
+    assert "hall: ok: " in line and "too few for a hole" in line
+
+
+def test_a_room_of_a_rough_region_is_measured_and_not_judged() -> None:
+    house = [made for made in built_house() if made.region != "nave"]
+    shell = scene.slab((-3, 0.4, 0, 3, 7.5, 4), "u", cells=1)
+
+    house.append(Made("Rough nave", "nave", shell, rough=True))
+    report = of_rooms(house, ROOM)
+
+    (found,) = report.rooms
+    assert found.state is State.ROUGH and found.rays > 100_000
+    assert report.open == of_rooms(house).open
+
+
+def test_a_check_of_one_region_looks_at_its_rooms_alone() -> None:
+    back = Room("back", Region.REAR_WING, Box.of([-2, 7.6, 1, 2, 7.9, 2]))
+
+    named = [
+        [found.room for found in of_rooms(hollow(), ROOM, back, only=only).rooms]
+        for only in (None, Region.NAVE, Region.FRONT)
+    ]
+
+    assert named == [["hall", "back"], ["hall"], []]
+
+
+def test_a_report_with_rooms_reads_back(tmp_path: Path) -> None:
+    report = of_rooms(hollow(hole=True), ROOM)
+    report.write(tmp_path / "checks.json")
+
+    assert Report.read(tmp_path / "checks.json") == report
+
+
+def test_a_report_from_before_there_were_rooms_is_refused(tmp_path: Path) -> None:
+    file = tmp_path / "checks.json"
+    examine(built_house()).write(file)
+    saved = json.loads(file.read_text())
+    del saved["rooms"]
+    file.write_text(json.dumps(saved))
+
+    with pytest.raises(LidarTo3dError, match="earlier version"):
+        Report.read(file)
+
+
+def test_a_building_without_rooms_is_checked_as_before() -> None:
+    building = Building.read(scene.FOLDER)
+    report = examine(built_house())
+
+    assert building.rooms == [] and report.rooms == [] and report.open == 0
+    assert "room" not in "\n".join(checks.summary(report, PARTS)).lower()
+
+
+# --- the search for the nearest surface
+
+
+def marked_wall() -> list[Made]:
+    """A wall that faces the front, with 1,600 marks of 1 cm on it, 12 triangles each."""
+    places = [(0.025 * i, 0.025 * j) for i in range(40) for j in range(40)]
+    marks = [
+        scene.slab((x + 0.005, -0.004, z + 0.005, x + 0.015, 0.002, z + 0.015), cells=1)
+        for x, z in places
+    ]
+    return [
+        Made("Wall", "front", scene.slab((0, 0, 0, 1, 0.3, 1), cells=1), 1),
+        Made("Marks", "front", scene.join(marks), 1),
+    ]
+
+
+def two_walls() -> list[Made]:
+    """They meet at x 1 in one plane."""
+    return [
+        Made("Left wall", "front", scene.slab((0, 0, 0, 1, 0.3, 1), cells=1), 1),
+        Made("Right wall", "front", scene.slab((1, 0, 0, 2, 0.3, 1), cells=1), 2),
+    ]
+
+
+def plain_search(squares: Squares, church: Church, place: np.ndarray) -> tuple[np.ndarray, int]:
+    """The nearest place and its part, from a look at every triangle.
+
+    Of those that are as near the lowest `kind` counts, and far from the wall only those that
+    touch each other there.
+    """
+    kind = squares.solid._kind
+    assert kind is not None
+    corners = church.surface.corners
+    there, away = surface.closest(corners, np.tile(place, (len(corners), 1)))
+    if away.min() > surface.SETTLED:
+        nearest = np.tile(there[away.argmin()], (len(corners), 1))
+        there, away = surface.closest(corners, nearest)
+    tied = np.flatnonzero(away <= away.min() + surface.TOUCHING)
+    chosen = tied[np.lexsort([away[tied], kind[tied]])[0]]
+    return there[chosen], int(church.part_of[chosen])
+
+
+@pytest.mark.parametrize(
+    ("house", "lower", "upper"),
+    [
+        (marked_wall, (0.1, -0.02, 0.1), (0.9, 0.02, 0.9)),
+        (two_walls, (0.998, -0.02, 0.1), (1.002, 0.02, 0.9)),
+        (marked_wall, (-1.0, -3.0, -1.0), (2.0, -0.05, 2.0)),
+        (two_walls, (0.99, -3.0, 0.1), (1.01, -0.05, 0.9)),
+    ],
+    ids=["many marks", "a shared edge", "far from marks", "far from a shared edge"],
+)
+def test_the_search_finds_what_a_look_at_every_triangle_finds(
+    house: Callable[[], list[Made]], lower: Vector, upper: Vector
+) -> None:
+    church = churches.church(house())
+    squares = Squares(church)
+    places = np.random.default_rng(5).uniform(lower, upper, (150, 3))
+    if house is two_walls:  # many of them exactly before the shared edge
+        places[:, 0] = np.round(places[:, 0] * 500) / 500
+    places = places.astype(np.float32)
+    # From afar a place moves by more than its distance changes, and Open3D has single precision.
+    is_far = places[:, 1].max() < -surface.SETTLED
+
+    there, triangle, distance = squares.solid.nearest(places)
+
+    expected = [plain_search(squares, church, place) for place in places]
+    exact = 1e-3 if is_far else 2e-5
+    np.testing.assert_allclose(there, [place for place, _ in expected], atol=exact)
+    assert church.part_of[triangle].tolist() == [part for _, part in expected]
+    away = np.linalg.norm(places - np.array([place for place, _ in expected]), axis=1)
+    np.testing.assert_allclose(distance, away, atol=2e-5)
+
+
+def test_the_search_measures_few_of_the_triangles_in_its_lists(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    solid = Squares(churches.church(marked_wall())).solid
+    generator = np.random.default_rng(5)
+    places = generator.uniform((0.1, -0.01, 0.1), (0.9, 0.0, 0.9), (2_000, 3)).astype(np.float32)
+    cells, measure = solid._cells, surface.closest
+    assert cells is not None
+    listed = sum(len(row) for row, _ in cells.near(places))
+    measured = []
+
+    def counted(corners: np.ndarray, there: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        measured.append(len(there))
+        return measure(corners, there)
+
+    monkeypatch.setattr(surface, "closest", counted)
+    solid.nearest(places)
+
+    assert listed > 100 * len(places)
+    assert sum(measured) < listed / 10
+
+
+def test_the_search_has_the_same_lists_when_they_are_made_in_pieces(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    church = churches.church([*marked_wall(), *two_walls()])
+    whole = Squares(church).solid._cells
+    monkeypatch.setattr(surface, "_PIECE", 1_000)
+    pieces = Squares(church).solid._cells
+
+    assert whole is not None and pieces is not None
+    assert len(whole._triangle) > 10_000
+    for name in ("_names", "_first", "_count", "_triangle"):
+        np.testing.assert_array_equal(getattr(whole, name), getattr(pieces, name))
 
 
 # --- the distance of each thing
@@ -642,6 +986,22 @@ def test_a_thing_that_is_off_and_the_command(
     assert [found.thing for found in alone.things] == ["Bell 1", "Bell 2"]
     assert main([*options, "--region", "front"]) == 0
     assert "Bell 1" not in capsys.readouterr().out.split("Only the region 'front'")[1]
+
+
+def test_a_hole_in_a_room_makes_the_command_fail(
+    house: Path, tmp_path: Path, files: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    text = (house / "building.toml").read_text()
+    room = '[[room]]\nname = "hall"\nregion = "nave"\nbox = [-2.5, 1.0, 0.5, 2.5, 7.0, 3.5]\n'
+    (house / "building.toml").write_text(f"{text}\n{room}")
+    out, options = checked(house, tmp_path, files, hollow(hole=True))
+
+    assert main(options) == 1
+    assert "  hall: failed: " in capsys.readouterr().out
+
+    churches.write(churches.church(hollow()), out)
+    assert main(options) == 0
+    assert "  hall: ok: closed" in capsys.readouterr().out
 
 
 def test_a_report_without_the_things_is_refused(tmp_path: Path) -> None:

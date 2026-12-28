@@ -14,7 +14,7 @@ import numpy as np
 from rebuild.church.kit.plaster import DIRT
 from rebuild.for_blender import attributes
 from rebuild.for_blender.marks import FACING
-from rebuild.for_blender.site import RefusedError
+from rebuild.for_blender.site import RefusedError, world_places
 from rebuild.views import Side
 
 _SHARP = np.radians(40)  # a corner that is bent by so much is full of dirt
@@ -45,7 +45,7 @@ def uneven(thing: Any, seed: Sequence[int], size: float = 0.7) -> np.ndarray:
 
     Dirt never lies equally thick along a whole moulding. Where there is more of it is invented.
     """
-    places = np.array([(thing.matrix_world @ corner.co)[:] for corner in thing.data.vertices])
+    places = world_places(thing)
     random = np.random.default_rng(seed)
     ways = random.normal(size=(7, 3)) * 2 * np.pi / (2.5 * size)
     waves = np.sin(places @ ways.T + random.uniform(0, 2 * np.pi, 7))

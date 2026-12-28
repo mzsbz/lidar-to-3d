@@ -15,7 +15,7 @@ Run them from the top folder of the project, inside `nix develop`. The scan and 
 | `uv run python -m rebuild trace --side right --box X Y Z X Y Z` | proposes outlines of repairs on a wall from the scan's colours |
 | `uv run python -m rebuild outlines FILE` | draws recorded or proposed outlines beside the scan |
 | `uv run python -m rebuild build` | builds the church in Blender; `--twice` proves that it comes out the same |
-| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures. `--kelvin 4300 5000` tries other warmths of the afternoon, and `--scan` draws the scan from the same cameras |
+| `uv run python -m rebuild film` | draws the church from the film cameras, in the late afternoon and the overcast light; `--only NAME ...` and `--light overcast` draw some of the pictures. `--kelvin 3700 5000` tries other warmths of the afternoon, and `--scan` draws the scan from the same cameras |
 | `uv run python -m rebuild samples` | builds the samples of the kit without any region, and draws them on one sheet; `--only NAME ...` draws some of them again, `--twice` proves that they come out the same |
 | `uv run python -m rebuild check` | compares the church with the parts list and the scan, and draws both from the fixed cameras; ends with 1 while a failure has no reason. `--region front` checks one region alone, in a fraction of the time |
 | `uv run python -m rebuild page` | writes the page on which the user answers the questions, looks at each region and compares scan and church, one step at a time; `--since FILE` begins with what changed since the list that they answered |
@@ -52,7 +52,7 @@ Everything is written to `out/church/`, which Git ignores.
 | `checks.json`, `pictures/` | what `check` found, and scan and church from the same cameras |
 | `checks-front.json` | what `check --region front` found. `checks.json` stays as it was |
 | `outlines/` | proposed outlines, and pictures of outlines beside the scan |
-| `film/` | the film pictures, such as `main-afternoon.png`, `main-afternoon-4300K.png` with another warmth, and `main-scan.png` of the scan |
+| `film/` | the film pictures, such as `main-afternoon.png`, `main-afternoon-3700K.png` with another warmth, and `main-scan.png` of the scan |
 | `samples/` | `sheet.png` with all samples for a phone, each picture alone, and `samples.blend` |
 | `page/index.html` | the review page, which opens from disk. It keeps the answers in the browser, or in the artifact's database when it is shown as a private artifact on claude.ai, and uploads nothing by itself. `Copy my answers` gives them as text |
 
@@ -75,10 +75,32 @@ The page then begins with `Changes`, one card for each entry that is new, gone o
 | each built thing | the median distance is more than 1 cm, over the points to which this thing is the nearest surface. One with fewer than 100 such points and an *invented* one are listed and not judged. The share within 2 cm is shown and not judged |
 | each thin surface | more than half of its squares with 20 to 99 points are more than 3 cm off, from five squares on |
 | each entry | a thing is missing, too many or in another place than the list says |
+| each closed room | at least 5 of 2 million rays from within it leave the building past all parts |
 
 A region has millions of points, so a small thing in the wrong place shows only in its own distance. What has hardly any points, such as a lightning conductor, is found only by the parts list. `checks.json` has the points, the median and the share of every thing, under `things`.
 
-A failure is fixed, or `church/reasons.toml` says why it may stay. A reason for a distance names either a `region` or an `entry`, and then holds for all things of that entry:
+**A mean surface stands in for relief that the scan does not show.** The waves of the roof tiles are 4.7 cm high and invented, so against the waves themselves a right roof fails and can hardly be told from a wrong one. A part with such relief states the surface around which it goes up and down, and its distance and its thin surfaces are measured there. The church, its pictures and the page keep the waves. `tiled_roof` states it by itself. Another part does it in its script, before it is handed over:
+
+```python
+from rebuild.for_blender import mean
+
+mean.state(thing, sheet)  # a Shape that faces outwards, in the coordinates of the object
+```
+
+The sheet covers the whole part. The build stops when any place of the part lies more than 6 cm from it.
+
+**No light may fall into a closed room.** A roof whose edge does not reach the wall shows as a bright line in a dark window, and the scan has few points there. `building.toml` records rooms, and the check sends rays from random places in each, level or upwards. Panes and leaves count as closed. The report names up to three holes by their place:
+
+```toml
+[[room]]
+name = "nave"
+region = "nave"               # judged once this region is built, until then only measured
+box = [-9.5, 6.0, 2.0, 9.5, 31.0, 10.7]  # free of walls, and as high as the eaves allow
+```
+
+A small gap below the roof is hard to see from a large room: 5 cm along 1 m let out 26 rays past a wall 10 cm thick, 10 past 30 cm and 2 past 80 cm. So a pass says that nothing large is open, and the joint of wall and roof is looked at in a section too.
+
+A failure is fixed, or `church/reasons.toml` says why it may stay. A hole in a room has no such reason. A reason for a distance names either a `region` or an `entry`, and then holds for all things of that entry:
 
 ```toml
 [[reason]]
@@ -93,7 +115,7 @@ why = "The door stood open when it was scanned, and it is built closed."
 
 | File | What it holds |
 | --- | --- |
-| `building.toml` | the frame, the credit, the views, sections and cameras for comparing with the scan, and the film cameras as `[[film]]`. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
+| `building.toml` | the frame, the credit, the views, sections and cameras for comparing with the scan, the film cameras as `[[film]]`, of which the last three show the left side and the back, and the closed rooms as `[[room]]`. A view with a `region` is a close one and carries the numbers on the page; one without shows the whole church |
 | `parts.toml` | the parts list: every thing of the church with its number and places. Numbers are never used again; a removed one goes to `retired`. An entry can have a `question` for the user, which ends with a recommendation and is deleted once it is answered. `question_side` and `question_box` choose its picture when the automatic one is poor |
 | `volumes.py` | the zone of each region, the shared measures, and the rough shapes that stand in for a region until it is built |
 | `regions/<region>.py` | the modelling script of one region |
@@ -142,7 +164,7 @@ rail = tube("rail", [(0, 0, 1), (0, -0.4, 1), (1, -0.4, 1)], 0.015)
 
 ## Marks on the walls
 
-Repairs, faded areas, stains, writing and cracks are copied where the scan shows them, as measured outlines. A wall has one file, such as `church/outlines/nave-right.toml`:
+Repairs, faded areas, stains, writing and cracks are copied where the scan shows them, as measured outlines. A wall has one file, such as `church/outlines/nave-right.toml`. All its marks go on everything that it is laid on, so the frames and the doors in the wall have files of their own:
 
 ```toml
 side = "right"                # seen from here. Points are y, z for left and right, x, z for front and
@@ -226,14 +248,14 @@ SAMPLES = [
 ]
 ```
 
-`kit/plaster.py` makes painted plaster. The church has five: `RED_PLASTER`, `WHITE_PLASTER`, `BLUE_PLASTER`, `LIGHT_BLUE_PLASTER`, which is only on the feet of the bell chambers and of the curved gable, and `CREAM_PLASTER`, which is on the two spires and in the bell chambers. Each comes from a `Paint`, which names its colours and says how worn it is, and another one is another `Paint`. The first lines of the file say what `tone` and `edge` of an outline mean on it. Writing has to be an area there, because as a line it gets the material of the cracks. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
+`kit/plaster.py` makes painted plaster. The church has five: `RED_PLASTER`, `WHITE_PLASTER`, `BLUE_PLASTER`, `LIGHT_BLUE_PLASTER`, which is only on the feet of the bell chambers and of the curved gable, and `CREAM_PLASTER`, which is on the two spires and in the bell chambers. Each comes from a `Paint`, which names its colours and says how worn it is, and another one is another `Paint`. The nave has its own in `kit/worn_plaster.py`. `flaked()` is the red of the long walls: it scales off in long ledges, `orange`, `ochre` and `wash` say where another coat lies on it or paint ran over its repairs, and those have soft rims. `worn_white()` is the white of the frames: a repair is a flake with a torn border, thin cement is rust, and `chip` says where small flakes came off. `rained()` is the red of the back wall, on which a stain below tone 0.7 is black growth that ran down, and one of tone 0 a band of tar. `sooty(paint)` is a white from which dirt was never washed: how much lies on it comes from `kit/dirt.py`, and `RED_LEFT` says where a red coat was. The first lines of the file say what `tone` and `edge` of an outline mean on it. Writing has to be an area there, because as a line it gets the material of the cracks. Lines that were scored into a wall to look like blocks of stone belong to the wall and are no outlines. They are laid just in front of the finished wall, which keeps its shape:
 
 ```python
 lines = [plaster.Scored(((18.7, 2.14, 0.9), (23.8, 2.17, 0.4)))]  # y, z, how clear it is there
 stage.add(plaster.score([wall], Side.RIGHT, lines, "Lines of the wall"), "Lines of the wall")
 ```
 
-Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well. On another wall than the red one `score` and `crack` need its paint, such as `plaster.score([wall], Side.FRONT, lines, "Lines of the front", plaster.WHITE)`.
+Score the wall before `marks.put` cuts it, and let the lines run over the repairs as well. On another wall than the red one `score` and `crack` need its paint, such as `plaster.score([wall], Side.FRONT, lines, "Lines of the front", plaster.WHITE)`. `wide` makes them wider than those of the long walls.
 
 Paint mostly fades from one tone into the next without a border. An outline would give it one, so such tones are spots that run into each other, and an outline is only for a border that the scan shows:
 
@@ -288,6 +310,12 @@ No wall of the church is flat. These files build bodies whose faces follow measu
 | `kit/faces.py` | `Face`, a wall that is not flat, from a table of places in millimetres, and `curve`, a line without a bend through the rows of a table. NumPy alone |
 | `kit/bodies.py` | `slab`, an upright body with any outline, holes and round edges, whose face follows a `Face`; `floor`, the same lying down; `along`, a body along x whose section changes; `layer`, `fade` and `worn` for thin mortar, bleached paint and dust on top of another body; `plain`, which makes an object with few faces at its hidden back |
 | `kit/traced.py` | `put`, which puts the outlines of a region's files on its things and hands each mark over with the right entry and parent |
+| `kit/walls.py` | `wall`, the same as `slab` for any side of the church; `behind`, which ends such a body just before the face of the wall around the corner; `upright`, which makes an object of it with few faces at its hidden back; `coated`, which makes one of what runs along a wall, with another paint for each part of its outline; `bleached`, which takes the paint of such a thing away all over; `grown`, which stores how much dirt and black growth lies on a body from `kit/runs.py`. Cement and `worn_plaster.sooty` show it |
+| `kit/dirt.py` | the dirt at the top of a wall, from the tables of a region: `shares` and `along` by the height below the lip of a moulding, `by_height` for piers and blocks, and `panels` for those of a low wall, up which the growth climbs from the ledge below them |
+| `kit/runs.py` | `Run`, the measured section of a moulding or a low wall at some places along it, and `Edge`, how it goes on inside the wall; `bodies` makes one body of each edge, with a mitre where two meet; `turned` lets the end of a body turn into the wall; `pier` and `block` stand in and at the ends of a low wall, and `pier_behind` on its inner side. The top of an edge can be a `Run` as well, and `places(..., also=…)` takes in the places of its table. NumPy alone |
+| `kit/gutters.py` | `gutter`, the mortar between the lowest tiles and the low wall in front of them, whose top follows a `Face` |
+| `kit/shaping.py` | `Place`, where an opening stands in a side of the church. A frame or a leaf is drawn flat, with its measured places along the wall and up, and `stand` sets it on the leaning `Face`. `fine` gives an outline more corners, so that it can follow a warped face |
+| `kit/cuts.py` | `cut_out`, which takes bodies away from a finished thing, such as a hole or a broken corner, and `dice`, which cuts what one can see of a thing into small faces, so that tones can change across it |
 
 ```python
 from rebuild.church.kit.bodies import plain, slab
@@ -315,7 +343,8 @@ A `Face` and a `slab` look to the front. For another side build one that looks t
 | `door` | a frame, a fan of glass, and two leaves of which one is the mirror of the other | `frame` |
 | `leaf` | one leaf alone, for a door whose frame belongs to the region | the leaf |
 | `moulding` | a profile along a path, with one mitre at each corner, whose edge can be crumbled at some places | the moulding |
-| `tiled_roof` | slopes of tiles of any flat outline, and a ridge with mortar | each of `slopes`; the ridge hangs below the first |
+| `low_wall` | a wall that follows a line of measured heights, with a moulding on top, piers and corner blocks | `wall`, and each of `piers` |
+| `tiled_roof` | slopes of tiles of any outline, flat or following measured heights, and a ridge with mortar | each of `slopes`; the ridge hangs below the first |
 
 This region is the right wall of the small house in the tests, with its five windows:
 
@@ -350,9 +379,14 @@ def build(site: Site) -> None:
 ```
 
 - `hand_over` names what is below a thing, such as `Window 3, panes`. `details` marks what the scan shows less clearly: `details={"panes": "invented"}`.
-- A `Spot` is a place in the church and the side from which it is seen. From there a builder counts x to the right, y into the wall and z up, so on the left side of the church x runs towards the front. A window, a door and a balcony begin at the middle of their foot, a round window at its middle, and a `leaf` ends at it, with its hinge on the left, or on the right with `is_right`. `moulding` and `tiled_roof` take places in the church instead.
+- A `Spot` is a place in the church and the side from which it is seen. From there a builder counts x to the right, y into the wall and z up, so on the left side of the church x runs towards the front. A window, a door and a balcony begin at the middle of their foot, a round window at its middle, and a `leaf` ends at it, with its hinge on the left, or on the right with `is_right`. `moulding`, `low_wall` and `tiled_roof` take places in the church instead.
 - `Bar`, `Disc`, `Plate`, `Strip` and `Panel` are painted on a frame or a leaf one after the other: a later one covers an earlier one, and all of it is one body. `out` is how far a piece stands out, and a negative one is a groove.
 - The path of a moulding runs against the clock as seen from above, and its profile is given outwards and up, as for `swept`. The outline of a slope begins with the left and the right end of its eaves, as seen from outside.
+- **A roof that sags** gets `heights`, one table for each slope or `None`. It is a `Face` that lies down: at places of x and y it says how high the tiles are, in millimetres, with the highest y in the first row. The outline stays flat and gives the border as seen from above; the tiles move straight up or down from there, so columns and courses stay straight. The table has to reach over the whole slope. The ridge takes a line with several points.
+- **Where the tiles end** is even, unless the scan shows it: `courses=[Courses(0.33, [(0, 0.17), (25, 0.02)])]` has one entry for each slope or `None`. The courses are 33 cm apart up the slope, and the second one begins 17 cm above the eaves at their left end and 2 cm above them 25 m further on. With `least=0.2` a last course of less than 20 cm goes to the tiles below it.
+- **Single tiles** can be lighter or darker: `singles=[Single(8.0, 25.7, 1.0)]` is the tile at that x and y, from -1, dark and dirty, to 1, light and clean. All others stay as they are. `panes=[(x, y, 0.0)]` lays a tile of glass over the one at that place; the third number says how far it stands out of the roof, in metres.
+- **Dark tiles** lie on every slope, alone or two or three together: 3 of 100, unless `dark=[Face(...)]` says otherwise, with one table for each slope or `None`. It is a `Face` like the `heights` and gives how many of a thousand tiles are dark at places of x and y.
+- **The line of a `low_wall`** is the upper edge of its face, straight from one measured place to the next, and runs like the path of a moulding. `top` is the section of the moulding, whose heights count down from that line. A `Pier` is placed by the distance of its middle from the start, and stands `proud` of the face. With `behind` it is a corner block, whose moulding goes all around.
 - What cannot be built is refused, and the message names the size, for example of a frame that leaves nothing of its opening.
 - The edge of a cornice crumbles where a region says so: `moulding(..., broken=[Broken(at=2.4, length=0.30, depth=0.03)])` breaks 3 cm off, over a length of 30 cm, around the place that is 2.4 m from the start of the path. With `high=0.02` only the lime on top is gone, down to 2 cm below the highest place, and with `seed` it breaks in another way. One sees the `core` there, which is cement. A place may not reach around a bend. The sample *crumbled-cornice* shows both kinds.
 - What a builder makes is whole and clean apart from that, because every place of the church has its own wear. How worn a thing is as a whole follows from its material, which the caller chooses: `Frame(material=kit.Material.FLAKED_WOOD)`, `railing_material=kit.Material.RUSTY_METAL` for a balcony, `glass=kit.Material.DARK_GLASS` for a window.
@@ -361,7 +395,7 @@ def build(site: Site) -> None:
 
   ```python
   made = door(spot, 1.70, 3.90, 0.30, frame, leaves_at=0.185, leaf=leaf, leaves_to=3.01)
-  for piece in marks.put(made.leaves, site.outlines("nave-right"), 0.01, paint.crack()):
+  for piece in marks.put(made.leaves, site.outlines("nave-right-doors"), 0.01, paint.crack()):
       site.add(piece.thing, piece.name, entry=piece.entry, seen=piece.seen)
   ```
 - Frames, rings and slabs are of white plaster, unless a region gives them another `material`. The plaster is as clean as the builder's shapes: the lime along the lip of a cornice and the dirt below it are outlines too.
@@ -376,7 +410,7 @@ A new builder goes into `BUILDERS` in `kit/builders.py` and gets a sample. `test
 | `overcast` | judging colours. A white sky with a weak, wide sun, which tints nothing. Colours come out as they are, as in the pictures of the scan |
 | `afternoon` | judging the look. A low, warm sun from the front right, a computed sky, and the colours of a film |
 
-The warmth of the afternoon is one number, `AFTERNOON_KELVIN` in `for_blender/pictures.py`, the temperature of its sun: the lower, the more orange. `film --kelvin 3700 4300 5000 --only main` draws a picture for each of these and leaves the recorded number and the usual picture as they are. The sun stands in the same place in all of them.
+The warmth of the afternoon is one number, `AFTERNOON_KELVIN` in `for_blender/pictures.py`, the temperature of its sun: the lower, the more orange. It is 4300, which the user chose among three. `film --kelvin 3700 5000 --only main` draws a picture for each of these and leaves the recorded number and the usual picture as they are. The sun stands in the same place in all of them.
 
 `film --scan` draws the scan from the same cameras, in its own colours and on an empty background, so that a film picture can be laid beside it. It needs the blueprint and no church.
 

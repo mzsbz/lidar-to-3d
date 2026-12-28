@@ -35,8 +35,17 @@ def clear() -> Any:
 
 
 def dark() -> Any:
-    """Clear glass that mirrors little, with a dark room behind it."""
-    return _pane("Dark glass", srgb(25, 27, 31), srgb(33, 36, 40), 441, dusty=0.08)
+    """Clear glass that mirrors little, with a dark room behind it. It is flat and equally smooth
+    everywhere, or else the sun lights up its dull places and its waves as white clouds."""
+    return _pane(
+        "Dark glass",
+        srgb(25, 27, 31),
+        srgb(33, 36, 40),
+        441,
+        dusty=0.08,
+        rough=(0.05, 0.06),
+        waves=0.00005,
+    )
 
 
 def light() -> Any:
@@ -61,6 +70,7 @@ def _pane(
     dull: Colour | None = None,  # at the tone -1, if that is no more of the dark colour
     rough: tuple[float, float] = (0.06, 0.3),  # where it is clean, and where it is dusty
     cloudy: float = 1.0,  # how strong the clouds of its colour are
+    waves: float = 0.0005,  # metres, how far it leaves its plane
 ) -> Any:
     result = bpy.data.materials.new(name)
     s = Patterns(result)
@@ -75,6 +85,6 @@ def _pane(
     dust = s.total(s.clouds(3, seed + 2, 5, 0.55), s.times(s.clouds(60, seed + 3, 3, 0.6), 0.12))
     colour = s.veil(colour, srgb(150, 146, 138), dust, 0.0, 3.4, dusty)
     roughness = n.step(dust, -1.0, 3.0, *rough)
-    wave = n.bump(s.clouds(3, seed + 4, 1, 0.4), 0.0005)
+    wave = n.bump(s.clouds(3, seed + 4, 1, 0.4), waves)
     n.finish(colour, roughness, wave, IOR=1.52, Specular_IOR_Level=0.6)
     return result

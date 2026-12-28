@@ -1,0 +1,26 @@
+# Marks on the right upper wall of the rear wing. y and z in metres.
+#
+# The border of the black band was read every 15 cm, as the height at which the light of the wall is
+# half way between the black and the red. It is nearly level and rises by 8 cm to the back. Below
+# it the wall reflects a fifth of what it reflects above. Where a window or a gap in the points
+# hides it, it was drawn through from both sides. The scan sees this wall from the air alone.
+side = "right"
+
+[[outline]]  # black band at the foot
+number = 1
+kind = "stain"
+entry = 230
+place = 1
+seen = "seen"
+tone = 0
+edge = 0.2
+points = [[32.020, 8.530], [32.020, 9.240], [32.400, 9.228], [32.950, 9.240], [33.300, 9.250], [33.600, 9.250], [34.500, 9.255], [35.400, 9.268], [35.600, 9.260], [36.000, 9.255], [36.400, 9.263], [36.850, 9.275], [37.200, 9.267], [37.450, 9.274], [37.750, 9.260], [38.000, 9.277], [38.350, 9.280], [39.300, 9.290], [40.200, 9.297], [40.600, 9.305], [40.800, 9.284], [41.050, 9.292], [41.220, 9.275], [41.450, 9.297], [41.670, 9.307], [41.950, 9.288], [42.150, 9.310], [42.350, 9.302], [42.600, 9.297], [43.000, 9.303], [44.000, 9.310], [45.000, 9.316], [45.150, 9.303], [45.550, 9.302], [46.200, 9.307], [46.450, 9.298], [46.650, 9.312], [46.950, 9.317], [47.150, 9.310], [47.550, 9.310], [47.550, 8.530]]
+
+[[outline]]  # spot of lime above window 3
+number = 2
+kind = "writing"
+entry = 121
+seen = "partly seen"
+tone = 0.5
+edge = 0.5
+points = [[44.858, 10.380], [44.850, 10.430], [44.862, 10.475], [44.882, 10.490], [44.896, 10.450], [44.898, 10.395], [44.880, 10.372]]

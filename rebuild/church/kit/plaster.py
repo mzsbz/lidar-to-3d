@@ -30,7 +30,6 @@ from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
-from mathutils import Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
 from rebuild.church.kit import cracks
@@ -38,7 +37,7 @@ from rebuild.church.kit.patterns import Marked, Patterns
 from rebuild.for_blender import attributes
 from rebuild.for_blender.marks import FACING, seen_at
 from rebuild.for_blender.nodes import Colour, srgb
-from rebuild.for_blender.site import RefusedError
+from rebuild.for_blender.site import RefusedError, world_places
 from rebuild.outlines import Mark
 from rebuild.views import Side
 
@@ -227,21 +226,28 @@ def tint(walls: Sequence[Any], side: Side, tints: Sequence[Tint]) -> None:
     Between two spots the paint goes slowly from one to the other, and far from all of them it is
     as usual.
     """
-    bpy.context.view_layer.update()
     given = np.array([(t.hue, t.light, t.dust, t.rough) for t in tints])
-    middle = np.array([(t.across, t.up) for t in tints])
-    reach = np.array([(t.wide, t.high) for t in tints])
+    where = np.array([(t.across, t.up, t.wide, t.high) for t in tints])
+    names = ("tint_hue", "tint_light", "tint_dust", "tint_rough")
+    spread(walls, side, where, given, names)
+
+
+def spread(
+    walls: Sequence[Any], side: Side, where: np.ndarray, given: np.ndarray, names: Sequence[str]
+) -> None:
+    """Store numbers that fade out around their spots, as attributes with these names.
+
+    `where` has the middle of each spot, across and up, and how far it reaches both ways. `given`
+    has its numbers, one for each name.
+    """
+    bpy.context.view_layer.update()
+    middle, reach = where[:, :2], where[:, 2:]
     for wall in walls:
-        places = np.array([(wall.matrix_world @ v.co)[:] for v in wall.data.vertices])
-        turned = wall.matrix_world.to_3x3()
-        lengths = [
-            float(np.linalg.norm(np.ptp(places[list(face.vertices)], axis=0)))
-            for face in wall.data.polygons
-            if (turned @ face.normal) @ Vector(side.outwards) > FACING
-        ]
-        if not lengths:
+        places = world_places(wall)
+        lengths = _lengths(wall, places, side)
+        if not len(lengths):
             raise RefusedError(f"'{wall.name}' has no face that is seen from the side '{side}'")
-        longest = max(lengths)
+        longest = lengths.max()
         if longest > _COARSE:
             raise RefusedError(
                 f"'{wall.name}' has faces up to {longest:.2f} m long, and a tint needs corners at "
@@ -250,12 +256,30 @@ def tint(walls: Sequence[Any], side: Side, tints: Sequence[Tint]) -> None:
         away = (side.flat(places)[:, None] - middle) / reach
         weight = np.exp(-(away**2).sum(axis=2))
         found = weight @ given / (weight.sum(axis=1, keepdims=True) + _USUAL)
-        for i, key in enumerate(("hue", "light", "dust", "rough")):
-            attributes.write(wall.data, f"tint_{key}", "FLOAT", "POINT", found[:, i])
+        for i, name in enumerate(names):
+            attributes.write(wall.data, name, "FLOAT", "POINT", found[:, i])
 
 
-class _Plaster(Marked):
+def _lengths(wall: Any, places: np.ndarray, side: Side) -> np.ndarray:
+    """How long the faces are that are seen from a side: the diagonals of the boxes around them."""
+    mesh = wall.data
+    normals = np.empty(3 * len(mesh.polygons), np.float32)
+    mesh.polygons.foreach_get("normal", normals)
+    starts, corners = np.empty(len(mesh.polygons), np.int32), np.empty(len(mesh.loops), np.int32)
+    mesh.polygons.foreach_get("loop_start", starts)
+    mesh.loops.foreach_get("vertex_index", corners)
+    there = places[corners]
+    size = np.maximum.reduceat(there, starts) - np.minimum.reduceat(there, starts)
+    outwards = np.array(wall.matrix_world.to_3x3()).T @ side.outwards
+    return np.linalg.norm(size[normals.reshape(-1, 3) @ outwards > FACING], axis=1)
+
+
+class Plaster(Marked):
     """One plaster, step by step from the paint to what lies on it."""
+
+    cement = 1.0  # how much was smeared around its repairs and washed off again
+    curled = 1.0  # how much the few ledges of a sound wall stand out
+    proud = 1.0  # how much the rim of a repair does
 
     def __init__(self, material: Any, paint: Paint) -> None:
         super().__init__(material)
@@ -299,6 +323,8 @@ class _Plaster(Marked):
         # Beside a repair cement was smeared and washed off again.
         near = self.depth(Mark.REPAIR)
         near = self.times(n.step(near, -0.095, -0.01), n.step(self.bays, -1.8, 1.2, 0.15, 0.7))
+        if self.cement != 1:
+            near = self.times(near, self.cement)
         dust = n.larger(dust, near)
         hue = self.total(
             hue,
@@ -394,16 +420,23 @@ class _Plaster(Marked):
         thin = n.step(self.total(self.flecks, self.grain), -2.6, -0.6, 0.65, 0.97)
         return n.mix(self.times(share, thin), colour, n.mix(tone, *_WRITING))
 
-    def mortar(self) -> Any:
-        """Each batch dried in soft clouds."""
-        n = self.n
-        tone = self.total(
-            n.attribute(f"{Mark.REPAIR}_tone"),
-            self.times(n.attribute("tint_light"), 0.35),
+    def gloss(self) -> tuple[Any, Any]:
+        """How rough the skin is, and how much it mirrors."""
+        return 0.92, 0.2
+
+    def batch(self) -> Any:
+        """How light the mortar is, 0 to 1. Each batch dried in soft clouds."""
+        return self.total(
+            self.n.attribute(f"{Mark.REPAIR}_tone"),
+            self.times(self.n.attribute("tint_light"), 0.35),
             self.times(self.clouds(1.9, 11, 4, 0.5, warp=0.4), 0.09),
             self.times(self.clouds(6, 12, 5, 0.55), 0.07),
             self.times(self.mottle, 0.025),
         )
+
+    def mortar(self) -> Any:
+        n = self.n
+        tone = self.batch()
         dark, usual, light = _MORTAR
         colour = n.mix(n.step(tone, 0, 0.5), dark, usual)
         colour = n.mix(n.step(tone, 0.5, 1), colour, light)
@@ -413,6 +446,10 @@ class _Plaster(Marked):
         colour = n.mix(n.step(hue, 0.0, -2.2, 0, 0.35), colour, srgb(153, 152, 157))
         traces = self.total(self.clouds(4.0, 19, 5, 0.55), self.times(self.brush, 0.4))
         return n.mix(n.step(traces, 0.4, 2.6, 0, 0.4), colour, self.of.traces)
+
+    def repair(self) -> Any:
+        """Where the wall was repaired, 0 to 1."""
+        return self.inside(Mark.REPAIR, (0.004, 0.012), (0.003, 0.055))
 
     def repaired(self, colour: Any, share: Any) -> Any:
         n = self.n
@@ -435,7 +472,12 @@ class _Plaster(Marked):
             self.times(n.subtract(self.z, self.times(self.y, 0.8)), 1.1),
         )
         coat = self.clouds(scale, seed, 2, 0.4, warp=0.6, place=slanting)
-        broken = n.step(self.clouds(scale * 1.7, seed + 50, 2, 0.5), part, part + 0.8)
+        return self.broken(coat, self.clouds(scale * 1.7, seed + 50, 2, 0.5), high, part)
+
+    def broken(self, coat: Any, pieces: Any, high: float, part: float) -> Any:
+        """The ledges of a coat whose edge is where its clouds are 0."""
+        n = self.n
+        broken = n.step(pieces, part, part + 0.8)
         # Its rim bends up a little before it breaks off, and crumbles.
         rim = self.times(n.step(n.math("ABSOLUTE", coat), 0.45, 0.0), self.crumbs)
         shape = n.add(self.times(n.step(coat, -0.3, 0.3), 0.5), self.times(rim, 0.7))
@@ -443,13 +485,13 @@ class _Plaster(Marked):
 
     def wall(self) -> Any:
         """What the float left: hardly anything in most places, and a little in some."""
-        n, worn = self.n, self.of.worn
+        n, curls = self.n, self.of.worn * self.curled
         height = self.times(self.clouds(1.9, 20, 2, 0.45), 0.0008 * self.of.uneven)
         where = n.step(self.clouds(1.6, 26, 3, 0.5), 0.0, 1.6)
         height = n.add(height, self.times(self.clouds(9, 27, 5, 0.55), 0.00025 * self.of.uneven))
-        height = n.add(height, self.times(self.ledges(4.5, 21, 0.0020 * worn, 0.7), where))
+        height = n.add(height, self.times(self.ledges(4.5, 21, 0.0020 * curls, 0.7), where))
         lumps = n.step(self.clouds(38, 23, 2, 0.5), 1.7, 2.8)
-        return n.add(height, self.times(lumps, self.between(where, 0.0002, 0.0018 * worn)))
+        return n.add(height, self.times(lumps, self.between(where, 0.0002, 0.0018 * curls)))
 
     def scaled(self) -> Any:
         """Where the skin has come off: broken ledges of several coats, and quiet ground between."""
@@ -472,7 +514,7 @@ class _Plaster(Marked):
         """The surface of a repair: smooth, with a few shallow marks, and rough at a sunk edge."""
         n = self.n
         smooth = self.times(self.clouds(3.2, 28, 3, 0.45), 0.0012)
-        marks = self.ledges(6, 29, 0.0014, 0.8)
+        marks = self.ledges(6, 29, 0.0014 * self.curled, 0.8)
         pits = self.times(n.step(self.clouds(30, 35, 2, 0.5), 2.1, 2.9), -0.0016)
         sharp = n.step(n.attribute(f"{Mark.REPAIR}_edge"), 0.22, 0.05)
         edge = self.times(sharp, n.step(self.depth(Mark.REPAIR), 0.05, 0.008))
@@ -488,7 +530,8 @@ class _Plaster(Marked):
         # The rim of new mortar lies on the paint, or in a hole of it, or was wiped off.
         edge = n.attribute(f"{Mark.REPAIR}_edge")
         high = n.add(n.step(edge, 0.12, 0.2, -0.0045, 0.0032), n.step(edge, 0.3, 0.6, 0, -0.0032))
-        high = self.times(high, n.step(self.clouds(9, 39, 4, 0.55), -1.3, 0.9, 0.1, 1.25))
+        least, most = 0.1 * self.proud, 1.25 * self.proud
+        high = self.times(high, n.step(self.clouds(9, 39, 4, 0.55), -1.3, 0.9, least, most))
         step = self.inside(Mark.REPAIR, (0.005, 0.010), (0.004, 0.010))
         step = self.times(step, n.step(self.depth(Mark.REPAIR), 0.045, 0.005))
         depth = n.larger(self.depth(Mark.STAIN), 0)
@@ -505,12 +548,12 @@ class _Plaster(Marked):
         )
 
 
-def make(paint: Paint) -> Any:
+def make(paint: Paint, kind: type[Plaster] = Plaster) -> Any:
     """A material for walls that were painted in these colours."""
     material = bpy.data.materials.new("Plaster")
-    s = _Plaster(material, paint)
+    s = kind(material, paint)
     n = s.n
-    repair = s.inside(Mark.REPAIR, (0.004, 0.012), (0.003, 0.055))
+    repair = s.repair()
     colour, lime = s.limed((0, 0, 0))
     rough = s.inside(Mark.FADED, (0.02, 0.02), (0.03, 0.03), inwards=0.02)
     rough = s.times(rough, n.step(n.attribute(f"{Mark.FADED}_edge"), 0.25, 0.0))
@@ -530,7 +573,8 @@ def make(paint: Paint) -> Any:
     colour = s.scale(colour, n.step(specks, 2.6, 3.2, 1.0, 1 - 0.35 * paint.worn))
     colour, _ = s.limed(colour)
     colour = s.written(colour)
-    n.finish(colour, roughness=0.92, normal=normal, Specular_IOR_Level=0.2)
+    roughness, mirrors = s.gloss()
+    n.finish(colour, roughness=roughness, normal=normal, Specular_IOR_Level=mirrors)
     return material
 
 
@@ -551,12 +595,17 @@ _IN_FRONT = 0.0008  # of the wall
 
 
 def score(
-    walls: Sequence[Any], side: Side, lines: Sequence[Scored], name: str, paint: Paint = RED
+    walls: Sequence[Any],
+    side: Side,
+    lines: Sequence[Scored],
+    name: str,
+    paint: Paint = RED,
+    wide: float = 1.0,
 ) -> Any:
     """The lines as one thing, just in front of the walls, which keep their shape.
 
     It darkens whatever is behind it, paint or mortar, and is clear beside the line. Where there is
-    no wall, there is no line.
+    no wall, there is no line. `wide` is how many times as wide as usual the lines are.
     """
     bpy.context.view_layer.update()
     trees = [_tree(wall) for wall in walls]
@@ -572,7 +621,7 @@ def score(
         middle = np.stack([np.interp(along, length, given[:, i]) for i in range(3)], axis=1)
         is_upright = bool(abs(np.ptp(given[:, 1])) > abs(np.ptp(given[:, 0])))
         # From below to above a level line, and from the left to the right of an upright one.
-        across = np.array([1.0, 0.0] if is_upright else [0.0, 1.0]) * _HALF
+        across = np.array([1.0, 0.0] if is_upright else [0.0, 1.0]) * _HALF * wide
         front = _IN_FRONT + 0.0003 * is_upright
         rows = []
         for sign in (-1, 1):
@@ -604,7 +653,7 @@ def score(
 
 
 def _tree(wall: Any) -> Any:
-    corners = [(wall.matrix_world @ v.co)[:] for v in wall.data.vertices]
+    corners = world_places(wall).tolist()
     return BVHTree.FromPolygons(corners, [p.vertices[:] for p in wall.data.polygons])
 
 

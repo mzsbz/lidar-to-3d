@@ -335,7 +335,7 @@ def _check(options: argparse.Namespace) -> int:
     only = Region(options.region) if options.region else None
     near = volumes.zones[only] if only else None
     cubes = (places for places, _ in made.points.each_cube(near))
-    report = checks.examine(parts, volumes, reasons, church, cubes, only)
+    report = checks.examine(parts, volumes, reasons, church, cubes, only, building.rooms)
     target = out / (checks.REPORT_OF_ONE.format(only) if only else checks.REPORT)
     report.write(target)
     print("\n".join(checks.summary(report, parts)))

@@ -32,8 +32,9 @@ from rebuild.church.kit.patterns import Marked, Patterns
 from rebuild.for_blender.nodes import srgb
 from rebuild.outlines import Mark
 
-# What a roof stores on its tiles, so that each can have a tone of its own.
-LOW, TONE = "low", "tone"
+# What a roof stores on its tiles, so that each can have a tone of its own. Cement has a growth too:
+# how much of it is black with lichen and dirt, from 0 to 1.
+LOW, TONE, GROWTH = "low", "tone", "growth"
 # What it stores on its mortar: how much dust of the tiles lies on the cement, from 0 to 1.
 DUST = "dust"
 # What stairs store on their cement: a number for each step, so that no cloud runs on to the next;
@@ -48,7 +49,7 @@ def cement() -> Any:
     n = s.n
     broken, repair = s.broken(), s.inside(Mark.REPAIR, (0.004, 0.010), (0.003, 0.04))
     colour = n.mix(broken, s.plain(), s.core())
-    colour = s.dirty(s.stained(colour))
+    colour = s.grown(s.dirty(s.stained(colour)))
     colour = n.mix(repair, colour, s.mortar())
     colour = s.shaken(
         colour,
@@ -121,6 +122,25 @@ class _Cement(Marked):
         left = n.step(dabs, -1.7, 2.2, 0.0, 1.35)
         share = self.times(self.times(line, left), n.attribute(DIRT))
         return n.mix(share, colour, srgb(142, 133, 122))
+
+    def grown(self, colour: Any) -> Any:
+        """Black growth, as on all mortar on the roof: first an even grey film, then ragged clouds
+        of black in it, and a few pale spots of lichen where it is thick."""
+        n = self.n
+        much = n.attribute(GROWTH)
+        torn = self.total(
+            self.clouds(3.4, 118, 9, 0.66, warp=0.35),
+            self.times(self.mottle, 0.45),
+            self.times(self.flecks, 0.3),
+        )
+        film = n.step(self.total(torn, self.between(much, -1.6, 6.5)), -2.6, 3.0, 0.0, 0.9)
+        black = n.step(self.total(torn, self.between(much, -6.5, 4.4)), -1.6, 2.0, 0.0, 0.94)
+        some = n.step(much, 0.0, 0.08)
+        colour = n.mix(self.times(film, some), colour, srgb(124, 119, 113))
+        dark = n.mix(n.step(self.mottle, -1.8, 1.8), srgb(37, 36, 35), srgb(60, 57, 53))
+        spots = n.step(self.clouds(33, 119, 5, 0.6), 1.7, 2.3, 0.0, 0.75)
+        dark = n.mix(spots, dark, srgb(152, 149, 142))
+        return n.mix(self.times(black, some), colour, dark)
 
     def stained(self, colour: Any) -> Any:
         n = self.n
@@ -213,29 +233,33 @@ def sandstone() -> Any:
 
 
 def tile() -> Any:
-    """Red clay with a pale bloom on the rolls and dark dirt in the hollows between them.
+    """Red clay, bleached to a pale and even orange, with dirt in the hollows between the rolls.
 
-    A roof stores two numbers on its tiles: `low`, 0 on top of a roll to 1 in the hollow, and
-    `tone`, -1 to 1, one for each tile. Where they are missing, the tile is plain.
+    A roof stores three numbers on its tiles: `low`, 0 on top of a roll to 1 in the hollow, `tone`,
+    -1 to 1, one for each tile, and `growth`, how much black growth sits on it. A tone of 1.5 is a
+    tile that is much paler than the others, and one of 2 a pane of glass that reflects the sky.
+    Where the numbers are missing, the tile is plain.
     """
     result = bpy.data.materials.new("Roof tile")
     s = Patterns(result)
     n = s.n
-    low, tone = n.attribute(LOW), n.attribute(TONE)
+    low, tone, growth = n.attribute(LOW), n.attribute(TONE), n.attribute(GROWTH)
     patch = s.clouds(1.1, 142, 7, 0.62)
     mottle = s.clouds(17, 143, 6, 0.66)
     grain = s.clouds(160, 144, 3, 0.6)
-    fired = s.total(s.times(tone, 1.1), s.times(patch, 0.5), s.times(mottle, 0.25))
-    colour = n.mix(n.step(fired, -2.2, 2.2), srgb(200, 134, 107), srgb(222, 164, 136))
-    # The bloom, thicker where the tile was baked paler and thinner towards the hollows.
-    bloom = s.total(s.times(mottle, 0.5), s.times(patch, 0.5), s.times(low, -2.0))
-    colour = s.veil(colour, srgb(238, 193, 168), bloom, -1.9, 1.2, 0.75)
-    dirt = s.total(s.times(low, 3.0), s.times(mottle, 0.2), s.times(patch, 0.3))
-    colour = s.veil(colour, srgb(112, 63, 50), dirt, 0.85, 3.2, 0.9)
-    # Here and there black growth spread over some tiles.
-    growth = s.total(s.clouds(0.8, 145, 8, 0.66, warp=0.4), s.times(mottle, 0.4), s.times(low, 0.5))
-    colour = s.veil(colour, srgb(92, 74, 68), growth, 1.5, 4.0, 0.6)
-    colour = s.shaken(colour, s.times(mottle, 0.025), s.times(grain, 0.025))
+    fired = s.total(tone, s.times(patch, 0.35), s.times(mottle, 0.2))
+    colour = n.mix(n.step(fired, -2.2, 2.2), srgb(200, 146, 119), srgb(220, 174, 150))
+    colour = n.mix(n.step(tone, 1.05, 1.6), colour, srgb(238, 210, 194))
+    colour = n.mix(n.step(tone, -1.05, -2.1), colour, srgb(130, 99, 90))
+    colour = n.mix(n.step(tone, 1.75, 1.95), colour, srgb(205, 215, 218))
+    # In the scan's shade, where nothing but the depth of the hollows darkens them too, they have
+    # about 0.6 of the light of the rolls.
+    dirt = n.multiply(low, s.total(1.0, s.times(mottle, 0.1), s.times(patch, 0.08)))
+    colour = s.veil(colour, srgb(118, 62, 45), dirt, 0.15, 1.1, 0.75)
+    # It is soft, and a dark violet brown.
+    black = n.multiply(growth, s.total(1.0, s.times(mottle, 0.17), s.times(patch, 0.12)))
+    colour = s.veil(colour, srgb(68, 51, 52), black, 0.05, 1.0, 0.85)
+    colour = s.shaken(colour, s.times(mottle, 0.02), s.times(grain, 0.025))
     height = s.total(s.times(mottle, 0.0002), s.times(grain, 0.00004))
     n.finish(colour, 0.9, n.bump(height, 1.0), Specular_IOR_Level=0.2)
     return result

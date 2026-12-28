@@ -16,6 +16,7 @@ from rebuild.building import Building
 from rebuild.changes import Change, What, compare, digest, fingerprint
 from rebuild.checks import CHECK_IT, JUDGED_FROM, NEAR, Pictures, Report, State, ThingResult
 from rebuild.parts import Entry, PartsList, Region, Seen
+from rebuild.rooms import HOLE_FROM, RAYS
 from rebuild.surface import Solid, Surface
 from rebuild.thin import JUDGED, ThinSurface
 from rebuild.views import Side, View
@@ -942,6 +943,7 @@ def _checks(parts: PartsList, report: Report) -> str:
             _things(parts, report),
             _failed_entries(parts, report),
             _thin(parts, report),
+            _rooms(report),
             _not_needed(report),
         ]
     )
@@ -1086,6 +1088,21 @@ def _thin_cells(parts: PartsList, thin: ThinSurface, reason: str | None) -> list
     where = ", ".join(f"{axis} {low:g} to {high:g} m" for axis, (low, high) in thin.reach.items())
     off = f"{thin.off} of {thin.squares}"
     return [name, thin.facing.capitalize(), off, where, _because(reason)]
+
+
+def _rooms(report: Report) -> str:
+    if not report.rooms:
+        return ""
+    columns = ["Room", "Region", "Result", "Rays that leave", "Where, as x, y, z in metres"]
+    rows = []
+    for room in report.rooms:
+        where = "<br>".join(", ".join(f"{value:.2f}" for value in hole) for hole in room.holes)
+        cells = [_title(room.room), Region(room.region).shown, _state(room.state)]
+        rows.append(_row(columns, [*cells, f"{room.rays:,}", where or "-"]))
+    return f"""<h3>Closed rooms</h3>
+<p>From places in each room {RAYS:,} rays go level or upwards. A room passes when fewer than
+{HOLE_FROM} of them leave the building past all its parts.</p>
+{_table(columns, rows)}"""
 
 
 def _not_needed(report: Report) -> str:

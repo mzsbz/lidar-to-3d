@@ -214,21 +214,34 @@ TINTS = (
 
 def build(stage: Any) -> None:
     from rebuild.church import kit
+
+    _build(stage, kit.material(kit.Material.RED_PLASTER))
+
+
+def flaked(stage: Any) -> None:
+    """The same piece as the whole wall has it, where the ledges are longer and slant."""
+    from rebuild.church.kit import worn_plaster
+
+    _build(stage, worn_plaster.flaked(), ", flaked")
+
+
+def _build(stage: Any, material: Any, more: str = "") -> None:
+    """`more` keeps the names of two apart."""
     from rebuild.church.kit import cracks, plaster
     from rebuild.for_blender.site import mesh_object
 
     wall = mesh_object(_shape())
-    wall.data.materials.append(kit.material(kit.Material.RED_PLASTER))
+    wall.data.materials.append(material)
     plaster.tint([wall], Side.RIGHT, [plaster.Tint(*values) for values in TINTS])
     lines = [plaster.Scored(points) for points in (*LEVEL, LEANING)]
     lines += [
         plaster.Scored(((y, low, clear), (y, high, clear))) for y, low, high, clear in UPRIGHT
     ]
-    scored = plaster.score([wall], Side.RIGHT, lines, "Lines of the red wall")
-    stage.add(scored, "Lines of the red wall")
+    name = f"Lines of the red wall{more}"
+    stage.add(plaster.score([wall], Side.RIGHT, lines, name), name)
     for piece in cracks.put([wall], stage.outlines("nave-right"), 0.01, plaster.crack()):
-        stage.add(piece.thing, piece.name)
-    stage.add(wall, "Red wall")
+        stage.add(piece.thing, f"{piece.name}{more}")
+    stage.add(wall, f"Red wall{more}")
 
 
 def _shape() -> Shape:

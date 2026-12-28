@@ -74,6 +74,13 @@ SAMPLES: list[Sample] = [
             300,
         ),
     ),
+    Sample(
+        "flaked-wall",
+        "The same wall where its red scales off",
+        Camera("flaked-wall", (12.35, 19.85, 3.35), (10.81, 20.6, 3.8), 40, (1500, 1100)),
+        red_wall.flaked,
+        View("flaked-wall", Side.RIGHT, Box.of([10.4, 19.55, 3.0, 12.4, 21.5, 4.65]), 500),
+    ),
     _of_a_plaster(
         "white-plaster", "White plaster of the front", (2.5, -0.1, 3.3, 5.3, 0.2, 5.4), 400,
         (5.6, -2.4, 4.0), (3.95, 0.0, 4.35),
@@ -149,6 +156,14 @@ SAMPLES: list[Sample] = [
         "roof", "Nave roof with its ridge", Side.TOP,
         (-1.6, 12.9, 14, 1.8, 14.9, 17), 400, (3.6, 10.9, 17.9), (0.15, 13.9, 15.85),
         45,
+    ),
+    _of_a_builder(
+        "sagging-roof", "Sunken nave roof with two light tiles", Side.TOP,
+        (5.4, 23.9, 10.5, 9.4, 28.7, 14), 250, (12.6, 21.6, 14.2), (7.6, 26.3, 12.2), 40,
+    ),
+    _of_a_builder(
+        "low-wall", "Low wall with a pier and a corner block", Side.RIGHT,
+        (10.3, 24.9, 10.66, 11.5, 32.15, 11.75), 200, (15.0, 23.6, 12.5), (11.0, 28.5, 11.0), 32,
     ),
     Sample(
         "roof-tile",
