@@ -11,6 +11,7 @@ import numpy as np
 
 from rebuild.church.kit import Material, cracks, stone
 from rebuild.church.kit.objects import joined, made
+from rebuild.church.kit.paving import inlay, lay
 from rebuild.church.kit.relief import Pair, disc, rectangle
 from rebuild.shapes import lofted, tube
 from rebuild.views import Axis
@@ -55,6 +56,8 @@ _RAILS = (
 # reaches from there, and how far its bud is from there. The foot has none.
 _CROSS = (0.135, 18.688)
 _ARMS = (((-1, 0), 0.36, 0.285), ((1, 0), 0.365, 0.29), ((0, 1), 0.362, 0.292))
+# A piece of the forecourt around its third flower, as x and y.
+_FORECOURT = (8.4, -6.1, 12.4, -3.0)
 
 
 def cement(stage: Any) -> None:
@@ -141,6 +144,21 @@ def earth(stage: Any) -> None:
 
 def grass(stage: Any) -> None:
     _ground(stage, Material.GRASS, (15.0, 36.5, 17.5, 39.0), (0.0268, 0.0584, 1.5724))
+
+
+def paving(stage: Any) -> None:
+    """The third flower of the forecourt, where the scan is sharp, and plain stones beside it."""
+    x0, y0, x1, y1 = _FORECOURT
+
+    def height(places: np.ndarray) -> np.ndarray:
+        middle = ((x0 + x1) / 2, (y0 + y1) / 2)
+        return (places - middle) @ np.array([-0.0169, 0.0557]) - 0.0554
+
+    flower = [o for o in stage.outlines("ground").outlines if (o.entry, o.place) == (167, 3)]
+    laid = lay("Forecourt", rectangle(x0, y0, x1, y1), height, [inlay(o) for o in flower])
+    stage.add(laid.ground, "Piece of the forecourt")
+    for petal in laid.inlays:
+        stage.add(petal, petal.name)
 
 
 def _ground(

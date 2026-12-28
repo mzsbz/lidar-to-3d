@@ -1,20 +1,35 @@
-"""Asphalt, earth and grass, as they look from a few metres. Runs in Blender only.
+"""Paving, asphalt, earth and grass, as they look from a few metres. Runs in Blender only.
 
 Where each colour comes from:
 
+- paving: the forecourt and the ways beside the church where the sun reaches, compared with the
+  white of the platform in the same light
 - asphalt: the forecourt to the right of the steps, x 5 to 8 and y -8.5 to -6.5
 - earth: the bare end of the lawn on the right, x 14.8 to 16.8 and y 41.6 to 43.2
 - grass: the same lawn, x 15.0 to 17.5 and y 36.5 to 39.0
 
 Every stone, tuft and blade is invented. Blades that stand up belong to the region.
+
+The paving needs a sheet from paving.py. It gets its marks from the scan as outlines, with
+`marks.put`. What the two numbers of an outline mean on it:
+
+| Mark | `tone` 0 | 0.5 | 1 | `edge` 0 | 1 |
+| --- | --- | --- | --- | --- | --- |
+| stain | dark dirt | red earth, then dust | slurry of lime | sharp | soft |
+| faded: the stones are gone | dark hole | earth | pale earth | deep | filled |
+| repair | dark mortar | grey | light cement | sharp | feathered |
+
+A crack is a line and gets `crack()`. Writing is not shown.
 """
 
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
 
-from rebuild.church.kit.patterns import Patterns
+from rebuild.church.kit import cracks, laying
+from rebuild.church.kit.patterns import Marked, Patterns
 from rebuild.for_blender.nodes import srgb
+from rebuild.outlines import Mark
 
 
 def asphalt() -> Any:
@@ -73,6 +88,225 @@ def grass() -> Any:
     )
     n.finish(colour, 0.95, n.bump(height, 1.0), Specular_IOR_Level=0.1)
     return result
+
+
+def paving() -> Any:
+    """Small stones of basalt with rounded edges, earth in their joints, and light ones between."""
+    result = bpy.data.materials.new("Paving")
+    s = _Paving(result)
+    n = s.n
+    colour = n.mix(s.joint, s.stones(), s.filling())
+    earth = s.earth()
+    colour = n.mix(earth, colour, s.soil)
+    colour = n.mix(s.gone, colour, s.hole())
+    stain, lies = s.stain()
+    colour = n.mix(stain, colour, lies)
+    repair = s.inside(Mark.REPAIR, (0.004, 0.012), (0.003, 0.04))
+    colour = n.mix(repair, colour, s.mortar())
+    colour = s.shaken(
+        colour,
+        s.times(n.attribute("tint_light"), 0.22),
+        s.times(s.drift, 0.022),
+        s.times(s.mottle, 0.018),
+        s.times(s.grain, 0.02),
+    )
+    # Earth and mortar fill the joints up to the stones, and a missing stone leaves a hole.
+    filled = n.larger(n.larger(earth, repair), s.times(stain, 0.6))
+    height = s.total(
+        s.times(s.relief(), n.subtract(1, s.times(filled, 0.85))),
+        s.times(s.gone, n.add(s.deep, s.times(s.mottle, 0.0012))),
+        s.times(s.mottle, 0.00012),
+        s.times(s.grain, 0.00006),
+    )
+    normal = n.bump(height, 1.0, s.tilted(n.larger(filled, s.gone)))
+    rough = n.mix(n.larger(s.joint, filled), n.vector(0.72, 0.72, 0.72), n.vector(0.95, 0.95, 0.95))
+    n.finish(colour, rough, normal, Specular_IOR_Level=0.3)
+    return result
+
+
+class _Paving(Marked):
+    """The paving, step by step from its stones to what lies on them. All lengths in metres."""
+
+    def __init__(self, material: Any) -> None:
+        super().__init__(material)
+        n = self.n
+        self.mottle = self.clouds(38, 552, 4, 0.62)
+        self.grain = self.clouds(210, 553, 3, 0.62)
+        self.crumbs = self.clouds(95, 554, 3, 0.6)
+        self.drift = self.total(self.clouds(0.45, 551, 5, 0.6), self.clouds(2.3, 555, 4, 0.55))
+        self.fray = n.add(self.clouds(9, 556, 4, 0.55), self.times(self.mottle, 0.5))
+        self.is_laid = n.math("GREATER_THAN", n.attribute(laying.LAID), 0)
+        self.is_light = n.attribute(laying.LIGHT)
+        course = n.node("ShaderNodeAttribute", output="Vector", attribute_name=laying.COURSE)
+        across, along, size = n.split(course)
+        names, inset = self._plain(across, along)
+        inset = self.blend(self.is_laid, self.times(inset, size), n.attribute(laying.INSET))
+        # Four numbers for each stone.
+        is_plain = n.subtract(1, self.is_laid)
+        own = self.times(n.attribute(laying.LAID), 997)
+        first, second, third = (self.times(name, is_plain) for name in names)
+        self.lot = self._lots(n.add(first, own), second, third)
+        # The edges are broken, and every joint has a width of its own.
+        rough = self.total(self.times(self.mottle, 0.0006), self.times(self.crumbs, 0.0004))
+        self.inset = self.total(inset, rough, self.times(self.lot[0], -0.0016))
+        # Next to each other lie joints full of dust and joints that are only a dark line.
+        usual = n.attribute("tint_joint")
+        change = n.add(
+            self.times(self.clouds(1.9, 557, 4, 0.6), 0.13),
+            self.times(self.clouds(11, 559, 3, 0.5), 0.24),
+        )
+        free = n.subtract(1, n.math("ABSOLUTE", usual))
+        self.pale = n.add(usual, self.times(change, free))
+        # Mortar that fills one to the top covers the round edges of the stones as well.
+        wide = n.add(
+            n.step(self.pale, -1.0, 1.0, 0.0019, 0.0007), n.step(self.pale, 0.5, 1.0, 0.0, 0.0034)
+        )
+        self.joint = n.step(self.inset, n.add(wide, 0.0009), n.subtract(wide, 0.0009))
+        dusty = self.total(self.clouds(1.1, 558, 6, 0.62), self.times(self.crumbs, 0.4))
+        self.soil = n.mix(n.step(dusty, -2, 2), srgb(190, 165, 144), srgb(168, 141, 120))
+        missing = n.math("LESS_THAN", self.lot[3], n.attribute("tint_missing"))
+        lost = self.times(missing, n.step(self.inset, 0.0, 0.003))
+        self.lost_edge = n.attribute(f"{Mark.FADED}_edge")
+        torn = self.inside(Mark.FADED, (0.004, 0.016), (0.002, 0.03))
+        self.gone = n.larger(lost, torn)
+        self.deep = self.blend(torn, -0.012, self.between(self.lost_edge, -0.022, -0.004))
+
+    def math(self, operation: str, a: Any, b: Any = 0.0, c: Any = 0.0) -> Any:
+        """For `laying.plain`."""
+        return self.n.math(operation, a, b, c)
+
+    def random(self, a: Any, b: Any, c: Any) -> Any:
+        """For `laying.plain`: the same numbers as `laying.Arrays` has."""
+        place = self.n.vector(*(self.n.add(value, 0.5) for value in (a, b, c)))
+        return self.n.node(
+            "ShaderNodeTexWhiteNoise", {"Vector": place}, "Value", noise_dimensions="3D"
+        )
+
+    def _plain(self, across: Any, along: Any) -> tuple[list[Any], Any]:
+        """Which stone of the plain it is, and how far inside of its rounded outline."""
+        n = self.n
+        *names, x, wide, y, deep, _ = laying.plain(self, across, along, laying.USUAL)
+        gaps = [
+            n.larger(n.subtract(_ROUND, n.subtract(reach, n.math("ABSOLUTE", at))), 0)
+            for at, reach in ((x, wide), (y, deep))
+        ]
+        squares = n.add(*(self.times(gap, gap) for gap in gaps))
+        return names, n.subtract(_ROUND, n.math("SQRT", squares))
+
+    def _lots(self, a: Any, b: Any, c: Any) -> list[Any]:
+        place = self.n.vector(a, self.n.add(b, 0.5), self.n.add(c, 0.5))
+        value = self.n.node(
+            "ShaderNodeTexWhiteNoise", {"Vector": place}, "Value", noise_dimensions="3D"
+        )
+        return [value, *self.n.split(value.node.outputs["Color"])]
+
+    def stones(self) -> Any:
+        """Grey-brown, one in thirty browner or darker. The light ones from ochre to cream."""
+        n = self.n
+        _, two, three, four = self.lot
+        colour = n.mix(two, srgb(138, 132, 130), srgb(156, 148, 145))
+        colour = n.mix(self.times(n.step(three, 0.92, 0.99), 0.6), colour, srgb(156, 132, 117))
+        colour = n.mix(self.times(n.step(three, 0.07, 0.01), 0.5), colour, srgb(118, 114, 115))
+        tone = n.add(n.attribute(laying.TONE), self.times(n.subtract(two, 0.5), 0.35))
+        light = n.mix(n.step(tone, 0.0, 0.5), srgb(174, 144, 116), srgb(200, 173, 147))
+        light = n.mix(n.step(tone, 0.5, 1.0), light, srgb(226, 208, 190))
+        light = n.mix(self.times(n.step(three, 0.86, 0.97), 0.45), light, srgb(214, 164, 138))
+        colour = n.mix(self.is_light, colour, light)
+        # Feet have polished the middle, and dust stays along the edges.
+        rim = self.times(n.step(self.inset, 0.0075, 0.002), n.step(self.pale, -1.0, 1.0, 0.05, 0.5))
+        colour = n.mix(rim, colour, self.soil)
+        # Speckled, and here and there scuffed pale.
+        scuffs = self.times(n.step(self.fray, 0.6, 2.4), 0.07)
+        speckles = self.times(self.crumbs, 0.034)
+        # The middle is polished, and the edge that slopes keeps its dirt.
+        worn = n.step(self.inset, 0.001, _ROUND, -0.055, 0.02)
+        own = self.times(n.subtract(four, 0.5), 0.1)
+        return self.shaken(colour, own, worn, scuffs, speckles)
+
+    def filling(self) -> Any:
+        """What lies in the joints: nothing but shade, then earth, then pale mortar."""
+        n = self.n
+        pale = n.add(self.pale, self.times(self.crumbs, 0.18))
+        colour = n.mix(n.step(pale, -1.0, -0.1), srgb(76, 67, 61), srgb(158, 141, 128))
+        colour = n.mix(n.step(pale, 0.2, 1.0), colour, srgb(202, 191, 180))
+        # Little light reaches the bottom, unless mortar fills the joint.
+        shade = n.step(self.pale, -0.6, 0.9, 0.66, 1.0)
+        return self.scale(colour, n.step(self.inset, 0.0, 0.0028, shade, 1.0))
+
+    def relief(self) -> Any:
+        """How far a place lies below the top of its stone."""
+        n = self.n
+        deep = n.step(self.pale, -1.0, 1.0, -0.0042, -0.0005)
+        worn = n.step(self.inset, 0.0052, 0.0006)
+        return n.add(self.times(worn, deep), n.step(self.inset, 0.004, _ROUND, -0.0007, 0.0))
+
+    def tilted(self, hidden: Any) -> Any:
+        """No stone lies quite level."""
+        n = self.n
+        lean = self.times(n.subtract(1, hidden), 0.05)
+        way = n.vector(
+            self.times(n.subtract(self.lot[1], 0.5), lean),
+            self.times(n.subtract(self.lot[2], 0.5), lean),
+            0,
+        )
+        normal = n.node("ShaderNodeNewGeometry", output="Normal")
+        total = n.node("ShaderNodeVectorMath", {0: normal, 1: way}, operation="ADD")
+        return n.node("ShaderNodeVectorMath", {0: total}, operation="NORMALIZE")
+
+    def earth(self) -> Any:
+        """Where earth hides the stones. It comes out of the joints."""
+        n = self.n
+        amount = n.attribute("tint_earth")
+        high = self.times(n.step(self.inset, 0.0, _ROUND), -0.35)
+        lies = self.total(self.times(amount, 1.7), high, self.times(self.fray, 0.17))
+        lies = n.add(lies, self.times(self.crumbs, 0.07))
+        return self.times(n.step(lies, 0.25, 0.85), n.step(amount, 0.02, 0.12))
+
+    def hole(self) -> Any:
+        """The bed of a missing stone, darker towards its rim."""
+        n = self.n
+        rim = n.step(self.depth(Mark.FADED), -0.03, 0)
+        tone = self.times(n.attribute(f"{Mark.FADED}_tone"), rim)
+        colour = n.mix(n.step(tone, 0.0, 0.5), srgb(116, 95, 80), srgb(168, 138, 115))
+        colour = n.mix(n.step(tone, 0.5, 1.0), colour, srgb(204, 180, 158))
+        return self.shaken(colour, self.times(self.crumbs, 0.08), self.times(self.mottle, 0.07))
+
+    def stain(self) -> tuple[Any, Any]:
+        """How much of the stones it hides, and its colour."""
+        n = self.n
+        tone = n.attribute(f"{Mark.STAIN}_tone")
+        share = self.inside(Mark.STAIN, (0.004, 0.04), (0.006, 0.095))
+        lies = n.mix(n.step(tone, 0.02, 0.45), srgb(84, 75, 69), srgb(164, 134, 117))
+        lies = n.mix(n.step(tone, 0.55, 0.98), lies, srgb(222, 214, 204))
+        # It stays in the joints. Each stone lets go of more or less of it, first on its top.
+        joint = self.times(self.joint, n.step(self.pale, -0.9, -0.4))
+        holds = self.total(
+            self.times(self.fray, 0.45),
+            self.times(self.crumbs, 0.45),
+            self.times(self.mottle, 0.4),
+            self.times(n.subtract(self.lot[1], 0.5), 2.2),
+            n.step(self.inset, 0.012, 0.002, 0.0, 0.9),
+            n.step(tone, 0.5, 1.0, 0.3, -0.5),  # earth lies thicker than lime
+        )
+        holds = n.larger(n.step(holds, -1.5, 2.2, 0.12, 0.92), self.times(joint, 0.95))
+        # Nothing holds in a joint that is washed out.
+        holds = self.times(holds, n.subtract(1, n.subtract(self.joint, joint)))
+        return self.times(share, holds), lies
+
+    def mortar(self) -> Any:
+        n = self.n
+        tone = n.add(n.attribute(f"{Mark.REPAIR}_tone"), self.times(self.fray, 0.06))
+        colour = n.mix(n.step(tone, 0.0, 0.4), srgb(110, 103, 98), srgb(158, 151, 145))
+        colour = n.mix(n.step(tone, 0.4, 1.0), colour, srgb(218, 212, 204))
+        return self.shaken(colour, self.times(self.crumbs, 0.03))
+
+
+_ROUND = 0.013  # metres: how round the corners of a stone are, and how far its edge slopes
+
+
+def crack() -> Any:
+    """For the lines of `cracks.put` in the paving: a joint that has opened."""
+    return cracks.material("Crack in paving", srgb(120, 106, 96))
 
 
 def _soil(s: Patterns) -> tuple[Any, Any, Any]:

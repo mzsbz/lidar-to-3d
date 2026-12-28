@@ -249,6 +249,28 @@ The tones are kept in the corners of the wall, so it has to be built of faces th
 
 `kit/stone.py` makes cement, sandstone and roof tile, and `crack()` for the cracks in cement. The cement is even and calm by itself, apart from the soft tones that rain leaves everywhere: dirt, growth, films that water left, lime, and places where the skin came off are outlines, and the first lines of the file say what `tone` and `edge` mean on it. Sandstone shows stains only. Where one body holds several casts, such as steps, it stores the numbers `CAST`, `BELOW` and `DIRT` on its faces. Then no cloud runs on from one step to the next, and dabs of dirt hang below each edge.
 
+`kit/ground.py` makes asphalt, earth, grass and the paving of the forecourt: small set stones in curved rows, grey ones and light ones. The paving needs a sheet from `kit/paving.py`. The material draws the stones of the plain by itself. The light stones of borders and flowers, and two rows of grey ones beside them, are laid one by one, so that rows follow each line and no stone is cut:
+
+```python
+from dataclasses import replace
+
+from rebuild.church.kit import cracks, ground, paving
+
+marks = site.outlines("ground")
+light = [mark for mark in marks.outlines if mark.kind == "repair" and mark.entry in (167, 168, 169)]
+laid = paving.lay("Paving", outline, height, [paving.inlay(mark) for mark in light], [church])
+things = [laid.ground, *laid.inlays]
+paving.tint(things, [paving.Tint(15.9, -5.2, 0.7, 1.3, joint=0.95)])
+others = [
+    mark for mark in marks.outlines if mark not in light and mark.entry not in (172, 175, 176)
+]
+cracks.put(things, replace(marks, outlines=tuple(others)), 0.05, ground.crack())
+```
+
+The entries 172, 175 and 176 are the raised paths and the ramp. They are of cement, and their marks go to them.
+
+`height` gets many places from above and says how high the ground is there. `laid.inlays` are the light stones of each outline, in the same order. A border may reach the outline of the paving or of a hole, such as `church`: its stones then end a little behind the wall that stands there. `Tint` is a soft spot where joints are washed out or full of mortar, or where earth lies or stones are missing. What `tone` and `edge` of an outline mean on the paving is in the first lines of `kit/ground.py`. All flowers and borders of the church together have some 22,500 stones, 13,800 of them light, and take about ten seconds.
+
 A wall with cracks takes its marks through `cracks.put` of `kit/cracks.py` instead of `marks.put`, with the `crack()` of its own material. A crack is no even line: it opens and closes, breaks off, and has soft dirt beside it. `cracks.put` lays a strip that is wider than the crack, and the material draws both from the width that the outline gives:
 
 ```python
