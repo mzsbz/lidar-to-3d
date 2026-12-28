@@ -80,7 +80,6 @@ FACE = Face(-9.6, 2, (1.2, 0.75), (
         47548, 47543, 47542, 47535,
     ),
 ))
-ROUND_WINDOW = (0.0, 12.63, 0.40)  # its middle and its radius
 
 # The upper narrow moulding and the upper cornice, which are level here.
 STRING = Run(
@@ -156,15 +155,17 @@ GABLE = Run(
         (4.8, 47598, 11783, 47646, 11853, 47681, 11917, 47733, 11922, 47736, 11985, 47795, 12089),
     ),
 )
+# Only the scan from the air shows it, which lies 10 cm further in there: its lip, its wall and the
+# back of the piece with the scrolls all do. Here it is in its place.
 GABLE_TOP = (
-    (55, 28), (160, 20), (268, 38), (286, 76), (500, 88), (600, 52), (675, -10), (710, -125),
-    (730, -275), (730, -460),
+    (10, 20), (30, 20), (55, 6), (110, 6), (180, 16), (205, 54), (240, 64), (400, 66),
+    (490, 50), (545, -5), (600, -110), (630, -275), (630, -460),
 )
 # The same on the outer sides of both corner blocks. It is narrower there, as the low walls are,
 # and rises so that it meets the one of the back in a straight line.
 GABLE_SIDE_TOP = (
-    (35, 22), (101, 22), (169, 32), (180, 75), (315, 82), (378, 70), (425, 10), (447, -125),
-    (460, -275), (460, -460),
+    (7, 18), (22, 18), (40, 3), (80, 3), (131, 14), (150, 58), (175, 70), (292, 76),
+    (358, 62), (398, 5), (438, -110), (460, -275), (460, -460),
 )
 
 # The raised strip at the foot, as on the sides.

@@ -298,3 +298,197 @@ why = "The ground before the raised strip reaches up to the first end on the lef
 check = "distance"
 entry = 264
 why = "Two of three points that are nearest to the lower iron lie up to 4 m behind the wall, on the cable that hangs from it and is left out (197), and 53 of the 130 nearest to the upper one are single ones in the air around it. The points on the two irons and their wires, 316 and 77, have a median of 7 mm."
+
+# The upper part and the roofs of the rear wing. Two things come back in these reasons.
+# At this end of the church the points of the scanner in the air lie about 10 cm too far to the
+# front. Four things show it that the ground saw too: the back wall, whose face the air has 11 cm
+# before that of the ground, the lip of the cover on its gable, the back of the piece with the
+# scrolls, and the edges of the upper windows on the left. In x and z both agree. What the ground
+# saw was built where the ground has it, and what stands on it with it. So a square that looks to
+# the front or the back holds one face twice, 10 cm apart. "Moved back" says how many of the points
+# that lie off are within 2 cm of what was built, when 10 cm are added to their y.
+# And many of these surfaces are narrower than a square of 20 cm, which then holds points of the
+# faces beside them too.
+
+[[reason]]
+check = "thin surface"
+entry = 120
+facing = "up"
+why = "Nobody sees this ledge, on which the narrower low back walls stand: the mortar before them covers it. 81 of 100 points that lie off belong to that mortar, 12 cm above the ledge, which the air saw 3 to 4 cm above and below its middle. Moved back, 58 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 121
+facing = "back"
+why = "These are the ends of both upper walls, inside the corners of the building. The points are the air's of the face of the back wall, 10 cm too far to the front. Moved back, 68 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 121
+facing = "down"
+why = "These are the upper edges of the holes for the windows, hidden by their frames, and the underside of both walls at the back corners, inside the masonry. Over the frames on the right, which only the air saw, the points of the wall stand 3 to 5 cm before it, and at the corners they are the air's of the back wall."
+
+[[reason]]
+check = "thin surface"
+entry = 125
+facing = "left"
+why = "This is the foot of the left wall behind its cornice, and the inner side of the right wall over the gutter. Only the air saw both, in corners 20 cm wide. The squares hold the mortar in the gutter and the top of the cornice too, 33 and 19 of 100 points that lie off, and those of the walls lie up to 14 cm before them and 10 cm behind."
+
+[[reason]]
+check = "thin surface"
+entry = 125
+facing = "right"
+why = "This is the inner side of the left wall over the gutter, in all squares that fail but one. Only the air saw it, in a corner 20 cm wide. 54 of 100 points that lie off belong to the mortar in the gutter, which climbs the foot of the wall in places, and those of the wall lie up to 13 cm before it and 15 cm behind."
+
+[[reason]]
+check = "thin surface"
+entry = 127
+facing = "right"
+why = "This is the side of the left block to the roof, in the corner with the cover of the low back wall, and only the air saw it. The squares hold that cover too, 35 of 100 points that lie off, and those of the block lie up to 15 cm to both sides."
+
+[[reason]]
+check = "thin surface"
+entry = 131
+facing = "front"
+why = "These are the sides of the boards, which stand only 3 to 5 cm before the bars. Six of the nine squares are on the third window on the left. 95 of 100 points that lie off belong to its bars and panes, which the air has further to the front. Moved back, 68 of 100 fit."
+
+[[reason]]
+check = "distance"
+entry = 137
+why = "The three on the left fit within 5 mm, because the ground saw them. Those on the right only the air saw. Their white points, 56, 121 and 146, have a median of 7, 6 and 9 mm. Two of three points around them are dark ones in the shade beside the pipe, spread over 15 cm in depth, and no place of a pipe gives all of them a median under 19 mm."
+
+[[reason]]
+check = "thin surface"
+entry = 137
+facing = "front"
+why = "The sides of a pipe are 7.5 cm wide. The squares hold the wall beside it too, with 64 of 100 points that lie off. The air has the pipes on the left further to the front than the ground. Moved back, 51 of 100 fit."
+
+[[reason]]
+check = "distance"
+entry = 138
+why = "Only the air saw these pipes, and in its points a pipe of 7.5 cm is a soft bump over the tiles, 17 cm wide and 3 to 4 cm lower than the pipe. It lies on the rolls of the tiles, so it cannot lie lower. Across, the middle of its white points is 1 cm off or less, and no place of a pipe gives all points a median under 12 mm."
+
+[[reason]]
+check = "thin surface"
+entry = 143
+facing = "right"
+why = "This is the outer edge of the mortar, a few centimetres high, where it ends on the tiles. Most points that lie off belong to the rolls of the tiles beside it, up to 15 cm further out."
+
+[[reason]]
+check = "thin surface"
+entry = 147
+facing = "front"
+why = "The sides of these piers are only 6 to 7 cm deep. The squares hold the faces beside them too: 71 of 100 points that lie off belong to the low wall."
+
+[[reason]]
+check = "thin surface"
+entry = 150
+facing = "left"
+why = "These are the edges of the mortar, inside the foot of the left low wall and below the tiles on the right. Nobody sees them. The points are those of the mortar's own top and of the tiles."
+
+[[reason]]
+check = "thin surface"
+entry = 150
+facing = "right"
+why = "These are the edges of the mortar, inside the foot of the right low wall and below the tiles on the left. Nobody sees them. 73 of 100 points that lie off belong to the inner side of that wall, 6 cm to the right."
+
+[[reason]]
+check = "thin surface"
+entry = 152
+facing = "up"
+why = "The top of the moulding lies under the cover, and nobody sees it. The points are the air's of the cover, 10 to 16 cm above. Moved back, 83 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 153
+facing = "back"
+why = "This is the lip of the cover, the step behind it, and the back of the piece with the scrolls. The air has all three 10 cm too far to the front. Moved back, 59 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 153
+facing = "front"
+why = "Only the air saw the side to the roof. It was built 10 cm behind the air's points, where it belongs to the lip and to the back wall that the ground saw. Moved back, 60 of 100 fit, and 30 of 100 belong to the last tiles."
+
+[[reason]]
+check = "thin surface"
+entry = 153
+facing = "left"
+why = "These are the sides of the block under the cross, the ends of the scrolls and the cap of a corner block, 10 to 30 cm wide. The squares hold the faces beside them too, and the air has them all too far to the front. Moved back, 39 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 153
+facing = "right"
+why = "These are the sides of the block under the cross, the ends of the scrolls and the cap of a corner block, 10 to 30 cm wide. The squares hold the faces beside them too, and the air has them all too far to the front. Moved back, 45 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 155
+facing = "back"
+why = "This is the lip of the covers and the moulding below it, 3 to 8 cm high. 79 of 100 points that lie off belong to the top of the cornice below, and the air has the lip 8 cm too far to the front. Moved back, 55 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 155
+facing = "front"
+why = "Only the air saw the side to the roof, and it was built in its points, as the mortar and the tiles before it were. Two of three points that lie off are 14 cm or more behind it: they are the air's of the outer side, which the ground saw too. Moved back, 49 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 155
+facing = "left"
+why = "These are the ends of the covers, inside the blocks at both ends. The points are those of the blocks and of the mortar beside them."
+
+[[reason]]
+check = "thin surface"
+entry = 156
+facing = "down"
+why = "The ring is round, so each square holds its front and its inner or outer edge. The air has it 10 cm too far to the front, inside the wall. Moved back, 81 of 100 points that lie off fit."
+
+[[reason]]
+check = "thin surface"
+entry = 156
+facing = "front"
+why = "The ring is round, so each square holds its front and its inner or outer edge. The air has it 10 cm too far to the front, inside the wall. Moved back, 65 of 100 points that lie off fit."
+
+[[reason]]
+check = "thin surface"
+entry = 156
+facing = "left"
+why = "The ring is round, so each square holds its front and its inner or outer edge. The air has it 10 cm too far to the front, inside the wall. Moved back, 66 of 100 points that lie off fit."
+
+[[reason]]
+check = "thin surface"
+entry = 156
+facing = "up"
+why = "The ring is round, so each square holds its front and its inner or outer edge. The air has it 10 cm too far to the front, inside the wall. Moved back, 58 of 100 points that lie off fit."
+
+[[reason]]
+check = "distance"
+entry = 266
+why = "Only the air saw the bands. In a strip of 30 cm along their upper border the points of the black lie 1 to 5 cm before the wall and those of the red just above it 1 to 3 cm behind, on both sides of the building and at both heights of the border. The white frames beside them, at the same height, lie on one plane within 1 cm. So this is an error of the scan where black meets a light colour, and the band was built flat, as a coat on the wall."
+
+[[reason]]
+check = "thin surface"
+entry = 266
+facing = "right"
+why = "Only the air saw the right band. In a strip of 30 cm along its upper border the points of the black lie 2 to 5 cm before the wall and those of the red just above it 1 to 2 cm behind, but the white frames beside it lie on one plane within 1 cm. 20 of 100 points that lie off belong to the pipes."
+
+[[reason]]
+check = "thin surface"
+entry = 267
+facing = "front"
+why = "The front of these blocks is 40 cm wide, in the corner between the roof, the upper wall and the low back wall, and only the air saw it. A third of the points that lie off are the air's of the back of the block, up to 19 cm behind. Moved back, 54 of 100 fit."
+
+[[reason]]
+check = "thin surface"
+entry = 267
+facing = "left"
+why = "These sides are 30 cm deep, and between the block and the upper wall is a gap of 10 cm with mortar in it. The squares hold the wall and the cornice behind too. Moved back, 61 of 100 points that lie off fit."
+
+[[reason]]
+check = "thin surface"
+entry = 267
+facing = "right"
+why = "These sides are 30 cm deep, and between the block and the upper wall is a gap of 10 cm with mortar in it. The squares hold the wall and the cornice behind too. Moved back, 75 of 100 points that lie off fit."

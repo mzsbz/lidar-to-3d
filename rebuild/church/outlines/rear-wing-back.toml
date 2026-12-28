@@ -8,7 +8,8 @@
 #
 # A woman with a white bag hides the wall at x -5 to -3.5, z 2.7 to 3.5: the foot of band 2 there is
 # invented. Left out: the cables and their shadows, the borders between the photos, and the thin
-# streaks of rain, which the tones of the paint show.
+# streaks of rain, which the tones of the paint show. The dirt at the foot of the gable was read from
+# the light of the points every 20 cm: black for 5 to 10 cm above the cornice, gone after 15 cm.
 side = "back"
 
 [[outline]]  # pale band 1
@@ -711,3 +712,22 @@ seen = "seen"
 tone = 0.45
 edge = 0.4
 points = [[7.972, 2.755], [7.985, 2.769], [8.008, 2.760], [7.997, 2.742]]
+
+[[outline]]  # black dirt at the foot of the gable
+number = 75
+kind = "stain"
+entry = 120
+seen = "seen"
+tone = 0.08
+edge = 0.7
+runs = "across"
+points = [[-4.200, 11.300], [-4.200, 11.560], [-4.000, 11.575], [-3.800, 11.545], [-3.600, 11.520], [-3.400, 11.505], [-3.200, 11.520], [-3.000, 11.515], [-2.800, 11.525], [-2.600, 11.545], [-2.400, 11.570], [-2.200, 11.575], [-2.050, 11.530], [-1.900, 11.520], [-1.800, 11.555], [-1.600, 11.525], [-1.400, 11.540], [-1.200, 11.545], [-1.000, 11.530], [-0.800, 11.535], [-0.600, 11.545], [-0.400, 11.540], [-0.250, 11.575], [-0.130, 11.580], [0.000, 11.565], [0.120, 11.590], [0.220, 11.600], [0.330, 11.570], [0.450, 11.545], [0.600, 11.535], [0.800, 11.540], [1.000, 11.510], [1.200, 11.505], [1.400, 11.505], [1.600, 11.515], [1.800, 11.550], [2.000, 11.545], [2.200, 11.550], [2.400, 11.550], [2.600, 11.520], [2.800, 11.530], [3.000, 11.545], [3.200, 11.510], [3.400, 11.495], [3.600, 11.505], [3.800, 11.510], [4.000, 11.520], [4.250, 11.500], [4.250, 11.300]]
+
+[[outline]]  # streak below the lowest insulator
+number = 76
+kind = "stain"
+entry = 120
+seen = "partly seen"
+tone = 0.35
+edge = 1
+points = [[-0.105, 11.860], [-0.110, 11.740], [-0.095, 11.620], [-0.090, 11.500], [-0.030, 11.500], [-0.035, 11.620], [-0.030, 11.740], [-0.040, 11.860]]

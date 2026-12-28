@@ -1,8 +1,8 @@
-"""What lies on the lower walls of the rear wing: their tones, their scored lines, and what was
-traced from the scan. Runs in Blender only.
+"""What lies on the walls of the rear wing: their tones, their scored lines, and what was traced
+from the scan. Runs in Blender only.
 
-Entries 159 to 161, 204 and 214 of the parts list, and the marks that belong to the walls (119, 120)
-and to the frames of the windows (128).
+Entries 159 to 161, 204, 214 and 266 of the parts list, and the marks that belong to the walls (119
+to 121) and to the frames of the windows (128).
 """
 
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ from typing import Any
 
 from rebuild.church.kit import plaster, traced, worn_plaster
 from rebuild.church.kit.worn_plaster import Spot, Wash
-from rebuild.church.rear_wing import back_tones, left_tones, lines, right_tones
+from rebuild.church.rear_wing import back_tones, left_tones, lines, right_tones, upper_tones
 from rebuild.for_blender.site import Site
 from rebuild.views import Side
 
@@ -53,6 +53,16 @@ def on_the_wall(site: Site, wall: Any, side: Side, beside: Sequence[Any] = ()) -
     marks = [f"rear-wing-{side}"]
     things = [wall, *beside]
     traced.put(site, things, marks, {_ENTRIES[side]: [wall]}, plaster.crack(), _CELL, whole=(161,))
+
+
+def on_the_upper_wall(site: Site, wall: Any, side: Side) -> None:
+    """It has the paint of the low wall below it."""
+    reach = upper_tones.REACH
+    tints = [*upper_tones.TINTS[side], *upper_tones.HIDDEN_TINTS[side]]
+    spots = [plaster.Tint(y, z, reach, reach, *tone) for y, z, *tone in tints]
+    plaster.tint([wall], side, spots)
+    wall.data.materials[0] = _PAINTS[side]()
+    traced.put(site, [wall], [f"rear-wing-{side}-upper"], {121: [wall]}, plaster.crack(), _CELL)
 
 
 def on_the_frames(site: Site, frames: Sequence[Any], side: Side) -> None:

@@ -56,10 +56,6 @@ UPPER_FACE = Face(31.5, 8.2, (1.1, 1), (
     ),
 ))
 
-# Holes in the upper wall: both ends, foot and top.
-UPPER_WINDOWS = (
-    (34.066, 35.243, 8.73, 10.19), (38.82, 40.03, 8.77, 10.225), (43.6, 44.857, 8.8, 10.25),
-)
 
 # The narrow moulding and the cornice. On the back wall the cornice goes on level around the
 # corner and then rises with the roof.
@@ -82,8 +78,6 @@ STRING = Run(
         (46.5, 9417, 6362, 9424, 6375, 9427, 6428, 9450, 6467),
     ),
 )
-# Where the narrow moulding was cut away for the first three drain pipes.
-STRING_GAPS = ((32.410, 32.655), (36.985, 37.120), (41.780, 42.015))
 CORNICE = Run(
     pieces=(
         ((9395, 6619), (9398, 6634), (9413, 6661), (9423, 6667)),
@@ -122,7 +116,7 @@ RAKE = Run(
         (-4.3, 47622, 8499, 47666, 8546, 47702, 8616, 47762, 8620, 47765, 8678, 47825, 8813),
     ),
 )
-CORNICE_TOP = ((12, 10), (60, 34), (120, 52), (180, 66), (228, 100), (330, 112))
+CORNICE_TOP = ((12, 6), (60, 22), (120, 38), (180, 52), (228, 96), (330, 108))
 # On the back wall its top is flatter. At this x it turns into the wall.
 RAKE_END = -4.515
 RAKE_TOP = ((12, 9), (60, 15), (120, 21), (170, 35), (215, 45), (330, 48))
@@ -268,7 +262,7 @@ UPPER_CORNICE = Run(
         (47.5, 4445, 11168, 4491, 11218, 4536, 11284, 4585, 11292, 4591, 11347, 4652, 11455),
     ),
 )
-UPPER_CORNICE_TOP = ((60, 30), (120, 60), (180, 80), (208, 130), (300, 130))
+UPPER_CORNICE_TOP = ((60, 48), (120, 62), (180, 78), (208, 115), (300, 118))
 UPPER_LOW_WALL = Run(
     pieces=(
         ((4413, 11600),),
@@ -296,7 +290,7 @@ UPPER_LOW_WALL_FOOT = (
 UPPER_PIERS = ((31.9, 32.5, 61), (37.08, 37.56, 59), (42.16, 42.6, 61))
 
 # The upper corner block. Its cap is the moulding of the back gable, which goes around it.
-UPPER_BLOCK = (-4.489, 47.12, -4.25, 47.603)
+UPPER_BLOCK = (-4.480, 47.165, -4.25, 47.603)
 # How far the edges of that moulding are from the middle on the side of the block, and how high.
 GABLE_SIDE = (
     (4490, 11847), (4543, 11923), (4585, 11992), (4627, 11990), (4633, 12053), (4700, 12180),

@@ -15,7 +15,16 @@ from rebuild.church.kit.cuts import cut_out
 from rebuild.church.kit.relief import Pair
 from rebuild.church.kit.runs import Run
 from rebuild.church.kit.walls import behind, upright, wall
-from rebuild.church.rear_wing import corner, left, left_openings, middle, right, right_openings
+from rebuild.church.rear_wing import (
+    corner,
+    left,
+    left_openings,
+    middle,
+    right,
+    right_openings,
+    round_window,
+    upper_windows,
+)
 from rebuild.church.rear_wing.openings import GROOVE, around
 from rebuild.for_blender.site import Site
 from rebuild.views import Side
@@ -33,9 +42,10 @@ _FURTHER = 0.004  # so that both walls do not end in the same plane where the co
 _ROOFS = (4.47, 4.60)  # where the low back walls end, inside the upper ones, and are measured
 
 
-def build(site: Site) -> dict[Side, Any]:
-    """The three low walls, by their sides."""
+def build(site: Site) -> tuple[dict[Side, Any], dict[Side, Any]]:
+    """The three low walls and the two upper ones, by their sides."""
     lower: dict[Side, Any] = {}
+    upper: dict[Side, Any] = {}
     for side, own, sign in SIDES:
         holes = [around(it, GROOVE) for it in OPENINGS[side].WINDOWS]
         low = _side_wall(side, own.FACE, own.CORNICE, 9.35 * sign, holes)
@@ -45,19 +55,20 @@ def build(site: Site) -> dict[Side, Any]:
                 cut_out(thing, [body])
         site.add(thing, f"Side wall of the rear wing, {side}", entry=119, seen="seen")
         lower[side] = thing
-        holes = [[(a, z0), (b, z0), (b, z1), (a, z1)] for a, b, z0, z1 in own.UPPER_WINDOWS]
+        holes = upper_windows.holes(side)
         high = _side_wall(
             side, own.UPPER_FACE, own.UPPER_CORNICE, 4.44 * sign, holes, is_upper=True
         )
         thing = upright(high, side, Material.RED_PLASTER)
         seen = "seen" if side is Side.LEFT else "partly seen"  # the right one has few points
         site.add(thing, f"Upper wall of the rear wing, {side}", entry=121, seen=seen)
+        upper[side] = thing
     thing = upright(_back_wall(), Side.BACK, Material.RED_PLASTER)
     for body in corner.cuts(_FURTHER):
         cut_out(thing, [body])
     site.add(thing, "Back wall of the rear wing", entry=120, seen="seen")
     lower[Side.BACK] = thing
-    return lower
+    return lower, upper
 
 
 def inside(run: Run, at: float) -> float:
@@ -85,12 +96,8 @@ def _back_wall():
     (lefts, left_soft), (rights, right_soft) = halves
     outline = [*rights, ridge, *reversed(lefts)]
     soft = [*right_soft, 0, *reversed(left_soft)]
-    at, z, radius = middle.ROUND_WINDOW
-    angle = np.linspace(0, 2 * np.pi, 49)[:-1]
-    ring = [(float(at + radius * np.cos(a)), float(z + radius * np.sin(a))) for a in angle]
-    return wall(
-        "Wall", Side.BACK, middle.FACE, outline, _BACK_INSIDE, [ring], soft=soft, cell=_CELL
-    )
+    holes = [round_window.outline()]
+    return wall("Wall", Side.BACK, middle.FACE, outline, _BACK_INSIDE, holes, soft=soft, cell=_CELL)
 
 
 def _half(own: ModuleType, sign: int) -> tuple[list[Pair], list[float]]:

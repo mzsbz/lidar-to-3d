@@ -1379,7 +1379,7 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [[-9.54, 31.85, 6.78, -9.14, 47.2, 7.68], [9.05, 31.85, 6.57, 9.49, 47.2, 7.54]]
-note = "Red panels with dark dirt and pale places, and a white moulding on top"
+note = "Red panels with dark dirt and pale places, and a white moulding on top. Black growth covers much of both"
 
 [[part]]
 number = 126
@@ -1460,14 +1460,14 @@ region = "rear_wing"
 action = "build"
 seen = "partly seen"
 places = [
-  [-4.56, 33.78, 8.7, -4.38, 35.4, 10.42],
-  [-4.56, 38.65, 8.7, -4.38, 40.2, 10.42],
-  [-4.56, 43.4, 8.7, -4.38, 44.97, 10.42],
-  [4.38, 33.77, 8.55, 4.56, 35.35, 10.28],
-  [4.38, 38.52, 8.55, 4.56, 40.12, 10.28],
-  [4.38, 43.33, 8.55, 4.56, 44.88, 10.28],
+  [-4.47, 33.86, 8.66, -4.13, 35.45, 10.38],
+  [-4.49, 38.6, 8.68, -4.14, 40.22, 10.42],
+  [-4.49, 43.43, 8.7, -4.14, 45.1, 10.46],
+  [4.11, 33.77, 8.55, 4.48, 35.34, 10.25],
+  [4.1, 38.53, 8.58, 4.48, 40.1, 10.26],
+  [4.09, 43.32, 8.61, 4.46, 44.87, 10.31],
 ]
-note = "Seen well on the left, thinly on the right"
+note = "Three flat boards around each opening, flush with the wall. Seen from the ground above z 9.7 on the left, else from the air alone, thinly on the right. The feet of the right ones hang free over the mortar. How far they reach into the wall is a guess"
 
 [[part]]
 number = 132
@@ -1476,14 +1476,14 @@ region = "rear_wing"
 action = "build"
 seen = "partly seen"
 places = [
-  [-4.5, 33.98, 8.75, -4.25, 35.2, 10.2],
-  [-4.5, 38.85, 8.75, -4.25, 40.0, 10.2],
-  [-4.5, 43.6, 8.75, -4.25, 44.77, 10.2],
-  [4.25, 33.97, 8.6, 4.5, 35.15, 10.1],
-  [4.25, 38.72, 8.6, 4.5, 39.92, 10.1],
-  [4.25, 43.53, 8.6, 4.5, 44.68, 10.1],
+  [-4.44, 34.07, 8.75, -4.38, 35.23, 10.18],
+  [-4.45, 38.83, 8.79, -4.39, 40.02, 10.21],
+  [-4.47, 43.61, 8.82, -4.12, 44.84, 10.24],
+  [4.38, 33.96, 8.6, 4.46, 35.14, 10.07],
+  [4.36, 38.73, 8.64, 4.45, 39.89, 10.11],
+  [4.34, 43.51, 8.66, 4.42, 44.69, 10.12],
 ]
-note = "Small panes around a large one. The third on each side has equal panes on the left and is hardly seen on the right"
+note = "One leaf with small panes, and in four of them a larger one in a border of its own. The third on the left has six by seven small panes, and the uppermost six are gone, so a black board stands behind it. Of the third on the right only four light spots of its bars are seen: its levels are invented"
 
 [[part]]
 number = 133
@@ -1492,14 +1492,14 @@ region = "rear_wing"
 action = "build"
 seen = "partly seen"
 places = [
-  [4.4, 33.95, 8.47, 4.62, 35.2, 8.6],
-  [4.4, 38.7, 8.5, 4.62, 39.95, 8.65],
-  [4.4, 43.48, 8.53, 4.62, 44.75, 8.67],
-  [-4.62, 33.98, 8.6, -4.4, 35.2, 8.74],
-  [-4.62, 38.85, 8.62, -4.4, 40.0, 8.76],
-  [-4.62, 43.6, 8.64, -4.4, 44.77, 8.78],
+  [4.37, 33.95, 8.35, 4.66, 35.16, 8.68],
+  [4.36, 38.7, 8.35, 4.64, 39.93, 8.7],
+  [4.35, 43.49, 8.38, 4.64, 44.75, 8.7],
+  [-4.46, 34.06, 8.55, -4.37, 35.25, 8.72],
+  [-4.48, 38.8, 8.55, -4.4, 40.05, 8.76],
+  [-4.49, 43.58, 8.57, -4.39, 44.88, 8.79],
 ]
-note = "Clear on the right. On the left only a light line"
+note = "White mortar. On the right it slopes from the leaf down to the tiles. On the left it is only a narrow strip inside the opening, white at the third window, faint at the second, and nearly black in the shade at the first. What lies inside the grey mortar is a guess"
 
 [[part]]
 number = 134
@@ -1578,13 +1578,14 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-4.64, 32.7, 8.55, -4.44, 32.9, 10.8],
-  [-4.64, 40.42, 8.55, -4.44, 40.63, 10.85],
-  [-4.64, 46.6, 8.55, -4.44, 46.82, 10.9],
-  [4.42, 32.82, 8.5, 4.77, 33.04, 10.75],
-  [4.42, 40.27, 8.5, 4.72, 40.48, 10.8],
-  [4.42, 45.98, 8.5, 4.74, 46.22, 10.85],
+  [-4.62, 32.85, 8.6, -4.34, 33, 10.83],
+  [-4.65, 40.44, 8.6, -4.35, 40.64, 10.83],
+  [-4.65, 46.6, 8.6, -4.35, 46.82, 10.95],
+  [4.39, 32.81, 8.6, 4.64, 33, 10.8],
+  [4.38, 40.32, 8.6, 4.6, 40.43, 10.82],
+  [4.37, 45.99, 8.6, 4.58, 46.17, 10.86],
 ]
+note = "7.5 cm wide, with an elbow at both ends. The sleeves are invented, and so is the piece inside the wall. The upper half of the left ones was seen from the ground and the rest from the air, and there both disagree by 7 to 10 cm along the wall, so the second and the third lean a little"
 
 [[part]]
 number = 138
@@ -1593,12 +1594,12 @@ region = "rear_wing"
 action = "build"
 seen = "seen"
 places = [
-  [-9.2, 32.75, 7.0, -4.55, 33.0, 8.75],
-  [-9.2, 40.35, 7.03, -4.55, 40.6, 8.78],
-  [-9.2, 46.4, 7.05, -4.55, 46.68, 8.8],
-  [4.55, 32.95, 6.8, 9.15, 33.25, 8.65],
-  [4.55, 40.25, 6.85, 9.15, 40.5, 8.68],
-  [4.55, 45.75, 6.88, 9.15, 46.1, 8.72],
+  [-9.05, 32.75, 6.93, -4.57, 32.97, 8.72],
+  [-9.08, 40.44, 6.97, -4.6, 40.56, 8.75],
+  [-9.1, 46.5, 6.97, -4.58, 46.68, 8.77],
+  [4.58, 32.93, 6.82, 9, 33.22, 8.65],
+  [4.55, 40.3, 6.84, 9.05, 40.46, 8.66],
+  [4.55, 45.77, 6.88, 9, 46.08, 8.7],
 ]
 note = "They carry the water of the upper roof across the low one"
 
@@ -1626,7 +1627,10 @@ name = "Low tiled roofs of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-8.95, 31.85, 6.88, -4.4, 47.07, 8.73], [4.41, 31.85, 6.7, 8.91, 47.07, 8.61]]
+places = [
+  [-8.95, 31.85, 6.88, -4.68, 47.07, 8.64],
+  [4.64, 31.85, 6.7, 8.91, 47.07, 8.53],
+]
 
 [[part]]
 number = 142
@@ -1648,7 +1652,11 @@ name = "Strips of mortar where the low roofs meet the upper walls"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-4.8, 32.1, 8.4, -4.42, 47.2, 8.72], [4.42, 32.1, 8.3, 4.8, 47.2, 8.65]]
+places = [
+  [-4.76, 31.85, 8.35, -4.35, 47.36, 8.76],
+  [4.31, 31.85, 8.22, 4.84, 47.36, 8.68],
+]
+note = "It slopes from the wall down to the ends of the last tiles, 20 to 38 cm wide. Black with growth at the wall, grey farther out. Its underside is a guess"
 
 [[part]]
 number = 144
@@ -1777,8 +1785,10 @@ name = "Round window in the back gable"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[-0.6, 47.4, 12.05, 0.65, 47.72, 13.28]]
-note = "A raised white ring with three by three panes"
+places = [
+  [-0.66, 47.36, 11.94, 0.66, 47.64, 13.26],
+]
+note = "A raised white ring with three by three panes. The plaster curves into the opening as far as the leaf, and how deep that lies is seen"
 
 [[part]]
 number = 157
@@ -1786,7 +1796,9 @@ name = "Cross on the back gable"
 region = "rear_wing"
 action = "build"
 seen = "partly seen"
-places = [[-0.26, 47.28, 14.3, 0.36, 47.5, 15.36]]
+places = [
+  [-0.22, 47.42, 14.3, 0.33, 47.48, 15.34],
+]
 note = "Only the top and parts of the arms are scanned. I would build it like the front cross, in white"
 
 [[part]]
@@ -2525,10 +2537,8 @@ seen = "seen"
 places = [
   [-9.48, 31.98, 2.28, -9.4, 47.63, 3.07],
   [-9.45, 47.54, 2.31, 9.35, 47.65, 3.1],
-  [-9.55, 32.1, 7.05, -9.4, 47.0, 7.65],
-  [9.33, 32.1, 6.9, 9.5, 47.6, 7.5],
 ]
-note = "Damp from the ground and flaked paint at the foot, and black growth on the low walls. Built as the scan shows them"
+note = "Damp from the ground and flaked paint at the foot. Built as the scan shows them. The black growth above the cornice is part of the paint of the low walls (125)"
 
 [[part]]
 number = 264
@@ -2541,17 +2551,17 @@ note = "An arm that reaches 13 cm out, with an insulator above it and two ends o
 
 [[part]]
 number = 265
-name = "Four small irons around the round window of the back gable"
+name = "Four insulators around the round window of the back gable"
 region = "rear_wing"
 action = "build"
 seen = "partly seen"
 places = [
-  [0.61, 47.57, 12.37, 0.68, 47.7, 12.52],
-  [-0.7, 47.57, 12.39, -0.63, 47.71, 12.52],
-  [-0.12, 47.57, 11.85, -0.02, 47.7, 12.01],
-  [0.25, 47.57, 11.68, 0.39, 47.73, 11.84],
+  [0.6, 47.55, 12.37, 0.68, 47.71, 12.53],
+  [-0.7, 47.55, 12.37, -0.62, 47.71, 12.53],
+  [-0.12, 47.55, 11.85, -0.02, 47.71, 12.01],
+  [0.25, 47.55, 11.57, 0.39, 47.76, 11.84],
 ]
-note = "They reach 10 to 14 cm out from the wall. Three stand at the edge of the white ring, left, right and below, and the fourth stands lower. They may have held lamps"
+note = "White bells on bent irons, like those of the back wall (264), 10 to 14 cm out from the wall. Three stand at the edge of the white ring, left, right and below. The fourth stands lower, is darker, and a dark ring of points lies around it: a coil of cable, I suppose"
 
 [[part]]
 number = 266
@@ -2559,8 +2569,11 @@ name = "Black bands at the foot of the upper walls of the rear wing"
 region = "rear_wing"
 action = "build"
 seen = "seen"
-places = [[4.38, 32.05, 8.35, 4.56, 47.6, 9.3], [-4.54, 32.05, 8.4, -4.38, 47.6, 9.0]]
-note = "Flat, so colour only. Tar against the damp above the low roofs, I suppose. 90 cm high on the right, 40 cm on the left and 80 cm at both ends there"
+places = [
+  [4.36, 32, 8.55, 4.5, 47.6, 9.34],
+  [-4.5, 32, 8.6, -4.4, 47.6, 9.34],
+]
+note = "Flat, so colour only. Tar against the damp above the low roofs, I suppose. On the right its border is level, at z 9.24 in front and 9.31 at the back. On the left it lies lower, between 8.82 and 8.97, but rises to 9.3 in front of the first window and at the back corner"
 
 [[part]]
 number = 267

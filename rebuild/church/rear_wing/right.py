@@ -45,10 +45,6 @@ UPPER_FACE = Face(31.5, 8.2, (1.65, 1), (
     (4446, 4428, 4411, 4394, 4385, 4385, 4390, 4392, 4382, 4364, 4342),
 ))
 
-# Holes in the upper wall: both ends, foot and top. Seen from the air alone.
-UPPER_WINDOWS = (
-    (33.95, 35.15, 8.585, 10.09), (38.72, 39.9, 8.62, 10.135), (43.5, 44.7, 8.654, 10.135),
-)
 
 # The narrow moulding and the cornice. On the back wall the cornice goes on level around the
 # corner and then rises with the roof.
@@ -128,7 +124,7 @@ RAKE = Run(
         (9.7, 47528, 6507, 47578, 6553, 47617, 6622, 47677, 6616, 47679, 6670, 47748, 6793),
     ),
 )
-CORNICE_TOP = ((12, 14), (50, 33), (110, 46), (180, 64), (235, 100), (330, 110))
+CORNICE_TOP = ((12, 0), (50, 8), (110, 40), (180, 62), (235, 98), (330, 108))
 # On the back wall its top is flatter. At this x it turns into the wall.
 RAKE_END = 4.54
 RAKE_TOP = ((12, 8), (50, 12), (110, 15), (165, 26), (215, 40), (330, 44))
@@ -270,7 +266,7 @@ UPPER_CORNICE = Run(
         (47.4, 4458, 11061, 4510, 11129, 4555, 11200, 4601, 11204, 4605, 11264, 4668, 11355),
     ),
 )
-UPPER_CORNICE_TOP = ((60, 24), (120, 45), (180, 58), (205, 108), (300, 108))
+UPPER_CORNICE_TOP = ((50, 30), (120, 47), (195, 58), (240, 98), (300, 104))
 UPPER_LOW_WALL = Run(
     pieces=(
         ((4449, 11630),),
@@ -302,7 +298,7 @@ UPPER_LOW_WALL_FOOT = (
 UPPER_PIERS = ((31.93, 32.36, 74), (36.94, 37.39, 66), (42.06, 42.48, 75))
 
 # The upper corner block. Its cap is the moulding of the back gable, which goes around it.
-UPPER_BLOCK = (4.26, 47.14, 4.5, 47.597)
+UPPER_BLOCK = (4.26, 47.148, 4.497, 47.597)
 # How far the edges of that moulding are from the middle on the side of the block, and how high.
 GABLE_SIDE = (
     (4503, 11772), (4563, 11847), (4608, 11915), (4647, 11907), (4648, 11961), (4712, 12084),
