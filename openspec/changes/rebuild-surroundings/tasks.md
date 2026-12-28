@@ -74,13 +74,13 @@ Baseline: the branch starts at `2e44bc4`, with front and towers. There are no kn
 
 ## 5. Surfaces, railings, grass (`modeller`)
 
-- [ ] 5.1 Put paving, earth and concrete on, and finish borders, round mouths, groove, stairs and path surfaces (162 to 169, 172 to 176, 178, 180, 183 to 185, 187, 188).
+- [x] 5.1 Put paving, earth and concrete on, and finish borders, round mouths, groove, stairs and path surfaces (162 to 169, 172 to 176, 178, 180, 183 to 185, 187, 188).
   Verify: `nix develop --command uv run python -m rebuild view --side top --of rebuild` of the forecourt, both sides and the back beside the scan: flowers and borders lie within 3 cm, and no pattern repeats.
-- [ ] 5.2 Build the white railings of the ramp and the blue handrails of the stairs, with their feet (177, 186).
+- [x] 5.2 Build the white railings of the ramp and the blue handrails of the stairs, with their feet (177, 186).
   Verify: `nix develop --command uv run python -m rebuild view --points` of each railing at 600 pixels for each metre beside the church, and the report says what of the handrails is invented.
-- [ ] 5.3 Write two tests for the grass of design 6: in `tests/test_rebuild_church.py`, marked `blender`, that all blades are *invented*, at most 6 cm above the soil and inside the edge; and in `tests/test_rebuild_checks.py`, with a small made-up lawn and without Blender, that blades do not hide a lawn 10 cm too low.
+- [x] 5.3 Write two tests for the grass of design 6: in `tests/test_rebuild_church.py`, marked `blender`, that all blades are *invented*, at most 6 cm above the soil and inside the edge; and in `tests/test_rebuild_checks.py`, with a small made-up lawn and without Blender, that blades do not hide a lawn 10 cm too low.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_checks.py -k grass` fails for the church. The second one may pass at once, because `rebuild-nave` built what it needs.
-- [ ] 5.4 Finish lawns and bank with their blades (181, 182), and plant the weeds (164).
+- [x] 5.4 Finish lawns and bank with their blades (181, 182), and plant the weeds (164).
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_checks.py -k grass` passes, and in `nix develop --command uv run python -m rebuild view --side top --of rebuild` of both lawns bare earth lies where the scan has it.
 - [ ] 5.5 Look at the grass from the nearest cameras, and at the contact of tufts, stairs and railings with the ground. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild film` draws all nine cameras in both lights, they are in the report beside the scan, the region has at most 770,000 triangles, and `nix develop --command uv run python -m rebuild check --region surroundings --without-pictures`, run once, ends with 0.
