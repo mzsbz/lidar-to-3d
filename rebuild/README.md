@@ -131,7 +131,7 @@ why = "The points lie on blades of grass and between them."
 | `volumes.py` | the zone of each region, the shared measures, and the rough shapes that stand in for a region until it is built |
 | `regions/<region>.py` | the modelling script of one region |
 | `<region>/` | more files of a region whose script is too long for one, such as `front/wall.py`. Optional |
-| `outlines/<wall>.toml` | the marks on one wall, such as repairs and cracks, as measured outlines |
+| `outlines/<wall>.toml` | the marks on one wall, or on the ground, such as repairs and cracks, as measured outlines |
 | `heights/<name>.toml` | a table of heights of the ground, from the command `heights` |
 | `kit/` | the materials and repeated parts that regions share, and their samples |
 | `reasons.toml` | why a failed check may stay as it is |

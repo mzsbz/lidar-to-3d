@@ -120,7 +120,7 @@ The check SHALL make pictures of the scan and of the rebuild from the same fixed
 - **THEN** each pair shows the building in the same place
 
 ### Requirement: A failure is fixed or explained
-In a region that builds parts, a failure SHALL make the check command fail unless a written reason for it is recorded in git. A hole in a room can have no such reason. A reason whose failure no longer exists SHALL be reported.
+In a region that builds parts, a failure SHALL make the check command fail unless a written reason for it is recorded in git and, for a distance, reaches that far. A hole in a room can have no such reason. A reason whose failure no longer exists SHALL be reported.
 
 #### Scenario: A reason is given
 - **WHEN** a thin surface fails and a reason is recorded for it
@@ -131,7 +131,7 @@ In a region that builds parts, a failure SHALL make the check command fail unles
 - **THEN** the report says that the reason can be removed
 
 ### Requirement: A thing's distance can be explained
-A failed distance of a thing SHALL count as open until it is fixed or its entry has a reason for it. The report, the command's summary and the review page SHALL show the thing, its median and the reason. The share within 2 cm SHALL be shown and not judged.
+A failed distance of a thing SHALL count as open until it is fixed or its entry has a reason for it that reaches that far. The report, the command's summary and the review page SHALL show the thing, its median and the reason. The share within 2 cm SHALL be shown and not judged.
 
 #### Scenario: A door that was open in the scan
 - **WHEN** a leaf is built closed, the scan shows it open, and its entry has a reason for its distance
@@ -140,6 +140,21 @@ A failed distance of a thing SHALL count as open until it is fixed or its entry 
 #### Scenario: A reason that nothing needs
 - **WHEN** an entry has such a reason and none of its things fails
 - **THEN** the report names the reason as not needed
+
+### Requirement: A reason can say how far it reaches
+A reason for a distance SHALL be able to name the largest median that it excuses. Above that the failure SHALL count as open. Without such a number a reason SHALL hold as before.
+
+#### Scenario: Uneven grass
+- **WHEN** a lawn has a median of 1.8 cm and its reason reaches to 2.5 cm
+- **THEN** the check succeeds, and the report shows the median, the reason and how far it reaches
+
+#### Scenario: A lawn at the wrong height
+- **WHEN** the same lawn is built 10 cm too high
+- **THEN** the check fails, and the report says that the reason does not reach that far
+
+#### Scenario: A number that excuses nothing
+- **WHEN** a reason reaches to 1 cm or less, which is no failure
+- **THEN** the file is refused, and the message names the entry
 
 ### Requirement: Rough shapes are measured and not judged
 For a region that shows its rough shapes the checks SHALL run and report their numbers, and SHALL NOT make the command fail.

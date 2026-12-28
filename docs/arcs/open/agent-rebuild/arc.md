@@ -7,7 +7,7 @@ amendments: 1
 
 An optional step after the current pipeline: an agent rebuilds a scanned building in Blender as a clean, good-looking asset, with the scan as its blueprint. The sample is the church. The thinking behind it, with the evidence and the alternatives that lost, is in [exploration.md](exploration.md).
 
-One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are modelled too, and the surroundings are still rough shapes.
+One tower was built three times as a trial, and it worked: see [the tower test](2026-12-25-tower-test.md). The plan for the whole church is in [map.md](map.md). Its skeleton is built: the tools, the reviewed parts list and rough shapes of the church. So is the kit: the materials, the builders of repeated parts, and the tools for marks on the walls. The front and the towers are modelled with it. The user approved both on 2026-12-28 and chose 4300 K for the light of the late afternoon. The nave and the rear wing are modelled too, and so is the ground around the church, up to a clean edge where the scan ends. No region is a rough shape any more. What is left is the final look.
 
 ## What the user decided
 
@@ -99,12 +99,12 @@ The same day, with the plan of the surroundings:
 - [x] Front and towers, judged by the user on 2026-12-28: approved, with 4300 K for the afternoon light, out of 3700, 4300 and 5000
 - [x] Nave (`rebuild-nave`, #59): 1,185,064 triangles, median distance 0.12 cm
 - [x] Rear wing (`rebuild-nave`, #59): 593,616 triangles, median distance 0.14 cm. The whole church has 2,752,428. The check ends without an open failure; 28 things of the two regions fail with a written reason. One build takes 109 s, and its limit of 90 s is not met. The list has 232 entries, 206 to build and 26 left out
-- [ ] Surroundings
+- [x] Surroundings (`rebuild-surroundings`, #64): 517,366 triangles, of which 210,817 are grass, median distance 0.26 cm. The full check ends without an open failure and takes 18 min 21 s, and its limit of 15 min is not met. The list has 238 entries, 202 to build and 36 left out
 - [ ] Final look, judged by the user
 
 ## Next step
 
-**The surroundings** (`rebuild-surroundings`, #64), which are planned and under way. After them comes the final look, and the user looks again at the finished church.
+**The final look**, step 7 of the [map](map.md#order): the light, the floor of the film pictures, the cameras at the back, and the other points in [design-look.md](design-look.md#for-the-final-look). After it the user judges the finished church. That includes the paving of small set stones, which the user has not seen yet.
 
 What was invented, in doubt and decided on the towers is in [2026-12-27-towers.md](2026-12-27-towers.md). The limits of the checks were looked at again with the towers and with the nave, and they stay. Two are a problem (#67): one build of the church took 109 s of 90 s allowed, and the full check took 891 s of 900 s with rough ground and takes 1,101 s with the finished one. The numbers are in [design-blueprint-and-checks.md](design-blueprint-and-checks.md).
 

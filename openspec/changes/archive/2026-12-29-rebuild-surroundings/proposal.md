@@ -8,7 +8,7 @@ The church is modelled on all sides, and it stands on a rough grey sheet that en
 
 ## What Changes
 
-This is step 6 of [the map](../../../docs/arcs/open/agent-rebuild/map.md). It fills the region **surroundings**: entries 162 to 190 of `rebuild/church/parts.toml`, and what this change adds to them. The user decided on 2026-12-28 that nothing goes on beyond the scan, that the ground gets a clean edge there, that what the scan shows only in part is left out, and that there are no trees.
+This is step 6 of [the map](../../../../docs/arcs/open/agent-rebuild/map.md). It fills the region **surroundings**: entries 162 to 190 of `rebuild/church/parts.toml`, and what this change adds to them. The user decided on 2026-12-28 that nothing goes on beyond the scan, that the ground gets a clean edge there, that what the scan shows only in part is left out, and that there are no trees.
 
 - **The ground as captured:** forecourt, both sides and the back from measured heights every half metre, with raised paths, ramp, both stairs, railings, lawns and bank. It meets every wall, stair and side door, also the two rear doors, below which black gaps stand open today.
 - **A clean edge** of five straight sides just inside the scanned ground, with a plain side 40 cm high. 8.5 % of the ground inside it has few or no points and is filled in from beside.

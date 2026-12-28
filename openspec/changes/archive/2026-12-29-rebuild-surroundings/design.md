@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the reasons. The change follows the arc's [map](../../../docs/arcs/open/agent-rebuild/map.md), [design-look.md](../../../docs/arcs/open/agent-rebuild/design-look.md) and [design-blueprint-and-checks.md](../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md). It fills the region **surroundings**. The map fits.
+See proposal.md for the reasons. The change follows the arc's [map](../../../../docs/arcs/open/agent-rebuild/map.md), [design-look.md](../../../../docs/arcs/open/agent-rebuild/design-look.md) and [design-blueprint-and-checks.md](../../../../docs/arcs/open/agent-rebuild/design-blueprint-and-checks.md). It fills the region **surroundings**. The map fits.
 
 Everything below was measured while planning, on 2026-12-28, with throwaway scripts and trials in Blender. They are in `out/church/plan-surroundings/` of the worktree, a start for `modeller` and not a substitute for its own work. `rebuild-nave` was still being built, so what depends on its last numbers is measured again after the merge (task 3.2).
 

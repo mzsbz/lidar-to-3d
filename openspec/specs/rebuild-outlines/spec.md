@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines how the marks on a building's walls, such as repairs, stains, cracks and writing, are recorded as measured outlines, looked at beside the scan and put on the rebuilt walls, so that the condition of the building is copied without any picture of the scan.
+Defines how the marks on a building's walls and on the ground around it, such as repairs, stains, cracks and writing, are recorded as measured outlines, looked at beside the scan and put on the rebuilt surfaces, so that the condition of the building is copied without any picture of the scan.
 
 ## Requirements
 
 ### Requirement: Marks are measured outlines in git
-The marks of a wall SHALL be recorded in a text file in git, as points in metres in the building's frame. Each outline SHALL have a number, a kind (*repair*, *faded*, *stain*, *writing* or *crack*), the number of its entry on the parts list, and whether it is *seen*, *partly seen* or *invented*. A crack SHALL be a line with a width.
+The marks of a wall or of the ground SHALL be recorded in a text file in git, as points in metres in the building's frame. Each outline SHALL have a number, a kind (*repair*, *faded*, *stain*, *writing* or *crack*), the number of its entry on the parts list, and whether it is *seen*, *partly seen* or *invented*. A crack SHALL be a line with a width.
 
 #### Scenario: A repair with a hole
 - **WHEN** a repair is recorded with an outline and a second outline inside it as a hole
