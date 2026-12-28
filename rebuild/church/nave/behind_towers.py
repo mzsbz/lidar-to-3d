@@ -130,29 +130,29 @@ _STRIP = (
 )
 
 # The slab: at each y where its edge is, how many millimetres over 13 m its top is there, and how
-# many at places across it. A hollow of 3 to 6 cm runs along it, 30 cm from the wall, and mortar
+# many at places across it. A hollow of 2 to 5 cm runs along it, 30 cm from the wall, and mortar
 # climbs up to the wall. Behind y 2.3 it has a hump. The last 9 cm turn round a corner.
 _ACROSS_SLAB = (-7.42, -7.35, -7.27, -7.19, -7.11, -7.03)
 _SLAB: tuple[tuple[float, float, int, tuple[int, ...]], ...] = (
-    (0.93, -7.29, 630, (655, 650)),
-    (1.09, -7.29, 630, (655, 650)),
-    (1.10, -6.720, 629, (670, 658, 644, 635, 631, 628)),
-    (1.20, -6.700, 628, (660, 641, 628, 628, 623, 621)),
-    (1.40, -6.715, 628, (700, 628, 592, 612, 627, 631)),
-    (1.50, -6.760, 627, (712, 620, 572, 586, 628, 634)),
-    (1.70, -6.790, 624, (712, 618, 570, 573, 625, 618)),
-    (1.90, -6.830, 609, (690, 612, 578, 575, 609, 611)),
-    (2.10, -6.885, 608, (692, 627, 593, 614, 629, 630)),
-    (2.30, -6.880, 595, (712, 640, 613, 631, 650, 641)),
-    (2.50, -6.900, 600, (712, 645, 618, 650, 676, 664)),
-    (2.60, -6.970, 602, (705, 650, 640, 657, 678, 653)),
-    (2.80, -6.985, 612, (732, 683, 680, 712, 668, 640)),
-    (3.00, -6.975, 632, (762, 714, 704, 748, 730, 660)),
-    (3.10, -6.980, 652, (778, 730, 733, 760, 735, 685)),
-    (3.20, -6.985, 660, (775, 739, 734, 757, 731, 690)),
-    (3.30, -7.050, 682, (758, 728, 718, 726, 716)),
-    (3.39, -7.130, 694, (713, 706, 703, 704)),
-    (3.43, -7.240, 692, (700, 695)),
+    (0.93, -7.290, 632, (660, 645)),
+    (1.09, -7.290, 632, (664, 645)),
+    (1.10, -6.720, 627, (672, 642, 629, 628, 624, 625)),
+    (1.20, -6.700, 626, (678, 640, 620, 624, 624, 626)),
+    (1.40, -6.715, 626, (698, 629, 594, 606, 627, 630)),
+    (1.50, -6.760, 627, (704, 624, 584, 594, 627, 630)),
+    (1.70, -6.790, 622, (702, 617, 575, 580, 621, 620)),
+    (1.90, -6.830, 611, (692, 612, 581, 586, 614, 617)),
+    (2.10, -6.885, 610, (692, 614, 596, 610, 629, 631)),
+    (2.30, -6.880, 605, (703, 628, 612, 630, 646, 640)),
+    (2.50, -6.900, 610, (710, 644, 622, 646, 668, 652)),
+    (2.60, -6.970, 620, (714, 654, 638, 660, 676, 650)),
+    (2.80, -6.985, 636, (735, 682, 678, 712, 690, 650)),
+    (3.00, -6.975, 650, (756, 712, 706, 744, 718, 664)),
+    (3.10, -6.980, 664, (764, 722, 718, 752, 727, 682)),
+    (3.20, -6.985, 674, (764, 730, 723, 748, 724, 692)),
+    (3.30, -7.050, 690, (752, 727, 718, 732, 716)),
+    (3.39, -7.130, 698, (734, 714, 704, 712)),
+    (3.43, -7.240, 698, (722, 706)),
 )
 _SLAB_THICK = 0.08
 _IN_THE_WALL, _AT_THE_WALL = -7.60, -7.557
@@ -160,7 +160,9 @@ _IN_THE_WALL, _AT_THE_WALL = -7.60, -7.557
 # dark, and above it is the white of the wall.
 _COVE = 0.05
 _SLAB_POINTS = 10  # of its top, from the wall to the rim
-_SLAB_GROWTH = (0.9, 0.45), (2.4, 0.55), (3.43, 0.8)  # along y, how much black growth
+# How much black growth lies on it, along y: near the wall, and from x -7.1 to the edge, where its
+# front half is much lighter.
+_SLAB_GROWTH = (1.0, 0.9, 0.4), (1.8, 0.95, 0.5), (2.1, 1.0, 0.95), (3.43, 1.0, 1.0)
 
 
 def build(site: Site, tiles_of_the_nave: Any) -> None:
@@ -186,8 +188,10 @@ def build(site: Site, tiles_of_the_nave: Any) -> None:
         attributes.write(strip.data, stone.GROWTH, "FLOAT", "POINT", light)
         site.add(strip, f"Strip of mortar behind the {side} tower", entry=111, seen="seen")
     slab = made(_slab(np.random.default_rng(233)), Material.CEMENT)
-    places = [corner.co.y for corner in slab.data.vertices]
-    growth = np.interp(places, *np.array(_SLAB_GROWTH).T)
+    x, y, _ = np.array([corner.co for corner in slab.data.vertices]).T
+    at, near, far = np.array(_SLAB_GROWTH).T
+    growth = np.interp(x, [-7.25, -7.1], [0, 1])
+    growth = (1 - growth) * np.interp(y, at, near) + growth * np.interp(y, at, far)
     attributes.write(slab.data, stone.GROWTH, "FLOAT", "POINT", growth)
     site.add(slab, "Slab beside the left bell chamber", entry=233, seen="seen")
 
@@ -202,7 +206,7 @@ def _slab(chance: np.random.Generator) -> Shape:
         top = np.linspace(_AT_THE_WALL, edge - 0.03, _SLAB_POINTS)
         x = np.array([_IN_THE_WALL, *top, edge - 0.008, edge, edge - 0.012, _IN_THE_WALL])
         z = np.interp(x, measured, height)
-        z[1:-2] += chance.normal(0, 0.003, _SLAB_POINTS + 2)
+        z[1:-2] += chance.normal(0, 0.0015, _SLAB_POINTS + 2)
         z[-4] -= 0.010
         z[-3] -= 0.035
         z[-2:] = height[-1] - _SLAB_THICK, height.min() - _SLAB_THICK

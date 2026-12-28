@@ -2568,7 +2568,7 @@ region = "nave"
 action = "build"
 seen = "seen"
 places = [[-7.6, 0.93, 13.5, -6.69, 3.43, 13.8]]
-note = "Cement, 60 to 85 cm wide, more than a metre above the tiles of the nave. It goes on from the ledge behind the gable (33) along the inner side of the chamber and rises by 10 cm to the back. A hollow 3 to 6 cm deep runs along it 30 cm from the wall, mortar climbs up to the wall, and there is a hump before its back end. The right tower has none. The points from the air show its top and its edge, and tiles below it. Its underside is not seen: the points at the edge lie 6 to 10 cm apart, so 8 cm is a choice. Nor is what holds it seen, so nothing is built there. Dark with growth, most at its back end"
+note = "Cement, 60 to 85 cm wide, more than a metre above the tiles of the nave. It goes on from the ledge behind the gable (33) along the inner side of the chamber and rises by 10 cm to the back. A hollow 2 to 5 cm deep runs along it 30 cm from the wall, mortar climbs up to the wall, and there is a hump before its back end. The right tower has none. The points from the air show its top and its edge, and tiles below it. Its underside is not seen: the points at the edge lie 6 to 10 cm apart, so 8 cm is a choice. Nor is what holds it seen, so nothing is built there. Black with growth, but for the front half of its edge"
 
 [[part]]
 number = 215
