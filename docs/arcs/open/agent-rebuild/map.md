@@ -52,6 +52,8 @@ A region reads the volumes and the kit, and never another region. A region that 
 6. **Surroundings**
 7. **Final look:** wear, light and film shots of the whole. The user judges the result.
 
+*Amended on 2026-12-27: nave and rear wing do not wait for that judgement, see [Amendments](#amendments).*
+
 Every step after the skeleton is one change or a few. If each building step takes about as long as a tower did, the agent needs some 4 to 6 hours in all. That is a rough guess from a single comparison.
 
 ## Decisions
@@ -62,7 +64,7 @@ Every step after the skeleton is one change or a few. If each building step take
 4. **The scripts are the source.** One command builds the church file from nothing, and twice in a row gives the same parts and triangles. Nothing is corrected by hand in the `.blend`, because the next build would lose it. Blender files and renders are kept as well.
 5. **Four checks for every region:** the parts list ticked off, the distance to the scan, the thinly scanned surfaces on their own, and pictures from fixed cameras. The tower test showed that the distance alone misses a missing conductor and a wrong ledge.
 6. **Tests cover the tools, not the taste.** Blueprint, checks and assembly have tests. Whether the church looks good is judged by the user.
-7. **Opus 5.6 builds at `xhigh`, one agent at a time**, in Claude Code on the user's subscription. This project sets effort in agent definitions, and `apply` runs at `medium`, so the skeleton adds a definition for modelling.
+7. **Opus 5.6 builds at `xhigh`, one agent at a time**, in Claude Code on the user's subscription. This project sets effort in agent definitions, and `apply` runs at `medium`, so the skeleton adds a definition for modelling. *Amended on 2026-12-27: one for each change, and two changes at a time, see [Amendments](#amendments).*
 8. **No scanned triangle and no scanned picture ends up in the church.**
 
 ## What the church looks like
@@ -91,8 +93,10 @@ The scan is by Paiva, Cogima, Dezen-Kempter and Carvalho, [CC BY 4.0](https://do
 
 ## Amendments
 
-None to the structure, so `arc.md` counts none.
+One to the structure, which `arc.md` counts:
 
-The look was changed once:
+- **2026-12-27: two changes at a time.** What was wrong: decision 7 lets one agent work at a time, and the order lets the nave wait until the user has judged front and towers. The computer is idle most of that time, because the time goes into the agent's thinking. The new rule: **one `modeller` for each change, and two changes at a time if they fill different regions.** So `rebuild-nave` builds nave and rear wing in one change, beside `rebuild-towers` and before that judgement. Heavy commands still run one at a time over both changes, because two checks at once do not fit into 15 GB of memory. The regions, who owns what, and the rest of the order stay, and no region that is already filled becomes invalid. The user decided it. If they do not like the look of the front, what they say is repaired in the kit and in all three regions.
+
+The look was changed once as well, which does not count:
 
 - **2026-12-26: the condition is kept.** The map wanted wear without the grey repair patches, and called a faithful record of the damage out of scope. When the user reviewed the parts list, they decided to keep the condition of the building as it was captured. Decision 8 stays: the condition is copied in new materials. Nothing was built with the earlier rule.

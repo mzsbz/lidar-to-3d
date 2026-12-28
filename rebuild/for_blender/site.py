@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import bpy  # pyright: ignore[reportMissingImports]
+import numpy as np
 
 from rebuild.outlines import Wall
 from rebuild.parts import Region, Seen
@@ -33,6 +34,7 @@ class Site:
         # What each part says itself. The rest comes from the part above it.
         self.entries: dict[str, int] = {}
         self._seen: dict[str, Seen] = {}
+        self._moved: set[Any] = set()  # what was handed over since the last update of the scene
 
     def outlines(self, wall: str) -> Wall:
         """The marks of a wall, by the name of its file, for `marks.put`."""
@@ -81,11 +83,16 @@ class Site:
         for collection in list(thing.users_collection):
             collection.objects.unlink(thing)
         self._collection.objects.link(thing)
-        bpy.context.view_layer.update()
-        where = thing.matrix_world.copy()
+        # An update looks at the whole scene. For each of 2,000 parts that took longer than to build
+        # them, so there is one only where Blender does not know yet how a part lies.
+        if parent in self._moved or thing.parent in self._moved or not _is_known(thing):
+            bpy.context.view_layer.update()
+            self._moved.clear()
+        where = thing.matrix_world.copy() if thing.parent else thing.matrix_basis.copy()
         thing.parent = parent
         thing.matrix_parent_inverse = parent.matrix_world.inverted()
         thing.matrix_world = where
+        self._moved.add(thing)
 
     def add_rough(self, shape: Shape) -> None:
         """One of the shapes that stand in for the region."""
@@ -158,6 +165,25 @@ class Stage:
                 collection.objects.unlink(thing)
             self._collection.objects.link(thing)
         return result
+
+
+def _is_known(thing: Any) -> bool:
+    """Whether Blender knows where an object is. One without a parent tells it by itself."""
+    if thing.parent is None:
+        return True
+    there = thing.parent.matrix_world @ thing.matrix_parent_inverse @ thing.matrix_basis
+    return np.allclose(np.array(thing.matrix_world), np.array(there), rtol=0, atol=1e-6)
+
+
+def world_places(thing: Any) -> np.ndarray:
+    """Where the corners of a mesh are in the world: `matrix_world @ corner.co` for all of them,
+    with the same numbers to the last digit. Whoever moved the object has to update the scene."""
+    own = np.empty(3 * len(thing.data.vertices), np.float32)
+    thing.data.vertices.foreach_get("co", own)
+    matrix = np.array(thing.matrix_world, np.float32)[:3]
+    # Blender multiplies in single precision and adds in double.
+    x, y, z = np.moveaxis((own.reshape(-1, 1, 3) * matrix[:, :3]).astype(float), 2, 0)
+    return (x + y + z + matrix[:, 3]).astype(np.float32).astype(float)
 
 
 def _wall(who: str, walls: Mapping[str, Wall], name: str) -> Wall:

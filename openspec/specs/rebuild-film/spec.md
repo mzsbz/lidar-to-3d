@@ -7,11 +7,11 @@ Defines the pictures on which the look of a rebuild is judged: two fixed lights,
 ## Requirements
 
 ### Requirement: Film cameras are recorded
-A building SHALL be able to record film cameras in git, each with its place, what it looks at, its lens and the size of its picture. The church SHALL have six, 16 to 9.
+A building SHALL be able to record film cameras in git, each with its place, what it looks at, its lens and the size of its picture. The church SHALL have nine, 16 to 9.
 
 #### Scenario: The church
 - **WHEN** the film pictures of the church are drawn
-- **THEN** there is one for each of its six film cameras, 16 to 9
+- **THEN** there is one for each of its nine film cameras, 16 to 9
 
 #### Scenario: A building without film cameras
 - **WHEN** film pictures are asked for and the building records no film camera
@@ -81,3 +81,10 @@ The main picture and the straight-on one SHALL show the church's front from the 
 #### Scenario: Nothing is cut off
 - **WHEN** the tips of the tower rods, the corners of the lowest step and the tops of the front windows are looked up in the film cameras of the church
 - **THEN** each lies in the pictures that have to show it, at least 10 pixels from the edge
+
+### Requirement: The film cameras show every side
+Together the film cameras of the church SHALL show both long sides, both rear corners and the roofs, so that every side can be judged in the light of the film.
+
+#### Scenario: Behind the church
+- **WHEN** the pictures of the left side and of both rear corners are drawn
+- **THEN** each long side fills at least a quarter of one picture, and the rear wing at least a tenth of each picture of a rear corner

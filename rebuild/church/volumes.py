@@ -5,7 +5,7 @@ in a view or in a section. Later scripts take the shared dimensions from here, s
 its window agree on where they meet.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 import numpy as np
@@ -29,6 +29,24 @@ class Leaning(NamedTuple):
     heights: tuple[float, float]
     left: tuple[float, float]
     right: tuple[float, float]
+
+
+class LongWalls(NamedTuple):
+    """How far two long walls stand from the middle: at each y, at two heights.
+
+    Both bow and lean, each in its own way, so no number of one side is taken from the other.
+    """
+
+    heights: tuple[float, float]
+    left: Sequence[tuple[float, float, float]]
+    right: Sequence[tuple[float, float, float]]
+
+
+class Lips(NamedTuple):
+    """The outermost upper edge of what runs along both sides: y, distance from the middle, z."""
+
+    left: Sequence[tuple[float, float, float]]
+    right: Sequence[tuple[float, float, float]]
 
 
 # --- shared dimensions
@@ -127,18 +145,88 @@ def _beside(
     return float(np.interp(x, at, ends)) / 1000
 
 
-NAVE_LEFT = -10.86  # both long walls bow: 4 cm further out at the ends, 3 cm further in at y 18
-NAVE_RIGHT = 10.83  # at the foot
-NAVE_RIGHT_TOP = 10.98  # at the cornice: the wall leans outwards by 15 cm
-NAVE_BACK = 32.05
-NAVE_RIDGE = 16.35  # at the back. The ridge falls to 16.05 at the front
-RIDGE = 0.12  # the ridge of the nave lies this far to the right of the middle
+# The nave. Its scripts have finer tables of the same faces and edges, and a test compares them. The
+# left wall stands upright. The right one leans outwards, by 17 cm in the middle and 7 at the front.
+NAVE_WALLS = LongWalls(
+    (3.0, 9.5),
+    left=(
+        (4.6, 10.912, 10.897), (8.0, 10.892, 10.858), (12.0, 10.851, 10.828),
+        (18.0, 10.835, 10.850), (24.0, 10.841, 10.864), (28.0, 10.872, 10.878),
+        (31.9, 10.879, 10.896),
+    ),
+    right=(
+        (4.6, 10.918, 10.984), (8.0, 10.881, 11.019), (12.0, 10.846, 11.020),
+        (18.0, 10.803, 10.968), (24.0, 10.802, 10.966), (28.0, 10.831, 10.945),
+        (31.9, 10.840, 10.931),
+    ),
+)  # fmt: skip
+NAVE_BACK = Leaning((4.0, 10.0), left=(32.115, 32.060), right=(32.040, 31.963))
+NAVE_CORNICE = Lips(
+    left=(
+        (5.0, 11.197, 10.670), (13.0, 11.188, 10.705), (18.5, 11.234, 10.706),
+        (24.0, 11.254, 10.750), (32.0, 11.273, 10.804),
+    ),
+    right=(
+        (5.0, 11.288, 10.409), (13.0, 11.380, 10.425), (18.5, 11.344, 10.458),
+        (24.0, 11.344, 10.492), (32.0, 11.299, 10.523),
+    ),
+)  # fmt: skip
+NAVE_LOW_WALLS = Lips(
+    left=((6.0, 10.884, 11.576), (19.0, 11.041, 11.577), (31.0, 11.067, 11.697)),
+    right=((6.0, 11.023, 11.276), (18.5, 11.132, 11.350), (31.0, 11.060, 11.417)),
+)
+NAVE_RIDGE_AT = 0.08  # x of its ridge, a line of round tiles
+NAVE_RIDGE = (  # y and z of their tops
+    (1.15, 16.09), (2.15, 16.07), (4.15, 16.11), (6.15, 16.20), (8.15, 16.235), (10.15, 16.27),
+    (13.5, 16.28), (18.0, 16.32), (23.5, 16.345), (28.5, 16.37), (31.0, 16.38),
+)  # fmt: skip
 
-WING_LEFT = -9.40
-WING_RIGHT = 9.37
-WING_UPPER = 4.45  # half the width of the tall middle part
-WING_BACK = 47.57
-WING_RIDGE = 13.98
+# The rear wing. The upper wall on the right was seen from the air alone, and in front of y 41 so
+# were its edges.
+WING_WALLS = LongWalls(
+    (3.0, 6.0),
+    left=(
+        (32.2, 9.414, 9.392), (36.0, 9.423, 9.393), (40.0, 9.413, 9.394), (44.0, 9.430, 9.401),
+        (47.4, 9.460, 9.417),
+    ),
+    right=(
+        (32.2, 9.391, 9.421), (36.0, 9.363, 9.375), (40.0, 9.352, 9.369), (44.0, 9.354, 9.344),
+        (47.4, 9.357, 9.355),
+    ),
+)  # fmt: skip
+WING_UPPER_WALLS = LongWalls(
+    (9.5, 10.5),
+    left=(
+        (32.2, 4.415, 4.431), (36.0, 4.440, 4.447), (40.0, 4.468, 4.452), (44.0, 4.465, 4.448),
+        (47.4, 4.421, 4.429),
+    ),
+    right=(
+        (32.2, 4.473, 4.485), (36.0, 4.449, 4.479), (40.0, 4.438, 4.473), (44.0, 4.437, 4.455),
+        (47.4, 4.397, 4.442),
+    ),
+)  # fmt: skip
+WING_BACK = Leaning((3.0, 6.0), left=(47.644, 47.615), right=(47.562, 47.525))
+WING_CORNICE = Lips(
+    left=((32.5, 9.599, 6.908), (40.0, 9.602, 6.910), (47.4, 9.644, 6.925)),
+    right=((32.5, 9.634, 6.667), (40.0, 9.577, 6.743), (47.4, 9.570, 6.782)),
+)
+WING_LOW_WALLS = Lips(
+    left=((33.0, 9.480, 7.638), (40.0, 9.498, 7.644), (46.5, 9.532, 7.662)),
+    right=((33.0, 9.489, 7.431), (40.0, 9.436, 7.486), (46.5, 9.428, 7.527)),
+)
+WING_UPPER_CORNICE = Lips(
+    left=((33.0, 4.646, 11.362), (40.0, 4.652, 11.415), (47.4, 4.653, 11.455)),
+    right=((33.0, 4.690, 11.290), (42.0, 4.692, 11.342), (47.4, 4.668, 11.355)),
+)
+WING_UPPER_LOW_WALLS = Lips(
+    left=((33.0, 4.478, 12.157), (40.0, 4.487, 12.212), (46.5, 4.506, 12.256)),
+    right=((33.0, 4.550, 12.065), (41.5, 4.550, 12.132), (46.4, 4.542, 12.166)),
+)
+WING_RIDGE_AT = 0.015
+WING_RIDGE = (
+    (32.15, 13.852), (34.15, 13.880), (36.15, 13.910), (38.5, 13.928), (41.0, 13.943),
+    (44.0, 13.975),
+)  # fmt: skip
 
 
 class Plane(NamedTuple):
@@ -498,151 +586,236 @@ def _square(ends: tuple[float, float, float, float]) -> Outline:
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def _nave_roof(y: float, left: float, right: float) -> Outline:
-    """The roof's section at y, between two places of x. Its ridge is a line of round tiles."""
-    ridge = float(np.interp(y, [1, 3, 8, 14, 20, 28], [16.05, 16.08, 16.23, 16.28, 16.33, 16.35]))
-    eaves = [
-        float(np.interp(y, [8, 16, 20, 24, 31], [10.80, 10.84, 10.85, 10.92, 11.02])),
-        float(np.interp(y, [8, 12, 16, 24, 28, 31], [10.58, 10.66, 10.73, 10.75, 10.70, 10.69])),
-    ]
-    at = [RIDGE - 0.17, RIDGE + 0.17]  # where the slopes end under the ridge
-    low = ridge - float(np.interp(y, [4, 8], [0.21, 0.14]))
-    return [
-        (left, 10.2),
-        (left, low - (low - eaves[0]) * (left - at[0]) / (-10.4 - at[0])),
-        (at[0], low),
-        (RIDGE - 0.1, ridge),
-        (RIDGE + 0.1, ridge),
-        (at[1], low),
-        (right, low - (low - eaves[1]) * (right - at[1]) / (10.4 - at[1])),
-        (right, 10.2),
-    ]
+# Along the sides, how far from the middle and how high the slopes of the roofs are at their ends.
+_NAVE_ROOF = (  # y, then z at -10.4, at the ridge on its left and on its right, and at 10.4
+    (0.84, 10.81, 15.94, 15.96, 10.56), (5.0, 10.813, 16.01, 16.02, 10.558),
+    (12.0, 10.817, 16.14, 16.16, 10.682), (20.0, 10.900, 16.212, 16.219, 10.743),
+    (31.0, 11.043, 16.263, 16.265, 10.698),
+)  # fmt: skip
+_WING_ROOFS = {  # the x of both ends of a slope, then its heights there at y 32, 40 and 47
+    "left": ((-9.1, 6.891, 6.946, 6.973), (-4.4, 8.600, 8.690, 8.699)),
+    "right": ((4.4, 8.514, 8.565, 8.585), (9.1, 6.675, 6.759, 6.792)),
+    "upper left": ((-4.2, 11.580, 11.623, 11.659), (-0.15, 13.740, 13.799, 13.844)),
+    "upper right": ((0.18, 13.718, 13.812, 13.863), (4.2, 11.519, 11.536, 11.536)),
+}
+
+# How far the bodies that meet reach into each other, where nobody sees it.
+_NAVE_START = 4.25  # in the towers' shafts, whose backs lie between 4.38 and 4.51
+_CHAMBERS = Ends(-7.62, 7.77)  # in the bell chambers
+_NAVE_END = 31.80  # the roof and the low walls, in the back wall
+_WING_START = 31.85  # walls and roofs of the wing, in the back wall of the nave
+_WING_END = 47.40
+
+
+def _row(rows: Sequence[Sequence[float]], y: float) -> list[float]:
+    """What a table says at y, whose first column is y."""
+    along, *columns = zip(*rows, strict=True)
+    return [float(np.interp(y, along, column)) for column in columns]
+
+
+def _long_body(
+    name: str,
+    rows: Sequence[Sequence[float]],
+    outline: Callable[..., Outline],
+    ends: tuple[float, float],
+) -> Shape:
+    """A body along y through the places of a table. `outline` gets the table's numbers there."""
+    places = sorted({*ends, *(row[0] for row in rows if ends[0] < row[0] < ends[1])})
+    return loft(name, Axis.Y, [(y, outline(*_row(rows, y))) for y in places])
+
+
+def _long_wall(
+    name: str,
+    walls: LongWalls,
+    side: str,
+    levels: tuple[float, float],
+    thick: float,
+    ends: tuple[float, float],
+) -> Shape:
+    outwards = -1 if side == "left" else 1
+    low, high = walls.heights
+    foot, top = levels
+
+    def outline(first: float, second: float) -> Outline:
+        inner = min(first, second) - thick
+        faces = [(first, foot), (first, low), (second, high), (second, top)]
+        return [(outwards * x, z) for x, z in [*faces, (inner, top), (inner, foot)]]
+
+    return _long_body(name, getattr(walls, side), outline, ends)
+
+
+def _lip(
+    name: str,
+    lips: Lips,
+    side: str,
+    section: Sequence[tuple[float, float]],
+    ends: tuple[float, float],
+) -> Shape:
+    """What stands out along a side. Its section counts from the lip: inwards, and downwards."""
+    outwards = -1 if side == "left" else 1
+
+    def outline(out: float, up: float) -> Outline:
+        return [(outwards * (out - inwards), up - down) for inwards, down in section]
+
+    return _long_body(name, getattr(lips, side), outline, ends)
+
+
+def _back_wall(
+    name: str, back: Leaning, foot: float, thick: float, tops: Sequence[tuple[float, float]]
+) -> Shape:
+    """A wall across, whose face leans. `tops` say how high it is at places of x."""
+    ends = tops[0][0], tops[-1][0]
+    low, high = back.heights
+
+    def outline(x: float, top: float) -> Outline:
+        face = [float(np.interp(x, ends, pair)) for pair in zip(back.left, back.right, strict=True)]
+        rise = (face[1] - face[0]) / (high - low)
+        at = [(face[0] + (z - low) * rise, z) for z in (foot, low, high, max(top, high + 0.01))]
+        return [*at, (face[1] - thick, at[-1][1]), (face[1] - thick, foot)]
+
+    return loft(name, Axis.X, [(x, outline(x, top)) for x, top in tops])
+
+
+def _nave_roof(name: str, ends: tuple[float, float], sides: tuple[float, float]) -> Shape:
+    """Both slopes and the ridge. The body goes down to where nobody sees it."""
+    left, right = sides
+    at = NAVE_RIDGE_AT - 0.17, NAVE_RIDGE_AT + 0.17  # where the slopes end under the ridge
+    places = sorted({*ends, *(y for y, *_ in (*_NAVE_ROOF, *NAVE_RIDGE) if ends[0] < y < ends[1])})
+
+    def outline(y: float) -> Outline:
+        eaves, first, second, other = _row(_NAVE_ROOF, y)
+        (ridge,) = _row(NAVE_RIDGE, y)
+        return [
+            (left, 10.2),
+            (left, first - (first - eaves) * (left - at[0]) / (-10.4 - at[0])),
+            (at[0], first),
+            (NAVE_RIDGE_AT - 0.1, ridge),
+            (NAVE_RIDGE_AT + 0.1, ridge),
+            (at[1], second),
+            (right, second - (second - other) * (right - at[1]) / (10.4 - at[1])),
+            (right, 10.2),
+        ]
+
+    return loft(name, Axis.Y, [(y, outline(y)) for y in places])
+
+
+# The sections of the cornices and of the low walls on them, from the lip: inwards and downwards.
+_NAVE_CORNICE = ((0.70, 0.35), (0.33, 0.35), (0.04, 0.15), (0.0, 0.13), (0.0, 0.0), (0.70, 0.0))
+_NAVE_LOW_WALL = {
+    "left": ((0.30, 0.95), (0.09, 0.95), (0.09, 0.12), (0.0, 0.03), (0.0, 0.0), (0.30, 0.0)),
+    "right": ((0.32, 0.95), (0.09, 0.95), (0.09, 0.11), (0.0, 0.03), (0.0, 0.0), (0.32, 0.0)),
+}
+_WING_CORNICE = ((0.60, 0.29), (0.20, 0.29), (0.02, 0.10), (0.0, 0.08), (0.0, 0.0), (0.60, 0.0))
+_WING_LOW_WALL = ((0.30, 0.80), (0.09, 0.80), (0.09, 0.13), (0.0, 0.03), (0.0, 0.0), (0.30, 0.0))
 
 
 def _nave() -> list[Shape]:
-    start = 4.43  # of the roof
-    inside = RIGHT_TOWER.shaft.corners(10.6)[2][1] - 0.03  # the towers, whose backs lean forward
-    foot, top = NAVE_RIGHT, NAVE_RIGHT_TOP
-    end = NAVE_BACK - 0.1  # the low walls end inside the back wall, which closes the gutters
-    walls = [
-        (NAVE_LEFT, 0.5), (foot, 0.5), (foot, 3.0), (foot + 0.02, 5.0), (foot + 0.065, 7.0),
-        (foot + 0.09, 8.0), (foot + 0.125, 9.0), (top, 9.5), (top, 10.6), (NAVE_LEFT, 10.6),
-    ]  # fmt: skip
-    left = [(-10.7, 10.42), (-10.95, 10.42), (-11.25, 10.62), (-11.25, 10.78), (-10.7, 10.9)]
-    right = [(10.7, 10.12), (11.05, 10.12), (11.31, 10.33), (11.31, 10.48), (10.7, 10.6)]
+    ends = _NAVE_START, NAVE_BACK.right[1] - 0.05
     gable = [
-        (-10.86, 10.6), (10.98, 10.6), (11.0, 11.42), (10.4, 11.50), (10.0, 11.74), (8.0, 12.72),
-        (6.0, 13.71), (4.0, 14.69), (2.0, 15.69), (1.0, 16.20), (RIDGE, 16.59), (-1.0, 16.09),
-        (-2.0, 15.61), (-4.0, 14.65), (-6.0, 13.71), (-8.0, 12.82), (-10.0, 11.94), (-10.4, 11.69),
-        (-11.0, 11.62),
+        (-10.88, 11.55), (-10.50, 11.707), (-5.0, 14.224), (-0.1, 16.515), (0.12, 16.61),
+        (0.3, 16.549), (5.3, 14.075), (10.3, 11.614), (10.6, 11.462), (10.90, 11.40),
     ]  # fmt: skip
-    return [
-        extruded("Rough nave walls", walls, Axis.Y, inside, NAVE_BACK),
-        loft(
-            "Rough nave roof between the towers",
-            Axis.Y,
-            [(y, _nave_roof(y, -7.45, 7.6)) for y in (GABLE_BACK - 0.03, 3.0, start + 0.1)],
-        ),
-        loft(
-            "Rough nave roof",
-            Axis.Y,
-            [
-                (y, _nave_roof(y, -10.6, 10.6))
-                for y in (start, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0, 31.7)
-            ],
-        ),
-        *(
-            loft(
-                f"Rough cornice of the nave, {side}",
-                Axis.Y,
-                [(inside, low), (NAVE_BACK + 0.2, [(x, z + 0.08) for x, z in low])],
-            )
-            for side, low in (("left", left), ("right", right))
-        ),
-        *(
-            loft(
-                f"Rough low wall of the nave, {side}",
-                Axis.Y,
-                [
-                    (y, [(x0, foot), (x1, foot), (x1, top), (x0, top)])
-                    for y, top in ((inside, tops[0]), (end, tops[1]))
-                ],
-            )
-            for side, x0, x1, foot, tops in (
-                ("left", -11.0, -10.75, 10.6, (11.55, 11.69)),
-                ("right", 10.75, 11.05, 10.4, (11.28, 11.41)),
-            )
-        ),
-        extruded("Rough back gable of the nave", gable, Axis.Y, 31.66, NAVE_BACK),
+    result = [
+        _nave_roof("Rough nave roof between the towers", (0.84, 4.40), _CHAMBERS),
+        _nave_roof("Rough nave roof", (_NAVE_START, _NAVE_END), (-10.6, 10.6)),
+        _back_wall("Rough back wall of the nave", NAVE_BACK, 0.5, 0.45, gable),
     ]
+    for side, top in (("left", 10.7), ("right", 10.45)):
+        low_wall = _NAVE_LOW_WALL[side]
+        result += [
+            _long_wall(f"Rough nave wall, {side}", NAVE_WALLS, side, (0.5, top), 0.6, ends),
+            _lip(
+                f"Rough cornice of the nave, {side}",
+                NAVE_CORNICE,
+                side,
+                _NAVE_CORNICE,
+                (_NAVE_START, NAVE_BACK.left[1] + 0.25),
+            ),
+            _lip(f"Rough low wall of the nave, {side}", NAVE_LOW_WALLS, side, low_wall, ends),
+        ]
+    return result
 
 
 def _rear_wing() -> list[Shape]:
-    start, back, upper = NAVE_BACK - 0.05, WING_BACK, WING_UPPER
-    end = back - 0.1  # as on the nave
-    ridge = [(-0.17, 13.83), (-0.1, WING_RIDGE), (0.1, WING_RIDGE), (0.17, 13.83)]
+    ends = _WING_START, _WING_END
+    behind = min(WING_BACK.right) - 0.05  # the low walls end in the back wall
     gable = [
-        (WING_LEFT, 6.95), (WING_RIGHT, 6.95), (9.45, 7.55), (9.0, 7.58), (8.0, 7.92),
-        (7.0, 8.31), (6.0, 8.73),
-        (5.0, 9.15), (4.6, 9.30), (4.65, 12.15), (4.0, 12.18), (3.0, 12.67), (2.0, 13.12),
-        (1.0, 13.66), (0.6, 14.09), (0.4, 14.23), (0.0, 14.35), (-0.4, 14.23), (-0.6, 14.06),
-        (-1.0, 13.67), (-2.0, 13.13), (-3.0, 12.69), (-4.0, 12.24), (-4.65, 12.27), (-4.6, 9.42),
-        (-5.0, 9.26), (-6.0, 8.84), (-7.0, 8.46), (-8.0, 8.08), (-9.0, 7.68), (-9.45, 7.67),
+        (-9.44, 7.45), (-9.35, 7.54), (-6.9, 8.501), (-4.62, 9.39), (-4.56, 12.0), (-4.2, 12.156),
+        (-2.4, 12.923), (-0.8, 13.644), (-0.6, 14.06), (-0.4, 14.23), (0.0, 14.35), (0.4, 14.23),
+        (0.6, 14.09), (0.8, 13.656), (2.6, 12.821), (4.2, 12.077), (4.60, 11.90), (4.66, 9.29),
+        (5.2, 9.075), (7.2, 8.249), (9.2, 7.487), (9.37, 7.40),
     ]  # fmt: skip
-    strips = {
-        "left": [(-10.05, 32.1, 2.42, 2.49), (-9.3, 32.1, 2.42, 2.49)],
-        "right": [(9.3, 32.1, 2.25, 2.35), (10.0, 32.1, 2.25, 2.35)],
-    }
-    return [
-        box("Rough rear wing walls", (WING_LEFT, start, 1.0, WING_RIGHT, back, 6.95)),
-        box("Rough rear wing walls, upper part", (-upper, start, 6.95, upper, 47.12, 11.9)),
+    result = [
+        _back_wall("Rough back wall of the wing", WING_BACK, 1.0, 0.45, gable),
         *(
             loft(
-                f"Rough rear wing roof{part}",
+                f"Rough rear wing roof, {name}",
                 Axis.Y,
                 [
-                    (y, [bottom[0], *((x, z - drop) for x, z in top), bottom[1]])
-                    for y, drop in (
-                        (start, 0.09),
-                        (36.0, 0.06),
-                        (40.0, 0.03),
-                        (44.0, 0.0),
-                        (47.2, 0.0),
-                    )
+                    (y, [(x0, foot), (x0, z0), (x1, z1), (x1, foot)])
+                    for y, z0, z1 in zip((_WING_START, 40.0, _WING_END), first, last, strict=True)
                 ],
             )
-            for part, bottom, top in (
-                (", left", [(-9.1, 6.5), (-4.4, 6.5)], [(-9.1, 6.95), (-4.4, 8.69)]),
-                (", right", [(4.4, 6.5), (9.1, 6.5)], [(4.4, 8.58), (9.1, 6.80)]),
-                ("", [(-4.2, 11.2), (4.2, 11.2)], [(-4.2, 11.62), *ridge, (4.2, 11.55)]),
+            for (name, ((x0, *first), (x1, *last))), foot in zip(
+                _WING_ROOFS.items(), (6.5, 6.5, 11.2, 11.2), strict=True
             )
         ),
-        box("Rough low wall of the rear wing, left", (-9.44, start, 6.9, -9.15, end, 7.66)),
-        box("Rough low wall of the rear wing, right", (9.12, start, 6.8, 9.40, end, 7.54)),
-        box("Rough cornice of the rear wing, left", (-9.62, start, 6.72, -9.3, back + 0.02, 7.02)),
-        box("Rough cornice of the rear wing, right", (9.3, start, 6.52, 9.58, back + 0.02, 6.90)),
-        box("Rough upper low wall, left", (-4.48, start, 11.4, -4.2, end, 12.21)),
-        box("Rough upper low wall, right", (4.2, start, 11.3, 4.52, end, 12.12)),
-        box("Rough upper cornice", (-4.65, start, 11.15, 4.68, back + 0.25, 11.45)),
-        extruded("Rough back gable of the rear wing", gable, Axis.Y, 47.12, back),
+        _long_body("Rough rear wing roof, ridge", WING_RIDGE, _wing_ridge, ends),
+    ]
+    for side in ("left", "right"):
+        result += [
+            _long_wall(f"Rough rear wing wall, {side}", WING_WALLS, side, (1.0, 6.8), 0.5, ends),
+            _long_wall(
+                f"Rough upper wall, {side}", WING_UPPER_WALLS, side, (6.4, 11.4), 0.45, ends
+            ),
+            *(
+                _lip(f"Rough {name}, {side}", lips, side, section, (_WING_START, end))
+                for name, lips, section, end in (
+                    ("cornice of the rear wing", WING_CORNICE, _WING_CORNICE, 47.85),
+                    ("low wall of the rear wing", WING_LOW_WALLS, _WING_LOW_WALL, behind),
+                    ("upper cornice", WING_UPPER_CORNICE, _WING_CORNICE, 47.83),
+                    ("upper low wall", WING_UPPER_LOW_WALLS, _WING_LOW_WALL, behind),
+                )
+            ),
+        ]
+    return [*result, *_raised_strips()]
+
+
+def _wing_ridge(height: float) -> Outline:
+    corners = [(-0.17, 11.2), (-0.17, height - 0.15), (-0.1, height), (0.1, height)]
+    corners += [(0.17, height - 0.15), (0.17, 11.2)]
+    return [(WING_RIDGE_AT + x, z) for x, z in corners]
+
+
+def _raised_strips() -> list[Shape]:
+    """At the foot of the wing, to 47.9 along its sides. Behind it lies a higher one."""
+    sides = {  # y, x of the edge, z at the wall and at the edge
+        "left": ((32.0, -9.995, 2.441, 2.402), (37.1, -10.020, 2.475, 2.437),
+                 (41.9, -10.043, 2.505, 2.460), (47.9, -10.066, 2.510, 2.470)),
+        "right": ((32.0, 9.995, 2.270, 2.228), (37.1, 9.987, 2.328, 2.261),
+                  (42.0, 9.968, 2.360, 2.300), (47.9, 9.951, 2.385, 2.341)),
+    }  # fmt: skip
+    walls = {"left": -9.2, "right": 9.2}
+    back = (  # x, y of the edge, z at the wall and at the edge
+        (-9.47, 48.216, 2.725, 2.680), (-6.9, 48.205, 2.685, 2.645), (-2.4, 48.195, 2.633, 2.586),
+        (2.1, 48.189, 2.570, 2.536), (6.6, 48.172, 2.510, 2.476), (9.35, 48.163, 2.490, 2.450),
+    )  # fmt: skip
+    return [
         *(
             loft(
                 f"Rough raised strip, {side}",
                 Axis.Y,
                 [
-                    (32.1, [(x0, 1.0), (x1, 1.0), (x1, z0), (x0, z0)]),
-                    (47.4, [(x0, 1.0), (x1, 1.0), (x1, z1), (x0, z1)]),
+                    (y, [(walls[side], 1.0), (x, 1.0), (x, low), (walls[side], high)])
+                    for y, x, high, low in rows
                 ],
             )
-            for side, ((x0, _, z0, z1), (x1, *_)) in strips.items()
+            for side, rows in sides.items()
         ),
         loft(
             "Rough raised strip, back",
             Axis.X,
-            [
-                (x, [(47.4, 1.0), (48.2, 1.0), (48.2, z - 0.02), (47.4, z + 0.02)])
-                for x, z in ((-10.05, 2.70), (-3.0, 2.58), (3.0, 2.52), (10.0, 2.44))
-            ],
+            [(x, [(47.4, 1.0), (y, 1.0), (y, low), (47.4, high)]) for x, y, high, low in back],
         ),
     ]
 

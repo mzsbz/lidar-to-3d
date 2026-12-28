@@ -1,0 +1,41 @@
+# Marks on the raised strip right of the rear wing. y and z in metres.
+#
+# Read by hand from views of the scan at 340 pixels for each metre. Left out are the plants (205) in
+# front of it from y 35.8 to 38, their shadows, and that of the wall in front of y 36.6.
+side = "right"
+
+[[outline]]  # chipped edge, y 40.4
+number = 1
+kind = "repair"
+entry = 122
+seen = "seen"
+tone = 0.3
+edge = 0.1
+points = [[40.300, 2.272], [40.330, 2.262], [40.400, 2.258], [40.430, 2.270], [40.420, 2.300], [40.310, 2.300]]
+
+[[outline]]  # dark dirt below drain pipe 3
+number = 2
+kind = "stain"
+entry = 122
+seen = "seen"
+tone = 0.2
+edge = 1
+points = [[41.780, 2.270], [41.760, 2.100], [41.800, 1.950], [41.950, 1.900], [42.080, 1.950], [42.100, 2.120], [42.050, 2.270]]
+
+[[outline]]  # dark dirt below drain pipe 4
+number = 3
+kind = "stain"
+entry = 122
+seen = "partly seen"
+tone = 0.22
+edge = 1
+points = [[46.150, 2.290], [46.120, 2.150], [46.200, 2.020], [46.340, 2.030], [46.380, 2.180], [46.340, 2.290]]
+
+[[outline]]  # dark dirt beside the opening
+number = 4
+kind = "stain"
+entry = 122
+seen = "partly seen"
+tone = 0.3
+edge = 1
+points = [[33.420, 2.120], [33.400, 1.800], [33.550, 1.620], [33.750, 1.600], [33.800, 1.720], [33.620, 1.820], [33.560, 2.100]]

@@ -28,6 +28,7 @@ class Made:
     rough: bool = False
     materials: list[str] = field(default_factory=list)
     values: dict[str, str] = field(default_factory=dict)
+    mean: Surface | None = None  # what the checks measure in place of the shape
 
 
 def church(parts: Sequence[Made], materials: dict[str, Any] | None = None) -> Church:
@@ -58,13 +59,19 @@ def church(parts: Sequence[Made], materials: dict[str, Any] | None = None) -> Ch
         )
         if made.shape is not None:
             shapes.append((len(listed) - 1, made.shape))
-    whole = scene.join([shape for _, shape in shapes])
+    numbers = {part.name: number for number, part in enumerate(listed)}
+    means = [(numbers[made.name], made.mean) for made in parts if made.mean is not None]
+    return Church(listed, materials or {}, *_whole(shapes), *_whole(means))
+
+
+def _whole(shapes: list[tuple[int, Surface]]) -> tuple[surface.Surface, np.ndarray]:
+    """Shapes as one surface, and the number that each of its triangles has."""
+    none = Surface(np.empty((0, 3)), np.empty((0, 3)), np.empty((0, 3)))
+    whole = scene.join([none, *(shape for _, shape in shapes)])
     owners = [np.full(len(shape.triangles), number, np.int32) for number, shape in shapes]
-    return Church(
-        listed,
-        materials or {},
+    return (
         surface.Surface(whole.vertices.astype(np.float32), whole.triangles.astype(np.int32)),
-        np.concatenate(owners),
+        np.concatenate([np.empty(0, np.int32), *owners]),
     )
 
 
@@ -75,6 +82,9 @@ def write(made: Church, folder: Path) -> None:
         vertices=made.surface.vertices,
         triangles=made.surface.triangles,
         part=made.part_of,
+        mean_vertices=made.means.vertices,
+        mean_triangles=made.means.triangles,
+        mean_part=made.mean_of,
     )
     summary = {"parts": [asdict(part) for part in made.parts], "materials": made.materials}
     (folder / "church.json").write_text(json.dumps(summary))

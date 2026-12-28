@@ -1,22 +1,45 @@
 """The real church's parts list, volumes and scripts fit together. Needs no scan."""
 
 from collections import Counter
-from collections.abc import Mapping
-from dataclasses import fields, is_dataclass
+from collections.abc import Iterator, Mapping
+from dataclasses import astuple, fields, is_dataclass
 from datetime import date
 from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 import pytest
 
-from rebuild import assembly, outlines
-from rebuild.building import CHURCH, Building
+from rebuild import assembly, outlines, rooms
+from rebuild.box import Box
+from rebuild.building import CHURCH, Building, Room
 from rebuild.church.front.faces import WALL
 from rebuild.church.kit.faces import Face
+from rebuild.church.nave import left as nave_left
+from rebuild.church.nave import (
+    left_lines,
+    left_openings,
+    left_tones,
+    right_lines,
+    right_openings,
+    right_tones,
+)
+from rebuild.church.nave import middle as nave_back
+from rebuild.church.nave import right as nave_right
+from rebuild.church.rear_wing import left as wing_left
+from rebuild.church.rear_wing import left_lines as wing_left_lines
+from rebuild.church.rear_wing import left_openings as wing_left_openings
+from rebuild.church.rear_wing import left_tones as wing_left_tones
+from rebuild.church.rear_wing import middle as wing_back
+from rebuild.church.rear_wing import right as wing_right
+from rebuild.church.rear_wing import right_lines as wing_right_lines
+from rebuild.church.rear_wing import right_openings as wing_right_openings
+from rebuild.church.rear_wing import right_tones as wing_right_tones
 from rebuild.church.towers.measures import Measures
 from rebuild.church.volumes import AXIS_AT
 from rebuild.parts import Entry, PartsList, Region
+from rebuild.surface import Solid, Surface
 from rebuild.views import Side
 from rebuild.volumes import Volumes
 
@@ -24,8 +47,13 @@ from rebuild.volumes import Volumes
 LEFT_OUT = ["car", "people", "poles", "signs", "scanned trees", "the main door"]
 
 # So that the whole church stays quick to build and to draw.
-MOST_TRIANGLES = {Region.FRONT: 500_000, Region.TOWERS: 700_000}
-MOST_OF_ALL = 1_200_000  # with the rough shapes of the other regions
+MOST_TRIANGLES = {
+    Region.FRONT: 500_000,
+    Region.TOWERS: 700_000,
+    Region.NAVE: 1_400_000,
+    Region.REAR_WING: 600_000,
+}
+MOST_OF_ALL = 3_200_000  # with the rough shapes of the surroundings
 
 
 @pytest.fixture(scope="module")
@@ -49,6 +77,24 @@ def corners(volumes: Volumes, region: Region, prefix: str = "") -> tuple[np.ndar
 def test_the_list_has_things_to_build_in_every_region(parts: PartsList) -> None:
     for region in Region:
         assert [entry for entry in parts.entries if entry.is_built and entry.region is region]
+
+
+def test_the_church_records_three_rooms() -> None:
+    assert Building.read(CHURCH).rooms == [
+        Room("nave", Region.NAVE, Box.of([-9.5, 6, 2, 9.5, 31, 10.7])),
+        Room("rear-wing-low", Region.REAR_WING, Box.of([-8.5, 33, 2, 8.5, 46.5, 6.8])),
+        Room("rear-wing-upper", Region.REAR_WING, Box.of([-3.8, 33, 8, 3.8, 46.5, 11.6])),
+    ]
+
+
+def test_no_light_falls_into_a_room_of_the_rough_church(volumes: Volumes) -> None:
+    shapes = [shape for region in Region for shape in volumes.rough[region]]
+    starts = np.cumsum([0, *(len(shape.vertices) for shape in shapes)])
+    triangles = [s.triangles + start for s, start in zip(shapes, starts, strict=False)]
+    church = Surface(np.concatenate([s.vertices for s in shapes]), np.concatenate(triangles))
+
+    for room in Building.read(CHURCH).rooms:
+        assert rooms.leaving(room, Solid(church)) == (0, [])
 
 
 def test_the_list_names_what_is_left_out(parts: PartsList) -> None:
@@ -157,31 +203,222 @@ def test_the_zones_do_not_overlap(volumes: Volumes) -> None:
     assert shared == []
 
 
-def test_the_nave_has_the_shared_dimensions(volumes: Volumes) -> None:
-    shared = volumes.module
-    lower, upper = corners(volumes, Region.NAVE, "Rough nave walls")
+def section(volumes: Volumes, prefix: str, along: int, at: float) -> np.ndarray:
+    """The corners of the rough shapes with such a name at a place along x (0) or y (1)."""
+    shapes = [s for shapes in volumes.rough.values() for s in shapes if s.name.startswith(prefix)]
+    assert shapes, f"no rough shape is called '{prefix}...'"
+    corners_ = np.concatenate([shape.vertices for shape in shapes])
+    found = corners_[np.abs(corners_[:, along] - at) < 1e-6]
+    assert len(found), f"'{prefix}...' has no section at {at:g}"
+    return found
 
-    assert lower[0] == pytest.approx(shared.NAVE_LEFT)
-    assert upper[0] == pytest.approx(shared.NAVE_RIGHT_TOP)
-    assert upper[1] == pytest.approx(shared.NAVE_BACK)
-    assert corners(volumes, Region.NAVE, "Rough nave roof")[1][2] == pytest.approx(
-        shared.NAVE_RIDGE
-    )
+
+SIDES = [("left", -1), ("right", 1)]
+
+
+@pytest.mark.parametrize(("side", "outwards"), SIDES)
+@pytest.mark.parametrize(
+    ("name", "shape"),
+    [
+        ("NAVE_WALLS", "Rough nave wall"),
+        ("WING_WALLS", "Rough rear wing wall"),
+        ("WING_UPPER_WALLS", "Rough upper wall"),
+    ],
+)
+def test_a_long_wall_follows_its_measured_places(
+    volumes: Volumes, name: str, shape: str, side: str, outwards: int
+) -> None:
+    """How far the wall is from the middle, low and high, at several places along it."""
+    walls = getattr(volumes.module, name)
+    for y, *faces in getattr(walls, side):
+        corners_ = section(volumes, f"{shape}, {side}", 1, y)
+        for height, face in zip(walls.heights, faces, strict=True):
+            level = corners_[np.abs(corners_[:, 2] - height) < 1e-6]
+            assert (level[:, 0] * outwards).max() == pytest.approx(face)
 
 
 def test_the_right_wall_of_the_nave_leans_outwards(volumes: Volumes) -> None:
-    """The scan shows about 15 cm, and the user wants it kept."""
-    assert 0.10 < volumes.module.NAVE_RIGHT_TOP - volumes.module.NAVE_RIGHT < 0.20
+    """By 7 to 17 cm on 6.5 m, and the user wants it kept. The left wall stands upright."""
+    walls = volumes.module.NAVE_WALLS
+    lean = {side: [high - low for _, low, high in getattr(walls, side)] for side, _ in SIDES}
+
+    assert 0.06 < min(lean["right"]) < 0.10 < 0.16 < max(lean["right"]) < 0.18
+    assert max(map(abs, lean["left"])) < 0.04
 
 
-def test_the_rear_wing_has_the_shared_dimensions(volumes: Volumes) -> None:
+@pytest.mark.parametrize(("side", "outwards"), SIDES)
+@pytest.mark.parametrize(
+    ("name", "shape"),
+    [
+        ("NAVE_CORNICE", "Rough cornice of the nave"),
+        ("NAVE_LOW_WALLS", "Rough low wall of the nave"),
+        ("WING_CORNICE", "Rough cornice of the rear wing"),
+        ("WING_LOW_WALLS", "Rough low wall of the rear wing"),
+        ("WING_UPPER_CORNICE", "Rough upper cornice"),
+        ("WING_UPPER_LOW_WALLS", "Rough upper low wall"),
+    ],
+)
+def test_a_lip_lies_where_it_was_measured(
+    volumes: Volumes, name: str, shape: str, side: str, outwards: int
+) -> None:
+    for y, out, up in getattr(getattr(volumes.module, name), side):
+        corners_ = section(volumes, f"{shape}, {side}", 1, y)
+        lip = corners_[(corners_[:, 0] * outwards).argmax()]
+        assert (lip[0] * outwards, corners_[:, 2].max()) == pytest.approx((out, up))
+
+
+def long_rows(thing: object) -> Iterator[tuple[float, ...]]:
+    """The numbers of every table of three or more in a thing, however deep it lies, without signs.
+
+    Each comes a second time with its rows the other way round, as a mirrored one would have them.
+    """
+    if is_dataclass(thing) and not isinstance(thing, type):
+        thing = astuple(thing)
+    if isinstance(thing, tuple | list):
+        for rows in (thing, thing[::-1]):
+            numbers = tuple(abs(number) for number in flat(rows))
+            if len(numbers) > 2:
+                yield numbers
+        for row in thing:
+            yield from long_rows(row)
+
+
+def flat(thing: object) -> list[float]:
+    if isinstance(thing, tuple | list):
+        return [number for part in thing for number in flat(part)]
+    return [float(thing)] if isinstance(thing, int | float) else []
+
+
+def measures(module: ModuleType) -> dict[tuple[float, ...], str]:
+    """The tables in a file of measures, and the name under which each one stands there."""
+    return {
+        numbers: name
+        for name, value in vars(module).items()
+        if name.isupper()
+        for numbers in long_rows(value)
+    }
+
+
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        (nave_left, nave_right),
+        (left_openings, right_openings),
+        (left_lines, right_lines),
+        (left_tones, right_tones),
+        (wing_left, wing_right),
+        (wing_left_openings, wing_right_openings),
+        (wing_left_lines, wing_right_lines),
+        (wing_left_tones, wing_right_tones),
+    ],
+    ids=[
+        *("nave", "openings of the nave", "lines of the nave", "tones of the nave"),
+        *("wing", "openings of the wing", "lines of the wing", "tones of the wing"),
+    ],
+)
+def test_the_two_sides_share_no_table(left: ModuleType, right: ModuleType) -> None:
+    """Each side was measured. So nothing in one is a copy of the other, mirrored or not."""
+    one, other = measures(left), measures(right)
+    assert len(one) > 100 and len(other) > 100
+
+    assert [(one[same], other[same]) for same in one.keys() & other.keys()] == []
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_the_shared_numbers_are_those_of_the_finer_tables(volumes: Volumes, side: str) -> None:
     shared = volumes.module
-    lower, upper = corners(volumes, Region.REAR_WING, "Rough rear wing walls")
+    nave, wing = {"left": (nave_left, wing_left), "right": (nave_right, wing_right)}[side]
 
-    assert (lower[0], upper[0]) == pytest.approx((shared.WING_LEFT, shared.WING_RIGHT))
-    assert upper[1] == pytest.approx(shared.WING_BACK)
-    roof = corners(volumes, Region.REAR_WING, "Rough rear wing roof")[1]
-    assert roof[2] == pytest.approx(shared.WING_RIDGE)
+    for name, face in (
+        ("NAVE_WALLS", nave.FACE),
+        ("WING_WALLS", wing.FACE),
+        ("WING_UPPER_WALLS", wing.UPPER_FACE),
+    ):
+        walls = getattr(shared, name)
+        for y, *out in getattr(walls, side):
+            there = [float(face.at(y, z)) for z in walls.heights]
+            assert out == pytest.approx(there, abs=0.005), f"{name} at y {y}"
+    for name, run in (
+        ("NAVE_CORNICE", nave.CORNICE),
+        ("NAVE_LOW_WALLS", nave.LOW_WALL),
+        ("WING_CORNICE", wing.CORNICE),
+        ("WING_LOW_WALLS", wing.LOW_WALL),
+        ("WING_UPPER_CORNICE", wing.UPPER_CORNICE),
+        ("WING_UPPER_LOW_WALLS", wing.UPPER_LOW_WALL),
+    ):
+        for y, *lip in getattr(getattr(shared, name), side):
+            assert lip == pytest.approx(run.corners([y])[0, -1].tolist(), abs=0.005), (
+                f"{name} at y {y}"
+            )
+    sign = -1 if side == "left" else 1
+    for name, face, x in (
+        ("NAVE_BACK", nave_back.FACE, 10.7),
+        ("WING_BACK", wing_back.FACE, 9.3),
+    ):
+        wall = getattr(shared, name)
+        there = [float(face.at(sign * x, z)) for z in wall.heights]
+        assert getattr(wall, side) == pytest.approx(there, abs=0.005), name
+
+
+def test_the_nave_is_lower_on_the_right_and_rises_to_the_back(volumes: Volumes) -> None:
+    left, right = volumes.module.NAVE_CORNICE
+
+    for (y, _, high), (other, _, low) in zip(left, right, strict=True):
+        assert y == pytest.approx(other, abs=0.6)
+        assert 0.24 < high - low < 0.30
+    for run in (left, right):
+        heights = [up for *_, up in run]
+        assert heights == sorted(heights)
+        assert 0.10 < heights[-1] - heights[0] < 0.15
+
+
+@pytest.mark.parametrize(
+    ("name", "shape"), [("NAVE", "Rough nave roof"), ("WING", "Rough rear wing roof")]
+)
+def test_a_ridge_goes_through_its_measured_heights(volumes: Volumes, name: str, shape: str) -> None:
+    ridge = getattr(volumes.module, f"{name}_RIDGE")
+    place = getattr(volumes.module, f"{name}_RIDGE_AT")
+    for y, height in ridge:
+        top = section(volumes, shape, 1, y)
+        top = top[np.isclose(top[:, 2], top[:, 2].max())]
+        assert top[0, 2] == pytest.approx(height)
+        assert top[:, 0].mean() == pytest.approx(place)
+
+
+@pytest.mark.parametrize(
+    ("name", "shape"),
+    [("NAVE_BACK", "Rough back wall of the nave"), ("WING_BACK", "Rough back wall of the wing")],
+)
+def test_a_back_wall_leans_as_measured(volumes: Volumes, name: str, shape: str) -> None:
+    back = getattr(volumes.module, name)
+    (body,) = [s for shapes in volumes.rough.values() for s in shapes if s.name == shape]
+    for side, outwards in SIDES:
+        end = body.vertices[:, 0].max() if outwards > 0 else body.vertices[:, 0].min()
+        corners_ = section(volumes, shape, 0, end)
+        face = np.array(sorted({(z, y) for _, y, z in corners_ if y > back.left[0] - 0.4}))
+        assert np.interp(back.heights, *face.T) == pytest.approx(getattr(back, side))
+
+
+def test_walls_and_roofs_run_into_what_stands_beside_them(volumes: Volumes) -> None:
+    """Design 6 of the change rebuild-nave. A gap between two bodies would let light in."""
+    shared = volumes.module
+    chambers = [
+        corners(volumes, Region.TOWERS, f"Rough {side} belfry")[end][0]
+        for side, end in (("left", 1), ("right", 0))
+    ]
+    for side, _ in SIDES:
+        tower = corners(volumes, Region.TOWERS, f"Rough {side} shaft")[1]
+        wall = corners(volumes, Region.NAVE, f"Rough nave wall, {side}")[0]
+        assert wall[1] < tower[1] - 0.15  # it leans to the front by 10 cm
+        start = corners(volumes, Region.REAR_WING, f"Rough rear wing wall, {side}")[0]
+        assert start[1] < min(shared.NAVE_BACK.left + shared.NAVE_BACK.right) - 0.05
+    between = corners(volumes, Region.NAVE, "Rough nave roof between the towers")
+    assert between[0][0] < chambers[0] - 0.04
+    assert between[1][0] > chambers[1] + 0.04
+    assert between[0][1] < shared.GABLE_BACK - 0.02
+    # The roofs of the wing end inside the nave's back wall, and those of the nave too.
+    assert corners(volumes, Region.REAR_WING, "Rough rear wing roof")[0][1] < 31.90
+    assert 31.70 < corners(volumes, Region.NAVE, "Rough nave roof")[1][1] < 31.90
 
 
 def at_end(volumes: Volumes, name: str, end: float) -> np.ndarray:

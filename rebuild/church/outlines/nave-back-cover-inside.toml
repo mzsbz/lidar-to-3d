@@ -1,0 +1,11 @@
+# What the inner side of the cover shows towards the roof, as x and z in metres of the building.
+side = "front"
+
+[[outline]]  # white mortar in a crack
+number = 1
+kind = "repair"
+entry = 114
+seen = "seen"
+tone = 0.95
+edge = 0.3
+points = [[-8.443, 12.601], [-8.362, 12.655], [-8.281, 12.615], [-8.303, 12.520], [-8.241, 12.426], [-8.139, 12.324], [-8.128, 12.270], [-8.241, 12.270], [-8.335, 12.359], [-8.443, 12.440], [-8.416, 12.520]]

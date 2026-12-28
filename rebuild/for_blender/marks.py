@@ -376,9 +376,11 @@ def _is_near(corners: np.ndarray, areas: Sequence[Outline]) -> np.ndarray:
     result = np.zeros(len(corners), bool)
     for outline in areas:
         lower, upper = outline.box
-        around = radius[:, None]
-        is_open = ~result & ((centre > lower - around) & (centre < upper + around)).all(axis=1)
-        rows = np.flatnonzero(is_open)
+        # One bound after the other, because most triangles are off already by the first.
+        rows = np.flatnonzero(~result)
+        for axis in range(2):
+            rows = rows[centre[rows, axis] > lower[axis] - radius[rows]]
+            rows = rows[centre[rows, axis] < upper[axis] + radius[rows]]
         result[rows] = np.abs(outline.inside(centre[rows])) < radius[rows]
     return result
 

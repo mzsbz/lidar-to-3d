@@ -76,6 +76,16 @@ Places are in metres of the church frame, lenses for a sensor 36 mm wide, and pi
 
 **Pictures 4 and 5 are the closest, so they decide how fine the detail has to be.** Things that no picture shows closely may be simpler.
 
+**2026-12-27: three more, for the left side and the back.** Traced through the rough church, the six showed the left wall of the nave at its best in 3.5 % of a picture, and the right side and the back of the rear wing nowhere in more than 0.3 %. So a fault there could not be judged in the light of the film. The six stay as they are.
+
+| Picture | Stands at | Looks at | Lens | Shows |
+| --- | --- | --- | --- | --- |
+| 7. Left side, the mirror image of 3 | -26, 34, 2.8 | -9.5, 13, 7 | 24 mm | the left wall of the nave, 40 % of the picture |
+| 8. Right rear corner | 27, 66, 5 | 2, 41, 7 | 28 mm | the rear wing, 21 %, with 58 pixels for each metre |
+| 9. Left rear corner | -27, 64, 5 | -3, 41, 7 | 28 mm | the rear wing, 23 %, with 62 pixels for each metre |
+
+A test holds that each long side fills a quarter of one picture and the rear wing a tenth of 8 and of 9.
+
 These pictures are for judging the look. The cameras that compare the church with the scan stay as they are.
 
 ## Order
@@ -121,30 +131,40 @@ And these are left to the regions:
 | Sun | Blue plaster | White plaster | Red plaster |
 | --- | --- | --- | --- |
 | overcast, for comparison | 137, 143, 173 | 208, 206, 202 | 161, 120, 102 |
-| 3700 K, as recorded | 115, 109, 125 | 184, 169, 158 | 196, 125, 86 |
-| 4300 K | 116, 116, 136 | 184, 175, 167 | 196, 132, 99 |
+| 3700 K, recorded until 2026-12-28 | 115, 109, 125 | 184, 169, 158 | 196, 125, 86 |
+| **4300 K, chosen** | 116, 116, 136 | 184, 175, 167 | 196, 132, 99 |
 | 5000 K | 117, 122, 147 | 184, 179, 175 | 195, 139, 112 |
 
-- **4300 K is the recommendation.** At 3700 K the blue has only 10 more blue than red, against 36 in the overcast light, and it turns purple while the white turns beige. At 4300 K it is 20, and the white still looks like evening. At 5000 K it is 30, but then the white is almost as neutral as in the overcast light, and the picture loses the evening.
+- **4300 K was the recommendation, and the user chose it.** At 3700 K the blue has only 10 more blue than red, against 36 in the overcast light, and it turns purple while the white turns beige. At 4300 K it is 20, and the white still looks like evening. At 5000 K it is 30, but then the white is almost as neutral as in the overcast light, and the picture loses the evening.
 - **The red wall is not what decides.** It is deeper than in the overcast light in all three: red minus blue is 110, 97 and 83, against 59.
 - **The front's own blue behaves the same.** On the fields under the large cornice, seen straight on, blue minus red is 7, 18 and 28, against 37.
-- **The user chooses after the towers are built,** from the same pictures drawn again. Until then 3700 K stays recorded, as one number in `rebuild/for_blender/pictures.py`.
+- **The user chooses after the towers are built,** from the same pictures drawn again.
 
 **2026-12-27: the same three, drawn again with finished towers.** Measured as before in *main*, with the kit's plasters on the nave and asphalt on the ground, which are still rough shapes. The blue is now that of the finished shaft of the right tower, beside its panel.
 
 | Sun | Blue plaster | White plaster | Red plaster |
 | --- | --- | --- | --- |
 | overcast, for comparison | 134, 140, 169 | 208, 206, 202 | 161, 120, 102 |
-| 3700 K, as recorded | 114, 108, 125 | 184, 169, 158 | 196, 125, 86 |
-| 4300 K | 115, 115, 135 | 184, 175, 167 | 196, 132, 99 |
+| 3700 K, recorded until 2026-12-28 | 114, 108, 125 | 184, 169, 158 | 196, 125, 86 |
+| **4300 K, chosen** | 115, 115, 135 | 184, 175, 167 | 196, 132, 99 |
 | 5000 K | 116, 121, 146 | 184, 179, 175 | 195, 139, 112 |
 
-- **4300 K stays the recommendation.** The finished towers change nothing about it: blue minus red is 11, 20 and 30, against 35 in the overcast light, and it was 10, 20 and 30 before. White and red are the same to the last number.
+- **4300 K stayed the recommendation.** The finished towers change nothing about it: blue minus red is 11, 20 and 30, against 35 in the overcast light, and it was 10, 20 and 30 before. White and red are the same to the last number.
 - **The side of the tower that faces the sun** is where the blue suffers most. Blue minus red is -8, 5 and 15 there. At 3700 K the shaft is a warm grey there, and at 4300 K a cool one.
 - **What the user sees** are the pictures of the church as it is, with a plain white ground and nave. There the ground throws more light back: at 4300 K the same places have 123, 123, 145 and 189, 181, 174. The steps between the three are alike.
-- **The user has not chosen yet**, and 3700 K stays recorded until then.
+- **2026-12-28: the user chose 4300 K.** It is recorded as one number, `AFTERNOON_KELVIN` in `rebuild/for_blender/pictures.py`.
 
 ## Left to other steps
 
 - **Trees, ground beyond the scan and what stands on the horizon:** the sitting on the surroundings. In the studies the church stood on a bare plain.
 - **Final film pictures:** the last step of the arc.
+
+## For the final look
+
+Found on 2026-12-28 in the pictures of the finished nave and rear wing, and left to the last step of the arc:
+
+- **The shaded sides are very dark and blue in the late afternoon.** On *left-side* and *back-left* most marks disappear.
+- **The slab beside the left bell chamber (233)** is too black and speckled. The scan shows a warm brown lump with a beige front edge.
+- **The courses of the tiles** are a little too clear in *belfry*.
+- **The back wall of the wing** has slightly too little violet.
+- **The ledge behind the cover of the curved gable (33)** is lighter than in the scan. It belongs to the front.

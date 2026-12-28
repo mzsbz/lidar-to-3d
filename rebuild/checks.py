@@ -10,13 +10,14 @@ from typing import Any
 import numpy as np
 
 from lidar_to_3d import LidarTo3dError, explained
-from rebuild import drawings
+from rebuild import drawings, rooms
 from rebuild.assembly import FILE, Church
 from rebuild.blueprint import Blueprint
 from rebuild.box import Box
-from rebuild.building import Building
+from rebuild.building import Building, Room
 from rebuild.drawings import Light, Shot
 from rebuild.parts import Check, Entry, Facing, PartsList, Reason, Region, Seen
+from rebuild.surface import Solid
 from rebuild.thin import THIN, Squares, ThinSurface
 from rebuild.volumes import Volumes
 
@@ -96,12 +97,24 @@ class ThinResult:
 
 
 @dataclass(frozen=True)
+class RoomResult:
+    """The light that falls into a closed room."""
+
+    room: str
+    region: Region
+    state: State
+    rays: int  # of those from within the room, how many leave the building
+    holes: list[list[float]]  # places through which they do, the largest hole first
+
+
+@dataclass(frozen=True)
 class Report:
     entries: list[EntryResult]
     strays: list[StrayPart]
     regions: list[RegionResult]
     thin: list[ThinResult]
     things: list[ThingResult]
+    rooms: list[RoomResult]
     not_needed: list[Reason]
     outside: int  # points in no region's zone, and not in the place of a left-out thing
     only: Region | None = None  # the one region that was looked at. None: the whole building
@@ -111,7 +124,8 @@ class Report:
         """How many failures have no reason."""
         results = [*self.entries, *self.regions, *self.thin, *self.things]
         failed = [r for r in results if r.state is State.FAILED and r.reason is None]
-        return len(failed) + len(self.strays)
+        open_rooms = [room for room in self.rooms if room.state is State.FAILED]
+        return len(failed) + len(self.strays) + len(open_rooms)
 
     def write(self, path: Path) -> None:
         with explained(f"{path} could not be written"):
@@ -123,7 +137,7 @@ class Report:
             raise LidarTo3dError(f"{path} does not exist. Make it with: {CHECK_IT}")
         with explained(f"{path} could not be read"):
             saved: dict[str, Any] = json.loads(path.read_text())
-        if "things" not in saved:
+        if not saved.keys() >= {"things", "rooms"}:
             raise LidarTo3dError(f"{path} is from an earlier version. Make it with: {CHECK_IT}")
 
         def made(kind: type, values: dict[str, Any]) -> Any:
@@ -141,6 +155,9 @@ class Report:
                 for row in saved["thin"]
             ],
             things=[made(ThingResult, row) for row in saved["things"]],
+            rooms=[
+                made(RoomResult, row | {"region": Region(row["region"])}) for row in saved["rooms"]
+            ],
             not_needed=[Reason(**row) for row in saved["not_needed"]],
             outside=saved["outside"],
             only=Region(saved["only"]) if saved.get("only") else None,
@@ -159,8 +176,10 @@ def examine(
     church: Church,
     cubes: Iterable[np.ndarray],
     only: Region | None = None,
+    closed: Sequence[Room] = (),
 ) -> Report:
-    """Run every check but the pictures. `cubes` are the scan's points, some at a time.
+    """Run every check but the pictures. `cubes` are the scan's points, some at a time, and `closed`
+    the rooms into which no light may fall.
 
     With `only` the report is about one region, and `cubes` need no points but those near it. The
     distance still goes to the whole church.
@@ -188,7 +207,7 @@ def examine(
         found = squares.solid.nearest(points)
         squares.add(points, found)
         steps = np.minimum(found[2] / _STEP, _STEPS).astype(np.int64)
-        things.add(church.part_of[found[1]], steps, found[2] <= NEAR)
+        things.add(church.measured.part_of[found[1]], steps, found[2] <= NEAR)
         for region, inside in in_region.items():
             inside = inside[in_any]
             distances[region] += np.bincount(steps[inside], minlength=_STEPS + 1)
@@ -225,6 +244,8 @@ def examine(
             state = State.OK
         thin.append(ThinResult(surface, state, reason))
     of_things = things.results(explain)
+    closed = [room for room in closed if only in (None, room.region)]
+    of_rooms = _look_for_holes(closed, church)
     not_needed = [reason for subject, reason in why.items() if subject not in used]
     if only is not None:
         numbers = {entry.number for entry in parts.entries if entry.region is only}
@@ -235,7 +256,21 @@ def examine(
         thin = [found for found in thin if found.surface.region is only]
         of_things = [found for found in of_things if found.entry in numbers]
         outside = 0  # nobody read the points far from the region
-    return Report(entries, strays, regions, thin, of_things, not_needed, outside, only)
+    return Report(entries, strays, regions, thin, of_things, of_rooms, not_needed, outside, only)
+
+
+def _look_for_holes(closed: Sequence[Room], church: Church) -> list[RoomResult]:
+    """Nobody can give a reason for a hole, because the scan says nothing about it."""
+    if not closed:
+        return []
+    solid, result = Solid(church.surface), []
+    for room in closed:
+        rays, holes = rooms.leaving(room, solid)
+        state = State.FAILED if rays >= rooms.HOLE_FROM else State.OK
+        if room.region in church.rough:
+            state = State.ROUGH
+        result.append(RoomResult(room.name, room.region, state, rays, holes))
+    return result
 
 
 def _is_about(reason: Reason, region: Region, parts: PartsList) -> bool:
@@ -529,6 +564,16 @@ def summary(report: Report, parts: PartsList) -> list[str]:
                 f"{_said(thin.state, thin.reason)}: {found.off} of {found.squares} squares are "
                 f"more than 3 cm off, {where}"
             )
+    if report.rooms:
+        result.append("Closed rooms, by the light that falls in past all parts:")
+    for room in report.rooms:
+        found = "closed"
+        if room.rays:
+            where = " and ".join(", ".join(f"{value:.2f}" for value in hole) for hole in room.holes)
+            found = f"{room.rays:,} of {rooms.RAYS:,} rays leave through {where}"
+            if room.rays < rooms.HOLE_FROM:
+                found += ", too few for a hole"
+        result.append(f"  {room.room}: {room.state}: {found}")
     for reason in report.not_needed:
         subject = ", ".join(str(part) for part in reason.subject if part is not None)
         result.append(f"The reason for '{subject}' can be removed: nothing fails there.")

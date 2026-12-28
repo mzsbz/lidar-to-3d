@@ -71,6 +71,15 @@ def turn(front: float) -> np.ndarray:
 
 
 @dataclass(frozen=True)
+class Room:
+    """A box within a closed room, away from its walls. No light may fall into it."""
+
+    name: str
+    region: Region
+    box: Box
+
+
+@dataclass(frozen=True)
 class Building:
     folder: Path
     title: str
@@ -82,6 +91,7 @@ class Building:
     sections: list[Section]
     cameras: list[View | Camera]  # for comparing the scan and the rebuild
     film: list[Camera]  # for judging the look
+    rooms: list[Room]
 
     @property
     def file(self) -> Path:
@@ -140,11 +150,13 @@ class Building:
                 _view(row) if row.has("side") else _camera(row) for row in table.tables("camera")
             ],
             film=[_camera(row) for row in table.tables("film")],
+            rooms=[_room(row) for row in table.tables("room")],
         )
         for used in (credit, measure, table):
             used.end()
-        for kind in (result.views, result.sections, result.cameras, result.film):
-            names = [shown.name for shown in kind]
+        kinds = (result.views, result.sections, result.cameras, result.film, result.rooms)
+        for kind in kinds:
+            names = [each.name for each in kind]
             for name in names:
                 if names.count(name) > 1:
                     raise table.refuse(f"the name '{name}' is used twice")
@@ -215,6 +227,12 @@ def _camera(table: Table) -> Camera:
     if min(width, height) < 1:
         raise table.refuse("'size' has to be a width and a height in pixels")
     result = Camera(name, (x, y, z), (to_x, to_y, to_z), table.above_zero("lens"), (width, height))
+    table.end()
+    return result
+
+
+def _room(table: Table) -> Room:
+    result = Room(_name(table), table.word("region", Region), table.box("box"))
     table.end()
     return result
 

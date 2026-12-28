@@ -13,7 +13,7 @@ from typing import Any
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 
-from rebuild.for_blender import attributes
+from rebuild.for_blender import attributes, mean
 from rebuild.for_blender.site import RefusedError
 
 WITH_FACES = ("MESH", "CURVE", "SURFACE", "FONT", "META")
@@ -72,7 +72,8 @@ def record(thing, region: str) -> dict[str, Any]:
 def write(parts: list[dict[str, Any]], result: Path, name: str) -> None:
     """The Blender file, its triangles, and its parts with the materials."""
     numbers = {part["name"]: i for i, part in enumerate(parts)}
-    np.savez(result / f"{name}.npz", allow_pickle=False, **triangles(numbers))
+    arrays = triangles(numbers) | mean_surfaces(numbers)
+    np.savez(result / f"{name}.npz", allow_pickle=False, **arrays)
     summary = {"parts": parts, "materials": describe_materials()}
     (result / f"{name}.json").write_text(json.dumps(summary, indent=1) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(result / f"{name}.blend"), compress=True)
@@ -115,12 +116,10 @@ def triangles(numbers: dict[str, int]) -> dict[str, np.ndarray]:
         corners = np.empty(3 * len(mesh.loop_triangles), np.int32)
         mesh.loop_triangles.foreach_get("vertices", corners)
         thing.to_mesh_clear()
-        matrix = np.array(instance.matrix_world)
-        corners = corners.reshape(-1, 3)
-        if np.linalg.det(matrix[:3, :3]) < 0:  # mirrored, which turns the inside out
-            corners = corners[:, ::-1]
-        world = places.reshape(-1, 3).astype(np.float64) @ matrix[:3, :3].T + matrix[:3, 3]
-        vertices.append(world.astype(np.float32))
+        world, corners = in_world(
+            instance.matrix_world, places.reshape(-1, 3), corners.reshape(-1, 3)
+        )
+        vertices.append(world)
         faces.append(corners + count)
         owners.append(np.full(len(corners), numbers[owner.original.name], np.int32))
         count += len(world)
@@ -129,6 +128,35 @@ def triangles(numbers: dict[str, int]) -> dict[str, np.ndarray]:
         "triangles": np.concatenate([np.empty((0, 3), np.int32), *faces]),
         "part": np.concatenate([np.empty(0, np.int32), *owners]),
     }
+
+
+def mean_surfaces(numbers: dict[str, int]) -> dict[str, np.ndarray]:
+    """The same for the mean surface of every part that states one."""
+    vertices, faces, owners, count = [np.empty((0, 3), np.float32)], [], [], 0
+    for name, number in numbers.items():
+        thing = bpy.data.objects[name]
+        said = mean.stated(thing)
+        if said is None:
+            continue
+        world, corners = in_world(thing.matrix_world, *said)
+        vertices.append(world)
+        faces.append(corners + count)
+        owners.append(np.full(len(corners), number, np.int32))
+        count += len(world)
+    return {
+        "mean_vertices": np.concatenate(vertices),
+        "mean_triangles": np.concatenate([np.empty((0, 3), np.int32), *faces]),
+        "mean_part": np.concatenate([np.empty(0, np.int32), *owners]),
+    }
+
+
+def in_world(matrix, places: np.ndarray, corners: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Where an object's places are in the world, and its triangles, whose outside stays outside."""
+    turn = np.array(matrix)
+    if np.linalg.det(turn[:3, :3]) < 0:  # mirrored, which turns the inside out
+        corners = corners[:, ::-1]
+    world = places.astype(np.float64) @ turn[:3, :3].T + turn[:3, 3]
+    return world.astype(np.float32), corners
 
 
 def settings(thing) -> dict:

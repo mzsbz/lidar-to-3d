@@ -19,7 +19,7 @@ from rebuild import checks, drawings, page
 from rebuild.__main__ import main
 from rebuild.box import Box
 from rebuild.building import CHURCH, Building
-from rebuild.checks import RegionResult, Report, State, ThingResult, ThinResult
+from rebuild.checks import RegionResult, Report, RoomResult, State, ThingResult, ThinResult
 from rebuild.page import LARGE, SMALL, Label, Layout, Mark
 from rebuild.parts import Action, Entry, Facing, Region, Seen
 from rebuild.surface import Solid, Surface
@@ -630,6 +630,24 @@ def test_a_failed_thing_is_shown_with_its_median(made: Path) -> None:
     assert "Ledge on the front" in right and "0.20 cm" in right
     assert "not judged: 2" in others and "3.10 cm" in others and "Few points" in others
     assert "Door handle" in others and "Invented" in others
+    assert "Failures in the checks without a reason: 1." in shown.text
+
+
+def test_a_room_with_a_hole_is_shown_with_its_place(made: Path) -> None:
+    file, report = saved(made)
+    assert "Closed rooms" not in write(made).text
+    report.rooms[:] = [
+        RoomResult("hall", Region.NAVE, State.FAILED, 1234, [[1.05, 5.05, 3.95], [3, 3.5, 3.9]]),
+        RoomResult("back", Region.REAR_WING, State.OK, 0, []),
+    ]
+    report.write(file)
+
+    shown = write(made)
+
+    hall, back = shown.part("<h3>Closed rooms</h3>", "</table>").split("Hall")[1].split("Back")
+    for text in ("Nave", "Failed", "1,234", "1.05, 5.05, 3.95", "3.00, 3.50, 3.90"):
+        assert text in hall
+    assert "OK" in back and "Rear wing" in back
     assert "Failures in the checks without a reason: 1." in shown.text
 
 
