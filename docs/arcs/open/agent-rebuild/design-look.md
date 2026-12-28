@@ -54,7 +54,7 @@ A narrow raised strip runs along the free edge from top to bottom. The leaves ar
 
 ## Light
 
-- **Late afternoon** for the film pictures: a low, warm sun from the front right, 13 degrees high in the study. It grazes the front, so that ledges and rough plaster show, and lights the right side fully.
+- **Late afternoon** for the film pictures: a low, warm sun, 13 degrees high in the study. It comes from the front right, where it grazes the front, so that ledges and rough plaster show, and lights the right side fully. Since 2026-12-29 it stands elsewhere in the four pictures of the left side, the back and from the air, see [the final look](#the-final-look).
 - **Overcast** for judging colours, because the warm sun tints everything orange.
 
 Midday, which is nearest to the scan, was the third choice. It is flatter and lost.
@@ -81,10 +81,12 @@ Places are in metres of the church frame, lenses for a sensor 36 mm wide, and pi
 | Picture | Stands at | Looks at | Lens | Shows |
 | --- | --- | --- | --- | --- |
 | 7. Left side, the mirror image of 3 | -26, 34, 2.8 | -9.5, 13, 7 | 24 mm | the left wall of the nave, 40 % of the picture |
-| 8. Right rear corner | 27, 66, 5 | 2, 41, 7 | 28 mm | the rear wing, 21 %, with 58 pixels for each metre |
-| 9. Left rear corner | -27, 64, 5 | -3, 41, 7 | 28 mm | the rear wing, 23 %, with 62 pixels for each metre |
+| 8. Right rear corner | 27, 66, 5 | 3, 38, 8.6 | 32 mm | the rear wing, 27 %, with 66 pixels for each metre |
+| 9. Left rear corner | -27, 64, 5 | -4, 38, 8.6 | 32 mm | the rear wing, 30 %, with 71 pixels for each metre |
 
 A test holds that each long side fills a quarter of one picture and the rear wing a tenth of 8 and of 9.
+
+**2026-12-29: pictures 8 and 9 got a longer lens**, from the same places. They looked at 2, 41, 7 and -3, 41, 7 with 28 mm, and the rear wing filled 21 % and 23 %.
 
 These pictures are for judging the look. The cameras that compare the church with the scan stay as they are.
 
@@ -157,27 +159,29 @@ And these are left to the regions:
 ## Left to other steps
 
 - **What lies beyond the scan:** settled on 2026-12-28, see below.
-- **Final film pictures:** the last step of the arc.
+- **Final film pictures:** drawn on 2026-12-29, see [the final look](#the-final-look).
 
 ## Around the church
 
 **2026-12-28: the ground ends where the scan ends,** with a clean edge, and nothing is made up beyond it. The user decided it, and that there are no trees. The [map](map.md#amendments) has the words.
 
-**The film pictures stand on a light neutral floor** that begins at the lower edge of the ground's side and fades into the horizon between 30 and 110 m from the middle. Without one the church floats and throws no shadow; a dark one is a black plain in the afternoon. The camera sees 205, 203, 200 of 255. The church gets back only as much light as from paving, 124, 117, 113, so that its shaded parts do not get brighter. The numbers are in `building.toml`.
+**The film pictures stand on a light neutral floor** that lies below the ground's side and fades into the horizon between 30 and 110 m from the middle. Without one the church floats and throws no shadow; a dark one is a black plain in the afternoon. The camera sees 205, 203, 200 of 255. The church gets back only as much light as from paving, 124, 117, 113, so that its shaded parts do not get brighter. The numbers are in `building.toml`.
 
-**It leans as the ground does.** Within 10 m of the edge its folds are gone, and from there it runs on level in each direction. One level all around was tried and lost: the edge behind the church lies 3.8 m above the lowest place, and that looked like a dune. The price is a soft line at the far right of *main*, where the ground is higher than the camera: 18 of 255 from one row of pixels to the next, against 25 in the trial from which the floor was chosen.
+**It leans as the ground does.** Since 2026-12-29 it is one plane, see [the final look](#the-final-look). The first floor began at the lower edge itself. Within 10 m its folds were gone, and from there it ran on level in each direction. It lost because waves lay on it in the low sun, and because it left a soft line at the far right of *main*, where the ground is higher than the camera: up to 33 of 255 from one row of pixels to the next. With the plane it is 3.
 
 ## For the final look
 
-Found on 2026-12-28 in the pictures of the finished nave and rear wing, and left to the last step of the arc:
+This is what was found before the last step of the arc, and how each point ended on 2026-12-29. What was built for it is in [the final look](#the-final-look).
 
-- **The shaded sides are very dark and blue in the late afternoon.** On *left-side* and *back-left* most marks disappear.
-- **The slab beside the left bell chamber (233)** is too black and speckled. The scan shows a warm brown lump with a beige front edge.
-- **The courses of the tiles** are a little too clear in *belfry*.
-- **The back wall of the wing** has slightly too little violet.
-- **The ledge behind the cover of the curved gable (33)** is lighter than in the scan. It belongs to the front.
+Found on 2026-12-28 in the pictures of the finished nave and rear wing:
 
-Found on 2026-12-29 in the pictures of the finished surroundings, and left to the same step:
+- **The shaded sides are very dark and blue in the late afternoon.** On *left-side* and *back-left* most marks disappear. **Solved:** four cameras have a sun of their own.
+- **The slab beside the left bell chamber (233)** is too black and speckled. The scan shows a warm brown lump with a beige front edge. **Solved:** it is that now. In *belfry* most of it lies in shade and still looks black there.
+- **The courses of the tiles** are a little too clear in *belfry*. **Solved:** the ends of the tiles have no extra dirt any more.
+- **The back wall of the wing** has slightly too little violet. **Solved** with a red of its own.
+- **The ledge behind the cover of the curved gable (33)** is lighter than in the scan. It belongs to the front. **Mostly solved:** it is a dark brown grey, and still lighter than the scan in places. The cover hides it in every film picture but *air*.
+
+Found on 2026-12-29 in the pictures of the finished surroundings:
 
 **The ground is not what makes the bell chambers dark.** Values of 255 in *main*, late afternoon, on the same four places as in the trial that chose the floor:
 
@@ -188,8 +192,60 @@ Found on 2026-12-29 in the pictures of the finished surroundings, and left to th
 | under the cornice | 154, 147, 144 | 148, 140, 136 | 144, 136, 135 |
 | blue foot of the front | 133, 132, 149 | 133, 131, 148 | 133, 131, 148 |
 
-- **Under the cornice it is 10 darker than with the approved ground,** because the real paving is darker than the plain one and throws less light up. Nothing was changed for it.
-- **The paving is dark in the low sun.** In *main* it has 134, 128, 124 in the overcast light and 111, 97, 90 in the afternoon, beside white steps. Its stones have the tone of the scan, measured from above in the overcast light. So a change belongs to the light and not to the stones.
-- **The floor is not evenly lit in the afternoon.** In *main* and *back-left* soft waves lie on it, probably where the folds of the edge level out. In *back-left* it has 150, 143, 142 on the left and 47, 77, 106 on the right, because the shadow of the church ends there. In *air* a tongue of light, 127, 125, 131, lies in the shadow, 40, 70, 98, at the lower left edge. In the overcast light the floor is even.
-- **The cut side of the ground is lighter than the paving** where the sun meets it: 171, 150, 132 against 111, 87, 81 in *right-side*. It reads as a clean edge, but it is the brightest line at the foot of the picture.
-- ***back-right* and *back-left* would gain from cameras some metres closer.** The floor takes the lower quarter of both, and the edge rises and falls across it. In the afternoon *back-left* and *left-side* lie wholly in the shadow: their paving has 16, 28, 41 and 15, 25, 36.
+- **Under the cornice it is 10 darker than with the approved ground,** because the real paving is darker than the plain one and throws less light up. **Left so:** the user approved *main* in this light, and more light from the sky takes the evening away.
+- **The paving is dark in the low sun.** In *main* it has 134, 128, 124 in the overcast light and 111, 97, 90 in the afternoon, beside white steps. Its stones have the tone of the scan, measured from above in the overcast light. So a change belongs to the light and not to the stones. **Left so** in *main*, for the same reason.
+- **The floor is not evenly lit in the afternoon.** In *main* and *back-left* soft waves lie on it, probably where the folds of the edge level out. In *back-left* it has 150, 143, 142 on the left and 47, 77, 106 on the right, because the shadow of the church ends there. In *air* a tongue of light, 127, 125, 131, lies in the shadow, 40, 70, 98, at the lower left edge. In the overcast light the floor is even. **Solved** by the plane: it has 133 to 137, 128 to 133, 124 to 139 on both sides of *main*, *back-left* and *air*. What is left are faint reddish and greenish spots, best seen in *air* and *right-side*, where walls and ground throw their colour on it.
+- **The cut side of the ground is lighter than the paving** where the sun meets it: 171, 150, 132 against 111, 87, 81 in *right-side*. It reads as a clean edge, but it is the brightest line at the foot of the picture. **Left so:** with the plane the side is taller, and it reads as the base of an architect's model.
+- ***back-right* and *back-left* would gain from cameras some metres closer.** The floor takes the lower quarter of both, and the edge rises and falls across it. In the afternoon *back-left* and *left-side* lie wholly in the shadow: their paving has 16, 28, 41 and 15, 25, 36. **Solved** by a longer lens and the new suns: the paving has about 105, 82, 75 there now. Cameras closer to the church lost.
+
+## The final look
+
+**2026-12-29: the nine film pictures are drawn as the user will judge them.** All values were chosen from trial pictures, which are in `out/church/plan-look/`. *main*, *straight-on* and *door* keep the light that the user approved: in none of them did a square of 10 pixels on the church move by more than 3 of 255.
+
+### The floor is one plane
+
+It is the highest plane, in the mean along the edge, that is nowhere above the lower edge of the ground's side: z = -0.451 - 0.0083 x + 0.0440 y. It leans by 2.6 degrees and is lit as if it were level, because the low sun would show that it leans. The side of the ground reaches down to it in the same material: by 11 to 28 cm in front, up to 18 cm on the right, up to 87 cm on the left, and 84 to 93 cm at the back. That piece exists only in the film pictures.
+
+| Lost | Because |
+| --- | --- |
+| A level floor at the lowest place of the edge | At the back the side becomes a wall 4.2 m high |
+| A plane fitted to the edge and lowered below it | In *main* the side is about twice as high at the front corner |
+| The first floor, lit as if it were level | The waves are gone, but the edge still swings up and down, and shadows bend over the slopes |
+
+### Four cameras have a sun of their own
+
+The sun stands at 1, -0.42 as seen from the church. In these pictures it stands elsewhere, with the same height, strength and warmth, and the sky turns with it:
+
+| Picture | Sun | What it does |
+| --- | --- | --- |
+| *left-side*, *air* | -1, -0.42 | the left side is lit as the right one is |
+| *back-left* | -1, 0.35 | the long side is fully lit, and the back wall is grazed |
+| *back-right* | 1, 0.35 | the same from the other side |
+
+So the nine pictures do not show one moment.
+
+| Lost | Because |
+| --- | --- |
+| Three times as much light from the sky | The marks can be seen, but the walls turn mauve and the white blue, and the evening is gone |
+| A sun further behind the church, at 0.6 and 1.2 | Side and back are equally bright, and the building looks flat |
+| The mirrored sun for the back too | The back wall stays black |
+| Another sun for *belfry* | Its roof is in shade, but the bell chamber, which it is about, is well lit |
+
+### The cameras at the back
+
+Both have 32 mm in place of 28 and look a little higher. The whole church fills the width, and only a strip of floor is left. With 36 mm a tower is cut off. Four closer places lost: from there the side of the ground takes the place of the floor, or hides the foot of the church. Standing still has another reason: `surroundings/grass.py` makes the grass finer near these cameras. In *back-right* the end of the second handrail is cut off at the right edge.
+
+### Four colours
+
+| What | Before | Now |
+| --- | --- | --- |
+| Slab 233 | growth 0.9 to 1.0, at the front edge 0.4 to 0.5, no dust | growth 0.68 to 0.74, at the front edge 0.16 to 0.22, and dust, more where more grows |
+| Ledges behind the cover (33) | bare cement | growth 0.66, dust 0.8 |
+| Ends of the roof tiles | a little more dirt than the rest | the same as the rest. They keep their step of 1 cm, which was measured |
+| Back wall of the wing | 182, 127, 100 with spots of 165, 124, 117 and 187, 145, 116 | 180, 121, 106 with spots of 163, 117, 124 and 185, 138, 121 |
+
+The shape of the church did not change: all numbers of `church.npz` are the same as before.
+
+### Large pictures
+
+`film --large` draws them with 3840 by 2160 pixels. All nine took 8 minutes and 53 seconds with the graphics card. They have 160 samples for each pixel, as the usual ones do. 512 lost: they take about twice as long or more, and differ by 0.2 of 255 in the mean.

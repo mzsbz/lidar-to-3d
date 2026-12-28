@@ -456,7 +456,7 @@ Only its side changes, and the sky turns with it. Its height, its warmth and its
 
 `film` draws `church.blend` from the `[[film]]` cameras of `building.toml`: `name`, `position`, `target`, `lens` in millimetres and `size` in pixels. `check` has cameras and lights of its own, and nothing here changes its pictures.
 
-**`film --large`** draws every picture twice as wide and high, those of the church with 3840 by 2160 pixels, for a large screen or to look at from close up. It shows the same, goes together with the other options, and leaves the usual pictures as they are. On the project's machine *main* took 39 s with the graphics card and 13 minutes with the processor alone. So all nine take about ten minutes or two hours, and one alone comes with `--only main --light afternoon`.
+**`film --large`** draws every picture twice as wide and high, those of the church with 3840 by 2160 pixels, for a large screen or to look at from close up. It shows the same, goes together with the other options, and leaves the usual pictures as they are. On the project's machine all nine took 9 minutes with the graphics card. With the processor alone *main* took 13 minutes, so all nine should take about two hours. One alone comes with `--only main --light afternoon`.
 
 ### The floor
 
