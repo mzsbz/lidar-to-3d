@@ -176,7 +176,7 @@ A blade is 4 mm wide, which is less than one pixel from the nearest film camera,
 | Rear wing before the raised strip | y 33 1.608 and 1.373, y 39 1.802 and 1.609, y 48 2.127 and 1.954. Back wall 2.154 at x -10 to 2.013 at 10 | the same |
 | Platform, steps | border 168 along y -1.4 | the lowest step stands in the paving, not on it |
 
-The rough surroundings in `volumes.py` are corrected with them. No other region is touched. A test of the real church walks along its foot in steps of 10 cm and compares leaf and ground at the four side doors. Reason 136 waits for the ground; it and every other one that names it are measured again and removed if nothing needs them.
+The rough surroundings in `volumes.py` are corrected with them. No other region is touched. A test of the real church walks along its foot in steps of 10 cm and compares leaf and ground at the four side doors. Reason 136 waits for the ground; it and every other one that names it are measured again in the full check of group 6 and removed if nothing needs them.
 
 ### 8. Budgets
 
@@ -188,15 +188,19 @@ Limits of the surroundings alone. Those of the church stay.
 | Build | **20 s of their own**, beside the 90 s of the church | trial 1.6 s, with copied grass and without marks on the ground |
 | `church.blend` | 130 MB | trial 108, the church alone 107. Written-out grass adds at most some 19 |
 | Full check without pictures | 15 min and 10 GB, as before | |
-| One film picture | 30 s with a graphics card, 5 min without, as before | trial 17 s with one |
+| One film picture | 30 s with a graphics card, 5 min without, as before | trial 17 s with one. The time without one is not measured again |
 
-### 9. Tests and faults
+### 9. Tests
+
+The user cut the testing on 2026-12-28: "i think we're being overzealous with the testing". So there is one full check of the whole church, at the end of group 6, and one `build --twice` before it. Groups 4 and 5 check their own region once each, at their end.
 
 Heights, the edge and reasons are tested without Blender, so CI runs them. Floor, paving, grass and seams need Blender. `test_the_empty_regions_of_the_church` goes, because no region is empty any more and `test_empty_regions_show_their_rough_shapes` proves the same with the small house.
 
-**Deliberate faults**, one after the other at the end. Each has to be found and named: the right lawn 10 cm too high; the path before the left rear door 10 cm too low; one flower shape left out; the turns of the grass follow the clock; one corner of the edge 1 m outside the scan.
+**No fault is built into the real church on purpose.** Small tests show that the new checks find one: a corner of the edge 1 m outside the scan (done in group 1), a reason that does not reach to a lawn 10 cm too high, and grass that does not hide a lawn 10 cm too low. The rough ground before the rear doors is 10 cm too low today, so the test of the seams has to fail on it first.
 
-A limit changes only by the rule of the towers (design 10 there): if a right surface fails, or if a deliberate fault passes.
+*Given up with this:* a demonstration on the real church that a flower shape left out, or grass that differs from run to run, is found. The parts list and `build --twice` still look for both.
+
+A limit changes only if a right surface fails, by the rule of the towers (design 10 there), and then with a test first.
 
 ### 10. What makes a picture look unreal
 
@@ -215,14 +219,14 @@ Each group of `modeller` goes through design 13 in `openspec/changes/archive/202
 | Group | Owner | Waits for `rebuild-nave` | Time |
 | --- | --- | --- | --- |
 | 1 Heights (done) | `apply` | **no** | 1 h |
-| 2 Paving and its outlines | `modeller` | **no** | 2.5 h |
-| 3 Merge, tools, the decisions | `apply` | yes | 2 h |
-| 4 List, ground, edge, seams | `modeller` | yes | 3 h |
-| 5 Surfaces, railings, grass | `modeller` | yes | 2.5 h |
-| 6 Rounds, at most four | `modeller` | yes | 1.5 h |
-| 7 Limits, faults, documents, gates | `apply` | yes | 2.5 h |
+| 2 Paving and its outlines (done) | `modeller` | **no** | 2.5 h |
+| 3 Merge, tools, the decisions | `apply` | yes | 1.5 h |
+| 4 List, ground, edge, seams | `modeller` | yes | 2.5 h |
+| 5 Surfaces, railings, grass | `modeller` | yes | 2.25 h |
+| 6 Rounds, at most two, and the full check | `modeller` | yes | 1.25 h |
+| 7 Limits, documents | `apply` | yes | 1 h |
 
-15 h instead of 18.5. The first is done, and 2.5 h more can be done before the merge. The times are from the commits of `rebuild-nave`. They hold for agents, one after the other, on a shared computer.
+12 h instead of 15, because of the shorter testing. Groups 1 and 2 are done, and 8.5 h are left, all after the merge. The times were estimated from the commits of `rebuild-nave`, and what was cut is an estimate as well. They hold for agents, one after the other, on a shared computer.
 
 Groups 1 and 2 only add files, or touch files that `rebuild-nave` left alone, but for a few lines in `__main__.py`, `kit/samples.py` and the vocabulary, which the merge joins.
 
