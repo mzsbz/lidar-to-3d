@@ -27,11 +27,11 @@ Baseline: the branch starts at `2e44bc4`, with front and towers. There are no kn
 
 ## 2. Paving and its outlines (`modeller`, does not wait for the merge)
 
-- [ ] 2.1 Write tests, marked `blender`, for the paving, one for each scenario of `rebuild-kit`, in the new file `tests/test_rebuild_paving.py`, and add the material's name to the vocabulary.
+- [x] 2.1 Write tests, marked `blender`, for the paving, one for each scenario of `rebuild-kit`, in the new file `tests/test_rebuild_paving.py`, and add the material's name to the vocabulary.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_paving.py tests/test_vocabularies.py` fails.
-- [ ] 2.2 Make the paving in `rebuild/church/kit/ground.py`, with a sample that copies a flower shape and a piece of plain paving of the forecourt.
+- [x] 2.2 Make the paving in `rebuild/church/kit/ground.py`, with a sample that copies a flower shape and a piece of plain paving of the forecourt.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_paving.py tests/test_vocabularies.py` passes, `nix develop --command uv run python -m rebuild samples --twice` finds no difference, and the sample lies beside the scan in the report, at 300 pixels for each metre.
-- [ ] 2.3 Trace from above in `rebuild/church/outlines/ground.toml`: all seven flower shapes, each on its own, the borders, patches, earth, missing stones, dark joints, stains, the joints and cracks of paths and ramp. Commit and report.
+- [x] 2.3 Trace from above in `rebuild/church/outlines/ground.toml`: all seven flower shapes, each on its own, the borders, patches, earth, missing stones, dark joints, stains, the joints and cracks of paths and ramp. Commit and report.
   Verify: `nix develop --command uv run python -m rebuild outlines rebuild/church/outlines/ground.toml` draws them over the scan. The report counts them, says which are in doubt, and what was left out because a car, a shadow or leaves made it.
 
 ## 3. Merge, tools, the user's decision (`apply`)
