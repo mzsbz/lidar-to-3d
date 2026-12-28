@@ -57,6 +57,11 @@ _BACK = (
     (8.6, 2.25, 1.0, 0.3, -0.6, -1.6, -0.2, 0.2),
 )  # fmt: skip
 _TONES = {Side.LEFT: _LEFT, Side.RIGHT: _RIGHT, Side.BACK: _BACK}
+_CONCRETE = {
+    Side.LEFT: worn_plaster.kerb,
+    Side.RIGHT: worn_plaster.render,
+    Side.BACK: worn_plaster.dark_kerb,
+}
 
 
 def build(site: Site) -> None:
@@ -87,8 +92,7 @@ def _turned(shape: Shape, spot: Spot) -> Shape:
 
 def _paint(site: Site, thing: Any, side: Side) -> None:
     plaster.tint([thing], side, [plaster.Tint(*values) for values in _TONES[side]])
-    concrete = worn_plaster.render if side is Side.RIGHT else worn_plaster.kerb
-    thing.data.materials[0] = concrete()
+    thing.data.materials[0] = _CONCRETE[side]()
     if side is not Side.BACK:
         marks = [f"rear-wing-{side}-strip"]
         traced.put(site, [thing], marks, {122: [thing]}, plaster.crack(), _EDGE)

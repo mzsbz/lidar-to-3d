@@ -12,7 +12,7 @@ import numpy as np
 
 from rebuild.church.kit import Material
 from rebuild.church.kit.cuts import cut_out
-from rebuild.church.kit.dirt import Panels, along, by_height, on_a_pier, panels, shares
+from rebuild.church.kit.dirt import Panels, along, by_height, on_a_pier, on_top, panels, shares
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.kit.runs import Edge, block, bodies, pier, places, starts, turned
 from rebuild.church.kit.walls import coated
@@ -79,6 +79,7 @@ def _low(site: Site, side: Side, own: ModuleType, sign: int) -> None:
     thing = _low_wall(edge, [places(own.LOW_WALL, START, _LOW_WALL_END, also=_also(side))])
     points = shares(edge, dirt.LOW_WALL[side], _top(edge, dirt.LOW_WALL_TOP[side]))
     along(thing, points, 1, 125, dirt.LOW_WALL_ALONG[side])
+    on_top(thing, points, _is_top(edge), 1, 1250)
     _panels(thing, edge, dirt.PANELS[side])
     site.add(thing, f"Low wall of the rear wing, {side}", entry=125, seen="seen")
     flat = dirt.LOW_WALL_TOP[side][1]
@@ -113,6 +114,7 @@ def _low(site: Site, side: Side, own: ModuleType, sign: int) -> None:
     thing = _low_wall(edge, [at], "Cover")
     points = shares(edge, dirt.COVER[side], _top(edge, dirt.COVER_TOP[side]))
     along(thing, points, 0, 155)
+    on_top(thing, points, _is_top(edge), 0, 1550)
     _panels(thing, edge, dirt.COVERS[side], axis=0)
     site.add(thing, f"Cover of the low back wall, {side}", entry=155, seen="seen")
 
@@ -196,6 +198,7 @@ def _high(site: Site) -> None:
         levels = dirt.UPPER_LOW_WALL[side]
         points = shares(edge, levels, _top(edge, dirt.UPPER_LOW_WALL_TOP[side]))
         along(thing, points, 1, 146, dirt.UPPER_ALONG[side])
+        on_top(thing, points, _is_top(edge), 1, 1460)
         _panels(thing, edge, dirt.UPPER_PANELS[side])
         site.add(thing, f"Upper low wall of the rear wing, {side}", entry=146, seen=seen)
         flat = dirt.UPPER_LOW_WALL_TOP[side][1]
@@ -213,6 +216,11 @@ def _also(side: Side) -> list[float]:
 def _top(edge: Edge, flat: Sequence[float]) -> tuple[float, ...]:
     """What looks up has its own shares, and everything behind it is black."""
     return (*flat, *(dirt.INNER,) * (len(edge.top) - len(flat)))
+
+
+def _is_top(edge: Edge) -> list[bool]:
+    *_, top, foot, count = starts([edge])
+    return [top <= i < foot for i in range(count)]
 
 
 def _panels(thing: Any, edge: Edge, own: Panels, axis: int = 1) -> None:

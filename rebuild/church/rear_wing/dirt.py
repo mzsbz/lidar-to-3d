@@ -72,7 +72,10 @@ LOW_WALL_ALONG: dict[Side, Along] = {
     LEFT: ((32, 0.1), (34.2, 0.0), (35.0, -0.45), (38.4, -0.4), (39.6, 0.0), (48, 0.0)),
     RIGHT: ((32, 0.1), (38.5, 0.1), (40, -0.1), (43, 0.0), (45, 0.15), (48, 0.2)),
 }
-LOW_WALL_TOP = {LEFT: (0.24, 0.12, 0.3), RIGHT: (0.34, 0.22, 0.42)}
+# The tops are a calm grey. Against the rolls of the tiles beside them they have 0.6 to 0.85 times
+# as much light on the left, 0.45 to 1 on the right, and above 0.75 to 0.9 on the left. On the upper
+# right one the outer half is nearly black.
+LOW_WALL_TOP = {LEFT: (0.44, 0.42, 0.48), RIGHT: (0.46, 0.42, 0.5)}
 INNER = 0.85
 # What faces up between the roofs and the walls. The pipes on the tiles are the white beside it. The
 # left gutters lie in the shade of the low walls, so they got what was measured on the right.
@@ -217,7 +220,7 @@ UPPER_LOW_WALL: dict[Side, Levels] = {
     LEFT: ((-0.75, 1.0), (-0.16, 0.2), (-0.1, 0.36), (-0.03, 0.5), (0.0, 0.42)),
     RIGHT: ((-0.75, 1.0), (-0.16, 0.34), (-0.1, 0.52), (-0.03, 0.56), (0.0, 0.5)),
 }
-UPPER_LOW_WALL_TOP = {LEFT: (0.3, 0.14, 0.32), RIGHT: (0.4, 0.26, 0.45)}
+UPPER_LOW_WALL_TOP = {LEFT: (0.4, 0.39, 0.44), RIGHT: (0.72, 0.46, 0.44)}
 UPPER_GUTTER = 0.82
 UPPER_PIERS = {
     LEFT: ((0.06, 0.1), (0.04, 0.12), (0.04, 0.12)),
@@ -303,26 +306,27 @@ UPPER_BLOCK: Levels = ((-0.7, 0.7), (-0.62, 0.35), (-0.5, 0.14), (0.0, 0.16))
 UPPER_MORTAR = 0.7
 
 # Of a thousand tiles, how many are dark all over, at places of x and y, counted like those of the
-# nave. Up to y 36.5, where the nave takes the sun away, it is one of three.
+# nave, and without the soft spots. Up to y 36.5, where the nave takes the sun away, it is one of
+# three.
 DARK_TILES = {
     LEFT: Face(-9.0, 32.0, (2.25, 2), (
-        (10, 40, 120),
-        (10, 40, 120),
-        (5, 5, 50),
-        (5, 20, 100),
-        (10, 20, 80),
-        (120, 120, 20),
+        (5, 15, 50),
+        (5, 15, 50),
+        (5, 5, 20),
+        (5, 10, 40),
+        (5, 10, 30),
+        (60, 60, 20),
         (400, 300, 150),
         (330, 350, 350),
         (200, 420, 450),
     )),
     RIGHT: Face(4.5, 32.0, (2.25, 2), (
-        (100, 200, 40),
-        (100, 200, 20),
-        (100, 80, 5),
-        (100, 80, 5),
-        (100, 100, 10),
-        (100, 30, 80),
+        (40, 80, 20),
+        (40, 80, 10),
+        (40, 30, 5),
+        (40, 30, 5),
+        (40, 40, 10),
+        (60, 20, 60),
         (150, 300, 250),
         (150, 300, 300),
         (150, 300, 380),
@@ -332,17 +336,17 @@ UPPER_DARK_TILES = {
     LEFT: Face(-4.0, 32.0, (2, 2), (
         (20, 10, 10),
         (20, 10, 10),
-        (60, 5, 50),
-        (70, 5, 20),
-        (30, 5, 20),
-        (60, 10, 120),
-        (170, 80, 80),
+        (25, 5, 20),
+        (30, 5, 10),
+        (15, 5, 10),
+        (40, 10, 60),
+        (150, 80, 80),
         (300, 250, 250),
         (300, 330, 380),
     )),
     RIGHT: Face(0.0, 32.0, (2, 2), (
-        (30, 40, 80),
-        (30, 40, 60),
+        (15, 20, 35),
+        (15, 20, 25),
         (5, 5, 10),
         (5, 5, 20),
         (5, 10, 15),

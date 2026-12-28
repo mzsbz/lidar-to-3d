@@ -115,25 +115,26 @@ PANELS = {
 }  # fmt: skip
 
 # Of a thousand tiles, how many are dark all over, at places of x and y. Counted tile by tile in the
-# photos of the air: a tile is dark if its roll has less than 0.7 of the light of those around it.
-# Most lie behind the towers.
+# photos from the air: a tile is dark if its roll has less than 0.7 of the light of those around it.
+# Most lie behind the towers. Elsewhere one in three of those counted ends sharply with its tile,
+# and the others are the soft spots that every roof has.
 DARK_TILES = {
     Side.LEFT: Face(-10.6, 4.0, (3.5, 5), (
-        (15, 10, 30, 30),
-        (15, 15, 20, 40),
-        (20, 20, 30, 30),
-        (20, 20, 50, 60),
-        (20, 30, 40, 25),
-        (200, 100, 60, 20),
-        (200, 180, 40, 30),
+        (5, 5, 5, 5),
+        (5, 5, 5, 10),
+        (5, 5, 5, 5),
+        (5, 5, 10, 10),
+        (10, 10, 5, 5),
+        (260, 100, 20, 5),
+        (220, 380, 40, 5),
     )),
     Side.RIGHT: Face(0.0, 4.0, (3.5, 5), (
-        (20, 50, 60, 40),
-        (20, 40, 30, 50),
-        (10, 15, 20, 30),
-        (10, 15, 15, 10),
-        (40, 10, 50, 60),
-        (5, 10, 40, 190),
-        (10, 5, 120, 250),
+        (5, 10, 15, 10),
+        (5, 10, 10, 15),
+        (5, 5, 5, 10),
+        (5, 5, 5, 5),
+        (10, 5, 10, 10),
+        (5, 5, 30, 220),
+        (5, 5, 100, 320),
     )),
 }  # fmt: skip
