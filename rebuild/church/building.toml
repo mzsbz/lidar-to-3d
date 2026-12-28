@@ -501,6 +501,8 @@ size = [1600, 1200]
 # The pictures on which the look is judged, settled with the user in
 # docs/arcs/open/agent-rebuild/design-look.md. Three are framed so that the front is whole in them.
 # The last three show the left side and the back, so that every side is judged in this light.
+# `sun` is where the sun of the late afternoon stands as seen from the church, as x and y. Four have
+# one of their own, so that the side that they show is lit. The others have the approved one, 1, -0.42.
 [[film]]
 name = "main"
 position = [29.0, -31.0, 1.5]
@@ -542,6 +544,7 @@ position = [-34.0, -36.0, 32.0]
 target = [0.0, 17.0, 7.0]
 lens = 32
 size = [1920, 1080]
+sun = [-1.0, -0.42]
 
 [[film]]
 name = "left-side"
@@ -549,23 +552,26 @@ position = [-26.0, 34.0, 2.8]
 target = [-9.5, 13.0, 7.0]
 lens = 24
 size = [1920, 1080]
+sun = [-1.0, -0.42]
 
 [[film]]
 name = "back-right"
 position = [27.0, 66.0, 5.0]
-target = [2.0, 41.0, 7.0]
-lens = 28
+target = [3.0, 38.0, 8.6]
+lens = 32
 size = [1920, 1080]
+sun = [1.0, 0.35]
 
 [[film]]
 name = "back-left"
 position = [-27.0, 64.0, 5.0]
-target = [-3.0, 41.0, 7.0]
-lens = 28
+target = [-4.0, 38.0, 8.6]
+lens = 32
 size = [1920, 1080]
+sun = [-1.0, 0.35]
 
-# What the church stands on in these pictures, and only in them. It begins at the lower edge of entry
-# 234, and there is none while that is not built. `colour` is what the camera sees, and `bounce`
+# What the church stands on in these pictures, and only in them: a plane, as high as it goes below the
+# lower edge of entry 234, whose side reaches down to it. There is none while that is not built. `colour` is what the camera sees, and `bounce`
 # the paving, as which the floor throws light back at the church. It fades into the horizon between
 # these distances from the middle of the ground, in metres.
 [floor]

@@ -4,6 +4,7 @@ The scan can be drawn from the same cameras, to lay it beside them.
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from lidar_to_3d import InputError, LidarTo3dError
@@ -14,6 +15,7 @@ from rebuild.views import Camera
 
 LIGHTS = (Light.AFTERNOON, Light.OVERCAST)
 WARMEST, COOLEST = 2000, 10_000  # kelvin of a sun that looks like one
+LARGER = 2  # how many times as wide and as high a large picture is
 
 
 def shots(
@@ -55,6 +57,18 @@ def shots_of_scan(building: Building, out: Path, only: Sequence[str] = ()) -> li
     return [
         Shot(camera, Light.NONE, _path(out, camera, "scan")) for camera in _cameras(building, only)
     ]
+
+
+def large(shots: Sequence[Shot]) -> list[Shot]:
+    """The same in large. They show the same, and their names say that they are large."""
+    result = []
+    for shot in shots:
+        assert isinstance(shot.camera, Camera)
+        width, height = shot.camera.size
+        camera = replace(shot.camera, size=(LARGER * width, LARGER * height))
+        path = shot.path.with_stem(f"{shot.path.stem}-large")
+        result.append(replace(shot, camera=camera, path=path))
+    return result
 
 
 def _path(out: Path, camera: Camera, kind: str) -> Path:

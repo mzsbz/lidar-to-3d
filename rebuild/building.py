@@ -81,7 +81,7 @@ class Room:
 
 @dataclass(frozen=True)
 class Floor:
-    """What the film pictures stand on. It begins at the lower edge of the side of the ground."""
+    """What the film pictures stand on: a plane below the lower edge of the side of the ground."""
 
     entry: int  # that side, on the parts list
     colour: tuple[int, int, int]  # as the camera sees it, of 255
@@ -165,7 +165,7 @@ class Building:
             cameras=[
                 _view(row) if row.has("side") else _camera(row) for row in table.tables("camera")
             ],
-            film=[_camera(row) for row in table.tables("film")],
+            film=[_camera(row, may_have_sun=True) for row in table.tables("film")],
             rooms=[_room(row) for row in table.tables("room")],
             floor=_floor(table.table("floor")) if table.has("floor") else None,
         )
@@ -233,8 +233,8 @@ def _section(table: Table) -> Section:
     return result
 
 
-def _camera(table: Table) -> Camera:
-    """One that stands somewhere and looks at something."""
+def _camera(table: Table, may_have_sun: bool = False) -> Camera:
+    """One that stands somewhere and looks at something. One for the film can have a sun."""
     name = _name(table)
     x, y, z = table.numbers("position", 3)
     to_x, to_y, to_z = table.numbers("target", 3)
@@ -243,9 +243,23 @@ def _camera(table: Table) -> Camera:
     width, height = (int(value) for value in table.numbers("size", 2))
     if min(width, height) < 1:
         raise table.refuse("'size' has to be a width and a height in pixels")
-    result = Camera(name, (x, y, z), (to_x, to_y, to_z), table.above_zero("lens"), (width, height))
+    result = Camera(
+        name,
+        (x, y, z),
+        (to_x, to_y, to_z),
+        table.above_zero("lens"),
+        (width, height),
+        _sun(table) if may_have_sun and table.has("sun") else None,
+    )
     table.end()
     return result
+
+
+def _sun(table: Table) -> tuple[float, float]:
+    x, y = table.numbers("sun", 2)
+    if x == y == 0:
+        raise table.refuse("'sun' has to say as x and y on which side it stands, and it is 0, 0")
+    return x, y
 
 
 def _room(table: Table) -> Room:

@@ -12,11 +12,11 @@ Baseline: the branch starts at `580fef1` with the finished church, and there are
 
 ## 1. Sun, floor, cameras, large pictures (`modeller`, about 1 hour)
 
-- [ ] 1.1 Write the tests in `tests/test_rebuild_film.py`: the mirrored picture of a camera with its own sun, marked `blender`; a sun of 0, 0 is refused; the size and the name of a large picture. Replace `test_the_floor_begins_at_the_lower_edge_and_levels_out` by one for the plane and the strip on the uneven ground, and correct the cameras in `test_the_nine_cameras_of_the_church`.
+- [x] 1.1 Write the tests in `tests/test_rebuild_film.py`: the mirrored picture of a camera with its own sun, marked `blender`; a sun of 0, 0 is refused; the size and the name of a large picture. Replace `test_the_floor_begins_at_the_lower_edge_and_levels_out` by one for the plane and the strip on the uneven ground, and correct the cameras in `test_the_nine_cameras_of_the_church`.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py -k "sun or floor or large or nine"` fails in these, and in no other test.
-- [ ] 1.2 Build them (design 1, 2, 3 and 5): `sun` for a film camera, the plane with its strip in place of the floor that levels out, `film --large`, and the values of the four cameras in `building.toml`. Take out what the old floor needed and nothing uses any more. Correct the comments that say how the floor runs and where the sun stands.
+- [x] 1.2 Build them (design 1, 2, 3 and 5): `sun` for a film camera, the plane with its strip in place of the floor that levels out, `film --large`, and the values of the four cameras in `building.toml`. Take out what the old floor needed and nothing uses any more. Correct the comments that say how the floor runs and where the sun stands.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_film.py tests/test_rebuild_drawings.py` passes, and `nix develop --command pyright` and `nix develop --command ruff check src rebuild tests` are clean.
-- [ ] 1.3 Describe `sun`, `--large` with its measured times, and the new floor in `rebuild/README.md`. Commit.
+- [x] 1.3 Describe `sun`, `--large` with its measured times, and the new floor in `rebuild/README.md`. Commit.
   Verify: `grep -n "large\|sun = \|plane" rebuild/README.md` finds all three, and `git status --short` is empty.
 
 ## 2. Colours and the last pictures (`modeller`, about 1 hour)
