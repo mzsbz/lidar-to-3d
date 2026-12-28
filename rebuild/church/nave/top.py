@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from rebuild.church.kit import Material
-from rebuild.church.kit.dirt import along, by_height, panels, shares
+from rebuild.church.kit.dirt import along, by_height, on_a_pier, panels, shares
 from rebuild.church.kit.gutters import gutter
 from rebuild.church.kit.objects import joined, made
 from rebuild.church.kit.runs import Edge, block, bodies, pier, pier_behind, places, starts
@@ -93,8 +93,8 @@ def _low_wall(site: Site, side: Side, own: ModuleType) -> tuple[Any, list[Any]]:
     inner = (dirt.INNER,) * (len(own.LOW_WALL_TOP) - len(flat))
     points = shares(edge, dirt.LOW_WALL[side], (*flat, *inner))
     along(wall, points, 1, 105, dirt.ALONG[side])
-    lips = own.LOW_WALL.corners([corner.co.y for corner in wall.data.vertices])[:, -1, 1]
-    panels(wall, lips, dirt.PANELS[side], [i <= second or i >= foot for i in range(count)])
+    is_panel = [i <= second or i >= foot for i in range(count)]
+    panels(wall, own.LOW_WALL, dirt.PANELS[side], is_panel)
     site.add(wall, f"Low wall of the nave, {side}", entry=105, seen="seen")
 
     piers = []
@@ -102,7 +102,7 @@ def _low_wall(site: Site, side: Side, own: ModuleType) -> tuple[Any, list[Any]]:
         thing = coated(
             pier("Pier", edge, start, end, proud, _PIER_DEEP), 4, (_WHITE, 0), above=_CEMENT
         )
-        _dirt_on_a_pier(thing, side, i - 1)
+        on_a_pier(thing, dirt.PIERS[side][i - 1], dirt.LOW_WALL[side], flat[1])
         site.add(thing, f"Pier of the nave, {side} {i}", entry=106, seen="seen")
         piers.append(thing)
     outer = {start: thing for (start, *_), thing in zip(own.PIERS, piers, strict=True)}
@@ -112,15 +112,6 @@ def _low_wall(site: Site, side: Side, own: ModuleType) -> tuple[Any, list[Any]]:
         name = f"Pier of the nave, {side} {i}, inner side"
         site.add(thing, name, parent=outer[start], seen="seen")
     return wall, piers
-
-
-def _dirt_on_a_pier(thing: Any, side: Side, index: int) -> None:
-    """They are counted from the front. Their ends lie deep in the wall, so that the joints beside
-    them are dark."""
-    upper, foot = dirt.PIERS[side][index]
-    lip = [level for level in dirt.LOW_WALL[side] if level[0] > -0.15]
-    levels = (-0.9, min(1.0, foot + 0.1)), (-0.75, foot), (-0.3, upper), (-0.17, upper), *lip
-    by_height(thing, levels, np.array([2.4, 0.7, 0.7, 2.4]), dirt.LOW_WALL_TOP[side][1])
 
 
 def _around(side: Side, run: object, back: object) -> tuple:

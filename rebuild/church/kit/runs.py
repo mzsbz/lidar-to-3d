@@ -156,7 +156,7 @@ def bodies(name: str, edges: Sequence[Edge], at: Sequence[Sequence[float]]) -> l
     """
     if len({(len(e.run.pieces), len(e.top), len(e.foot)) for e in edges}) > 1:
         raise LidarTo3dError(f"the sides of the shape '{name}' do not have as many corners")
-    shares = [_together(each) for each in zip(*(e.run.shares for e in edges), strict=True)]
+    shares = shares_of(edges)
     mitres = []
     for (a, before), (b, after) in pairwise(zip(edges, at, strict=True)):
         first, second = a.sections(before[-1:], shares)[0], b.sections(after[:1], shares)[0]
@@ -212,7 +212,7 @@ def turned(
 def starts(edges: Sequence[Edge]) -> list[int]:
     """Which point of the outline of such bodies each corner is, then the first one of their top and
     of their foot, and how many points there are."""
-    lengths = [len(_together(each)) for each in zip(*(e.run.shares for e in edges), strict=True)]
+    lengths = [len(each) for each in shares_of(edges)]
     corners = np.cumsum([0, *lengths]).tolist()
     top = corners[-1] + 1
     foot = top + len(edges[0].top)
@@ -291,6 +291,11 @@ def block(
                 corners = [(before, front), (x, front), (x, y), (x1, y), (x1, back), (before, back)]
         rings.append(np.array([(*corner, up) for corner in corners]))
     return lofted(name, rings)
+
+
+def shares_of(edges: Sequence[Edge]) -> list[np.ndarray]:
+    """Where the outlines of such bodies have their points, for each piece of their runs."""
+    return [_together(each) for each in zip(*(e.run.shares for e in edges), strict=True)]
 
 
 def _together(shares: Sequence[np.ndarray]) -> np.ndarray:

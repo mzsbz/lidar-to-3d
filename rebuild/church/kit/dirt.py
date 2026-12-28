@@ -13,7 +13,7 @@ import numpy as np
 
 from rebuild.church.kit import Material, materials, plaster, stone, worn_plaster
 from rebuild.church.kit.plaster import Paint
-from rebuild.church.kit.runs import Edge
+from rebuild.church.kit.runs import Edge, Run, shares_of
 from rebuild.church.kit.walls import grown
 from rebuild.for_blender import attributes
 
@@ -43,21 +43,29 @@ class Panels:
 
 
 def shares(
-    edge: Edge, levels: Levels, top: Sequence[float], groove: float = _GROOVE
+    edge: Edge,
+    levels: Levels,
+    top: Sequence[float],
+    groove: float = _GROOVE,
+    beside: Sequence[Edge] = (),
 ) -> list[float]:
     """How much dirt lies at each point of the outline of an edge.
+
+    `beside` are the other edges that went into the same bodies. All of them have equally many
+    points.
 
     `top` is for the points behind its lip, as far as it goes. The hidden ones after them have the
     share of their height. `groove` is how much more there is in every groove.
     """
-    section = edge.sections([edge.run.rows[len(edge.run.rows) // 2][0]], edge.run.shares)[0]
+    middle = edge.run.rows[len(edge.run.rows) // 2][0]
+    section = edge.sections([middle], shares_of([edge, *beside]))[0]
     count = len(section) - len(edge.top) - len(edge.foot)
     usual = np.interp(section[:, 1] - section[count - 1, 1], *np.array(levels).T)
     way = np.diff(section[:count], axis=0)
     turns = way[:-1, 0] * way[1:, 1] - way[:-1, 1] * way[1:, 0]
     # Where the outline goes up and then out there is a groove below what stands out.
     is_groove = np.zeros(len(section), bool)
-    is_groove[1 : count - 1] = turns < 0
+    is_groove[1 : count - 1] = turns < -1e-9  # square metres, so that a straight piece has none
     result = np.minimum(usual + groove * is_groove, 1)
     result[count : count + len(top)] = top
     return result.tolist()
@@ -71,20 +79,21 @@ def along(
     show(thing)
 
 
-def panels(thing: Any, lips: np.ndarray, own: Panels, is_panel: Sequence[bool]) -> None:
-    """The growth and the red on the panels of a low wall on a long side, which already has its
-    other dirt.
+def panels(thing: Any, run: Run, own: Panels, is_panel: Sequence[bool], axis: int = 1) -> None:
+    """The growth and the red on the panels of a low wall, which already has its other dirt.
 
-    `lips` is how high the lip of the wall is at each of its corners, and `is_panel` says which
-    points of its outline belong to the panels.
+    `run` is what the wall was made from, and goes along x or y by its `axis`. `is_panel` says
+    which points of its outline belong to the panels.
     """
     places = np.array([corner.co[:] for corner in thing.data.vertices])
     there = np.tile(is_panel, len(places) // len(is_panel))
-    above, below, red, red_below = _at(places[:, 1], own.rows)
+    along = places[:, axis]
+    above, below, red, red_below = _at(along, own.rows)
     growth = thing.data.attributes[stone.GROWTH]
     found = np.where(there, above, attributes.read(growth)[:, 0])
     growth.data.foreach_set("value", found.astype(np.float32))
     start, end = own.climbs
+    lips = run.corners(along.tolist())[:, -1, 1]
     climbed = (places[:, 2] - lips - start) / (end - start)
     for name, values in (
         (worn_plaster.RED_LEFT, red),
@@ -103,6 +112,17 @@ def by_height(thing: Any, levels: Levels, more: np.ndarray, top: float) -> None:
     found[-len(more) :] = top
     attributes.write(thing.data, stone.GROWTH, "FLOAT", "POINT", found)
     show(thing)
+
+
+def on_a_pier(
+    thing: Any, own: tuple[float, float], moulding: Levels, top: float, foot: float = -0.75
+) -> None:
+    """The dirt on a pier of a low wall: `own` is how much there is below its moulding and at its
+    foot. Its ends lie deep in the wall, so that the joints beside it are dark."""
+    upper, below = own
+    lip = [level for level in moulding if level[0] > -0.15]
+    levels = (foot - 0.15, min(1.0, below + 0.1)), (foot, below), (-0.3, upper), (-0.17, upper)
+    by_height(thing, (*levels, *lip), np.array([2.4, 0.7, 0.7, 2.4]), top)
 
 
 def show(thing: Any, paints: Mapping[Material, Paint] = _WHITE) -> None:

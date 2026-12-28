@@ -11,7 +11,8 @@ It is made like the other ones in plaster.py, with what their walls do not have:
   its thin cement is rust. `chip` says where small flakes came off as well.
 - `bare`, mortar without paint.
 - `rained`, the red of the back wall. Black growth ran down over it from the cover: that is what a
-  stain below tone 0.7 is on it, 0 the darkest. From there on it is lime, as on the other walls.
+  stain below tone 0.7 is on it. From there on it is lime, as on the other walls. A stain of tone 0
+  is a band of tar, which hides the paint.
 - `splashed`, the red of the rear wing's low walls: the dirt of the back wall lies along its foot,
   and the stripes and the lime of the long walls on it. `rolled` is the same, with straight pieces
   that were painted over in cream and white. `shaded` is for the back wall between them, whose dark
@@ -56,6 +57,9 @@ _CLIMB = 35  # degrees, of its ledges
 # much green and 1.7 times as much blue as the darkest tenth of them, at x -8.5, -7.6, 2 and 5.9.
 _GROWTH = srgb(66, 60, 68), srgb(82, 74, 80)
 _SPLASHED = srgb(66, 55, 52)  # browner, at x 10.2 and -10.6, z 1.6
+# The black band at the feet of the wing's upper walls. It has 0.05 of the light of the white frames
+# in it on the right, in the haze of the photo from the air, and 0.015 on the left.
+_TAR = srgb(36, 34, 38), srgb(54, 50, 53)
 # The word on the back wall. In its strokes 0.54, 0.53 and 0.69 of the light beside them are left.
 _SPRAYED = srgb(50, 25, 31)
 # Rust ran from three bars of the first balcony on the right of the nave. The darkest quarter of its
@@ -417,10 +421,12 @@ class _Rained(_Flaked):
         It lies in clouds.
         """
         n, splashed = self.n, self.smeared
+        tar = n.step(n.attribute(f"{Mark.STAIN}_tone"), 0.015, 0.005)
+        cloudy = n.step(n.add(splashed, tar), 0, 1)
         long = self.blend(
-            splashed, self.clouds(1, 95, 5, 0.6, (9, 9, 0.9)), self.clouds(5, 97, 5, 0.6, warp=0.3)
+            cloudy, self.clouds(1, 95, 5, 0.6, (9, 9, 0.9)), self.clouds(5, 97, 5, 0.6, warp=0.3)
         )
-        fine = self.blend(splashed, self.clouds(1, 96, 5, 0.62, (33, 33, 2.6)), self.mottle)
+        fine = self.blend(cloudy, self.clouds(1, 96, 5, 0.62, (33, 33, 2.6)), self.mottle)
         soft = self.between(n.attribute(f"{Mark.STAIN}_edge"), 0.006, self.soft_dirt)
         torn = self.total(
             self.depth(Mark.STAIN),
@@ -435,6 +441,8 @@ class _Rained(_Flaked):
         much = self.times(much, n.step(run, -2.0, 1.2, self.least, 1.05))
         dark = n.mix(n.step(self.mottle, -1.8, 1.8), *_GROWTH)
         dark = n.mix(splashed, dark, _SPLASHED)
+        much = self.blend(tar, much, 0.97)
+        dark = n.mix(tar, dark, n.mix(n.step(self.mottle, -0.5, 2.2), *_TAR))
         return n.mix(self.times(share, much), colour, dark)
 
 

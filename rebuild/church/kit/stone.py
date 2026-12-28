@@ -250,13 +250,14 @@ def tile() -> Any:
     fired = s.total(tone, s.times(patch, 0.35), s.times(mottle, 0.2))
     colour = n.mix(n.step(fired, -2.2, 2.2), srgb(200, 146, 119), srgb(220, 174, 150))
     colour = n.mix(n.step(tone, 1.05, 1.6), colour, srgb(238, 210, 194))
+    colour = n.mix(n.step(tone, -1.05, -2.1), colour, srgb(130, 99, 90))
     colour = n.mix(n.step(tone, 1.75, 1.95), colour, srgb(205, 215, 218))
     # In the scan's shade, where nothing but the depth of the hollows darkens them too, they have
     # about 0.6 of the light of the rolls.
     dirt = n.multiply(low, s.total(1.0, s.times(mottle, 0.2), s.times(patch, 0.12)))
     colour = s.veil(colour, srgb(118, 62, 45), dirt, 0.15, 1.35, 0.85)
     # It has ragged edges: only where there is much of it, the clouds do not thin it out.
-    black = n.multiply(growth, s.total(1.0, s.times(mottle, 0.22), s.times(patch, 0.1)))
+    black = n.multiply(growth, s.total(1.0, s.times(mottle, 0.13), s.times(patch, 0.1)))
     colour = s.veil(colour, srgb(66, 56, 52), black, 0.05, 1.0, 0.85)
     colour = s.shaken(colour, s.times(mottle, 0.02), s.times(grain, 0.025))
     height = s.total(s.times(mottle, 0.0002), s.times(grain, 0.00004))

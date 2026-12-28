@@ -14,7 +14,7 @@ from rebuild.church.kit import Material, stone
 from rebuild.church.kit.faces import Face
 from rebuild.church.kit.objects import made
 from rebuild.church.kit.roofs import LONG, WIDE, Courses, Single, tiled_roof
-from rebuild.church.nave import roof_heights
+from rebuild.church.nave import dirt, roof_heights
 from rebuild.church.volumes import NAVE_RIDGE, NAVE_RIDGE_AT
 from rebuild.for_blender import attributes
 from rebuild.for_blender.site import Site
@@ -136,7 +136,8 @@ def build(site: Site) -> Any:
         if (light := chance.uniform(-0.6, 0.1)) < -0.1
     ]
     singles = [*_SINGLES, *eaves]
-    roof = tiled_roof(slopes, line, 108, sagging, singles, _PANES, courses)
+    dark = [dirt.DARK_TILES[side] for side in _SIDES]
+    roof = tiled_roof(slopes, line, 108, sagging, singles, _PANES, courses, dark)
 
     first, *others = roof.slopes
     site.add(first, "Roof of the nave, left", entry=108, seen="seen")

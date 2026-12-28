@@ -849,6 +849,48 @@ bpy.ops.wm.save_as_mainfile(filepath=f"{path}/roof.blend")
     assert np.array(tiles)[1, 1] > np.delete(np.array(tiles).ravel(), 4).max() + 3
 
 
+def test_dark_tiles(kit: Kit, tmp_path: Path) -> None:
+    seen = kit(
+        SAGGING
+        + """
+from rebuild.church.kit import stone
+from rebuild.for_blender import attributes
+
+shares = Face(0.0, 0.0, (4.0, 6.0), ((1000, 1000), (0, 0)))  # none at y 0, all at y 6
+mesh = builders.tiled_roof([slope], heights=[table()], dark=[shares]).slopes[0].data
+tone = attributes.read(mesh.attributes[stone.TONE]).ravel()
+result["faces"] = [
+    [*face.center[:2], float(tone[face.index])] for face in mesh.polygons if face.normal[2] > 0.6
+]
+bpy.ops.wm.save_as_mainfile(filepath=f"{path}/roof.blend")
+"""
+    )
+
+    x, y, tone = np.array(seen["faces"]).T
+    course = np.clip(((4 - x) * 3).astype(int), 0, 11)
+    column, across = np.divmod(y / 0.2, 1)
+    is_roll = (across > 0.25) & (across < 0.5)
+    tiles = [
+        [set(tone[is_roll & (course == i) & (column == j)].tolist()) for j in range(30)]
+        for i in range(12)
+    ]
+    # Each tile has one tone, and a dark one is darker than any other can be.
+    assert all(len(of_tile) == 1 for row in tiles for of_tile in row)
+    is_dark = np.array([[min(of_tile) < -1 for of_tile in row] for row in tiles])
+    assert tone.min() < -1.2
+    assert is_dark[:, :4].mean() < 0.2
+    assert 0.35 < is_dark[:, 10:20].mean() < 0.65
+    assert is_dark[:, -4:].mean() > 0.8
+
+    view = View("roof", Side.TOP, Box.of([0.5, 0, 9, 3.5, 6, 13]), 100)
+    shown = tmp_path / "roof.png"
+    drawings.render(tmp_path / "roof.blend", [Shot(view, Light.OVERCAST, shown)])
+    with Image.open(shown) as picture:
+        grey = np.asarray(picture.convert("L"), float)
+    back, front = grey[10:70].mean(), grey[-70:-10].mean()  # from above y runs up in the picture
+    assert back < 0.9 * front
+
+
 def test_a_light_tile_beside_the_roof(kit: Kit) -> None:
     seen = kit(
         SAGGING
@@ -926,6 +968,23 @@ result["means"] = [mean_of(pane)[0][:, 0].tolist() for pane in roof.panes]
         (upper, lower) = next((a, b) for b, a in pairwise(ends) if a < 2.5 <= b)
         assert [box[0], box[3]] == pytest.approx([upper, lower], abs=0.025)
         assert [min(mean_x), max(mean_x)] == pytest.approx([upper, lower], abs=0.01)
+
+
+def test_a_short_last_course(kit: Kit) -> None:
+    seen = kit(
+        """
+from rebuild.church.kit.roofs import Courses
+
+result["ends"] = [
+    Courses(0.4, ((0, 0.5),), **own).ends(np.array([0.0, 6.0]), 2.2).tolist()
+    for own in ({}, {"least": 0.2})
+]
+"""
+    )
+
+    usual, longer = seen["ends"]
+    assert usual == [pytest.approx([up, up]) for up in (0, 0.5, 0.9, 1.3, 1.7, 2.1, 2.2)]
+    assert longer == [pytest.approx([up, up]) for up in (0, 0.5, 0.9, 1.3, 1.7, 2.2)]
 
 
 @pytest.mark.parametrize("second", [0.0, 5.0])

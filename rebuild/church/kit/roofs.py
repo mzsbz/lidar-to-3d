@@ -5,7 +5,12 @@ the tiles lie in straight lines, about 37 cm apart. In the mean of many of them,
 1 cm less than the roof. So each lies 1 cm over the one below it, and the ends can be measured: they
 are 33 cm apart on the nave, as its `courses` say. The ridge is 24 cm wide, its tiles are 36.5 cm
 long, and light mortar lies between them. The rolls are very even in tone. The hollows differ much
-more: one of twelve is dark with growth, and most of those of the lowest course are.
+more: some are dark with growth, and most of those of the lowest course are.
+
+Besides, a few tiles are dark all over, roll and hollow. They have 0.4 to 0.7 of the light of the
+others and are a little greyer, without spots, and end sharply where the next one begins. They lie
+alone or two or three together. On most of the nave it is one of 30, but one of five behind the
+towers and one of three in the shade of the nave, so a slope can say how many are where.
 
 Partly seen: the wave of a tile. The points on the roof are 2 to 4 cm apart and show no wave at all.
 But the sun stood across it, and its light and shade are in the colours, on each slope another one.
@@ -18,6 +23,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from math import radians
+from statistics import NormalDist
 from typing import Any
 
 import bmesh  # pyright: ignore[reportMissingImports]
@@ -52,10 +58,13 @@ _UNLIKE = 0.28  # and how much that differs from one hollow to the next
 # Up one tile, from 0 to 1, and how much more dirt lies there: most below the end of the next one.
 _ALONG = np.array([0, 1])
 _SHADE = np.array([0, 0.15])
-# Black growth in the hollow of one tile of eleven, and less of it in twice as many others.
-_GROWS = 0.7, 1.35  # above the first there is some, up to the second more and more
-_DOWNHILL = 0.45  # how much of it goes on to the tile below
+# Growth in the hollow of one tile of six, but in few of them much.
+_GROWS = 0.95, 2.6  # above the first there is some, up to the second more and more
+_DOWNHILL = 0.2  # how much of it goes on to the tile below
 _EAVES = np.array([1.6, 0.4])  # more of it on the lowest courses, where the rain is slow
+_DARK = 0.03  # the share of the tiles that are dark all over
+_DARKER = -1.7, -1.15  # their tones, from the darkest one
+_ALIKE = 0.45  # how much of each neighbour's chance to be dark is in that of a tile
 _CLIMBS = np.array([1, 0.8, 0.4, 0.1])  # from the hollow up the roll on each side of it
 _WANDER, _EVERY = 0.008, 2.5  # how far the columns leave their line, and on what length
 _SHORTEST = 0.02  # what has to be left of a course that was cut
@@ -101,16 +110,18 @@ class Courses:
 
     `long` is how far it is up the slope from one course to the next. `second` says how far up the
     slope the second course begins, at places along the eaves, from their left end. The first course
-    and the last one take what is left.
+    and the last one take what is left. If that is less than `least` at the top, the tiles before
+    it go on to the end.
     """
 
     long: float
     second: Sequence[tuple[float, float]]
+    least: float = _SHORTEST
 
     def ends(self, along: np.ndarray, height: float) -> np.ndarray:
         """How far up the slope each course begins at these places, and last where the top is."""
         second = np.interp(along, *np.array(self.second, float).T)
-        count = int((height - _SHORTEST - second.max()) / self.long) + 1
+        count = int((height - self.least - second.max()) / self.long) + 1
         if second.min() < _SHORTEST or count < 1:
             raise RefusedError(
                 f"the second course of a tiled roof begins {second.min():.2f} to {second.max():.2f}"
@@ -130,6 +141,7 @@ def tiled_roof(
     singles: Sequence[Single] = (),
     panes: Sequence[Place] = (),
     courses: Sequence[Courses | None] | None = None,
+    dark: Sequence[Face | None] | None = None,
 ) -> Roof:
     """Slopes of tiles, and a ridge along a line.
 
@@ -147,12 +159,15 @@ def tiled_roof(
 
     `courses` say for each slope where its tiles end, or None. Then they are equally long from the
     eaves to the top.
+
+    `dark` say for each slope how many of its tiles are dark all over, or None for as many as usual.
+    It is a `Face` like the heights: of a thousand tiles at places of x and y.
     """
-    uneven = [None] * len(slopes) if heights is None else heights
-    ends = [None] * len(slopes) if courses is None else courses
+    nothing = [None] * len(slopes)
+    of_each = zip(slopes, heights or nothing, courses or nothing, dark or nothing, strict=True)
     laid = [
-        _slope(corners, seed + i, face, own)
-        for i, (corners, face, own) in enumerate(zip(slopes, uneven, ends, strict=True))
+        _slope(corners, seed + i, face, ends, shares)
+        for i, (corners, face, ends, shares) in enumerate(of_each)
     ]
     for single in singles:
         if not any([slope.has(single) for slope in laid]):
@@ -317,7 +332,11 @@ class _Slope:
 
 
 def _slope(
-    corners: Sequence[Place], seed: int, face: Face | None, courses: Courses | None
+    corners: Sequence[Place],
+    seed: int,
+    face: Face | None,
+    courses: Courses | None,
+    dark: Face | None,
 ) -> _Slope:
     outline = np.array(corners, float)
     along = outline[1] - outline[0]
@@ -345,8 +364,15 @@ def _slope(
         ends = np.linspace(0, height, round(height / LONG) + 1)[:, None].repeat(len(along), axis=1)
     else:
         ends = courses.ends(along, height)
-    shape, low, growth, tone, owner = _tiles(width, height, ends, seed)
     start = np.array([left, foot, 0]) @ axes + outline[0]
+    shares = np.full((len(ends) - 1, len(along) - 1), _DARK)
+    if dark is not None:
+        # At the middle of each tile, as seen from above.
+        up = (ends[:-1, :-1] + ends[1:, 1:]) / 2
+        across = np.broadcast_to((along[:-1] + along[1:]) / 2, up.shape)
+        middles = np.stack([across, up], axis=-1) @ axes[:2] + start
+        shares = dark.at(middles[..., 0], middles[..., 1])
+    shape, low, growth, tone, owner = _tiles(width, height, ends, shares, seed)
     return _Slope(
         Shape("Tiles", shape.vertices @ axes + start, shape.faces),
         low,
@@ -377,7 +403,7 @@ def _check_cover(face: Face, outline: np.ndarray) -> None:
 
 
 def _tiles(
-    width: float, height: float, ends: np.ndarray, seed: int
+    width: float, height: float, ends: np.ndarray, shares: np.ndarray, seed: int
 ) -> tuple[Shape, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Lying flat, with `low` and `growth` for each corner, `tone` and the tile for each face.
 
@@ -425,6 +451,7 @@ def _tiles(
     faces += [left.tolist(), right[::-1].tolist()]
 
     baked = np.clip(chance.normal(0, 0.55, (courses, columns)), -1, 1)
+    baked = _darkened(baked, shares, seed)
     # The end of a tile that lies on the course below belongs to the tile above.
     owner = np.full((len(faces), 2), -1)
     rows_of = np.minimum((np.arange(count - 1) + 1) // len(_ALONG), courses - 1)
@@ -458,6 +485,18 @@ def _wandering(
     below = np.minimum(at.astype(int), high - 1)
     share = (0.5 - 0.5 * np.cos(np.pi * (at - below)))[:, None]
     return of_knots[below] * (1 - share) + of_knots[below + 1] * share
+
+
+def _darkened(baked: np.ndarray, shares: np.ndarray, seed: int) -> np.ndarray:
+    """The tones of all tiles, with some of them dark: as many as `shares` say at each place."""
+    chance = np.random.default_rng([seed, 2])
+    # A tile has something of the chance of two of its neighbours, so the dark ones lie in groups.
+    courses, columns = shares.shape
+    loose = chance.normal(0, 1, (courses + 1, columns + 1))
+    own = loose[:-1, :-1] + _ALIKE * (loose[1:, :-1] + loose[:-1, 1:])
+    own /= np.sqrt(1 + 2 * _ALIKE**2)
+    least = np.vectorize(NormalDist().inv_cdf)(1 - np.clip(shares, 1e-6, 1 - 1e-6))
+    return np.where(own > least, chance.uniform(*_DARKER, shares.shape), baked)
 
 
 def _growth(chance: np.random.Generator, courses: int, columns: int) -> np.ndarray:

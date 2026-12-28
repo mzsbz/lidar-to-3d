@@ -8,6 +8,8 @@ Where each colour comes from:
   the white ring around them
 - old rust: the clamps of the rear wing's drain pipes. Beside the white pipes they have a fifth of
   the light in the red, and an eighth in the green and in the blue
+- black: a coil of cable on the back gable, which has about a tenth of the light of the red wall
+  behind it
 - bronze: the front bell of the left tower. It hangs in the shade, so all that is sure is that it is
   dark and brown.
 
@@ -78,6 +80,21 @@ def rust() -> Any:
     colour = s.shaken(colour, s.times(mottle, 0.06), s.times(grain, 0.05))
     height = s.total(s.times(mottle, 0.0001), s.times(grain, 0.00003))
     n.finish(colour, 0.92, n.bump(height, 1.0), Specular_IOR_Level=0.2)
+    return result
+
+
+def black() -> Any:
+    """The rubber around a cable, and dark glazed clay: black, hardly shining, a little dusty."""
+    name = "Black rubber"
+    result = bpy.data.materials.get(name)
+    if result is not None:
+        return result
+    result = bpy.data.materials.new(name)
+    s = Patterns(result)
+    n = s.n
+    patch = s.clouds(14, 341, 5, 0.6)
+    colour = n.mix(n.step(patch, -2.0, 2.0), srgb(44, 43, 45), srgb(62, 60, 60))
+    n.finish(colour, 0.55, Specular_IOR_Level=0.4)
     return result
 
 

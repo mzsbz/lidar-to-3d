@@ -125,6 +125,15 @@ for name, y, below in (("even", 0, None), ("climbing", 3, 0.8)):
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
 """
 
+TAR = """
+thing = wall("wall", 0, worn_plaster.rained())
+marks.put([thing], Wall("wall", Side.RIGHT, tuple(
+    square(i + 1, Mark.STAIN, y, 0.7, 0.6, tone=tone, edge=0.4)
+    for i, (y, tone) in enumerate(((0.2, 0.0), (1.2, 0.3)))
+)))
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/walls.blend")
+"""
+
 
 def in_blender(folder: Path, script: str) -> None:
     path = folder / "script.py"
@@ -261,3 +270,16 @@ def test_dirt_climbs_up_a_panel_to_an_uneven_edge(tmp_path: Path) -> None:
     dark = climbing[55:105] < 0.75 * np.median(even)
     height = dark.mean(axis=0) * 50  # centimetres
     assert 3 < height.std() < 14
+
+
+def test_tar_hides_the_paint_that_growth_lets_through(tmp_path: Path) -> None:
+    in_blender(tmp_path, TAR)
+    paint = np.median(seen(tmp_path, "paint", [0.5, 0.2, 1.5, 1.5, 1.8, 1.9], 100).mean(axis=2))
+    tar, growth = (
+        seen(tmp_path, name, [0.5, y, 0.85, 1.5, y + 0.3, 1.15], 200).mean(axis=2)
+        for name, y in (("tar", 0.35), ("growth", 1.35))
+    )
+
+    assert np.percentile(tar, 99) < 0.5 * paint
+    assert np.percentile(growth, 99) > 0.6 * paint
+    assert np.median(tar) < np.median(growth)
