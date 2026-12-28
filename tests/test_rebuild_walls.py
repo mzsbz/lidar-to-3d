@@ -82,6 +82,99 @@ def test_a_wall_is_closed_and_looks_outwards(side: str, tmp_path: Path) -> None:
     assert 0 < seen["behind"] < 40 < seen["in_all"]
 
 
+HIDDEN = f"""
+sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
+
+
+def look(path):
+    from types import SimpleNamespace
+
+    import bmesh
+    import numpy as np
+    from rebuild.church.kit import Material, bodies
+    from rebuild.church.kit.objects import made
+    from rebuild.volumes import Shape
+
+    # A plate of squares of 10 cm, 2 cm thick, with two holes and a notch in its rim. The holes
+    # touch at (7, 6), where each has corners of its own. The back is flat, or it has a bend and its
+    # right part leans out.
+    hole = [(i, j) for i in range(4, 7) for j in range(3, 6)]
+    notch = [(8, 8), (8, 9)]
+    gone = [*hole, (7, 6), *notch]
+    squares = [(i, j) for i in range(20) for j in range(10) if (i, j) not in gone]
+    known, faces = [], []
+
+    def corner(square, i, j, back):
+        bent = 0.004 * max(i - 12, 0) if BENT else 0.0
+        place = (i / 10, 0.02 + bent if back else 0.0, j / 10)
+        its_own = (i, j) == (7, 6) and square == (7, 5)
+        if (place, its_own) not in known:
+            known.append((place, its_own))
+        return known.index((place, its_own))
+
+    for i, j in squares:
+        ring = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+        square = i, j
+        faces.append([corner(square, *p, False) for p in ring])
+        faces.append([corner(square, *p, True) for p in reversed(ring)])
+        around = [(i, j - 1), (i + 1, j), (i, j + 1), (i - 1, j)]
+        for k, beside in enumerate(around):
+            if beside not in squares:
+                p, q = ring[k], ring[(k + 1) % 4]
+                side = [(*q, False), (*p, False), (*p, True), (*q, True)]
+                faces.append([corner(square, *place) for place in side])
+    triangles = [t for a, b, c, d in faces for t in ([a, b, c], [a, c, d])]
+    shape = Shape("Plate", np.array([place for place, _ in known]), np.array(triangles))
+
+    def seen(thing):
+        form = bmesh.new()
+        form.from_mesh(thing.data)
+        behind = [face for face in form.faces if face.normal.y > 0.99]
+        others = [face for face in form.faces if face.normal.y <= 0.99]
+        found = {{
+            "behind": len(behind),
+            "area": sum(face.calc_area() for face in behind),
+            "others": sorted(sorted(map(list, (v.co for v in face.verts))) for face in others),
+            "closed": all(edge.is_contiguous for edge in form.edges),
+            "loose": sum(not corner.link_faces for corner in form.verts),
+            "volume": form.calc_volume(),
+            "materials": sorted({{face.material_index for face in form.faces}}),
+        }}
+        form.free()
+        return found
+
+    # Blender takes long to join many faces, so count those that it gets.
+    joined = []
+
+    def join(form, **more):
+        joined.append(sum(face.normal.y > 0.99 for face in form.faces))
+        return bmesh.ops.dissolve_limit(form, **more)
+
+    ops = SimpleNamespace(delete=bmesh.ops.delete, dissolve_limit=join)
+    bodies.bmesh = SimpleNamespace(new=bmesh.new, ops=ops)
+    before = made(shape, Material.CEMENT)
+    after = bodies.with_few_faces(made(shape, Material.CEMENT), lambda face: face.normal.y > 0.99)
+    return {{"before": seen(before), "after": seen(after), "joined": sum(joined)}}
+"""
+
+
+@pytest.mark.parametrize("bent", [False, True])
+def test_a_hidden_side_gets_few_faces_and_nothing_else_changes(bent: bool, tmp_path: Path) -> None:
+    found = look_at(tmp_path, HIDDEN.replace("BENT", str(bent)), tmp_path)
+
+    before, after = found["before"], found["after"]
+    assert before["closed"]
+    assert after["closed"]
+    assert after["loose"] == 0
+    assert after["others"] == before["others"]
+    assert after["materials"] == before["materials"]
+    assert after["area"] == pytest.approx(before["area"], abs=1e-6)
+    assert after["volume"] == pytest.approx(before["volume"], abs=1e-6)
+    assert 0 < after["behind"] < 40 < before["behind"]
+    # A flat one is laid anew from its rim, a bent one is left to Blender alone.
+    assert found["joined"] == before["behind"] if bent else found["joined"] < 100
+
+
 BEHIND = f"""
 sys.path[:0] = [{str(ROOT)!r}, {str(ROOT / "src")!r}]
 

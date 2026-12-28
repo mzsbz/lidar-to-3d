@@ -44,15 +44,16 @@ class Nodes:
     ) -> Any:
         """Any node by Blender's own name for it, for what has no method here."""
         node = self.tree.nodes.new(kind)
+        # Blender goes through the whole material each time, also for a value that is there.
         for name, value in settings.items():
-            setattr(node, name, value)
+            if getattr(node, name) != value:
+                setattr(node, name, value)
         for name, value in (inputs or {}).items():
             socket = node.inputs[name]
             if isinstance(value, bpy.types.NodeSocket):
                 self.tree.links.new(value, socket)
             elif socket.type == "RGBA" and len(value) == 3:
                 socket.default_value = (*value, 1)
-            # Blender goes through the whole material each time, also for a number that is there.
             elif not isinstance(value, (int, float)) or socket.default_value != value:
                 socket.default_value = value
         return node.outputs[output]

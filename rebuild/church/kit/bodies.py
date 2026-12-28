@@ -9,6 +9,8 @@ from typing import Any
 
 import bmesh  # pyright: ignore[reportMissingImports]
 import numpy as np
+from mathutils import Vector  # pyright: ignore[reportMissingImports]
+from mathutils.geometry import area_tri, delaunay_2d_cdt  # pyright: ignore[reportMissingImports]
 
 from rebuild.church.kit import faces, plaster
 from rebuild.church.kit.objects import made
@@ -23,6 +25,8 @@ type At = Callable[[np.ndarray, np.ndarray], np.ndarray]  # y at places of x and
 # A quarter circle in four pieces: how far from the edge, and how far back, as shares of the radius.
 _ROUND = tuple((1 - np.cos(a), 1 - np.sin(a)) for a in np.radians((0, 22.5, 45, 67.5, 90)))
 _FADE = 0.05  # metres: how far a spot of bleached paint reaches
+_FLAT = 1e-4  # metres: how far a flat side may leave its plane
+_SLIVER = 1e-7  # square metres: a face as small as this has no width
 _PALE = 2.0  # how light it is; at 1 it is darker than in the scan
 
 
@@ -150,13 +154,121 @@ def with_few_faces(thing: Any, is_hidden: Callable[[Any], bool]) -> Any:
     """The same object. Where it is flat and `is_hidden` says so of a face, it gets few of them."""
     form = bmesh.new()
     form.from_mesh(thing.data)
-    flat = {face for face in form.faces if is_hidden(face)}
-    edges = [edge for edge in form.edges if set(edge.link_faces) <= flat]
-    corners = [corner for corner in form.verts if set(corner.link_faces) & flat]
+    # Faces without a width stay: where they are, the rim would run there and back.
+    hidden = [face for face in form.faces if is_hidden(face)]
+    old = set(form.faces)
+    for patch in _patches([face for face in hidden if face.calc_area() > _SLIVER]):
+        _lay_anew(form, patch)
+    flat = {face for face in hidden if face.is_valid}
+    flat.update(face for face in form.faces if face not in old and is_hidden(face))
+    edges = [edge for edge in form.edges if all(face in flat for face in edge.link_faces)]
+    corners = [corner for corner in form.verts if any(face in flat for face in corner.link_faces)]
     bmesh.ops.dissolve_limit(form, angle_limit=radians(0.05), verts=corners, edges=edges)
     form.to_mesh(thing.data)
     form.free()
     return thing
+
+
+def _patches(hidden: Sequence[Any]) -> list[list[Any]]:
+    """Which of the faces hang together, edge by edge."""
+    left = dict.fromkeys(hidden)
+    patches = []
+    while left:
+        patch = [left.popitem()[0]]
+        for face in patch:  # it grows while it is read
+            for other in (other for edge in face.edges for other in edge.link_faces):
+                if other in left:
+                    del left[other]
+                    patch.append(other)
+        patches.append(patch)
+    return patches
+
+
+def _lay_anew(form: Any, patch: Sequence[Any]) -> None:
+    """Triangles between the corners of its rim, in place of the faces of a flat patch.
+
+    Without it all is right too, but slow: Blender joins faces edge by edge, and looks at all that
+    are left each time. For the back of a long wall that takes 11 s. A patch that is not flat, or
+    whose rim crosses itself, stays as it is.
+    """
+    sides = [(loop.vert, loop.link_loop_next.vert) for face in patch for loop in face.loops]
+    there = set(sides)
+    rim = [side for side in sides if side[::-1] not in there]
+    corners = list(dict.fromkeys(corner for side in rim for corner in side))
+    normal = max(patch, key=lambda face: face.calc_area()).normal.copy()
+    along = normal.orthogonal().normalized()
+    up = normal.cross(along)
+    away = [corner.co - corners[0].co for corner, _ in sides]
+    if max(abs(way.dot(normal)) for way in away) > _FLAT:
+        return
+    number = {corner: i for i, corner in enumerate(corners)}
+    ways = [corner.co - corners[0].co for corner in corners]
+    flat = [Vector((way.dot(along), way.dot(up))) for way in ways]
+    pairs = [(number[p], number[q]) for p, q in rim]
+    places, _, found, sources, *_ = delaunay_2d_cdt(flat, pairs, [], 0, 1e-7, True)
+    # Where two parts of the rim touch, two corners share a place.
+    place = {i: at for at, source in enumerate(sources) for i in source}
+    borders = {(place[number[p]], place[number[q]]): p for p, q in rim}
+    if len(borders) < len(rim) or not all(sources):
+        return
+    triangles = _within(found, borders)
+    area = sum(area_tri(*(places[i] for i in triangle)) for triangle in triangles)
+    if abs(area - sum(face.calc_area() for face in patch)) > _SLIVER * len(rim):
+        return
+    example = patch[0]
+    material, smooth = example.material_index, example.smooth
+    edges = dict.fromkeys(edge for face in patch for edge in face.edges)
+    inner = dict.fromkeys(corner for corner, _ in sides if corner not in number)
+    bmesh.ops.delete(form, geom=list(patch), context="FACES_ONLY")
+    for triangle in _with_corners(triangles, borders):
+        face = form.faces.new(triangle)
+        face.material_index, face.smooth = material, smooth
+    for edge in edges:
+        if not edge.link_faces:
+            form.edges.remove(edge)
+    for corner in inner:
+        if not corner.link_edges:
+            form.verts.remove(corner)
+    form.normal_update()
+
+
+def _third(triangles: Sequence[Sequence[int]]) -> dict[tuple[int, int], int]:
+    """For each side the third place of the triangle on its left."""
+    return {(t[i], t[(i + 1) % 3]): t[(i + 2) % 3] for t in triangles for i in range(3)}
+
+
+def _within(
+    triangles: Sequence[Sequence[int]], borders: dict[tuple[int, int], Any]
+) -> list[tuple[int, int, int]]:
+    """The triangles on the left of the borders, without those in holes or around it all."""
+    third = _third(triangles)
+    inside = {}
+    open_ = list(borders)
+    for p, q in open_:  # it grows while it is read
+        if (p, q) in third:
+            triangle = p, q, third[p, q]
+            first = triangle.index(min(triangle))
+            triangle = triangle[first], triangle[first - 2], triangle[first - 1]
+            if triangle not in inside:
+                inside[triangle] = None
+                sides = [(triangle[i - 1], triangle[i]) for i in range(3)]
+                open_ += [(b, a) for a, b in sides if (a, b) not in borders]
+    return list(inside)
+
+
+def _with_corners(
+    triangles: Sequence[tuple[int, int, int]], borders: dict[tuple[int, int], Any]
+) -> list[list[Any]]:
+    """Corners instead of places. A border knows the corner where it begins."""
+    third = _third(triangles)
+
+    def corner(p: int, q: int) -> Any:
+        """The corner at p for the triangle on the left of p to q: that of the next border."""
+        while (p, q) not in borders:
+            q = third[q, p]
+        return borders[p, q]
+
+    return [[corner(t[i], t[(i + 1) % 3]) for i in range(3)] for t in triangles]
 
 
 def strips(outline: Sequence[Pair], cell: float) -> list[list[Pair]]:
