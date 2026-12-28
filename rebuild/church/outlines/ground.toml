@@ -368,14 +368,23 @@ tone = 0.42
 edge = 0.05
 points = [[12.985, -1.340], [13.260, -1.340], [13.250, 0.000], [13.240, 3.000], [13.235, 6.250], [12.965, 6.260], [12.975, 3.000]]
 
-[[outline]]  # light border at the left side of the platform and behind it, in deep shade
+[[outline]]  # light border at the left side of the platform, in deep shade
 number = 35
 kind = "repair"
 entry = 168
 seen = "partly seen"
 tone = 0.4
 edge = 0.05
-points = [[-13.065, -1.330], [-13.060, 2.000], [-13.055, 5.185], [-12.320, 5.185], [-12.320, 5.480], [-13.330, 5.480], [-13.340, 2.000], [-13.350, -1.340]]
+points = [[-13.065, -1.330], [-13.060, 2.000], [-13.055, 5.185], [-13.330, 5.480], [-13.340, 2.000], [-13.350, -1.340]]
+
+[[outline]]  # the same behind the platform, in deep shade
+number = 132
+kind = "repair"
+entry = 168
+seen = "partly seen"
+tone = 0.4
+edge = 0.05
+points = [[-13.055, 5.185], [-12.320, 5.185], [-12.320, 5.480], [-13.330, 5.480]]
 
 [[outline]]  # light border at the right raised path
 number = 36
@@ -395,7 +404,7 @@ place = 2
 seen = "seen"
 tone = 0.45
 edge = 0.04
-points = [[-12.310, 17.500], [-12.015, 17.500], [-12.010, 20.000], [-12.010, 24.930], [-12.200, 24.990], [-12.290, 25.020], [-12.290, 23.000], [-12.300, 20.000]]
+points = [[-12.310, 17.500], [-11.970, 17.500], [-11.965, 20.000], [-11.970, 24.930], [-12.200, 24.990], [-12.290, 25.020], [-12.290, 23.000], [-12.300, 20.000]]
 
 [[outline]]  # the same towards the front, in deep shade
 number = 38
@@ -404,7 +413,7 @@ entry = 169
 seen = "partly seen"
 tone = 0.4
 edge = 0.05
-points = [[-12.320, 5.185], [-12.040, 5.185], [-12.030, 9.000], [-12.020, 13.000], [-12.015, 17.500], [-12.310, 17.500], [-12.325, 11.500]]
+points = [[-12.320, 5.185], [-12.030, 5.185], [-12.000, 9.000], [-11.975, 13.000], [-11.970, 17.500], [-12.310, 17.500], [-12.325, 11.500]]
 
 [[outline]]  # the same towards the back, beside the path that is broken there
 number = 39
@@ -422,7 +431,7 @@ entry = 169
 seen = "partly seen"
 tone = 0.6
 edge = 0.05
-points = [[11.965, 11.120], [12.275, 11.120], [12.270, 14.000], [11.950, 14.000]]
+points = [[11.910, 11.120], [12.275, 11.120], [12.270, 14.000], [11.910, 14.000]]
 
 [[outline]]  # light border at the right raised path, towards its end
 number = 41
@@ -433,14 +442,23 @@ tone = 0.6
 edge = 0.05
 points = [[11.950, 29.130], [12.200, 29.130], [12.190, 30.500], [12.200, 32.100], [11.950, 32.100]]
 
-[[outline]]  # light border around the back of the church, on the right and behind it. The parts list does not have it yet
+[[outline]]  # light border at the right side of the rear wing
 number = 42
 kind = "repair"
 entry = 169
 seen = "seen"
 tone = 0.55
 edge = 0.04
-points = [[9.957, 37.000], [10.250, 37.000], [10.245, 41.000], [10.240, 45.000], [10.240, 48.470], [7.000, 48.475], [3.000, 48.480], [0.000, 48.480], [0.000, 48.185], [5.000, 48.180], [9.935, 48.175], [9.940, 45.000], [9.947, 41.000]]
+points = [[9.957, 37.000], [10.250, 37.000], [10.245, 41.000], [10.240, 45.000], [10.240, 48.470], [9.935, 48.175], [9.940, 45.000], [9.947, 41.000]]
+
+[[outline]]  # the same behind the church, from the right corner to the middle
+number = 133
+kind = "repair"
+entry = 169
+seen = "seen"
+tone = 0.55
+edge = 0.04
+points = [[10.240, 48.470], [7.000, 48.475], [3.000, 48.480], [0.000, 48.480], [0.000, 48.185], [5.000, 48.180], [9.935, 48.175]]
 
 [[outline]]  # the same up to the raised path. It lies in the shade of a photo from far away
 number = 43

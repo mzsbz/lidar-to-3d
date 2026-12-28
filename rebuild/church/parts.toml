@@ -1834,8 +1834,8 @@ name = "Forecourt"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-18.0, -9.9, -0.5, 19.4, -1.35, 0.35]]
-note = "Worn asphalt. It falls towards the street by 4 to 5 cm for each metre, and to the right by 1 cm"
+places = [[-17.7, -8.9, -0.42, 18.36, -1.35, 0.27]]
+note = "Small set stones, grey and brown, about 6 cm from one to the next, in curved rows. Worn: earth lies in and on the joints, and some stones are gone. It falls towards the street by 4 to 5 cm for each metre, and to the right by 1 cm. It ends at the clean edge (234). An earlier note called it asphalt, but only the street (171) is that"
 
 [[part]]
 number = 163
@@ -1843,8 +1843,8 @@ name = "Light strip across the way on the left"
 region = "surroundings"
 action = "build"
 seen = "partly seen"
-places = [[-13.1, 42.8, 1.85, -10.1, 43.5, 2.05]]
-note = "25 cm wide. A trench for a pipe that was filled, I suppose"
+places = [[-12.95, 42.75, 1.9, -10, 43.6, 2]]
+note = "25 to 35 cm wide. Stones that were set again and whitened by cement, and a smooth end at the wall. A trench for a pipe that was filled, I suppose"
 
 [[part]]
 number = 164
@@ -1866,8 +1866,8 @@ name = "Ground beside the church"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-17.5, -1.35, 0.0, -12.0, 50.5, 2.35], [12.0, -1.35, 0.0, 18.5, 50.0, 2.15]]
-note = "It rises towards the back and is 25 cm higher on the left. Worn asphalt with some patches of red earth"
+places = [[-17.45, -1.35, 0.15, -9.9, 48.2, 2.25], [9.85, -1.35, -0.15, 18.45, 48.2, 2]]
+note = "The same set stones as before the church (162), in straight rows beside it. It rises towards the back and is 25 cm higher on the left. Patches of red earth, stones and cement. It ends at the clean edge (234)"
 
 [[part]]
 number = 166
@@ -1875,8 +1875,8 @@ name = "Ground behind the church"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-14.5, 48.2, 1.9, 13.5, 51.2, 2.4]]
-
+places = [[-15.65, 48, 1.88, 14.2, 52.03, 2.5]]
+note = "The same set stones as beside the church (165). What the leaves of the trees hide on the right is filled in from what lies beside it"
 [[part]]
 number = 167
 name = "Flower shapes in the paving"
@@ -1884,15 +1884,15 @@ region = "surroundings"
 action = "build"
 seen = "seen"
 places = [
-  [-8.0, -5.5, -0.1, -5.8, -3.2, 0.15],
-  [-1.4, -7.8, -0.2, 0.8, -5.6, 0.05],
-  [8.8, -5.7, -0.25, 11.0, -3.5, 0.05],
-  [15.9, -6.4, -0.4, 18.1, -4.2, -0.1],
-  [14.7, 19.1, 0.6, 15.9, 21.2, 0.95],
-  [-12.61, 48.5, 2.12, -10.57, 50.46, 2.32],
-  [-12.85, 34.45, 1.55, -10.8, 36.65, 1.75],
+  [-7.85, -5.07, 0, -5.66, -2.9, 0.15],
+  [-1.42, -7.82, -0.15, 0.8, -5.66, 0],
+  [8.8, -5.64, -0.13, 10.99, -3.44, 0.04],
+  [16.2, -6.65, -0.35, 18.35, -4.56, -0.19],
+  [14.11, 18.75, 0.72, 16.53, 21.08, 0.87],
+  [-12.67, 48.38, 2.13, -10.5, 50.52, 2.29],
+  [-12.94, 34.44, 1.58, -10.75, 36.67, 1.72],
 ]
-note = "Four sandstone petals each. Four lie on the forecourt, one on the right and two on the left of the church. Of some only two or three petals can be seen"
+note = "Outlines of four petals each, about 2.1 metres wide, in lighter stones of the same size as the paving. Four lie on the forecourt, one on the right and two on the left of the church. Beside the fifth one lie 18 single light stones. Of some only two or three petals can be seen well"
 
 [[part]]
 number = 168
@@ -1901,40 +1901,57 @@ region = "surroundings"
 action = "build"
 seen = "seen"
 places = [
-  [-13.4, -1.72, 0.05, -5.25, -1.35, 0.32],
-  [5.25, -1.72, -0.05, 13.35, -1.35, 0.2],
-  [-5.3, -4.4, -0.05, 5.25, -4.02, 0.1],
-  [-5.3, -4.02, -0.02, -4.93, -1.35, 0.27],
-  [4.88, -4.02, -0.1, 5.25, -1.35, 0.2],
+  [-13.35, -1.64, 0.17, -4.96, -1.33, 0.28],
+  [4.88, -1.7, 0.06, 13.26, -1.34, 0.18],
+  [-5.03, -4.4, -0.03, 5.04, -3.93, 0.1],
+  [-5.23, -4.17, 0.05, -4.85, -1.62, 0.21],
+  [4.8, -4.12, -0.02, 5.18, -1.66, 0.17],
+  [12.96, -1.34, 0.07, 13.26, 6.26, 0.48],
+  [-13.35, -1.34, 0.2, -13.05, 5.48, 0.67],
+  [-13.33, 5.18, 0.62, -12.32, 5.48, 0.7],
 ]
-note = "About 35 cm wide"
+note = "Bands of light stones of the same size as the paving, 22 to 35 cm wide. The two at the sides of the platform lie in the shade or in a photo that is too light, and are less sure"
 
 [[part]]
 number = 169
-name = "Light borders along the raised paths"
+name = "Light borders along the raised paths and the rear wing"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[11.95, 16.9, 0.6, 12.25, 24.3, 1.05], [-12.42, 18.0, 0.85, -12.05, 28.4, 1.45]]
-note = "The left one is hard to see in the shade"
+places = [
+  [11.93, 16.75, 0.84, 12.27, 24.25, 1.06],
+  [-12.32, 17.49, 1.02, -11.92, 25.03, 1.33],
+  [-12.33, 5.18, 0.64, -11.92, 17.51, 1.05],
+  [-12.31, 28.95, 1.43, -12.02, 32.64, 1.55],
+  [11.91, 11.12, 0.64, 12.29, 14, 0.79],
+  [11.95, 29.13, 1.19, 12.21, 32.1, 1.33],
+  [9.95, 36.99, 1.55, 10.26, 48.47, 2],
+  [-0.01, 48.17, 1.99, 10.24, 48.49, 2.13],
+  [9.95, 32.75, 1.37, 10.27, 37.02, 1.57],
+  [-10.33, 48.18, 2.11, 0.01, 48.49, 2.17],
+  [-10.33, 43.55, 1.98, -10.03, 48.47, 2.16],
+  [-10.32, 36.99, 1.75, -10.01, 43.28, 1.98],
+  [-10.3, 32.75, 1.61, -10, 37, 1.77],
+]
+note = "Bands of light stones of the same size as the paving, 25 to 33 cm wide. Those of the left path are hard to see in the shade. Around the rear wing the scan shows them well on the right side and at the right half of the back, and only a trace on the left. How they go on at the front right and at the back left corner is invented"
 
 [[part]]
 number = 170
 name = "Curved kerb at the street"
 region = "surroundings"
-action = "build"
+action = "leave out"
 seen = "seen"
 places = [[-9.5, -11.8, -0.45, 8.5, -9.2, -0.1]]
-note = "With a light strip behind it"
+note = "With a light strip behind it. Left out as a whole, because the edge of the scan cuts it off at both ends, and the user wants nothing of which the scan has only a part (2026-12-28)"
 
 [[part]]
 number = 171
 name = "Street"
 region = "surroundings"
-action = "build"
+action = "leave out"
 seen = "partly seen"
 places = [[-10.0, -12.6, -0.6, 7.0, -9.9, -0.15]]
-note = "Only a small part is scanned. I would end the ground there. A white patch at the right end may be a road marking"
+note = "Asphalt. Only a small part is scanned, and it lies beyond the clean edge that the user wants (2026-12-28). With it the front edge looked broken, so it was left out in the planning. A white patch at the right end may be a road marking"
 
 [[part]]
 number = 172
@@ -1942,8 +1959,8 @@ name = "Raised path along the left side of the nave"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-12.1, 5.2, 0.6, -10.9, 32.65, 1.62]]
-note = "Its edge is some 50 cm high near the tower and vanishes at the back"
+places = [[-12.36, 4.6, 0.44, -9.9, 32.72, 1.7]]
+note = "Its edge is some 50 cm high near the tower and vanishes at the back. It runs in under the wall, and at the doors as far as below their leaves"
 
 [[part]]
 number = 173
@@ -1951,8 +1968,8 @@ name = "Groove across the left raised path"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-12.0, 30.36, 1.45, -10.95, 30.54, 1.54]]
-note = "15 cm wide and 4 cm deep. It begins at a round mouth in the wall of the nave"
+places = [[-12.02, 30.38, 1.45, -10.88, 30.5, 1.55]]
+note = "11 to 12 cm wide. It falls outwards: 2 cm deep at the wall and 5 to 6 cm at the edge, after a few points at its bottom. It begins at a round mouth in the wall of the nave"
 
 [[part]]
 number = 174
@@ -1968,8 +1985,8 @@ name = "Raised path along the right side of the nave"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[10.8, 4.6, 0.5, 11.98, 32.1, 1.42]]
-note = "It rises to the first door like a ramp"
+places = [[9.9, 4.56, 0.26, 12.25, 32.75, 1.42]]
+note = "It rises to the first door like a ramp. At the second door cement was laid over it, which slopes down to the paving and reaches out to x 12.2"
 
 [[part]]
 number = 176
@@ -1977,7 +1994,8 @@ name = "Ramp beside the right tower"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[11.9, 1.8, 0.2, 13.0, 11.1, 1.02]]
+places = [[11.88, 4.64, 0.25, 12.98, 11.15, 0.97]]
+note = "It goes on from the platform at the same height and falls to the paving"
 
 [[part]]
 number = 177
@@ -1995,24 +2013,64 @@ region = "surroundings"
 action = "build"
 seen = "seen"
 places = [
-  [12.88, 6.25, 0.6, 13.05, 6.41, 0.78],
-  [-12.15, 6.05, 0.98, -11.95, 6.24, 1.15],
-  [-12.12, 11.74, 1.02, -11.92, 11.92, 1.18],
+  [12.8, 6.26, 0.62, 13.05, 6.4, 0.76],
+  [-12.07, 6.07, 1.01, -11.89, 6.18, 1.11],
+  [-12.02, 11.78, 1.04, -11.85, 11.91, 1.17],
 ]
-note = "A round pipe end stands out of the one on the right"
+note = "A round pipe end stands out of the one on the right. The two on the left are flush with the edge and 8 and 10 cm wide inside. How they look further in is invented"
 
 [[part]]
 number = 179
 name = "Kerbs of the lawns"
 region = "surroundings"
-action = "build"
+action = "leave out"
 seen = "seen"
 places = [
-  [-16.0, 28.8, 1.3, -13.0, 47.0, 2.3],
-  [12.9, 30.0, 1.2, 18.3, 44.2, 1.95],
-  [14.0, 24.9, 0.9, 19.2, 30.0, 1.5],
+  [-16, 29.45, 1.47, -15.29, 29.89, 1.71],
+  [-15.39, 29.79, 1.5, -14.84, 30.2, 1.72],
+  [-14.94, 30.1, 1.46, -14.45, 30.55, 1.73],
+  [-14.55, 30.45, 1.46, -14.15, 30.88, 1.71],
+  [-14.25, 30.78, 1.47, -13.8, 31.45, 1.73],
+  [-13.9, 31.35, 1.5, -13.5, 33.82, 1.79],
+  [-14.03, 33.72, 1.6, -13.59, 35.3, 1.86],
+  [-14.28, 35.2, 1.7, -13.92, 37.55, 1.97],
+  [-14.35, 37.45, 1.81, -14.18, 39.85, 2.06],
+  [-14.35, 39.75, 1.89, -14.13, 42.22, 2.1],
+  [-14.23, 42.12, 1.92, -13.8, 44.05, 2.18],
+  [-14.07, 43.95, 2.01, -13.65, 45.88, 2.27],
+  [-14.3, 45.78, 2.1, -13.97, 46.15, 2.3],
+  [-14.7, 46.05, 2.12, -14.2, 46.45, 2.36],
+  [-15.38, 46.35, 2.14, -14.6, 46.77, 2.38],
+  [-16.15, 46.67, 2.19, -15.28, 47.05, 2.42],
+  [18.6, 26.04, 0.98, 19, 26.55, 1.17],
+  [18.35, 25.78, 0.97, 18.7, 26.14, 1.15],
+  [18.05, 25.52, 0.97, 18.45, 25.88, 1.15],
+  [17.45, 25.17, 0.95, 18.15, 25.62, 1.19],
+  [15.5, 25.02, 0.97, 17.55, 25.47, 1.24],
+  [15.1, 25.37, 1.04, 15.6, 25.73, 1.24],
+  [14.83, 25.63, 1.05, 15.2, 26.01, 1.21],
+  [14.54, 25.91, 1.03, 14.93, 26.41, 1.22],
+  [14.24, 26.31, 1.06, 14.64, 26.96, 1.24],
+  [14.05, 26.86, 1.11, 14.47, 29.18, 1.35],
+  [14.37, 29.08, 1.21, 14.81, 30.53, 1.39],
+  [14.71, 30.43, 1.25, 15.02, 32.89, 1.49],
+  [14.57, 32.79, 1.31, 14.98, 35.05, 1.59],
+  [14.22, 34.95, 1.42, 14.67, 36.05, 1.63],
+  [13.91, 35.95, 1.46, 14.32, 37, 1.67],
+  [13.63, 36.9, 1.5, 14.01, 37.62, 1.7],
+  [13.29, 37.53, 1.5, 13.73, 38.47, 1.72],
+  [13.09, 38.37, 1.54, 13.39, 40.73, 1.8],
+  [13.2, 40.63, 1.64, 13.6, 41.75, 1.83],
+  [13.5, 41.65, 1.66, 13.89, 42.18, 1.84],
+  [13.78, 42.08, 1.68, 14.12, 42.45, 1.84],
+  [14.02, 42.35, 1.68, 14.41, 42.72, 1.87],
+  [14.31, 42.62, 1.71, 14.83, 43.03, 1.88],
+  [14.73, 42.93, 1.71, 15.42, 43.38, 1.89],
+  [15.32, 43.28, 1.74, 16.08, 43.68, 1.9],
+  [15.98, 43.58, 1.74, 18.43, 43.95, 1.95],
+  [18.33, 43.4, 1.8, 19.15, 43.78, 2.15],
 ]
-note = "White stones in long curves. The last one goes around a bed"
+note = "White stones in long curves, 5 to 12 cm above the paving. The right one goes around a bed at its front end. Left out as a whole, because each runs out of the scan, the left one at both ends, and the user wants nothing of which the scan has only a part (2026-12-28). The boxes follow their lines in pieces, so that they hold no lawn and no paving"
 
 [[part]]
 number = 180
@@ -2020,8 +2078,8 @@ name = "Round kerb around the front right tree"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[16.3, 2.5, -0.1, 17.6, 4.8, 0.4]]
-note = "A ring of stones, 1.1 metres wide"
+places = [[16.37, 2.5, 0.02, 17.43, 3.55, 0.32]]
+note = "A ring of cement 1.05 m wide, made by hand and not quite round, 10 to 12 cm above the paving, which rises 5 cm to it. The outer face of its front half is seen well, and two pieces of the inner face of its back. How thick it is there is a guess after the front, where it is some 10 cm. What fills it is not seen: the trunk stood there, so the earth in it, a little below its top, is invented"
 
 [[part]]
 number = 181
@@ -2029,8 +2087,8 @@ name = "Lawns"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-16.5, 29.0, 1.3, -13.2, 47.0, 2.3], [13.2, 30.0, 1.2, 18.5, 44.0, 1.9]]
-note = "Patchy grass on red earth"
+places = [[-16.33, 29.28, 1.4, -13.55, 46.85, 2.22], [13.14, 25.05, 0.92, 18.46, 43.9, 1.79]]
+note = "Patchy grass on red earth. In front the right one is a bed of bare earth, in which the shrubs stood. Without their kerbs (179) they meet the paving with an uneven edge of earth. They end at the clean edge (234)"
 
 [[part]]
 number = 182
@@ -2038,8 +2096,12 @@ name = "Bank behind the church"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-10.0, 50.6, 2.0, 10.0, 55.2, 3.45]]
-note = "Grass and earth, 1 metre high"
+places = [
+  [-10.1, 50.7, 1.9, 9.98, 55.06, 3.4],
+  [-15.56, 50.7, 2.08, -13.04, 55.06, 3.36],
+  [13, 47.1, 1.77, 18.15, 55.06, 3.1],
+]
+note = "Grass and earth, 1 metre high. The stairs cut through it. The parts beyond them end at the clean edge (234), and leaves hide most of the right one"
 
 [[part]]
 number = 183
@@ -2047,16 +2109,16 @@ name = "Kerb and edge of the bank"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-10.4, 50.3, 2.0, 8.0, 51.6, 2.45], [-10.0, 54.9, 3.1, 6.0, 55.25, 3.5]]
-
+places = [[-10.12, 50.66, 1.97, 9.99, 51.94, 2.41], [-10.09, 54.98, 2.84, 9.97, 55.12, 3.42]]
+note = "A kerb of cement 7 to 10 cm high at the foot, with a bend at each of the stairs, and a low rim at the top. Leaves hide both between x 6 and the right stairs"
 [[part]]
 number = 184
 name = "Left stairs behind the church"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-13.1, 51.6, 2.2, -10.0, 55.05, 3.45]]
-note = "Seven low steps of concrete with light edges"
+places = [[-13.08, 51.7, 2, -10.06, 55.21, 3.4]]
+note = "Seven low steps of concrete with light edges. Each reaches 5 to 10 cm over the one below it"
 
 [[part]]
 number = 185
@@ -2064,7 +2126,7 @@ name = "Right stairs behind the church"
 region = "surroundings"
 action = "build"
 seen = "partly seen"
-places = [[9.9, 51.4, 2.0, 13.0, 55.2, 3.25]]
+places = [[9.94, 51.78, 1.84, 13.05, 55.3, 3.25]]
 note = "Hidden by leaves. Built like the left stairs"
 
 [[part]]
@@ -2082,44 +2144,48 @@ name = "Path above the bank"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-15.0, 55.2, 3.1, 13.0, 57.0, 3.6]]
-
+places = [[-15.4, 55.03, 2.7, 14.6, 56.11, 3.42]]
+note = "Trodden earth. It ends at the clean edge (234)"
 [[part]]
 number = 188
 name = "Square of concrete on the bank"
 region = "surroundings"
 action = "build"
 seen = "seen"
-places = [[-2.68, 51.87, 2.5, -1.93, 52.63, 2.87]]
-note = "It stands 30 cm above the grass. The cover of a shaft, I suppose"
+places = [[-2.66, 51.86, 2.45, -1.92, 52.63, 2.87]]
+note = "Its top is level, 30 cm above the grass in front and even with it behind. The cover of a shaft, I suppose"
 
 [[part]]
 number = 189
 name = "New trees"
 region = "surroundings"
-action = "build"
+action = "leave out"
 seen = "invented"
 places = [
-  [-17.6, -2.9, 1.0, -14.0, 8.9, 9.1],
-  [-17.6, 10.5, 1.2, -13.0, 25.7, 9.5],
-  [-13.7, 47.9, 2.3, -4.9, 55.8, 16.0],
-  [12.4, -3.8, 0.2, 18.7, 11.3, 10.4],
-  [15.9, 14.2, 0.6, 18.8, 22.7, 7.6],
-  [12.3, 24.4, 1.0, 18.9, 32.8, 12.7],
-  [10.2, 38.1, 2.0, 19.5, 56.1, 22.9],
+  [-18, -3.3, 2.7, -13.6, 9.3, 9.7],
+  [-18, 10.2, 2.8, -12.6, 26.6, 11],
+  [-14.6, 47.9, 4.9, -4.8, 56.2, 16.1],
+  [12.45, -4, 2.1, 18.9, 13.2, 12.1],
+  [15.7, 14, 2.75, 19, 23.4, 7.8],
+  [12, 23.8, 2.2, 19, 33.6, 13],
+  [9.72, 38, 3, 19.8, 48.4, 24],
 ]
-note = "The user wants new trees. They stand where trunks and crowns were scanned, and their boxes are the scanned crowns. Kind and number are for the design sitting"
-within = 1.5
+note = "The user first wanted new trees and then dropped them all (2026-12-28): the end of the scan cuts five of the seven off. The boxes are those of the scanned crowns (207)"
 
 [[part]]
 number = 190
 name = "New shrubs"
 region = "surroundings"
-action = "build"
+action = "leave out"
 seen = "invented"
-places = [[-16.5, 31.4, 1.5, -14.0, 35.7, 5.0], [14.2, 25.9, 1.0, 18.6, 29.4, 3.4]]
-note = "In place of the scanned ones"
-within = 1.0
+places = [
+  [-17, 31.3, 1.9, -13.9, 33.5, 5.5],
+  [-17, 33.5, 2, -13.9, 35.8, 5.5],
+  [14, 25.7, 1.13, 18.7, 27, 3.5],
+  [14, 27, 1.2, 18.7, 28.4, 3.5],
+  [14, 28.4, 1.28, 18.7, 29.6, 3.5],
+]
+note = "They would have stood in place of the scanned ones. The user wants no trees (2026-12-28), and the shrubs went with them in the planning: the scan cuts the left group off, and the right one stood at the foot of a tree. The boxes are those of the scanned ones (207)"
 
 [[part]]
 number = 191
@@ -2152,28 +2218,47 @@ region = "surroundings"
 action = "leave out"
 seen = "partly seen"
 places = [
-  [-9.0, -9.5, 0.2, -8.5, -9.0, 1.65],
+  [-9, -9.5, 0.2, -8.5, -9, 1.65],
   [-7.85, -10.75, 0.3, -7.3, -10.2, 1.5],
-  [-9.6, -12.5, -0.25, -8.9, -12.0, 1.25],
-  [-11.0, -6.1, 0.65, -9.7, -4.25, 1.7],
+  [-9.6, -12.5, -0.25, -8.9, -12, 1.25],
+  [-11, -6.1, 0.65, -9.7, -4.25, 1.7],
   [-8.5, -7.7, 0.3, -8.2, -6.6, 1.85],
-  [3.1, -6.95, 0.2, 3.65, -6.0, 1.3],
-  [3.1, -11.7, 0.0, 4.95, -9.45, 1.4],
+  [3.1, -6.95, 0.2, 3.65, -6, 1.3],
+  [3.1, -11.7, 0, 4.95, -9.45, 1.4],
   [0.65, -12.5, 0.1, 1.2, -11.6, 1.35],
   [1.15, -10.85, 0.7, 2.45, -9.05, 1.2],
   [10.6, -5.6, 0.15, 11.05, -5.2, 1.5],
-  [12.0, -4.1, 0.2, 12.8, -3.45, 1.65],
+  [12, -4.1, 0.2, 12.8, -3.45, 1.65],
   [11.25, -3.3, 0.25, 11.8, -2.35, 1.7],
   [12.45, -2.65, 0.35, 14.2, -1.45, 1.75],
   [13.2, -1.5, 0.35, 14.7, 0.45, 1.7],
   [14.85, 2.4, 0.45, 15.7, 3.35, 1.4],
-  [-2.5, -3.0, 1.05, -0.9, -1.9, 2.35],
+  [-2.5, -3, 1.05, -0.9, -1.9, 2.35],
   [1.2, -2.25, 1.1, 1.6, -0.95, 2.45],
-  [14.4, 24.5, 1.2, 14.98, 25.0, 2.75],
+  [14.4, 24.5, 1.2, 14.98, 25, 2.75],
   [-11.8, 31.6, 1.68, -11.25, 32.6, 3.25],
-  [-11.6, 51.0, 2.68, -10.85, 51.45, 4.25],
+  [-11.6, 51, 2.68, -10.85, 51.45, 4.25],
   [-13.3, -3.2, 0.55, -12.7, -2.95, 1.55],
   [-13.95, -1.4, 0.7, -13.65, -0.5, 1.85],
+  [1.3, -8.3, 0.02, 1.55, -7.9, 1.67],
+  [-2.9, -8.6, 0.04, -2.35, -8.2, 1.64],
+  [-2.55, -8.9, 0.03, -2.35, -8.4, 1.63],
+  [-3.4, -7.95, 0.07, -3.2, -7.65, 1.67],
+  [-7.1, -6.55, 0.13, -6.35, -6.4, 1.68],
+  [-6.65, -7.4, 0.11, -6.45, -7, 1.66],
+  [-3.75, -5.05, 0.18, -3.55, -4.65, 1.68],
+  [-12.45, -7.6, 0.09, -12, -7.2, 1.59],
+  [9.15, -4.95, 0.11, 9.55, -4.65, 1.61],
+  [-6.05, -7.75, 0.09, -5.75, -7.35, 1.59],
+  [4.5, -7.35, 0.02, 4.8, -6.95, 1.52],
+  [-14.9, -5, 0.2, -14.45, -4.4, 1.45],
+  [-2.4, -6.9, 0.11, -2.2, -6.35, 1.31],
+  [-2.45, -5.9, 0.14, -2.25, -5.45, 1.34],
+  [12.55, -5.1, 0.04, 12.95, -4.65, 1.14],
+  [8.85, -4.1, 0.16, 9.3, -3.75, 1.11],
+  [-13.05, 42.8, 2.04, -12.65, 43, 2.67],
+  [12.4, 16.85, 1.01, 12.65, 17.15, 2.31],
+  [12.6, 28.25, 1.27, 13.4, 29.4, 2.7],
 ]
 note = "Most were scanned while they walked and are only thin slices"
 
@@ -2184,14 +2269,15 @@ region = "surroundings"
 action = "leave out"
 seen = "seen"
 places = [
-  [-15.7, -11.0, -0.3, -14.5, -9.4, 7.25],
+  [-15.7, -11, -0.3, -14.5, -9.4, 7.25],
   [14.9, -10.9, -0.45, 16.3, -9.2, 7.3],
-  [-9.95, -9.9, -0.2, -9.3, -9.35, 9.0],
-  [-4.75, 53.6, 3.1, -3.98, 54.5, 10.7],
+  [-9.95, -9.9, -0.2, -9.3, -9.35, 9],
+  [-4.75, 53.6, 3.32, -3.98, 54.5, 10.7],
   [-3.65, 53.95, 5.05, -3.15, 54.5, 10.6],
   [0.62, 58.13, 3.7, 0.8, 58.25, 4.36],
+  [-0.5, 54.1, 3.26, -0.2, 54.25, 3.8],
 ]
-note = "Two lamps at the forecourt, one pole at the street, two behind the church and a white post far behind"
+note = "Two lamps at the forecourt, one pole at the street, two behind the church, a white post far behind and a blue one of 50 cm beside the board (196)"
 
 [[part]]
 number = 195
@@ -2208,8 +2294,12 @@ name = "Blue board behind the church"
 region = "surroundings"
 action = "leave out"
 seen = "seen"
-places = [[-3.6, 53.5, 3.05, -0.85, 54.5, 5.05]]
-note = "About 2.5 metres wide and 1.9 high. A sign or a small kiosk. Left out by the user"
+places = [
+  [-3.6, 53.5, 3.31, -0.85, 54.5, 5.05],
+  [-3.3, 53.7, 3.03, -0.85, 53.98, 3.31],
+  [-3.25, 53.3, 2.98, -0.8, 53.7, 3.1],
+]
+note = "About 2.5 metres wide and 1.9 high. A sign or a small kiosk. Left out by the user, and its white foot of concrete with it"
 
 [[part]]
 number = 197
@@ -2258,10 +2348,10 @@ region = "surroundings"
 action = "leave out"
 seen = "partly seen"
 places = [
-  [-12.15, 33.2, 1.57, -11.85, 33.5, 1.72],
-  [-12.35, 32.15, 1.56, -12.0, 32.45, 1.7],
-  [-11.45, 16.3, 1.28, -11.0, 16.7, 1.42],
-  [-10.35, 42.3, 1.8, -10.12, 43.45, 2.05],
+  [-12.15, 33.2, 1.59, -11.85, 33.5, 1.72],
+  [-12.35, 32.15, 1.56, -12, 32.45, 1.7],
+  [-11.45, 16.3, 1.28, -11, 16.7, 1.42],
+  [-10.35, 42.3, 1.99, -10.12, 43.45, 2.05],
 ]
 note = "Paper or plastic"
 
@@ -2304,7 +2394,7 @@ name = "Plants beside the right raised strip"
 region = "surroundings"
 action = "leave out"
 seen = "partly seen"
-places = [[10.1, 35.5, 1.45, 11.6, 38.7, 2.9]]
+places = [[10.1, 35.5, 1.55, 11.6, 37.1, 2.9], [10.1, 37.1, 1.63, 11.6, 38.7, 2.9]]
 note = "Large leaves that hide a part of the strip. Left out by the user"
 
 [[part]]
@@ -2331,37 +2421,49 @@ region = "surroundings"
 action = "leave out"
 seen = "seen"
 places = [
-  [-18.0, -3.3, 2.7, -13.6, 9.3, 9.7],
-  [-18.0, 10.2, 2.8, -12.6, 26.6, 11.0],
+  [-18, -3.3, 2.7, -13.6, 9.3, 9.7],
+  [-18, 10.2, 2.8, -12.6, 26.6, 11],
   [-12.6, 9.3, 7.3, -11.45, 24.5, 10.9],
   [-17.8, 13.9, 0.95, -16.8, 14.8, 2.8],
-  [-17.0, 31.3, 1.75, -13.9, 35.8, 5.5],
+  [-17, 31.3, 1.9, -13.9, 33.5, 5.5],
+  [-17, 33.5, 2, -13.9, 35.8, 5.5],
   [-14.6, 47.9, 4.9, -4.8, 56.2, 16.1],
-  [-9.4, 50.8, 2.6, -8.3, 51.9, 4.9],
-  [-14.8, 51.9, 2.95, -13.7, 53.0, 4.9],
-  [-7.3, 51.0, 2.6, -6.2, 52.1, 4.9],
+  [-9.15, 50.95, 2.55, -8.4, 51.75, 2.72],
+  [-9.4, 50.8, 2.72, -8.3, 51.9, 4.9],
+  [-14.8, 51.9, 2.95, -13.7, 53, 4.9],
+  [-7.3, 51, 2.77, -6.2, 52.1, 4.9],
   [-9.5, 41.5, 9.5, -4.95, 47.9, 12.6],
   [-2.4, 48.6, 5.6, 5.2, 57.2, 14.2],
-  [1.1, 51.6, 2.8, 2.3, 52.9, 5.6],
+  [1.1, 51.6, 2.92, 2.3, 52.9, 5.6],
   [4.1, 55.2, 3.45, 5.3, 56.4, 5.6],
-  [5.2, 48.4, 3.7, 19.8, 56.8, 24.0],
-  [9.72, 38.0, 3.0, 19.8, 48.4, 24.0],
-  [5.0, 45.5, 9.5, 9.72, 48.4, 13.4],
-  [15.3, 47.0, 1.95, 16.6, 48.4, 3.0],
-  [13.5, 50.2, 2.1, 14.5, 51.2, 3.7],
-  [12.0, 23.8, 2.2, 19.0, 33.6, 13.0],
-  [11.42, 26.8, 2.9, 12.0, 34.5, 11.9],
-  [14.9, 28.5, 1.15, 15.8, 29.5, 2.2],
-  [14.0, 25.7, 1.0, 18.7, 29.6, 3.5],
-  [15.7, 14.0, 2.75, 19.0, 23.4, 7.8],
-  [18.0, 18.1, 0.65, 18.8, 19.0, 2.75],
-  [12.45, -4.0, 2.1, 18.9, 13.2, 12.1],
+  [5.2, 48.4, 3.7, 19.8, 56.8, 24],
+  [9.72, 38, 3, 19.8, 48.4, 24],
+  [5, 45.5, 9.5, 9.72, 48.4, 13.4],
+  [15.3, 47, 2.2, 16.6, 48.4, 3],
+  [13.5, 50.2, 2.4, 14.5, 51.2, 3.7],
+  [12, 23.8, 2.2, 19, 33.6, 13],
+  [11.42, 26.8, 2.9, 12, 34.5, 11.9],
+  [14.85, 28.5, 1.28, 15.8, 29.7, 2.2],
+  [14, 25.7, 1.13, 18.7, 27, 3.5],
+  [14, 27, 1.2, 18.7, 28.4, 3.5],
+  [14, 28.4, 1.28, 18.7, 29.6, 3.5],
+  [15.7, 14, 2.75, 19, 23.4, 7.8],
+  [18, 18.1, 0.72, 18.8, 19, 2.75],
+  [12.45, -4, 2.1, 18.9, 13.2, 12.1],
   [11.97, -0.5, 3.9, 12.45, 4.55, 10.2],
   [11.42, 4.8, 3.9, 12.45, 13.2, 11.7],
   [16.3, 2.4, 0.4, 17.5, 3.7, 2.1],
-  [12.7, -9.2, 2.4, 19.3, -4.0, 9.3],
+  [12.7, -9.2, 2.4, 19.3, -4, 9.3],
+  [13.7, 48.35, 2.1, 14.4, 49, 3.7],
+  [9.9, 49.7, 2.12, 10.5, 50.2, 3.7],
+  [-9.2, 54.2, 3.28, -8.7, 54.75, 4.9],
+  [4, 54, 3.28, 4.75, 54.8, 5.6],
+  [-4.8, 53, 4, -0.5, 57.2, 14.2],
+  [-15.65, 40.35, 2.04, -14.5, 41.35, 2.35],
+  [-15.75, 45.25, 2.24, -14.6, 46.35, 2.5],
+  [16.1, 35, 1.48, 16.8, 35.7, 1.7],
 ]
-note = "The user wants new trees in their place. The boxes hold crowns and trunks, and end 10 cm before the walls. Some loose leaves stay outside of them"
+note = "The user dropped the new ones that were to stand in their place (189, 190). The boxes hold crowns, trunks and bushes, and end 10 cm before the walls. Their lower sides lie above the ground, so that it is measured below them. Some loose leaves stay outside of them"
 
 [[part]]
 number = 208
@@ -2385,8 +2487,8 @@ name = "Round bed at the right edge"
 region = "surroundings"
 action = "leave out"
 seen = "seen"
-places = [[19.0, -5.7, -0.28, 19.7, -4.4, 0.05]]
-note = "A white kerb around plants. The edge of the scan cuts it through, and the new ground ends before its middle. Left out by the user"
+places = [[19, -5.7, -0.28, 19.7, -4.4, 0.12]]
+note = "A white kerb around plants. The edge of the scan cuts it through, and the new ground ends before it. Left out by the user"
 
 [[part]]
 number = 210
@@ -2667,10 +2769,83 @@ region = "surroundings"
 action = "build"
 seen = "invented"
 places = [
-  [-17.7, -8.95, -0.83, 18.35, -8.85, -0.15],
-  [18.35, -8.9, -0.83, 18.45, 46.4, 1.86],
-  [14.1, 46.4, 1.44, 18.45, 56.1, 3.08],
-  [-15.35, 56.05, 2.66, 14.1, 56.15, 3.33],
-  [-17.7, -8.9, -0.6, -15.35, 56.1, 3.33],
+  [-17.7, -8.95, -0.83, 18.35, -8.85, -0.13],
+  [18.35, -8.9, -0.82, 18.45, 46.4, 1.88],
+  [14.1, 46.4, 1.47, 18.45, 56.1, 3.22],
+  [-15.35, 56.05, 2.81, 14.1, 56.15, 3.41],
+  [-17.7, -8.9, -0.59, -15.35, 56.1, 3.41],
 ]
-note = "Where the scan ends the ground ends too, at five straight sides. Each goes straight down, 40 cm everywhere, in a plain warm grey. The heights are from a trial and are measured again with the ground. The user wants a clean edge there (2026-12-28). The floor of the film pictures begins at its lower edge"
+note = "Where the scan ends the ground ends too, at five straight sides. Each goes straight down, 40 cm everywhere, in a plain warm grey. Its upper edge is that of the ground, smoothed over 2 metres. The user wants a clean edge there (2026-12-28). The floor of the film pictures begins at its lower edge"
+
+[[part]]
+number = 235
+name = "Kerbs of the beds beside the stairs behind the church"
+region = "surroundings"
+action = "leave out"
+seen = "partly seen"
+places = [
+  [-13.45, 51.08, 2.34, -13.07, 51.73, 2.61],
+  [-14.85, 50.73, 2.33, -13.35, 51.18, 2.61],
+  [-15.65, 50.67, 2.38, -14.75, 50.83, 2.59],
+  [13.02, 49.25, 1.99, 13.43, 51.4, 2.38],
+  [13.33, 48.5, 1.95, 13.74, 49.35, 2.19],
+  [13.64, 48.05, 1.92, 14, 48.6, 2.1],
+  [13.9, 47.68, 1.89, 14.34, 48.15, 2.09],
+  [14.24, 47.32, 1.84, 14.9, 47.78, 2.08],
+  [14.8, 47.09, 1.87, 17.23, 47.42, 2.17],
+  [17.13, 47.05, 1.92, 18.65, 47.19, 2.16],
+]
+note = "8 to 10 cm high. They bend away from the outer sides of both stairs. Found in the close views. Left out as a whole, because both run out of the scan, and the user wants nothing of which the scan has only a part (2026-12-28). The beds stay (182)"
+
+[[part]]
+number = 236
+name = "Rim of the upper path, left of the left stairs"
+region = "surroundings"
+action = "leave out"
+seen = "seen"
+places = [[-15.5, 54.75, 3.4, -13.1, 55.0, 3.6]]
+note = "About 10 cm high, like the rim of the bank (183). Left out, because it runs out of the scan on the left, and the user wants nothing of which the scan has only a part (2026-12-28)"
+
+[[part]]
+number = 237
+name = "Thin tree at the right end of the scan"
+region = "surroundings"
+action = "leave out"
+seen = "partly seen"
+places = [[18.7, 29.4, 1.35, 19.3, 30.2, 6.0]]
+note = "A stem of 10 cm, 4 metres high. It stands beyond the clean edge, and the scan ends beside it. The user wants no trees (2026-12-28)"
+
+[[part]]
+number = 238
+name = "Birds on the ground behind the church"
+region = "surroundings"
+action = "leave out"
+seen = "partly seen"
+places = [
+  [-10.05, 48.9, 2.22, -9.7, 49.2, 2.35],
+  [-11.75, 49.2, 2.26, -11.2, 49.75, 2.4],
+  [-12.0, 49.35, 2.26, -11.8, 49.55, 2.4],
+  [-11.2, 49.85, 2.28, -11.0, 50.15, 2.45],
+]
+note = "Four, 15 to 20 cm long, three of them white. Pigeons, as on the low walls (206)"
+
+[[part]]
+number = 239
+name = "Ground behind the clean edge"
+region = "surroundings"
+action = "leave out"
+seen = "partly seen"
+places = [
+  [-18, 56.16, 2.9, 19.4, 60, 10],
+  [18.5, 46.4, 1.6, 19.4, 47.4, 10],
+  [18.05, 47.4, 1.6, 19.4, 48.4, 10],
+  [17.6, 48.4, 1.6, 19.4, 49.4, 10],
+  [17.15, 49.4, 1.6, 19.4, 50.4, 10],
+  [16.71, 50.4, 1.6, 19.4, 51.4, 10],
+  [16.26, 51.4, 1.6, 19.4, 52.4, 10],
+  [15.81, 52.4, 1.6, 19.4, 53.4, 10],
+  [15.36, 53.4, 1.6, 19.4, 54.4, 10],
+  [14.91, 54.4, 1.6, 19.4, 55.4, 10],
+  [14.46, 55.4, 1.6, 19.4, 56.16, 10],
+]
+note = "The upper path (187) and the bank (182) go on up to 1 m behind the edge, with single things further back. The user wants the clean edge (234) and nothing beyond it (2026-12-28), so what lies there does not count for what is built"
