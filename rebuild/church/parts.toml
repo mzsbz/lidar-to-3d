@@ -1866,7 +1866,7 @@ region = "surroundings"
 action = "build"
 seen = "seen"
 places = [[-17.45, -1.35, 0.15, -9.9, 48.2, 2.25], [9.85, -1.35, -0.15, 18.45, 48.2, 2]]
-note = "The same set stones as before the church (162), in straight rows beside it. It rises towards the back and is 25 cm higher on the left. Patches of red earth, stones and cement. It ends at the clean edge (234)"
+note = "The same set stones as before the church (162), in straight rows beside it. It rises towards the back and is 25 cm higher on the left. Patches of red earth, stones and cement. It ends at the clean edge (234). Filled in from beside, where trees and bushes hid it (207): at x 17, y 3 to 3.5; x 16.5, y 7.5 to 8; x 13, y 8.5 to 10.5; x 12, y 39; x -17, y 4 to 4.5; and x -16, y 5"
 
 [[part]]
 number = 166
@@ -1875,7 +1875,7 @@ region = "surroundings"
 action = "build"
 seen = "seen"
 places = [[-15.65, 48, 1.88, 14.2, 52.03, 2.5]]
-note = "The same set stones as beside the church (165). What the leaves of the trees hide on the right is filled in from what lies beside it"
+note = "The same set stones as beside the church (165). Leaves of the trees hang over it on the right, where few points lie on it. Filled in from beside, where they hid it wholly (207): at x -12, y 48.5, and at x -11 to -10.5, y 51.5, before the left stairs"
 [[part]]
 number = 167
 name = "Flower shapes in the paving"
@@ -2087,7 +2087,7 @@ region = "surroundings"
 action = "build"
 seen = "seen"
 places = [[-16.33, 29.28, 1.4, -13.55, 46.85, 2.22], [13.14, 25.05, 0.92, 18.46, 43.9, 1.79]]
-note = "Patchy grass on red earth. In front the right one is a bed of bare earth, in which the shrubs stood. Without their kerbs (179) they meet the paving with an uneven edge of earth. They end at the clean edge (234)"
+note = "Patchy grass on red earth. In front the right one is a bed of bare earth, in which the shrubs stood. Without their kerbs (179) they meet the paving with an uneven edge of earth. They end at the clean edge (234). Filled in from beside, where shrubs and trees hid them (207): the right one at x 14.5 to 18, y 26.5 to 28.5, the left one at x -16 to -15.5, y 32.5 to 33.5"
 
 [[part]]
 number = 182
@@ -2100,7 +2100,7 @@ places = [
   [-15.56, 50.7, 2.08, -13.04, 55.06, 3.36],
   [13, 47.1, 1.77, 18.15, 55.06, 3.1],
 ]
-note = "Grass and earth, 1 metre high. The stairs cut through it. The parts beyond them end at the clean edge (234), and leaves hide most of the right one"
+note = "Grass and earth, 1 metre high. The stairs cut through it. The parts beyond them end at the clean edge (234), and leaves hide most of the right one. Filled in from beside, where leaves and trunks hid it (207): between the stairs at x 5.5 to 9.5, y 51.5 to 55, x -3 to -1, y 54, x -2, y 52 and x -8.5 to -8, y 51.5 to 52; on the right at x 15 to 15.5, y 51.5 to 54, x 16.5 to 17.5, y 48 to 48.5, x 14.5, y 49 and x 13.5, y 53"
 
 [[part]]
 number = 183
@@ -2144,7 +2144,7 @@ region = "surroundings"
 action = "build"
 seen = "seen"
 places = [[-15.4, 55.03, 2.7, 14.6, 56.11, 3.42]]
-note = "Trodden earth. It ends at the clean edge (234)"
+note = "Trodden earth. It ends at the clean edge (234). Filled in from beside, where leaves hid it (207): at x 5.5 to 9.5, y 55 to 56, and at x -13.5, y 55"
 [[part]]
 number = 188
 name = "Square of concrete on the bank"

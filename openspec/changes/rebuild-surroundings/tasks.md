@@ -98,8 +98,8 @@ Baseline: the branch starts at `2e44bc4`, with front and towers. There are no kn
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_assembly.py` passes.
 - [x] 7.2 Write what `modeller` decided into `docs/arcs/open/agent-rebuild/`, in a document named by its day and `-surroundings.md`, like that of the front: invented, in doubt, decided, left out, and filled in from beside. Write the measured values of 6.2 beside the limits of design 8 into a dated entry of `design-blueprint-and-checks.md`.
   Verify: every entry of the surroundings that `parts.toml` calls *invented*, *partly seen* or newly *leave out* is in it, and `node scripts/check-arc-status.mjs` passes.
-- [ ] 7.3 Make the review page with `--since`. It is not published.
-  Verify: `nix develop --command uv run python -m rebuild page --since out/parts-before.toml` writes it, and its step `Changes` has a card for the paving and for each new, corrected or removed entry. Look at it at the width of a phone: no picture is empty, cut off or older than the church.
+- [x] 7.3 Make the review page with `--since`, compared with the list of `main` (83c8572), because compared with the list that the user approved last it would have 295 files and 256 is the most. It is not published.
+  Verify: `git show 83c8572:rebuild/church/parts.toml > out/parts-before-surroundings.toml` and `nix develop --command uv run python -m rebuild page --since out/parts-before-surroundings.toml` write it, and its step `Changes` has a card for the paving and for each new, corrected or removed entry. Look at it at the width of a phone: no picture is empty, cut off or older than the church.
 - [x] 7.4 Commit everything, and name in the report only the requirements that no test covers. The pre-push hook then runs the full gates once, and GitHub the CI variant; nobody runs them by hand.
   Verify: the tests of the files that this group touched pass, `nix develop --command pyright` and `nix develop --command ruff check src rebuild tests` are clean, `git diff --stat origin/main -- src pyproject.toml uv.lock` prints nothing, and `git status --short` is empty.
 

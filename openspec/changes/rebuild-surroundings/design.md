@@ -66,7 +66,7 @@ The trial and its pictures (`t5-border.png`) still had the third and fourth corn
 
 Measured with `rebuild heights --edge -17.7 -8.9 18.35 -8.9 18.45 46.4 14.1 56.1 -15.35 56.1 --without 172 174 175 176`. With the paths it is 1,131 m², 8.3 % and 1.2 %.
 
-These places, and those below car, people, trunks and shrubs, are filled smoothly from what lies beside them and are called *partly seen* where a thing stood on them. The largest are the strip beside the right tower and the ground below the leaves behind right.
+These places, and those below car, people, trunks and shrubs, are filled smoothly from what lies beside them, and the notes of the parts list name the filled places. The paving and each lawn stay one part and are called *seen* as a whole. The largest are the strip beside the right tower and the ground below the leaves behind right.
 
 **Spikes and mounds are gone in the trial.** They came from points of standing things. Now left-out things are taken out first, a square of the table that lies more than 10 cm off its neighbours counts as empty, and the heights along the edge are smoothed over about 4 m, which moves them by 1.2 cm in the median and 13 cm at most, at the bank. The ground follows that within 1.5 m.
 
@@ -77,7 +77,7 @@ These places, and those below car, people, trunks and shrubs, are filled smoothl
 
 ### 3. What goes and what stays
 
-A thing stays only if the scan has all of it. Surfaces end at the edge. What only leaves or a car hide is not cut off; it stays, *partly seen*.
+A thing stays only if the scan has all of it. Surfaces end at the edge. What only leaves or a car hide is not cut off; it stays. A thing is then *partly seen*, and of the ground the notes name what was filled in.
 
 | Entry | In the scan | |
 | --- | --- | --- |

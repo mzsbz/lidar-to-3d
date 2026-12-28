@@ -24,8 +24,20 @@ What the user decided is short: the ground ends cleanly where the scan ends, wha
 ## Filled in from beside
 
 - **Ground without points:** 1.1 % of it. It is filled in smoothly from what lies around it. Another 7.4 % has fewer than 20 points on a square of 20 cm.
-- **Behind the church on the right (166)** the leaves of the trees hide a part of the paving.
-- **Below the left-out trees and shrubs (207)** the ground is measured wherever enough points lie under the leaves. The other places are filled in. The church file does not mark them: the paving and each lawn are one thing, and that is called *seen* as a whole. Only the right part of the bank is called *partly seen*.
+- **Under the left-out trees and shrubs (207)** the ground is measured wherever enough points lie below the leaves. In the table of heights, with a place every 50 cm, 108 places on the ground stay empty and are filled in. The notes of the parts list name them too:
+
+| Ground | Filled in, in metres |
+| --- | --- |
+| Forecourt (162) | nothing |
+| Paving beside the church (165) | x 17, y 3 to 3.5; x 16.5, y 7.5 to 8; x 13, y 8.5 to 10.5; x 12, y 39; x -17, y 4 to 4.5; x -16, y 5 |
+| Paving behind it (166) | x -12, y 48.5; x -11 to -10.5, y 51.5. On the right leaves hide a part, but enough points lie below them |
+| Right lawn (181) | x 14.5 to 18, y 26.5 to 28.5, where the shrubs stood |
+| Left lawn (181) | x -16 to -15.5, y 32.5 to 33.5 |
+| Bank (182), between the stairs | x 5.5 to 9.5, y 51.5 to 55, the largest one; x -3 to -1, y 54; x -2, y 52; x -8.5 to -8, y 51.5 to 52 |
+| Bank (182), on the right | x 15 to 15.5, y 51.5 to 54; x 16.5 to 17.5, y 48 to 48.5; x 14.5, y 49; x 13.5, y 53 |
+| Path above the bank (187) | x 5.5 to 9.5, y 55 to 56; x -13.5, y 55 |
+
+- **The church file does not mark these places.** The paving and each lawn are one part, and that is called *seen* as a whole.
 - **Colours:** the left side and the back lie in shade in the scan. The tones of their stones follow those in the sun.
 
 ## In doubt

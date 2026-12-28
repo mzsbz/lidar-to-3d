@@ -40,7 +40,7 @@ A tree, shrub, kerb, stair or railing of which the scan shows only a part becaus
 - **THEN** neither tree nor shrub stands beside it, and the list says who decided that
 
 ### Requirement: Left-out things leave whole ground
-Ground that a left-out thing hides SHALL be filled in from what lies beside it, without a hole or a mound, and SHALL be marked *partly seen*. The place of a left-out thing on the parts list SHALL NOT hold ground or a part of the building that the scan shows.
+Ground that a left-out thing hides SHALL be filled in from what lies beside it, without a hole or a mound, and the notes of the parts list SHALL name the places that were filled in. The place of a left-out thing on the parts list SHALL NOT hold ground or a part of the building that the scan shows.
 
 #### Scenario: Below a shrub
 - **WHEN** the heights of the ground are measured where a left-out shrub stands
