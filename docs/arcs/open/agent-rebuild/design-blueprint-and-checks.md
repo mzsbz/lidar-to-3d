@@ -174,3 +174,30 @@ The full check of the church with front and towers took 11 min 40 s without pict
 - **What it does not find:** a narrow gap below the eaves of a large room. Measured on a hall of the size of the nave with a gap 1 m long: 2 cm lets out 1 ray past a wall 10 cm thick and none past a thicker one; 5 cm lets out 26 past 10 cm, 10 past 30 cm and 2 past 80 cm; 10 cm lets out 98, 33 and 15. With a room that ends 1 m below the eaves it is 60 % of that or less, so the rooms of the church reach up to them.
 
 *The search measures only what can be nearest.* A cell of 10 cm in a marked wall has hundreds of small triangles, and each point was measured against all of them. Now a ball around each one says first whether it can be near enough, and the lists are made for 200,000 triangles at a time. The report is the same, byte for byte. The full check of the church with the finished front took 8 min 59 s and 5.3 GB before and 7 min 48 s and 4.0 GB after. In the plan's trial with 1.95 million triangles it was 15 min 28 s and 14.2 GB before, and 6 min 46 s and 4.3 GB after. The limit for the finished church is 15 minutes and 10 GB.
+
+**2026-12-28, after the nave and the rear wing were built: the limits stay, and one of them is not met.** None of five faults that were built in on purpose passed, and correct surfaces that fail have written reasons.
+
+The full check of the whole church took 14 min 51 s and 4.3 GB of memory without pictures. The limits are 15 minutes and 10 GB, so the time is met by 9 s only. On the same day it took 13 min 58 s once, with the same results. Of 2,752,428 triangles the nave has 1,185,064 and the rear wing 593,616, below their limits of 1.4 million and 600,000. A film picture takes 12 to 21 s, with a limit of 30.
+
+**One build is allowed 90 s and does not hold that.** Three builds of the final church took 109, 109 and 112 s. Earlier that day three builds took 88 to 89 s, when the machine ran everything faster: the code from before took 111 to 114 s then and 132 later. The backs of the long walls are now laid anew from their rim, which took about a fifth off. Of what is left, the materials' nodes take about 17 s. With four processors in place of 16 a build took 94 s where it took 108, and the church was the same, because Blender's threads wait for each other. That is not built in. The limit stays, and this is an open point.
+
+| Region | Median | Within 2 cm |
+| --- | --- | --- |
+| Nave, 73,702,966 points (limits: 1 cm, 85 %) | 0.12 cm | 98.8 % |
+| Rear wing, 24,086,696 points | 0.14 cm | 97.4 % |
+| Towers | 0.07 cm | 97.6 % |
+| Front | 0.10 cm | 97.2 % |
+
+| Fault built in | What failed, and what the region says |
+| --- | --- |
+| The left wall of the nave with the measures of the right one | The region: 80 % within 2 cm, though its median of 0.2 cm passes. The wall (81) with 2.40 cm in place of 0.11, its stripes (86) and nails (117), and 150 of 291 squares of its face |
+| The right slope of the nave's roof flat | The roof (108) with 2.58 cm in place of 0.73. The room of the nave: 14 rays leave beside the ridge. The region still had 98 % |
+| The low right roof of the wing 5 cm too low | The roof (141) with 4.57 cm in place of 0.68, and the mortar beside it (143) with 1.05. The region still had 97 % |
+| A hole of 10 by 10 cm in the low left roof | Only the room: 12 rays leave, at the hole. The region still had 97 % |
+| One drain pipe of the wing left out, with its clamps | Only the parts list: nothing at place 2 of 8 of entry 134, nor at places 4 to 6 of 24 of entry 135. The region still had 97 % |
+
+The faults were tried on the church before its last repair, which changed only hidden backs of two walls of the wing.
+
+- **Each kind of check earns its place.** The region alone finds only the first fault. The hole is found by the rooms alone and the pipe by the list alone.
+- **The hole is near the border.** Holes that were tried in the plan let out 24 to 130 rays, this one 12, and five make a hole. A much smaller one would pass.
+- **28 things of the two regions fail, each with a reason.** They are gutters, mortar, pipes and black bands that only the air saw, and thin wire. The highest median that passes is that of the third upper window on the right (132) with 0.98 cm.

@@ -172,7 +172,7 @@ Measured in a trial: a side door has 18,800 triangles and its marks 14,300 more,
 | Rear wing | 600,000 | roofs 190,000, walls 200,000, windows with bars and pipes 120,000, the rest 90,000 |
 | Front and towers | 500,000 and 700,000, as before | |
 | The whole church | **3.2 million**, in place of 1.2 | the sum. The rise comes from about 970 m² of roof with single tiles and some 900 m² of red wall |
-| One build | 90 s, as before | the trial with 1.95 million took 28 s |
+| One build | 90 s, as before. Not met on 2026-12-28, median 109 s, and left open | the trial with 1.95 million took 28 s |
 | Full check without pictures | 15 min and 10 GB, as before | table above |
 | One film picture | 30 s with a graphics card, 5 min without, as before | |
 
@@ -238,7 +238,7 @@ Each group of `modeller` goes through the table of what makes a picture look unr
 
 Tools and kit are tested as always, first failing. The regions are tested as a whole in the test of the real church, marked `blender`: every entry as often as it has places, a material for each part, and the budgets. Without Blender: left and right share no table, and the volumes fit. `test_the_empty_regions_of_the_church` fails as soon as one of the regions builds a part, so group 2 repairs it.
 
-After each group run only `ruff`, `pyright`, the tests of the touched files and `build --twice`, as the user settled. The full gates run once, in group 10.
+After each group run only `ruff`, `pyright`, the tests of the touched files and `build --twice`, as the user settled. The full gates run once, in the pre-push hook, because the user cut the testing on 2026-12-28.
 
 ### 15. Settled while building
 

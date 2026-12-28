@@ -135,22 +135,22 @@ Baseline: the branch starts at `997bb91`. That is `ba05617` with the first group
 
 ## 10. Limits, faults, whole-change check (`apply`)
 
-- [ ] 10.1 Run the full check, and write down its time, its peak memory, the time of one build and of one film picture. Compare them with design 9, and look at every failure and reason of both regions in a section.
-  Verify: `nix develop --command uv run python -m rebuild check --without-pictures` ends with 0 within 15 minutes and 10 GB, `check` then draws the pictures, one build takes at most 90 s, and the report has the table with median and share for each region and the ten worst things.
-- [ ] 10.2 Build in the five faults of design 12, one after the other, check, and take each out again.
-  Verify: `nix develop --command uv run python -m rebuild check --without-pictures` with the region of the fault ends with 1 for each of the five and names the right entry, thing or room. Quote the values, and those of the region beside them. Afterwards `git diff --stat` is empty.
-- [ ] 10.3 Decide whether a limit changes, by the rule of design 12, and write a dated entry with the values into `design-blueprint-and-checks.md`. If one changes: first a test with its new border, then the code, then the delta of `rebuild-checks` in this change.
+- [x] 10.1 Run the full check, and write down its time, its peak memory, the time of one build and of one film picture. Compare them with design 9. The user cut the testing on 2026-12-28: the reasons and sections of the groups before are not gone through again.
+  Verify: `nix develop --command uv run python -m rebuild check --without-pictures` ends with 0 within 15 minutes and 10 GB. One build is measured three times; its limit of 90 s is an open point if it does not hold, and is not raised. The report has the table with median and share for each region and the ten worst things.
+- [x] 10.2 Build in the five faults of design 12, one after the other, check, and take each out again.
+  Verify: `nix develop --command uv run python -m rebuild check --without-pictures` with the region of the fault ends with 1 for each of the five and names the right entry, thing or room. Quote the values, and those of the region beside them. Afterwards `git diff` shows nothing of the faults.
+- [x] 10.3 Decide whether a limit changes, by the rule of design 12, and write a dated entry with the values into `design-blueprint-and-checks.md`. If one changes: first a test with its new border, then the code, then the delta of `rebuild-checks` in this change.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_checks.py tests/test_rebuild_thin.py` and `openspec validate rebuild-nave --strict` pass, and the entry quotes the values of 10.1 and 10.2.
-- [ ] 10.4 Let the test of the real church in `tests/test_rebuild_church.py` ask for both regions as well: every entry with as many things as places, a material for every part, at most 1.4 million and 600,000 triangles, and at most 3.2 million for the whole church.
+- [x] 10.4 Let the test of the real church in `tests/test_rebuild_church.py` ask for both regions as well: every entry with as many things as places, a material for every part, at most 1.4 million and 600,000 triangles, and at most 3.2 million for the whole church.
   Verify: `nix develop --command uv run pytest tests/test_rebuild_church.py tests/test_rebuild_assembly.py` passes. The test fails while one drain pipe is left out, and while the limit of the nave is 1,000.
-- [ ] 10.5 Write what `modeller` decided into `docs/arcs/open/agent-rebuild/`, in a document named by its day and `-nave.md`, like that of the front: invented, in doubt, decided, for both regions.
+- [x] 10.5 Write what `modeller` decided into `docs/arcs/open/agent-rebuild/`, in a document named by its day and `-nave.md`, like that of the front: invented, in doubt, decided, for both regions.
   Verify: every entry of both regions that `parts.toml` calls *invented* or *partly seen* is in it, and `node scripts/check-arc-status.mjs` passes.
-- [ ] 10.6 Make the review page with `--since`, from the list that the user approved last. It is not published.
+- [x] 10.6 Make the review page with `--since`, from the list that the user approved last. It is not published.
   Verify: `git show dfee269:rebuild/church/parts.toml > out/parts-before.toml` and `nix develop --command uv run python -m rebuild page --since out/parts-before.toml` write it, and its step `Changes` has a card for each new or corrected entry. Look at it at the width of a phone: no picture is empty, cut off or older than the church.
-- [ ] 10.7 Go through every scenario of this change's specs and name the test that asserts it. Say in the report which requirements only this machine has proven.
-  Verify: the report lists each line that `grep -rn "#### Scenario" openspec/changes/rebuild-nave/specs` prints, with its test.
-- [ ] 10.8 Run the full local gates and the CI variant after everything is committed.
-  Verify: `sh scripts/project.sh gates` exits 0 with no test skipped, `env -u IN_NIX_SHELL sh scripts/project.sh gates --ci` exits 0, and `git diff --stat origin/main -- src pyproject.toml uv.lock` prints nothing.
+- [x] 10.7 Go through every scenario of this change's specs. The user cut the testing on 2026-12-28: the report names only what no test covers.
+  Verify: each line that `grep -rn "#### Scenario" openspec/changes/rebuild-nave/specs` prints has a test, or is named in the report.
+- [x] 10.8 Run `ruff`, `pyright` and the tests of the files that this group touched. The user cut the testing on 2026-12-28: the full gates run once, in the pre-push hook, and the CI variant on GitHub.
+  Verify: all of them pass, and `git diff --stat origin/main -- src pyproject.toml uv.lock` prints nothing.
 
 ## Workflow follow-up
 

@@ -158,3 +158,13 @@ And these are left to the regions:
 
 - **Trees, ground beyond the scan and what stands on the horizon:** the sitting on the surroundings. In the studies the church stood on a bare plain.
 - **Final film pictures:** the last step of the arc.
+
+## For the final look
+
+Found on 2026-12-28 in the pictures of the finished nave and rear wing, and left to the last step of the arc:
+
+- **The shaded sides are very dark and blue in the late afternoon.** On *left-side* and *back-left* most marks disappear.
+- **The slab beside the left bell chamber (233)** is too black and speckled. The scan shows a warm brown lump with a beige front edge.
+- **The courses of the tiles** are a little too clear in *belfry*.
+- **The back wall of the wing** has slightly too little violet.
+- **The ledge behind the cover of the curved gable (33)** is lighter than in the scan. It belongs to the front.

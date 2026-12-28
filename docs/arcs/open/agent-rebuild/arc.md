@@ -105,7 +105,9 @@ Settled with the towers:
 - **Entry 72** is boards and squared timbers that lie loose on the bell beams, no wires.
 - **The rear yoke of the right tower (67)** exists, and is not one of them.
 
-To look at again when the nave is built, all in `reasons.toml`:
+Settled with the nave, all in `reasons.toml`:
 
-- **The back of the gable (30):** most of its failing squares follow the roof of the nave.
-- **The conductors and their clamps (73, 74, 75):** beside the shafts they touch the side walls of the nave, which are still rough boxes. The reason for 75, and the one for 73 facing right, go when the nave is merged. The reasons for the distance of 73 and 74 name the same wall as one of two causes.
+- **The back of the gable (30)** still fails now that the roof stands, so its reason was written anew: hidden masonry, and points of the air that lie behind the wall just over the tiles.
+- **The conductors and their clamps (73, 74, 75):** the reason for 75 and the one for 73 facing right are gone, because the side walls of the nave stand and both pass. The reasons for the distance of 73 and 74 no longer name that wall.
+
+What was invented, in doubt and decided on the nave and the rear wing is in [2026-12-28-nave.md](2026-12-28-nave.md). What the final look has to come back to is in [design-look.md](design-look.md#for-the-final-look).
