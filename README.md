@@ -37,6 +37,14 @@ The extension of the output chooses the format:
 
 [Open3D](https://www.open3d.org/) builds the surface, [xatlas](https://github.com/jpcy/xatlas) lays it flat for the image with its colours, and Open3D finds the place on the surface of each pixel. The program writes GLB and OBJ itself, and [Blender](https://www.blender.org/) writes FBX. How the parts fit together is in [docs/architecture/scan-to-model.md](docs/architecture/scan-to-model.md), and the reasons behind the choices are in [docs/arcs/closed/2026-12-24-scan-to-model](docs/arcs/closed/2026-12-24-scan-to-model/arc.md).
 
+## Experiment: a church rebuilt by an agent
+
+On the branch [`rebuild`](https://github.com/mzsbz/lidar-to-3d/tree/rebuild) an AI agent, Claude Opus 5.6 in Claude Code, modelled the church of the sample scan anew in Blender, with the scan as its blueprint. It is experimental: one building, and no feature of this program. The pictures and results are in that branch's README.
+
+[![The rebuilt church in the late afternoon](https://raw.githubusercontent.com/mzsbz/lidar-to-3d/rebuild/docs/images/rebuild/main.jpg)](https://github.com/mzsbz/lidar-to-3d/tree/rebuild)
+
+The scan: Good Death's Church, scanned by Paiva, Cogima, Dezen-Kempter and Carvalho, published at [doi.org/10.5281/zenodo.2609498](https://doi.org/10.5281/zenodo.2609498) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Licence
 
 Copyright (C) 2026 Zaid Salihin

@@ -8,7 +8,7 @@ lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX,
 
 ## Next up
 
-**First: the agent-rebuild arc**, which the user is working on. Its next step is in [its record](arcs/open/agent-rebuild/arc.md#next-step).
+The rebuild of the church, an experiment, is finished and lives on the branch `rebuild`; its open problems are the issues with the label `rebuild`. Never merge `main` into that branch without reading [the branch's own HANDOFF](https://github.com/mzsbz/lidar-to-3d/blob/rebuild/docs/HANDOFF.md) first: an ordinary merge would delete the rebuild there.
 
 Work on the program itself stopped on 2026-12-24 with release 0.1.0, and none of the issues below has been started. Proposed order, not confirmed by the user:
 
@@ -23,9 +23,7 @@ A new release is due when something changes that users notice, with `/release`. 
 
 One table row per directory under `docs/arcs/open/`: Arc | Status (exploring, mapped, filling or parked) | link to its `arc.md`.
 
-| Arc | Status | Record |
-| --- | --- | --- |
-| Agent rebuild: an agent rebuilds a scanned building as a clean asset, with the scan as blueprint | filling | [arc.md](arcs/open/agent-rebuild/arc.md) |
+None at the moment.
 
 ## Directory conventions
 
