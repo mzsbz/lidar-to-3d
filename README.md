@@ -32,6 +32,88 @@ As of 2026-12-29. The distance is that from the scan's points to the nearest reb
 - **The last full check left nothing open.** Where a thing lies further from the scan than allowed, [reasons.toml](rebuild/church/reasons.toml) says why, for example because leaves hid the stairs at the side from the scanner.
 - **It comes out the same every time.** One command builds the church from its scripts, and two builds on the same computer do not differ.
 
+## What it took
+
+**Speed and efficiency were not part of the experiment.** The question was how good the result can get, and nothing was done to get there with less. So these numbers do not say what such a rebuild has to cost.
+
+| | |
+| --- | --- |
+| From the first idea to the finished church | about 93 hours, 25 to 29 December 2026 |
+| Of these, with at least one agent at work | about 79 hours |
+| Working hours of all agents together | about 102, because two changes were often built at the same time |
+| Tokens written by the model | 11.6 million |
+| Tokens read by the model | 1.6 billion, of which 96 % were earlier context read again from the cache |
+
+**By step.** Each step includes its plan, its tools, its tests and its pull request:
+
+| Step | Working hours | Tokens written | Share of the tokens |
+| --- | --- | --- | --- |
+| Research and trials with one tower | 1.6 | 0.42 million | 4 % |
+| Tools, parts list, rough shapes | 9.7 | 1.02 million | 9 % |
+| Materials and repeated parts | 7.6 | 1.07 million | 9 % |
+| Front | 11.7 | 1.43 million | 12 % |
+| Towers | 18.4 | 1.87 million | 16 % |
+| Nave and rear wing | 36.1 | 3.85 million | 33 % |
+| Ground around the church | 14.2 | 1.44 million | 12 % |
+| Light, cameras, last colours | 1.5 | 0.11 million | 1 % |
+| Leading the work and talking with the user | 1.4 | 0.41 million | 3 % |
+
+**Building against testing and measuring.** Only about a sixth of the hours and a quarter of the tokens went into building. Most went into finding out what the scan shows, and whether the result is right:
+
+| What it went into | Working hours | Share | Tokens written | Share |
+| --- | --- | --- | --- | --- |
+| **Building:** writing the modelling scripts and the tools, and running the build | 18 | 17 % | 2.6 million | 23 % |
+| **Measuring** the scan and the distance to it | 13 | 12 % | 2.8 million | 24 % |
+| **Looking:** drawing pictures and comparing them with the scan | 22 | 21 % | 2.5 million | 21 % |
+| **Testing:** automatic tests, the full check, building twice | 38 | 37 % | 0.9 million | 7 % |
+| Planning, reading, records, closing each change | 11 | 10 % | 2.5 million | 21 % |
+| Leading the work and talking with the user | 1.4 | 1 % | 0.4 million | 3 % |
+
+The same by step, without planning and reading. Each field has the working hours and the million tokens written:
+
+| Step | Building | Measuring | Looking | Testing |
+| --- | --- | --- | --- | --- |
+| Research and trials with one tower | 0.1 h, 0.01 | 0.4 h, 0.17 | 0.9 h, 0.17 | none |
+| Tools, parts list, rough shapes | 0.8 h, 0.30 | 1.0 h, 0.14 | 0.8 h, 0.19 | 6.4 h, 0.15 |
+| Materials and repeated parts | 2.0 h, 0.33 | 0.5 h, 0.11 | 1.2 h, 0.24 | 3.3 h, 0.16 |
+| Front | 2.0 h, 0.34 | 1.3 h, 0.40 | 2.6 h, 0.32 | 4.8 h, 0.08 |
+| Towers | 2.2 h, 0.43 | 2.5 h, 0.53 | 5.3 h, 0.41 | 7.4 h, 0.10 |
+| Nave and rear wing | 9.0 h, 0.82 | 4.8 h, 1.17 | 7.4 h, 0.91 | 11.9 h, 0.24 |
+| Ground around the church | 1.8 h, 0.40 | 2.1 h, 0.24 | 3.3 h, 0.22 | 3.8 h, 0.12 |
+| Light, cameras, last colours | 0.0 h, 0.01 | 0.0 h, 0.01 | 0.3 h, 0.02 | 0.5 h, 0.01 |
+
+What the three consisted of:
+
+| | Hours |
+| --- | --- |
+| **Measuring** | **13** |
+| The model writing the measuring scripts and thinking about the numbers | 6.7 |
+| Its own small scripts running | 4.9 |
+| The tools for views, sections and heights running | 1.0 |
+| **Looking** | **22** |
+| Cropping pictures, putting them side by side, opening them | 9.7 |
+| The model judging them and writing the scripts for it | 6.0 |
+| Drawing them in Blender | 5.1 |
+| Not clear which | 1.0 |
+| **Testing** | **38** |
+| Automatic tests, started by the agents | 13.2 |
+| The full check against the scan, or that of one region | 11.1 |
+| All project checks, started by the agents | 4.3 |
+| Building twice, to prove that nothing differs | 4.0 |
+| All project checks again, before each push | 2.4 |
+| The model writing tests | 1.9 |
+| Lint and types | 1.1 |
+
+| Who wrote the tokens | Share |
+| --- | --- |
+| The agent that models | 74 % |
+| The agent that builds the tools and tests | 13 % |
+| Planning | 5 % |
+| The leading session | 3 % |
+| Trials, research and closing each change | 5 % |
+
+The numbers were counted from the logs of Claude Code. The totals and the tokens of each step are as logged. **The split by kind of work is an estimate:** a program sorted some 39,000 commands and file accesses by what they do, a step that did several things was divided or given to the longest of them, and waiting counts as the command that was waited for. About half of the hours for testing are such waiting.
+
 ## Pictures
 
 | | |
