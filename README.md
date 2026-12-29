@@ -49,7 +49,7 @@ conda can install more than Python packages as well. But its community channel c
 
 ## Experiment: a church rebuilt by an agent
 
-On the branch [`rebuild`](https://github.com/mzsbz/lidar-to-3d/tree/rebuild) an AI agent, Claude Opus 5.6 in Claude Code, modelled the church of the sample scan anew in Blender, with the scan as its blueprint. It is experimental: one building, and no feature of this program. The pictures and results are in that branch's README.
+On the branch [`rebuild`](https://github.com/mzsbz/lidar-to-3d/tree/rebuild) an AI agent, Claude Opus 5.6 in Claude Code, modelled the church of the sample scan anew in Blender, with the scan as its blueprint. It is experimental: one building, and no feature of this program. Speed and efficiency were not part of the experiment. The pictures and results are in that branch's README.
 
 [![The rebuilt church in the late afternoon](https://raw.githubusercontent.com/mzsbz/lidar-to-3d/rebuild/docs/images/rebuild/main.jpg)](https://github.com/mzsbz/lidar-to-3d/tree/rebuild)
 
