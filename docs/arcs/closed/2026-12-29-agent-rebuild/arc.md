@@ -131,3 +131,5 @@ Settled with the nave, all in `reasons.toml`:
 - **The conductors and their clamps (73, 74, 75):** the reason for 75 and the one for 73 facing right are gone, because the side walls of the nave stand and both pass. The reasons for the distance of 73 and 74 no longer name that wall.
 
 What was invented, in doubt and decided on the nave and the rear wing is in [2026-12-28-nave.md](2026-12-28-nave.md), and on the ground around the church in [2026-12-29-surroundings.md](2026-12-29-surroundings.md). How the points left to the final look ended is in [design-look.md](design-look.md#for-the-final-look).
+
+What the experiment taught is in [post-mortem.md](post-mortem.md). It is still being written.
