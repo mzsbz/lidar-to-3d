@@ -33,6 +33,18 @@ The extension of the output chooses the format:
 
 **Tried with** three.js, F3D and Blender in all three formats, and Babylon.js with GLB. The viewers of Windows, macOS and telephones, and Unity, Unreal, Maya, 3ds Max and SketchUp, were not tried.
 
+### Why Nix, and not only uv or conda
+
+The project uses uv too: it installs the Python packages, at the versions in `uv.lock`. Nix does what uv cannot, because not everything here is a Python package:
+
+- **Blender** is a program of its own. Nix fetches exactly the version this project was tested with and checks it by its hash.
+- **System libraries**, such as those for graphics and USB, have to be there for Open3D to load. uv expects them on the computer. Nix brings them.
+- **The same surroundings everywhere.** `flake.lock` pins Python, the libraries and the tools. Blender aside, the automatic checks on GitHub run with the same ones as a developer's computer.
+
+conda can install more than Python packages as well. But its community channel conda-forge has neither Blender nor xatlas (looked up on 2026-12-29), so both would have to come from somewhere else.
+
+**What it costs:** you have to install Nix, and the first setup downloads a lot. The driver of an NVIDIA graphics card still has to come from your system.
+
 ## How it works
 
 [Open3D](https://www.open3d.org/) builds the surface, [xatlas](https://github.com/jpcy/xatlas) lays it flat for the image with its colours, and Open3D finds the place on the surface of each pixel. The program writes GLB and OBJ itself, and [Blender](https://www.blender.org/) writes FBX. How the parts fit together is in [docs/architecture/scan-to-model.md](docs/architecture/scan-to-model.md), and the reasons behind the choices are in [docs/arcs/closed/2026-12-24-scan-to-model](docs/arcs/closed/2026-12-24-scan-to-model/arc.md).
