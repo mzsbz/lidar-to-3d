@@ -2,7 +2,7 @@
 
 The rebuild was an experiment. This file says what it taught. **These are findings, not working rules**: nothing here tells an agent what to do.
 
-It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. Parts 1 to 3 are written. The questions still open are at the end.
+It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. Parts 1 to 4 are written. The questions still open are at the end.
 
 ## In short
 
@@ -11,6 +11,7 @@ It is based on the logs of all sessions and agents, the answers on the review pa
 3. **At least three of the eight could be settled from the raw points of the scan.** They had been read from pictures or from the smoothed surface.
 4. **Small checks found nearly all faults, large repeated ones almost none.**
 5. **Only 6 to 8 of the 102 agent hours went into things that were dropped or no longer used.** Drafts cost more than that, but they are also how the quality came about.
+6. **The first estimate was too low by a factor of 15 or more**, because a quick trial was taken as the measure for careful work. Once one real step was finished, the estimates were good.
 
 ## 1. What the user had to catch
 
@@ -133,7 +134,41 @@ Most of the rewriting happened before a commit and does not show here. For the m
 - **The trial before the church paid off.** For about four hours it settled the method, and nothing large was built in a wrong way afterwards.
 - **Repeated tests cost more than dropped work:** an estimated 8 to 12 hours, see part 2.
 
+## 4. Why the plan was so far off
+
+On 25 December the map guessed **4 to 6 agent hours** for everything after the skeleton. It took **about 90**.
+
+### What went wrong with the guess
+
+The guess took the time of one trial tower, 35 minutes, and assumed that each step would take about as long. The two real towers took 18.4 hours, so 9.2 each, about 16 times as long:
+
+| | Trial tower | One real tower |
+| --- | --- | --- |
+| Building, measuring and looking | 0.6 h | 5.0 h |
+| Automatic tests and checks | none | 3.7 h |
+| Plan, records, pull request | none | 0.5 h |
+
+1. **The largest reason is the work itself, not the testing.** Without any tests a real tower still took about 8 times as long as the trial. The trial was asked for a convincing tower. The church was asked for every listed thing, in the right place, with the real stains, cracks and patches traced from the scan. That higher standard was decided after the trial, and the guess was not made anew.
+2. **The guess left out everything around the building:** tools, tests, checks, plans and pull requests. For the towers that was close to half of the time.
+3. **The steps were taken as equal.** The nave and the rear wing took 36 hours, three times the front.
+4. **It rested on one example**, and the map said so: "a rough guess from a single comparison".
+
+### Nobody corrected it
+
+The wrong number stood for about 41 hours. By then the skeleton, the kit and the front had taken some 29 agent hours, and each of these steps alone had taken longer than the guess for the whole rest. It was corrected only when the user asked: "this seems to be taking waaaay longer then expected".
+
+### Later estimates were good
+
+| Estimate | Given on | What happened |
+| --- | --- | --- |
+| Church finished in 2 to 3 days, then 1.5 to 2 with a second agent | 27 Dec., after the front | about 2 days |
+| Front and towers the same evening | 27 Dec. | some hours late |
+| Church merged after 8 to 10 more hours | 28 Dec. | a bit under 10 |
+| Ground: 22 hours, 14 without the land and the trees, 12 with less testing | 28 Dec. | 14.2 with its plan and with what was dropped |
+| Final look in 3 to 4 hours | 28 Dec. | a bit under 3 |
+
+What had changed is that they rested on finished steps of the same work. The first real step was enough to estimate well; the trial was not.
+
 ## Still open
 
-4. Why was the plan so far off? The map guessed 4 to 6 hours of building.
 5. Was the highest effort worth it? There is only one tower to compare.
