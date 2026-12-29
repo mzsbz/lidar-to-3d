@@ -2,7 +2,7 @@
 
 The rebuild was an experiment. This file says what it taught. **These are findings, not working rules**: nothing here tells an agent what to do.
 
-It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. What a next experiment could test is at the end.
+It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. A suggested next experiment is at the end.
 
 ## In short
 
@@ -190,14 +190,44 @@ What had changed is that they rested on finished steps of the same work. The fir
 
 **What was not tried:** `medium` for simple parts such as plain walls, with `xhigh` for reading the scan and for what the cameras see from close by. The church was modelled at `xhigh` throughout, and only its tools were written at `medium`, so nothing in the logs answers that.
 
-## What a next experiment could test
+## A suggested next experiment
 
-These are questions, not rules. Each names the finding it comes from.
+This is a suggestion, not a plan that anybody has started, and none of it is a working rule.
 
-1. Does a second look at every small thing in the raw points, with no other task than to say what it is, catch the wrong names? (part 1)
-2. Is the result as good when a region is checked after several corrections instead of after each, and the whole only at the end? (part 2)
-3. Does one question about each large visible choice, asked before planning, avoid the dropped work? (part 3)
-4. Is an estimate good when it is made only after the first real step, and made anew after each? (part 4)
-5. Can simple parts be built at `medium` without a visible difference? (part 5)
+The whole church should not be rebuilt with `medium` and a new way of working at the same time. Nobody could tell which of the two made the difference, and it could cost another 50 hours or more. Two small experiments answer more.
 
-The first is the most promising, because no check found this kind of fault.
+### 1. The naming test
+
+An agent gets the raw points and close pictures of the small things and answers only one question about each: what is it? It runs once at `medium` and once at `xhigh`. Nothing is built.
+
+- **What it tests:** whether a look at the raw points, with no other task, avoids the wrong names of part 1. No check found this kind of fault.
+- **How it is judged:** against the parts list as the user corrected it. What counts is how many of the wrong readings are avoided, and how many new ones appear.
+- **Its limit:** a few answers rest on the user's word and not on the scan, such as the small fitting under the sign. They are left out of the count.
+
+### 2. One tower, built twice more
+
+| Run | Effort | Way of working | What it shows |
+| --- | --- | --- | --- |
+| Already done | `xhigh` | as it was | the baseline, about 9 agent hours for each tower |
+| A | `xhigh` | changed | whether the changes save time at the same quality |
+| B | `medium` | changed | whether `medium` is good enough |
+
+The changed way of working, from the findings above:
+
+- Small things are named from the raw points before anything is built (part 1).
+- Where the scan ends, nothing is filled in without asking (part 1).
+- The tower is checked after several corrections, not after each. The whole check, the double build and all project checks run once, at the end (part 2).
+- Large visible choices are asked before planning, small ones are decided and written down (part 3).
+- The time is estimated after the first finished part, and again when the task changes (part 4).
+
+What keeps the comparison fair:
+
+- Both runs start from the project as it was just before the towers were built, with the same materials, tools and parts list.
+- The agents see neither the finished towers nor this report's list of mistakes.
+- Hours and tokens are counted in the same way as for the first rebuild, and waiting is counted apart.
+- The user judges the pictures without knowing which run made them. They know the finished towers, so the comparison of A with B is the fairest.
+- Missing things are counted against the parts list, because `medium` left one out without saying so.
+
+**What to expect.** This is a guess: A saves mostly time for testing, and B mostly tokens. If B holds up, a mix is the next thing to try: `medium` for plain parts, `xhigh` for reading the scan and for what the cameras see from close by.
+
+**What it cannot show.** It is one run each, so a strong hint and not proof.
