@@ -31,8 +31,6 @@ The extension of the output chooses the format:
 
 `--help` lists every option, such as `--crop` for a part of the scan and `--triangles` for a smaller model. `--keep-work` keeps the files between the steps.
 
-**Tried with** three.js, F3D and Blender in all three formats, and Babylon.js with GLB. The viewers of Windows, macOS and telephones, and Unity, Unreal, Maya, 3ds Max and SketchUp, were not tried.
-
 ### Why Nix, and not only uv or conda
 
 The project uses uv too: it installs the Python packages, at the versions in `uv.lock`. Nix does what uv cannot, because not everything here is a Python package:
