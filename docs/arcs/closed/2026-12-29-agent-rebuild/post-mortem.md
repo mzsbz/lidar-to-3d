@@ -2,7 +2,7 @@
 
 The rebuild was an experiment. This file says what it taught. **These are findings, not working rules**: nothing here tells an agent what to do.
 
-It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. Parts 1 and 2 are written. The questions still open are at the end.
+It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. Parts 1 to 3 are written. The questions still open are at the end.
 
 ## In short
 
@@ -10,6 +10,7 @@ It is based on the logs of all sessions and agents, the answers on the review pa
 2. **All eight were corrected before the part was built in detail.** After that, the user named no fault in the built church.
 3. **At least three of the eight could be settled from the raw points of the scan.** They had been read from pictures or from the smoothed surface.
 4. **Small checks found nearly all faults, large repeated ones almost none.**
+5. **Only 6 to 8 of the 102 agent hours went into things that were dropped or no longer used.** Drafts cost more than that, but they are also how the quality came about.
 
 ## 1. What the user had to catch
 
@@ -94,8 +95,45 @@ Counted from the logs of all agents until the final look was merged. Only runs w
 
 By a rough estimate, fewer repeats of the last four kinds and of the region check would have saved 8 to 12 of the 102 agent hours. Where the hours went is in the [README](../../../../README.md#what-it-took).
 
+## 3. What was thrown away
+
+**Little was built and then dropped. Much more was written again until it fitted.**
+
+### Built or planned, then dropped
+
+| What | Agent hours, about | Why it was dropped |
+| --- | --- | --- |
+| The land beyond the scan and the trees: a trial tree, a trial of the horizon, two new versions of the plan, the first scripts for growing trees | 2 to 3 | The user did not want them |
+| The first review page, replaced after two and a half hours | 2.5 | One long page was hard to use on a phone |
+| Keeping the review page up to date after 26 December | 2 | It was not dropped, but the user no longer reviewed on it |
+| **Together** | **6 to 8 of 102** | |
+
+Trial towers 1 and 3 took about 2.5 hours more. No part of them was meant for the church: they were there to compare, and they decided how the church was built. The start of run 3 was stopped once and made again. Whether scripts of tower 2 were taken over is not recorded; the plan allowed it for the left tower.
+
+### Written again
+
+| Kind of file | Lines committed | Later removed or replaced |
+| --- | --- | --- |
+| Model of the church and its kit | 36,206 | 12 % |
+| Outlines of the marks on walls and ground | 19,737 | 7 % |
+| Parts list | 3,754 | 24 % |
+| Review page and its tests | 5,209 | 10 % |
+| Other tools | 8,555 | 8 % |
+| Other tests | 12,548 | 3 % |
+
+Most of the rewriting happened before a commit and does not show here. For the model, the agents wrote up to 60,600 lines, and 32,000 are in the finished church. So **up to half of the model's code was a draft**. That is an upper limit, because a file written anew as a whole is partly counted twice.
+
+- **The parts list changed the most.** It was written from pictures first and corrected each time a part was measured properly.
+- **Paint and wear were redone more often than shapes.** The file for the plaster and the one for the tones of the nave's right wall are among the most rewritten. The red wall was accepted in its second version.
+- **Drafts are not simply waste.** Making a wall, looking at it and correcting it is how the quality came about. What the logs cannot say is which rounds a viewer would notice.
+
+### What stands out
+
+- **Late questions cost more than wrong work.** The land and the trees were a matter of taste, and a single question before planning would have saved most of those hours. The agents asked about small things in the first days and, after the user complained about that, decided this large one alone.
+- **The trial before the church paid off.** For about four hours it settled the method, and nothing large was built in a wrong way afterwards.
+- **Repeated tests cost more than dropped work:** an estimated 8 to 12 hours, see part 2.
+
 ## Still open
 
-3. How much work was thrown away?
 4. Why was the plan so far off? The map guessed 4 to 6 hours of building.
 5. Was the highest effort worth it? There is only one tower to compare.
