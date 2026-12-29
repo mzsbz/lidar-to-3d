@@ -132,4 +132,4 @@ Settled with the nave, all in `reasons.toml`:
 
 What was invented, in doubt and decided on the nave and the rear wing is in [2026-12-28-nave.md](2026-12-28-nave.md), and on the ground around the church in [2026-12-29-surroundings.md](2026-12-29-surroundings.md). How the points left to the final look ended is in [design-look.md](design-look.md#for-the-final-look).
 
-What the experiment taught is in [post-mortem.md](post-mortem.md). It is still being written.
+What the experiment taught is in [post-mortem.md](post-mortem.md).

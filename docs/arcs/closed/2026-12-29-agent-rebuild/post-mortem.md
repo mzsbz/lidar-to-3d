@@ -2,7 +2,7 @@
 
 The rebuild was an experiment. This file says what it taught. **These are findings, not working rules**: nothing here tells an agent what to do.
 
-It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. Parts 1 to 4 are written. The questions still open are at the end.
+It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. What a next experiment could test is at the end.
 
 ## In short
 
@@ -12,6 +12,7 @@ It is based on the logs of all sessions and agents, the answers on the review pa
 4. **Small checks found nearly all faults, large repeated ones almost none.**
 5. **Only 6 to 8 of the 102 agent hours went into things that were dropped or no longer used.** Drafts cost more than that, but they are also how the quality came about.
 6. **The first estimate was too low by a factor of 15 or more**, because a quick trial was taken as the measure for careful work. Once one real step was finished, the estimates were good.
+7. **The highest effort was probably worth it for modelling**, but the evidence is one tower each, and it did not prevent wrong readings.
 
 ## 1. What the user had to catch
 
@@ -109,7 +110,7 @@ By a rough estimate, fewer repeats of the last four kinds and of the region chec
 | Keeping the review page up to date after 26 December | 2 | It was not dropped, but the user no longer reviewed on it |
 | **Together** | **6 to 8 of 102** | |
 
-Trial towers 1 and 3 took about 2.5 hours more. No part of them was meant for the church: they were there to compare, and they decided how the church was built. The start of run 3 was stopped once and made again. Whether scripts of tower 2 were taken over is not recorded; the plan allowed it for the left tower.
+Trial towers 1 and 3 took about one hour more. No part of them was meant for the church: they were there to compare, and they decided how the church was built. The start of run 3 was stopped once and made again. Whether scripts of tower 2 were taken over is not recorded; the plan allowed it for the left tower.
 
 ### Written again
 
@@ -130,8 +131,8 @@ Most of the rewriting happened before a commit and does not show here. For the m
 
 ### What stands out
 
-- **Late questions cost more than wrong work.** The land and the trees were a matter of taste, and a single question before planning would have saved most of those hours. The agents asked about small things in the first days and, after the user complained about that, decided this large one alone.
-- **The trial before the church paid off.** For about four hours it settled the method, and nothing large was built in a wrong way afterwards.
+- **One important question was not asked.** The land and the trees were a matter of taste, and a single question before planning would have saved most of those hours. The agents asked about small things in the first days and, after the user complained about that, decided this large one alone.
+- **The trial before the church paid off.** In about an hour and a half of work it settled the method, and nothing large was built in a wrong way afterwards.
 - **Repeated tests cost more than dropped work:** an estimated 8 to 12 hours, see part 2.
 
 ## 4. Why the plan was so far off
@@ -148,7 +149,7 @@ The guess took the time of one trial tower, 35 minutes, and assumed that each st
 | Automatic tests and checks | none | 3.7 h |
 | Plan, records, pull request | none | 0.5 h |
 
-1. **The largest reason is the work itself, not the testing.** Without any tests a real tower still took about 8 times as long as the trial. The trial was asked for a convincing tower. The church was asked for every listed thing, in the right place, with the real stains, cracks and patches traced from the scan. That higher standard was decided after the trial, and the guess was not made anew.
+1. **The largest reason is the work itself, not the testing.** Without any tests a real tower still took about 8 times as long as the trial. The trial was asked for a convincing tower. The church was asked for every listed thing, in the right place, with the real stains, cracks and patches traced from the scan. Part of that higher standard, the real condition of the walls, was decided only after the guess, and the guess was not made anew.
 2. **The guess left out everything around the building:** tools, tests, checks, plans and pull requests. For the towers that was close to half of the time.
 3. **The steps were taken as equal.** The nave and the rear wing took 36 hours, three times the front.
 4. **It rested on one example**, and the map said so: "a rough guess from a single comparison".
@@ -169,6 +170,34 @@ The wrong number stood for about 41 hours. By then the skeleton, the kit and the
 
 What had changed is that they rested on finished steps of the same work. The first real step was enough to estimate well; the trial was not.
 
-## Still open
+## 5. Was the highest effort worth it?
 
-5. Was the highest effort worth it? There is only one tower to compare.
+**Probably for judging and modelling, but one tower at each setting does not prove it.** The same tower was built with the same brief at two settings:
+
+| | `xhigh` | `medium` |
+| --- | --- | --- |
+| Time | 35 min | 19 min |
+| Tokens written | 152,000 | 86,000 |
+| Points within 2 cm of the scan | 90 % | 86 % |
+| Typical distance (median) | 0.6 cm | 0.7 cm |
+| Faults the user named | none | two: a missing lightning conductor and an implausible ledge |
+
+- **The numbers were close, the faults were not.** By distance alone, `medium` would have looked good enough.
+- **`medium` left the conductor out without saying so.** A silent gap is worse than a known one.
+- **The comparison is weak.** It is one run each, and the user had seen the `xhigh` tower before and could have recognised it.
+- **`xhigh` did not prevent wrong readings.** The parts list was written at `xhigh` too, and most of the eight wrong readings of part 1 were in it. More thinking did not replace a look at the raw points.
+- **Effort matters less for time than for tokens.** More than a third of all agent hours went into tests, checks and waiting for them, and those take equally long at any setting.
+
+**What was not tried:** `medium` for simple parts such as plain walls, with `xhigh` for reading the scan and for what the cameras see from close by. The church was modelled at `xhigh` throughout, and only its tools were written at `medium`, so nothing in the logs answers that.
+
+## What a next experiment could test
+
+These are questions, not rules. Each names the finding it comes from.
+
+1. Does a second look at every small thing in the raw points, with no other task than to say what it is, catch the wrong names? (part 1)
+2. Is the result as good when a region is checked after several corrections instead of after each, and the whole only at the end? (part 2)
+3. Does one question about each large visible choice, asked before planning, avoid the dropped work? (part 3)
+4. Is an estimate good when it is made only after the first real step, and made anew after each? (part 4)
+5. Can simple parts be built at `medium` without a visible difference? (part 5)
+
+The first is the most promising, because no check found this kind of fault.
