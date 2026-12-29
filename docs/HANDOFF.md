@@ -11,7 +11,7 @@ lidar-to-3d turns LiDAR scans (PLY point clouds) into textured meshes (OBJ, FBX,
 **This is the branch `rebuild`.** It holds the finished rebuild of the church, an experiment that is not on `main`. Nothing is planned for it. Its open problems are the issues with the label `rebuild`, and its structure is in [church-rebuild.md](architecture/church-rebuild.md).
 
 - **A change to the rebuild** is cut from `rebuild` and its pull request goes to `rebuild`. `node scripts/change.mjs` knows only `main`, so lease the worktree with `treehouse get --lease --base rebuild -b change/<name>` and open the pull request with `gh pr create --base rebuild`.
-- **A change to the program** goes to `main` first. Then merge `main` into `rebuild`. The commit that took the rebuild out of `main` has to be merged with `git merge -s ours`, before anything newer. An ordinary merge of it would delete the rebuild here too.
+- **A change to the program** goes to `main` first. Then merge `main` into `rebuild` as usual. The commit that took the rebuild out of `main` (cf9ee89) is merged here already, with `git merge -s ours`, so that its deletions do not come along. Still look at the merge before you push it: nothing in `rebuild/` may be gone. The other way round, `rebuild` is not merged into `main`.
 
 Work on the program itself stopped on 2026-12-24 with release 0.1.0, and none of the issues below has been started. Proposed order, not confirmed by the user:
 
