@@ -31,7 +31,17 @@ The extension of the output chooses the format:
 
 `--help` lists every option, such as `--crop` for a part of the scan and `--triangles` for a smaller model. `--keep-work` keeps the files between the steps.
 
-**Tried with** three.js, F3D and Blender in all three formats, and Babylon.js with GLB. The viewers of Windows, macOS and telephones, and Unity, Unreal, Maya, 3ds Max and SketchUp, were not tried.
+### Why Nix, and not only uv or conda
+
+The project uses uv too: it installs the Python packages, at the versions in `uv.lock`. Nix does what uv cannot, because not everything here is a Python package:
+
+- **Blender** is a program of its own. Nix fetches exactly the version this project was tested with and checks it by its hash.
+- **System libraries**, such as those for graphics and USB, have to be there for Open3D to load. uv expects them on the computer. Nix brings them.
+- **The same surroundings everywhere.** `flake.lock` pins Python, the libraries and the tools. Blender aside, the automatic checks on GitHub run with the same ones as a developer's computer.
+
+conda can install more than Python packages as well. But its community channel conda-forge has neither Blender nor xatlas (looked up on 2026-12-29), so both would have to come from somewhere else.
+
+**What it costs:** you have to install Nix, and the first setup downloads a lot. The driver of an NVIDIA graphics card still has to come from your system.
 
 ## How it works
 
@@ -39,7 +49,7 @@ The extension of the output chooses the format:
 
 ## Experiment: a church rebuilt by an agent
 
-On the branch [`rebuild`](https://github.com/mzsbz/lidar-to-3d/tree/rebuild) an AI agent, Claude Opus 5.6 in Claude Code, modelled the church of the sample scan anew in Blender, with the scan as its blueprint. It is experimental: one building, and no feature of this program. The pictures and results are in that branch's README.
+On the branch [`rebuild`](https://github.com/mzsbz/lidar-to-3d/tree/rebuild) an AI agent, Claude Opus 5.6 in Claude Code, modelled the church of the sample scan anew in Blender, with the scan as its blueprint. It is experimental: one building, and no feature of this program. Speed and efficiency were not part of the experiment. The pictures and results are in that branch's README.
 
 [![The rebuilt church in the late afternoon](https://raw.githubusercontent.com/mzsbz/lidar-to-3d/rebuild/docs/images/rebuild/main.jpg)](https://github.com/mzsbz/lidar-to-3d/tree/rebuild)
 
