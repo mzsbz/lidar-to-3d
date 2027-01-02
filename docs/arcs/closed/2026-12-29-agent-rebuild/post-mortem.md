@@ -73,7 +73,7 @@ The user raised the time and the testing on two days in a row. The agents had th
 ### What this does not show
 
 - After 26 December the user looked only at a few pictures, by agreement. Faults that nobody noticed are not counted here.
-- Whether a second agent, asked only "what is this thing?" with the raw points at hand, would have caught the eight was not tried.
+- Whether a second agent, asked only "what is this thing?" with the raw points at hand, would have caught the eight was tried later. See [the naming test](#result-of-the-naming-test).
 
 ## 2. What the tests and checks found
 
@@ -192,7 +192,7 @@ What had changed is that they rested on finished steps of the same work. The fir
 
 ## A suggested next experiment
 
-This is a suggestion, not a plan that anybody has started, and none of it is a working rule.
+The naming test was run on 2 January 2027, and its result stands below. The two towers are still only a suggestion. None of this is a working rule.
 
 The whole church should not be rebuilt with `medium` and a new way of working at the same time. Nobody could tell which of the two made the difference, and it could cost another 50 hours or more. Two small experiments answer more.
 
@@ -203,6 +203,34 @@ An agent gets the raw points and close pictures of the small things and answers 
 - **What it tests:** whether a look at the raw points, with no other task, avoids the wrong names of part 1. No check found this kind of fault.
 - **How it is judged:** against the parts list as the user corrected it. What counts is how many of the wrong readings are avoided, and how many new ones appear.
 - **Its limit:** a few answers rest on the user's word and not on the scan, such as the small fitting under the sign. They are left out of the count.
+
+#### Result of the naming test
+
+Two agents named 24 places from the raw points, the surface and sections, one at each setting. They got only the coordinates and a neutral hint, such as "the upright stripe". The answer key was written before the first run.
+
+| | `medium` | `xhigh` |
+| --- | --- | --- |
+| Right | 16 | 18 |
+| Partly right | 5 | 5 |
+| Wrong | 3 | 1 |
+| Time | 10 min | 18 min |
+| Pictures looked at | 41 | 223 |
+
+By where the places came from, as right / partly right / wrong:
+
+| Places | `medium` | `xhigh` |
+| --- | --- | --- |
+| 7 that the user had corrected | 4 / 2 / 1 | 3 / 4 / 0 |
+| 10 that the agents had corrected themselves while building | 8 / 1 / 1 | 8 / 1 / 1 |
+| 7 that were named rightly the first time | 4 / 2 / 1 | 7 / 0 / 0 |
+
+- **Both avoided five of the user's seven corrections:** the year, the open white door, the cracks, the stain on the blue band, and the rain pipes. They took the bare stripe for a repair with cement, though, and not for peeled paint.
+- **Both repeated the other two.** They called the thin bars in the railings a mesh, though `xhigh` gave their distance of 3 cm rightly. They described the grey strip beside the lightning conductor and did not mention the wire, which is very faint there.
+- **`medium` was wrong and sure of it** twice: a ball of the surveyors was a lamp, and a shadow was a crack. `xhigh` had both right. Its one wrong answer, metal strips in place of loose boards, was marked as unsure. But it too was sure of the mesh.
+
+**What follows from it.** A naming step of its own before building is cheap and avoids most wrong names. It does not replace the user's look at the list, and very thin things need a search of their own.
+
+**How far it can be trusted.** It is one run each, so 16 against 18 is a small difference. The answers were scored by the agent that wrote the key, which knew which run was which. For the ten places that the agents had corrected, the key rests on their later work and not on the user's word. The task also said that a thing may be a fault of the scan, and such a hint may have helped. The small fitting under the sign was left out, because only the user's word settles it.
 
 ### 2. One tower, built twice more
 
