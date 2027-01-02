@@ -2,7 +2,7 @@
 
 The rebuild was an experiment. This file says what it taught. **These are findings, not working rules**: nothing here tells an agent what to do.
 
-It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. A suggested next experiment is at the end.
+It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. Two experiments that followed from it, with their results, are at the end.
 
 ## In short
 
@@ -13,6 +13,7 @@ It is based on the logs of all sessions and agents, the answers on the review pa
 5. **Only 6 to 8 of the 102 agent hours went into things that were dropped or no longer used.** Drafts cost more than that, but they are also how the quality came about.
 6. **The first estimate was too low by a factor of 15 or more**, because a quick trial was taken as the measure for careful work. Once one real step was finished, the estimates were good.
 7. **The highest effort was probably worth it for modelling**, but the evidence is one tower each, and it did not prevent wrong readings.
+8. **Added on 2 January 2027: a tower built again in a changed way took about a fifth of the time**, and the user liked it better than the first one. See [the result](#result-of-the-two-towers).
 
 ## 1. What the user had to catch
 
@@ -190,9 +191,9 @@ What had changed is that they rested on finished steps of the same work. The fir
 
 **What was not tried:** `medium` for simple parts such as plain walls, with `xhigh` for reading the scan and for what the cameras see from close by. The church was modelled at `xhigh` throughout, and only its tools were written at `medium`, so nothing in the logs answers that.
 
-## A suggested next experiment
+## Two experiments that followed
 
-The naming test was run on 2 January 2027, and its result stands below. The two towers are still only a suggestion. None of this is a working rule.
+Both were suggested here first and run on 2 January 2027. Their results stand below each of them. None of this is a working rule.
 
 The whole church should not be rebuilt with `medium` and a new way of working at the same time. Nobody could tell which of the two made the difference, and it could cost another 50 hours or more. Two small experiments answer more.
 
@@ -259,3 +260,42 @@ What keeps the comparison fair:
 **What to expect.** This is a guess: A saves mostly time for testing, and B mostly tokens. If B holds up, a mix is the next thing to try: `medium` for plain parts, `xhigh` for reading the scan and for what the cameras see from close by.
 
 **What it cannot show.** It is one run each, so a strong hint and not proof.
+
+#### Result of the two towers
+
+**The changed way of working took about a fifth of the time, and the user liked its tower at `xhigh` best.** They chose among three versions of the left tower, shown without names.
+
+| | First build | Run A, `xhigh` | Run B, `medium` |
+| --- | --- | --- | --- |
+| The user's choice | | best | |
+| Modelling time | about 7 h for each tower | 1.5 h | 1.1 h |
+| Tokens written | about 830,000 for each tower | 296,000 | 192,000 |
+| Points within 2 cm of the scan | 95 % | 94 % | 94 % |
+| Typical distance (median) | 0.08 cm | 0.13 cm | 0.09 cm |
+
+The 7 hours are half of the 13.6 that the first agent spent on modelling both towers. Plans, tools and closing work are not in them, so they are less than the 9.2 hours of part 4. The distances were measured anew, for all three with the same points.
+
+What differs in the small things, judged by the finished parts list:
+
+| Thing | Run A | Run B |
+| --- | --- | --- |
+| Cord below the left opening, listed as a crack | recognised | built as a crack |
+| Wooden heads of the yokes, listed as levers | recognised | taken for irons |
+| Weather vane, listed as a clump | left out, because its form is not clear, and said so | built |
+| Boards on the beams, listed as wires | thin sheets, one piece missing | thin sheets |
+| Two small bells | taken for a round housing | taken for a bent iron |
+| Light blue foot of the bell chamber | built white, in doubt | built white, in doubt |
+
+- **Most of the gain comes from the way of working.** `medium` saved about 20 minutes more and got more names wrong. In the naming test it took the same cord for a crack as well.
+- **The first build stays the most complete.** It found the most small things and lies slightly closer to the scan above the large cornice. Run A wrote that the back, the nave side and most of the upper part are nearly clean.
+- **Both runs estimated well** after the first finished part: about 1 h 45 min for 1 h 30 min, and about 1 h 20 min for 1 h 10 min.
+
+**How it differed from the suggestion.** Only the left tower was built. Both runs started when the tools for the towers were finished and nothing was modelled, because the naming needs the view of the points. They had the first plan for the towers. Nobody looked at their work in between, while the first agent got weak work back.
+
+**How far it can be trusted.**
+
+- It is one run each, and the user judged once, from four views.
+- The user had seen two pictures of run A before. In one overview a piece of the right tower showed in the first build, which could have given it away.
+- The brief said that some names in the list were wrong. The first agent did not know that.
+- The first agent built two towers side by side, so half of its time is a reckoned number.
+- Each new run passed its checks with more than 30 written reasons. Most name points from the air that lie about 5 cm off, which both found independently. The reasons were not checked one by one.
