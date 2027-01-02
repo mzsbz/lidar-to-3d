@@ -2,7 +2,7 @@
 
 The rebuild was an experiment. This file says what it taught. **These are findings, not working rules**: nothing here tells an agent what to do.
 
-It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. Two experiments that followed from it, with their results, are at the end.
+It is based on the logs of all sessions and agents, the answers on the review page and the records of this arc. Three experiments that followed from it, with their results, are at the end.
 
 ## In short
 
@@ -14,6 +14,7 @@ It is based on the logs of all sessions and agents, the answers on the review pa
 6. **The first estimate was too low by a factor of 15 or more**, because a quick trial was taken as the measure for careful work. Once one real step was finished, the estimates were good.
 7. **The highest effort was probably worth it for modelling**, but the evidence is one tower each, and it did not prevent wrong readings.
 8. **Added on 2 January 2027: a tower built again in a changed way took about a fifth of the time**, and the user liked it better than the first one. See [the result](#result-of-the-two-towers).
+9. **Added the same day: making the parts list and the materials anew cost one tower about half an hour**, but the user still preferred the tower with the finished materials. See [the result](#result-of-the-tower-from-nothing).
 
 ## 1. What the user had to catch
 
@@ -191,11 +192,11 @@ What had changed is that they rested on finished steps of the same work. The fir
 
 **What was not tried:** `medium` for simple parts such as plain walls, with `xhigh` for reading the scan and for what the cameras see from close by. The church was modelled at `xhigh` throughout, and only its tools were written at `medium`, so nothing in the logs answers that.
 
-## Two experiments that followed
+## Three experiments that followed
 
-Both were suggested here first and run on 2 January 2027. Their results stand below each of them. None of this is a working rule.
+All were run on 2 January 2027. The first two were suggested here before, and the third came from a question of the user. Their results stand below each of them. None of this is a working rule.
 
-The whole church should not be rebuilt with `medium` and a new way of working at the same time. Nobody could tell which of the two made the difference, and it could cost another 50 hours or more. Two small experiments answer more.
+The whole church should not be rebuilt with `medium` and a new way of working at the same time. Nobody could tell which of the two made the difference, and it could cost another 50 hours or more. Small experiments answer more.
 
 ### 1. The naming test
 
@@ -299,3 +300,37 @@ What differs in the small things, judged by the finished parts list:
 - The brief said that some names in the list were wrong. The first agent did not know that.
 - The first agent built two towers side by side, so half of its time is a reckoned number.
 - Each new run passed its checks with more than 30 written reasons. Most name points from the air that lie about 5 cm off, which both found independently. The reasons were not checked one by one.
+
+### 3. One tower from nothing
+
+The user asked whether tools and materials would not have to be new for every model. In the first rebuild, the tools, the parts list and the rough shapes took 9.7 hours, and the materials and repeated parts 7.6. The tools work for any building. The list is new each time, and the materials are in part.
+
+So the left tower was built once more, at `xhigh` and in the changed way of working, from the scan and the tools alone. The parts list, the materials, the builders for windows and mouldings, the first plan and the finished front were taken away. The user's wishes stood in the brief.
+
+#### Result of the tower from nothing
+
+**It took as long as run A, which had everything ready. The user still chose run A**, among three versions without names.
+
+| | First build | Run A | From nothing |
+| --- | --- | --- | --- |
+| The user's choice | | best | |
+| Parts list and materials | ready | ready | made by itself |
+| Time | about 7 h of modelling | 1.5 h | 1.5 h |
+| Tokens written | about 830,000 | 296,000 | 291,000 |
+| Points within 2 cm of the scan | 95 % | 94 % | 92 % |
+| Typical distance (median) | 0.08 cm | 0.13 cm | 0.33 cm |
+
+By its own notes, the list took 16 minutes, the materials about 12, the modelling about 48, and checks and notes 11.
+
+- **The list was good.** It has 34 entries. It named the cord, the yokes and the weather vane rightly, without any list to start from.
+- **The paint is its weak side.** It is smoother and more even than in the scan and in run A, and the agent said so itself. The user gave no reason for the choice, so that this decided it is a guess.
+- **It missed things too.** Most boards on the beams are missing or in the wrong place, two small bells were not recognised, and the foot of the bell chamber is white and not light blue, as in runs A and B.
+
+**What follows from it.** For one tower, starting from nothing costs little time. Finished materials probably help the look more than the speed, so a new building deserves more time for them.
+
+**How far it can be trusted.**
+
+- It is one run, judged once. The user had chosen run A before and could have recognised it. All but the left tower was hidden in the pictures.
+- A whole church needs many more kinds of materials than one tower, so half an hour says nothing about those 17 hours.
+- The brief rested on what this report found. It said, for example, to look for very thin things such as wires and cords.
+- It passed its checks with 34 places that have a written reason, most of them for a second, blurred layer of points about 5 cm off. The reasons were not checked one by one.
